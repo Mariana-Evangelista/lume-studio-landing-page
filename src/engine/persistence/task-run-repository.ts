@@ -1,0 +1,144 @@
+import Database from "better-sqlite3";
+import type { TaskRun, TaskStatus } from "../types/task-run";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+interface TaskRunRow {
+  run_id: string;
+  project_id: string;
+  change_id: string;
+  task_id: string;
+  branch: string;
+  worktree_path: string;
+  base_ref: string;
+  commit_sha: string | null;
+  pr_number: number | null;
+  pr_url: string | null;
+  status: TaskStatus;
+  attempts: number;
+  created_at: string;
+  updated_at: string;
+  last_error: string | null;
+}
+
+export class TaskRunRepository {
+  private db: Database.Database;
+
+  constructor(dbPath = "data/task-runs.db") {
+    mkdirSync(dirname(dbPath), { recursive: true });
+
+    this.db = new Database(dbPath);
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS task_runs (
+        run_id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        change_id TEXT NOT NULL,
+        task_id TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        worktree_path TEXT NOT NULL,
+        base_ref TEXT NOT NULL,
+        commit_sha TEXT,
+        pr_number INTEGER,
+        pr_url TEXT,
+        status TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_error TEXT
+      );
+    `);
+  }
+
+  create(run: TaskRun): void {
+    this.db
+      .prepare(
+        `
+      INSERT INTO task_runs (
+        run_id, project_id, change_id, task_id, branch, worktree_path,
+        base_ref, commit_sha, pr_number, pr_url, status, attempts,
+        created_at, updated_at, last_error
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `,
+      )
+      .run(
+        run.runId,
+        run.projectId,
+        run.changeId,
+        run.taskId,
+        run.branch,
+        run.worktreePath,
+        run.baseRef,
+        run.commitSha ?? null,
+        run.pullRequestNumber ?? null,
+        run.pullRequestUrl ?? null,
+        run.status,
+        run.attempts,
+        run.createdAt,
+        run.updatedAt,
+        run.lastError ?? null,
+      );
+  }
+
+  updateStatus(
+    runId: string,
+    status: TaskStatus,
+    patch: Partial<TaskRun> = {},
+  ): void {
+    const fields: string[] = ["status = ?", "updated_at = ?"];
+    const values: unknown[] = [status, new Date().toISOString()];
+
+    if (patch.commitSha !== undefined) {
+      fields.push("commit_sha = ?");
+      values.push(patch.commitSha);
+    }
+    if (patch.pullRequestNumber !== undefined) {
+      fields.push("pr_number = ?");
+      values.push(patch.pullRequestNumber);
+    }
+    if (patch.pullRequestUrl !== undefined) {
+      fields.push("pr_url = ?");
+      values.push(patch.pullRequestUrl);
+    }
+    if (patch.attempts !== undefined) {
+      fields.push("attempts = ?");
+      values.push(patch.attempts);
+    }
+    if (patch.lastError !== undefined) {
+      fields.push("last_error = ?");
+      values.push(patch.lastError);
+    }
+
+    values.push(runId);
+    this.db
+      .prepare(`UPDATE task_runs SET ${fields.join(", ")} WHERE run_id = ?`)
+      .run(...values);
+  }
+
+  findById(runId: string): TaskRun | undefined {
+    const row = this.db
+      .prepare("SELECT * FROM task_runs WHERE run_id = ?")
+      .get(runId) as TaskRunRow | undefined;
+    if (!row) return undefined;
+    return {
+      runId: row.run_id,
+      projectId: row.project_id,
+      changeId: row.change_id,
+      taskId: row.task_id,
+      branch: row.branch,
+      worktreePath: row.worktree_path,
+      baseRef: row.base_ref,
+      commitSha: row.commit_sha ?? undefined,
+      pullRequestNumber: row.pr_number ?? undefined,
+      pullRequestUrl: row.pr_url ?? undefined,
+      status: row.status,
+      attempts: row.attempts,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      lastError: row.last_error ?? undefined,
+    };
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}

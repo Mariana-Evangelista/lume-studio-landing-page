@@ -7,6 +7,12 @@ dist/
 dist/
 playwright-report/
 test-results/
+data/
+data/artifacts/
+*.db
+worktrees/
+.agents/
+.opencode/
 
 # dependencies
 node_modules/

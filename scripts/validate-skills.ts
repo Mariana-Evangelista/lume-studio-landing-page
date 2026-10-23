@@ -1,123 +1,60 @@
-import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
-import { extname, join, relative } from "node:path";
-import { PageSpecSchema } from "../src/engine/schemas";
-import validFixture from "../tests/fixtures/valid/landing-page-example.json" with { type: "json" };
+import { readdir, readFile, access } from "node:fs/promises";
+import { constants } from "node:fs";
+import { join } from "node:path";
+import { validateSkillContent } from "@mastra/core/skills";
 
+const SKILLS_DIR = join(process.cwd(), "skills");
 
-const AGENT_WRITABLE_DIRS = [
-  "src/components",
-  "src/pages",
-  "src/layouts",
-];
-
-const ALLOWED_EXTENSIONS = new Set([".astro", ".ts", ".tsx", ".js", ".jsx"]);
-
-function isRelativeOrAlias(specifier: string): boolean {
-  return (
-    specifier.startsWith(".") ||
-    specifier.startsWith("/") ||
-    specifier.startsWith("@/") ||
-    specifier.startsWith("~/")
-  );
-}
-
-function isNodeBuiltin(specifier: string): boolean {
-  return specifier.startsWith("node:");
-}
-
-
-function isAstroBuiltin(specifier: string): boolean {
-  return specifier.startsWith("astro:");
-}
-
-
-function getPackageName(specifier: string): string | null {
-  if (
-    isRelativeOrAlias(specifier) ||
-    isNodeBuiltin(specifier) ||
-    isAstroBuiltin(specifier)
-  ) {
-    return null;
+async function directoryExists(path: string): Promise<boolean> {
+  try {
+    await access(path, constants.F_OK);
+    return true;
+  } catch {
+    return false;
   }
-  const parts = specifier.split("/");
-  return specifier.startsWith("@") ? `${parts[0]}/${parts[1]}` : parts[0];
-}
-
-function extractImports(content: string): string[] {
-  const imports: string[] = [];
-  const importRegex = /import\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
-  const requireRegex = /require\(\s*["']([^"']+)["']\s*\)/g;
-
-  for (const regex of [importRegex, requireRegex]) {
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(content)) !== null) {
-      imports.push(match[1]);
-    }
-  }
-
-  return imports;
 }
 
 async function main() {
-  const pageSpec = PageSpecSchema.parse(validFixture);
-  const allowed = new Set(pageSpec.libraries.allowed);
-  const forbidden = new Set(pageSpec.libraries.forbidden);
-
-  const violations: { file: string; pkg: string; reason: string }[] = [];
-
-  async function walk(dir: string): Promise<void> {
-    const entries = await readdir(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const fullPath = join(dir, entry.name);
-
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-        continue;
-      }
-
-      if (!ALLOWED_EXTENSIONS.has(extname(entry.name))) continue;
-
-      const content = await readFile(fullPath, "utf-8");
-      for (const specifier of extractImports(content)) {
-        const pkg = getPackageName(specifier);
-        if (!pkg) continue;
-
-        if (forbidden.has(pkg)) {
-          violations.push({
-            file: relative(process.cwd(), fullPath),
-            pkg,
-            reason: "explicitly forbidden",
-          });
-        } else if (!allowed.has(pkg)) {
-          violations.push({
-            file: relative(process.cwd(), fullPath),
-            pkg,
-            reason: "not in libraries.allowed",
-          });
-        }
-      }
-    }
-  }
-
-  for (const dir of AGENT_WRITABLE_DIRS) {
-    const absolute = join(process.cwd(), dir);
-    if (!existsSync(absolute)) {
-      console.log(`⏭  ${dir}/ does not exist — skipping.`);
-      continue;
-    }
-    await walk(absolute);
-  }
-
-  if (violations.length > 0) {
-    console.error("❌ Unauthorized imports found:\n");
-    for (const v of violations) {
-      console.error(`   ${v.file} → ${v.pkg} (${v.reason})`);
-    }
+  if (!(await directoryExists(SKILLS_DIR))) {
+    console.error(`❌ Diretório de skills não encontrado: ${SKILLS_DIR}`);
     process.exit(1);
   }
 
-  console.log("✅ All imports are allowed by libraries.allowed.");
+  const entries = await readdir(SKILLS_DIR, { withFileTypes: true });
+  const dirs = entries.filter((e) => e.isDirectory());
+
+  if (dirs.length === 0) {
+    console.error(`❌ Nenhuma skill encontrada em ${SKILLS_DIR}.`);
+    process.exit(1);
+  }
+
+  let hasError = false;
+
+  for (const dir of dirs) {
+    const skillPath = join(SKILLS_DIR, dir.name, "SKILL.md");
+    try {
+      const content = await readFile(skillPath, "utf-8");
+      const result = validateSkillContent({ content, directoryName: dir.name });
+
+      if (!result.valid) {
+        hasError = true;
+        console.error(`❌ Skill inválida: ${dir.name}`);
+        for (const error of result.errors) {
+          console.error(`   - ${error}`);
+        }
+      } else {
+        console.warn(`✅ Skill válida: ${dir.name}`);
+      }
+    } catch (err) {
+      hasError = true;
+      console.error(`❌ Falha ao ler ${skillPath}`);
+      console.error(`   ${(err as Error).message}`);
+    }
+  }
+
+  if (hasError) process.exit(1);
+
+  console.warn(`\n🎉 ${dirs.length} skills validadas com sucesso.`);
 }
 
 main();

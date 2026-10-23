@@ -91,7 +91,7 @@ async function main() {
   for (const dir of AGENT_WRITABLE_DIRS) {
     const absolute = join(process.cwd(), dir);
     if (!existsSync(absolute)) {
-      console.log(`⏭  ${dir}/ does not exist — skipping.`);
+      console.warn(`⏭  ${dir}/ does not exist — skipping.`);
       continue;
     }
     await walk(absolute);
@@ -105,7 +105,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("✅ All imports are allowed by libraries.allowed.");
+  console.warn("✅ All imports are allowed by libraries.allowed.");
 }
 
 main();
