@@ -1,1 +1,20 @@
 @import "tailwindcss";
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-surface: var(--surface);
+  --color-content: var(--content);
+  --font-sans: var(--font-family-sans);
+  --radius-card: var(--radius-card);
+}
+
+:root {
+  --brand-primary: #2563eb;
+  --brand-secondary: #0f172a;
+  --surface: #ffffff;
+  --content: #0f172a;
+  --font-family-sans: "Inter", sans-serif;
+  --radius-card: 1rem;
+}
