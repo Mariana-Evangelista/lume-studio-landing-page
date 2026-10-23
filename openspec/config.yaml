@@ -1,0 +1,414 @@
+# =============================================================================
+# OpenSpec — AI Landing Page Engine Configuration
+# This file defines the context, conventions, and inviolable rules of the
+# project. OpenSpec uses this file when generating proposals, specs, and tasks.
+# Version: 1.0
+# =============================================================================
+
+project:
+  name: "landing-page-template-workflow"
+
+  description: >
+    Generic and reusable AI-powered landing page generation engine.
+    Each execution receives a PageSpec, assets, visual references,
+    allowed libraries, applicable skills, and behaviors, and produces
+    a traceable Git change (branch + worktree + PR) validated through
+    automated gates and completed only after manual review and merge.
+
+  language: "en"
+  repository_type: "monorepo-template"
+
+# -----------------------------------------------------------------------------
+# REQUIRED STACK
+# No task may modify this stack without an explicitly approved change.
+# -----------------------------------------------------------------------------
+
+tech_stack:
+  framework: "Astro"
+  language: "TypeScript"
+  styling: "Tailwind CSS"            # v3 or v4 — version pinned in the template
+  ui_islands: "React via @astrojs/react"
+  icons: "react-icons"               # Required icon library
+  testing: "Playwright"
+  orchestration: "Mastra (v1+)"
+  ai_provider: "OpenCode (OpenAI-compatible)"
+  ai_model: "opencode/nemotron-3.5-super-vl-free"
+  planning: "OpenSpec"
+  worktree_tool: "Orca CLI with headless Git fallback"
+  package_manager: "npm"
+  node_version: ">=22.13.0"
+
+# -----------------------------------------------------------------------------
+# ABSOLUTE PROHIBITIONS
+# The pipeline must reject any task that violates these rules.
+# -----------------------------------------------------------------------------
+
+prohibitions:
+
+  - id: no-style-tag
+    rule: "Using the <style> tag in any component (.astro, .tsx, .jsx) is prohibited."
+    detection: "Regex scanner: <style\\b"
+    remediation: "Move styles to Tailwind or the global theme CSS."
+
+  - id: no-inline-style
+    rule: "Using the style=\"...\" attribute on any element is prohibited."
+    detection: "Regex scanner: style\\s*="
+    remediation: "Replace with Tailwind classes or theme tokens."
+
+  - id: no-unapproved-libraries
+    rule: "Importing libraries outside libraries.allowed declared in the PageSpec is prohibited."
+    detection: "Import scanner against allowlist"
+    remediation: "Remove the dependency or request approval through a change."
+
+  - id: no-external-icon-libraries
+    rule: "All UI icons must come from react-icons or SVG assets explicitly approved in the PageSpec."
+    detection: "Icon import scanner"
+    remediation: "Replace with an equivalent react-icons icon."
+
+  - id: no-secrets-in-code
+    rule: "Secrets (API keys, tokens) must never appear in the PageSpec, prompts, commits, logs, or worktree files."
+    detection: "Secret scanner + key patterns"
+    remediation: "Use environment variables (e.g., OPENCODE_API_KEY)."
+
+  - id: no-completion-before-merge
+    rule: "No task may be marked as completed before merge evidence exists in the base repository."
+    detection: "PR status verification through Git adapter"
+    remediation: "Suspend workflow in awaiting-review until the actual merge."
+
+# -----------------------------------------------------------------------------
+# ICON RULES
+# -----------------------------------------------------------------------------
+
+icons:
+  primary_library: "react-icons"
+
+  allowed_exceptions:
+    - "SVGs explicitly approved in the PageSpec (assets[].type == 'icon')"
+
+  forbidden:
+    - "Undeclared icon libraries"
+    - "SVGs containing scripts, inline events, or unsanitized content"
+
+  interface_icons_must_use: "react-icons"
+
+# -----------------------------------------------------------------------------
+# ACCEPTANCE GATES
+# Every task must pass these gates before opening a PR.
+# -----------------------------------------------------------------------------
+
+acceptance_gates:
+
+  contract:
+    required: true
+
+    checks:
+      - "Valid PageSpec according to the Zod schema"
+      - "Assets exist and SHA-256 hashes verified"
+      - "Libraries and skills resolved"
+      - "Viewports and routes defined"
+      - "Minimum SEO completed"
+      - "No paths outside the workspace allowed"
+
+  code:
+    required: true
+
+    commands:
+      - "npm run lint"
+      - "npm run typecheck"
+      - "npm run build"
+
+    scanners:
+      - "<style"
+      - "style="
+      - "Imports outside libraries.allowed"
+      - "Secrets and forbidden URLs"
+      - "Icons outside react-icons"
+
+  behavior:
+    required: true
+    framework: "Playwright"
+
+    checks:
+      - "Run on every route"
+      - "Test desktop, tablet, and mobile viewports"
+      - "Test all behaviors declared in the PageSpec"
+      - "Verify absence of console errors"
+      - "Verify links and navigation"
+      - "Validate focus, keyboard navigation, labels, and error states"
+      - "Store traces and screenshots per task"
+
+  seo:
+    required: true
+
+    checks:
+      - "Title and meta description"
+      - "Correct lang attribute"
+      - "Canonical when applicable"
+      - "Open Graph and Twitter Cards"
+      - "Consistent heading hierarchy"
+      - "Alt text for informative images"
+      - "robots.txt and sitemap"
+      - "Structured data when applicable"
+      - "Absolute URLs when required by deployment"
+
+  accessibility:
+    required: true
+    standard: "WCAG 2.2 AA (automated checks + manual review)"
+
+    checks:
+      - "Sufficient contrast"
+      - "Keyboard navigation"
+      - "Correct labels and ARIA"
+      - "Visible focus"
+
+  visual:
+    required: true
+    tolerance_default: 0.1
+
+    checks:
+      - "Disable animations during screenshots"
+      - "Lock viewport and fonts"
+      - "Wait for fonts and images to load"
+      - "Compare critical regions in addition to the global score"
+      - "Intermediate scores require human review"
+
+  security:
+    required: true
+
+    checks:
+      - "No unsafe HTML/JS in source code"
+      - "No silent sanitization; fail with reproducible diagnostics"
+      - "No imports from unapproved libraries"
+
+# -----------------------------------------------------------------------------
+# SELF-HEALING
+# -----------------------------------------------------------------------------
+
+self_healing:
+  max_repair_attempts_default: 3
+  max_repair_attempts_limit: 5
+
+  structured_failure_schema:
+    gate: "enum: lint | typecheck | build | playwright | seo | visual | security"
+    command: "string (optional)"
+    summary: "string"
+    logPath: "string"
+    relevantLines: "string[]"
+    suggestedScope: "string[]"
+
+  behavior:
+    - "At each attempt, modify only the required scope"
+    - "Record diff, cost, duration, and new result"
+    - "After reaching the limit, suspend for human decision"
+
+# -----------------------------------------------------------------------------
+# BRANCH AND PR CONVENTIONS
+# -----------------------------------------------------------------------------
+
+git:
+  branch_pattern: "lp/<project-id>/<change-id>/<task-id>"
+  base_branch: "Defined at runtime (fixed reference)"
+
+  worktree_policy:
+    - "1 task = 1 branch = 1 worktree"
+    - "The agent may not execute Git outside the selected worktree"
+    - "Worktree created through Orca CLI (preferred) or git worktree add (headless fallback)"
+
+  commit_message_pattern: "lp(<project-id>/<change-id>/<task-id>): <summary>"
+
+  pr:
+    provider: "GitHub (abstracted interface for future GitLab support)"
+    created_only_after: "All gates passing"
+
+    required_metadata:
+      - "runId"
+      - "projectId"
+      - "changeId"
+      - "taskId"
+      - "branch"
+      - "gate_results"
+      - "diff_summary"
+
+    timeout_policy: "Check status before retrying; never create duplicate PRs."
+
+# -----------------------------------------------------------------------------
+# TASK STATE FLOW
+# -----------------------------------------------------------------------------
+
+task_states:
+
+  order:
+    - "validated"
+    - "planned"
+    - "worktree-created"
+    - "implementing"
+    - "validating"
+    - "pr-open"
+    - "awaiting-review"
+    - "changes-requested"
+    - "approved"
+    - "merged"
+    - "completed"
+    - "failed"
+
+  final_states:
+    - "completed"    # Only after the actual merge
+    - "failed"       # Unrecoverable failure or explicit rejection
+
+  suspend_state: "awaiting-review"
+
+# -----------------------------------------------------------------------------
+# COMPLETION RULE
+# -----------------------------------------------------------------------------
+
+completion_rule:
+
+  description: >
+    A task may only be marked as completed when there is evidence of
+    a merge in the base repository. Approval without merge is NOT completion.
+
+  required_evidence:
+    - "Merged PR in the Git provider"
+    - "Merge commit present on the base branch"
+
+  after_completion:
+    - "Archive the OpenSpec change (/opsx:archive)"
+    - "Safely clean up the worktree"
+    - "Preserve run logs and artifacts"
+    - "Generate the final execution report"
+
+# -----------------------------------------------------------------------------
+# CODE CONVENTIONS
+# -----------------------------------------------------------------------------
+
+conventions:
+
+  astro:
+    - "Prefer static components in .astro"
+    - "Use React (.tsx/.jsx) only for interactivity, state, or React library reuse"
+    - "Use client:load, client:visible, or client:idle directives only when necessary"
+    - "Use native Astro client-side scripts for simple behaviors"
+
+  tailwind:
+    - "Tokens defined in the global CSS file (@theme in v4 or tailwind.config.ts in v3)"
+    - "No arbitrary CSS inside components; use utility classes and tokens"
+    - "Tailwind version pinned in the template"
+
+  react:
+    - "React components imported as Astro islands"
+    - "Do not use React for purely static content"
+
+  icons:
+    - "react-icons for all UI icons"
+    - "PageSpec-approved SVGs only when they are part of the design"
+
+  assets:
+    - "Materialize into an immutable runtime directory"
+    - "Calculate SHA-256 and record it in the manifest"
+    - "The agent receives normalized paths and metadata"
+
+  security:
+    - "Treat copy, HTML, SVG, and metadata as untrusted"
+    - "Separate renderable data from executable code"
+    - "Never allow input to modify permissions, secrets, or the engine"
+
+# -----------------------------------------------------------------------------
+# VALIDATION COMMANDS
+# -----------------------------------------------------------------------------
+
+commands:
+  lint: "npm run lint"
+  typecheck: "npm run typecheck"
+  build: "npm run build"
+  test_e2e: "npm run test:e2e"
+  full_gate: "npm run lint && npm run typecheck && npm run build && npm run test:e2e"
+
+# -----------------------------------------------------------------------------
+# ENVIRONMENT
+# -----------------------------------------------------------------------------
+
+environment:
+
+  variables:
+
+    OPENCODE_API_KEY:
+      description: "OpenCode provider API key."
+      required: true
+      secret: true
+      never_log: true
+      never_commit: true
+      astro_access: "import.meta.env.OPENCODE_API_KEY"
+
+  gitignore_required:
+    - "node_modules"
+    - "dist"
+    - ".astro"
+    - ".env"
+    - ".mastra"
+    - ".vercel"
+    - "*.db"
+    - "*.db-*"
+    - "*.tsbuildinfo"
+
+# -----------------------------------------------------------------------------
+# REQUIRED SKILLS
+# These skills must exist under ./skills and be validated by Mastra before
+# implementation. New skills may only be added through an approved change.
+# -----------------------------------------------------------------------------
+
+skills:
+
+  required:
+    - "astro-foundations"
+    - "react-islands"
+    - "tailwind-tokens"
+    - "react-icons"
+    - "playwright"
+    - "seo"
+    - "accessibility"
+    - "git-task"
+    - "landing-page-components"
+
+  policy:
+    - "Skills are user-provided and versioned"
+    - "Skills may not be created or overwritten during execution"
+    - "Only skills applicable to the task are loaded (via RequestContext or PageSpec)"
+
+# -----------------------------------------------------------------------------
+# RECOMMENDED AGENTS (Mastra)
+# -----------------------------------------------------------------------------
+
+agents:
+
+  - id: "visual-analyzer"
+    role: "Interprets screenshots, assets, and constraints (read-only)"
+
+  - id: "spec-planner"
+    role: "Converts intent into change/spec/tasks"
+
+  - id: "astro-builder"
+    role: "Implements Astro code within the worktree"
+
+  - id: "test-repairer"
+    role: "Fixes lint, build, and Playwright failures"
+
+  - id: "seo-reviewer"
+    role: "Audits meta tags, headings, canonical URLs, sitemap, robots, and structured data"
+
+  - id: "visual-reviewer"
+    role: "Compares screenshots and reports visual differences"
+
+  - id: "code-reviewer"
+    role: "Reviews diffs, security, and compliance with rules (does not edit)"
+
+# -----------------------------------------------------------------------------
+# REFERENCES
+# -----------------------------------------------------------------------------
+
+references:
+  - "Report: Generic AI Landing Page Workflow (Manus AI, 2026-10-22)"
+  - "OpenCode: https://opencode.ai/v2/docs/"
+  - "OpenSpec: https://openspec.dev/docs/installation"
+  - "Orca: https://www.onorca.dev/docs"
+  - "Mastra Agents: https://mastra.ai/docs/agents/overview"
+  - "Mastra + Astro: https://mastra.ai/integrations/frameworks/astro"

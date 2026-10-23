@@ -2,6 +2,11 @@
 dist/
 # generated types
 .astro/
+.mastra/
+.runtime/
+dist/
+playwright-report/
+test-results/
 
 # dependencies
 node_modules/
@@ -16,9 +21,17 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.env.*
+!.env.example
 
 # macOS-specific files
 .DS_Store
 
 # jetbrains setting folder
 .idea/
+
+# Playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
