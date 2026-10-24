@@ -1,4 +1,7 @@
 import "dotenv/config";
+
+process.env.USE_ORCA = "false";
+
 import { createWorktreeAdapter } from "../src/engine/adapters/worktree-factory";
 import {
   PHASE_2_IDENTITY,
@@ -7,7 +10,12 @@ import {
 } from "../tests/fixtures/phase-2/identity";
 
 const { adapter, kind } = await createWorktreeAdapter();
-console.warn(`Adapter selected: ${kind}`);
+
+if (kind !== "git") {
+  throw new Error(`Expected "git" adapter, but "${kind}" was selected.`);
+}
+
+console.warn(`Selected adapter: ${kind}`);
 
 const result = await adapter.create({
   repoId: "local",
@@ -17,4 +25,7 @@ const result = await adapter.create({
 });
 
 console.warn(result);
+
 await adapter.remove(result.worktreePath);
+
+console.warn("✅ Worktree removed.");

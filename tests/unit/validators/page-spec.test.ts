@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
 import { validatePageSpec } from "../../../src/engine/validators/page-spec";
-import validFixture from "../../fixtures/valid/landing-page-example.json";
-import missingId from "../../fixtures/invalid/missing-project-id.json";
-import forbiddenLibrary from "../../fixtures/invalid/forbidden-library.json";
-import nonexistentAsset from "../../fixtures/invalid/nonexistent-asset.json";
+
+import validFixture from "../../fixtures/valid/landing-page-example.json" with { type: "json" };
+import missingId from "../../fixtures/invalid/missing-project-id.json" with { type: "json" };
+import forbiddenLibrary from "../../fixtures/invalid/forbidden-library.json" with { type: "json" };
+import nonexistentAsset from "../../fixtures/invalid/nonexistent-asset.json" with { type: "json" };
 
 const ASSETS_BASE = join(__dirname, "../../fixtures/assets");
 

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { PageSpecSchema } from "../../../src/engine/schemas";
-import validFixture from "../../fixtures/valid/landing-page-example.json";
-import missingId from "../../fixtures/invalid/missing-project-id.json";
+import validFixture from "../../fixtures/valid/landing-page-example.json" with { type: "json" };
+import missingId from "../../fixtures/invalid/missing-project-id.json" with { type: "json" };
+
 
 describe("PageSpecSchema", () => {
   it("accepts a valid fixture", () => {

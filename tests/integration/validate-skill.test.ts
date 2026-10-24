@@ -3,11 +3,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { validateSkillContent } from "@mastra/core/skills";
 
-const FIXTURES = join(__dirname, "../fixtures/skills");
+const FIXTURES = join(import.meta.dirname, "../fixtures/skills");
 
-async function loadFixture(
-  name: string,
-): Promise<{ content: string; directoryName: string }> {
+async function loadFixture(name: string): Promise<{ content: string; directoryName: string }> {
   const content = await readFile(join(FIXTURES, name, "SKILL.md"), "utf-8");
   return { content, directoryName: name };
 }

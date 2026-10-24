@@ -1,45 +1,81 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { WorktreeAdapter, WorktreeCreateInput, WorktreeCreateResult } from "./worktree-adapter";
+import type {
+  WorktreeAdapter,
+  WorktreeCreateInput,
+  WorktreeCreateResult,
+} from "./worktree-adapter";
 
 const execFileAsync = promisify(execFile);
 
 type OrcaWorktreeCreateJson = {
-  worktree: {
-    path: string;
-    branch: string;
-    baseRef?: string;
+  ok: boolean;
+  result?: {
+    worktree?: {
+      path?: string;
+      branch?: string;
+      baseRef?: string;
+    };
+  };
+  error?: {
+    code?: string;
+    message?: string;
   };
 };
 
+function normalizeRef(ref: string | undefined): string {
+  if (!ref) return "";
+  return ref
+    .replace(/^refs\/heads\//, "")
+    .replace(/^refs\/remotes\/[^/]+\//, "");
+}
+
 export class OrcaAdapter implements WorktreeAdapter {
   async create(input: WorktreeCreateInput): Promise<WorktreeCreateResult> {
+    if (!input.repoId) {
+      throw new Error(
+        "OrcaAdapter.create requires a repoId. " +
+          "Set ORCA_REPO_ID in your .env file or register the repository with Orca " +
+          "(`orca repo add --path <path>` and then `orca repo list --json`).",
+      );
+    }
+
     try {
       const { stdout } = await execFileAsync("orca", [
-        "worktree", "create",
-        "--repo", `id:${input.repoId}`,
-        "--name", input.name,
-        "--branch", input.branch,
-        "--base-ref", input.baseRef,
+        "worktree",
+        "create",
+        "--repo",
+        `id:${input.repoId}`,
+        "--name",
+        input.name,
         "--json",
       ]);
 
       const parsed = JSON.parse(stdout) as OrcaWorktreeCreateJson;
 
-      if (!parsed.worktree?.path || !parsed.worktree?.branch) {
-        throw new Error(`Orca returned an unexpected JSON response: ${stdout}`);
+      if (!parsed.ok) {
+        throw new Error(
+          `Orca returned ok:false: ${parsed.error?.code ?? "unknown"} — ${parsed.error?.message ?? ""}`,
+        );
+      }
+
+      const worktree = parsed.result?.worktree;
+      if (!worktree?.path || !worktree?.branch) {
+        throw new Error(
+          `Orca returned JSON without worktree.path/worktree.branch: ${stdout}`,
+        );
       }
 
       return {
-        worktreePath: parsed.worktree.path,
-        branch: parsed.worktree.branch,
-        baseRef: parsed.worktree.baseRef ?? input.baseRef,
+        worktreePath: worktree.path,
+        branch: normalizeRef(worktree.branch),
+        baseRef: normalizeRef(worktree.baseRef) || input.baseRef,
       };
     } catch (err) {
       throw new Error(
-        `Failed to create worktree via Orca (optional mode USE_ORCA=true). ` +
-        `Make sure the Orca application is running and the CLI is properly installed. ` +
-        `Details: ${(err as Error).message}`,
+        `Failed to create a worktree via Orca (optional mode USE_ORCA=true). ` +
+          `Make sure the Orca application is running and the repository is registered. ` +
+          `Details: ${(err as Error).message}`,
         { cause: err },
       );
     }
@@ -48,14 +84,17 @@ export class OrcaAdapter implements WorktreeAdapter {
   async remove(worktreePath: string): Promise<void> {
     try {
       await execFileAsync("orca", [
-        "worktree", "rm",
-        "--worktree", `path:${worktreePath}`,
-        "--force", "--json",
+        "worktree",
+        "rm",
+        "--worktree",
+        `path:${worktreePath}`,
+        "--force",
+        "--json",
       ]);
     } catch (err) {
       throw new Error(
-        `Failed to remove worktree via Orca. ` +
-        `Details: ${(err as Error).message}`,
+        `Failed to remove the worktree via Orca. ` +
+          `Details: ${(err as Error).message}`,
         { cause: err },
       );
     }

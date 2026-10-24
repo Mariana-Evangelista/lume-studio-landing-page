@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { rm } from "node:fs/promises";
-import { TaskRunRepository } from "../../src/engine/persistence/task-run-repository";
+
 import {
   PHASE_2_IDENTITY,
   PHASE_2_BRANCH,
   PHASE_2_BASE_REF,
 } from "../fixtures/phase-2/identity";
+import { TaskRunRepository } from "../../src/engine/persistence/task-run-repository";
 
 const TEST_DB = "data/test-task-runs.db";
 
@@ -18,6 +19,7 @@ describe("TaskRunRepository", () => {
   });
 
   afterAll(async () => {
+    repo.close();   
     await rm(TEST_DB, { force: true });
   });
 
@@ -29,7 +31,7 @@ describe("TaskRunRepository", () => {
       runId,
       ...PHASE_2_IDENTITY,
       branch: PHASE_2_BRANCH,
-      worktreePath: "worktrees/fake-path",
+      worktreePath: "worktrees/fake",
       baseRef: PHASE_2_BASE_REF,
       status: "validated",
       attempts: 0,
