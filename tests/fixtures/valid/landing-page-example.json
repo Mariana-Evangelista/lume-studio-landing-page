@@ -5,12 +5,9 @@
     "language": "en"
   },
   "visualReference": {
-    "imagePath": "assets/references/hero.png",
-    "viewport": {
-      "width": 1440,
-      "height": 1200
-    },
-    "notes": ["Hero aligned to the right", "CTA above the fold"]
+    "imagePath": "tests/fixtures/reference.png",
+    "viewport": { "width": 1440, "height": 1200 },
+    "notes": []
   },
   "brand": {
     "tokens": {

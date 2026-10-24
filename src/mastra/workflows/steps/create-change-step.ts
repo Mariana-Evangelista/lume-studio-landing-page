@@ -1,0 +1,118 @@
+import { createStep } from "@mastra/core/workflows";
+import { promisify } from "node:util";
+import { writeFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import {
+  createSpecPlanner,
+  specTasksResponseSchema,
+} from "../../agents/spec-planner";
+
+import { exec } from "node:child_process";
+const execAsync = promisify(exec);
+
+function extractJson(text: string): string {
+  const trimmed = text.trim();
+  const withoutFences = trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  const start = withoutFences.indexOf("{");
+  const end = withoutFences.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error(`No JSON in the spec-planner response: ${text.slice(0, 200)}`);
+  }
+  return withoutFences.slice(start, end + 1);
+}
+
+export const createChangeStep = createStep({
+  id: "create-change",
+  inputSchema: z.object({
+    runId: z.string(),
+    pageSpec: z.unknown(),
+    projectId: z.string(),
+  }),
+  outputSchema: z.object({
+    runId: z.string(),
+    pageSpec: z.unknown(),
+    projectId: z.string(),
+    changeId: z.string(),
+    taskId: z.string(),
+  }),
+  execute: async ({ inputData }) => {
+    const changeId = `add-${inputData.projectId}-landing`;
+
+    try {
+      await execAsync(`openspec new change ${changeId} --json`, {
+      cwd: process.cwd(),
+    });
+    } catch (err) {
+      if ((err as Error).message.includes("already exists")) {
+        console.warn(`Change ${changeId} already exists, continuing...`);
+      } else {
+        throw err;
+      }
+    }
+
+    const specPlanner = createSpecPlanner();
+
+    const prompt = `
+    Return ONLY valid JSON. No prose, no markdown fences, no explanations.
+
+    JSON schema:
+    ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
+
+    Task:
+    Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
+
+    Rules:
+    - Each task must be small enough to produce one reviewable PR.
+    - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
+    - Do NOT mix theme foundation, hero, form, and SEO in the same task.
+
+    PageSpec:
+    ${JSON.stringify(inputData.pageSpec, null, 2)}
+    `.trim();
+
+    const response = await specPlanner.generate(prompt);
+    const raw = extractJson(response.text);
+    const parsed = specTasksResponseSchema.parse(JSON.parse(raw));
+    const tasks = parsed.tasks;
+
+    if (tasks.length === 0) {
+      throw new Error("spec-planner did not generate any tasks.");
+    }
+
+    const changeDir = join(process.cwd(), "openspec", "changes", changeId);
+    await mkdir(changeDir, { recursive: true });
+
+    const tasksMd = [
+      `# Tasks for ${changeId}`,
+      "",
+      ...tasks.map((t) =>
+        [
+          `## ${t.id} — ${t.title}`,
+          "",
+          t.description,
+          "",
+          `**Files:** ${t.files.join(", ")}`,
+          "",
+          `**Acceptance:**`,
+          ...t.acceptance.map((a) => `- ${a}`),
+          "",
+        ].join("\n"),
+      ),
+    ].join("\n");
+
+    await writeFile(join(changeDir, "tasks.md"), tasksMd, "utf-8");
+
+    return {
+      runId: inputData.runId,
+      pageSpec: inputData.pageSpec,
+      projectId: inputData.projectId,
+      changeId,
+      taskId: tasks[0].id,
+    };
+  },
+});

@@ -1,10 +1,11 @@
 import { createStep } from "@mastra/core/workflows";
-import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { getTaskRunRepository } from "../../../engine/registry";
+import { exec } from "node:child_process";
 
-const execFileAsync = promisify(execFile);
+
+const execAsync = promisify(exec);
 
 export const archiveStep = createStep({
   id: "archive-openspec",
@@ -35,7 +36,7 @@ export const archiveStep = createStep({
       throw new Error(`TaskRun not found: ${inputData.runId}`);
     }
 
-    await execFileAsync("openspec", ["archive", run.changeId], {
+    await execAsync(`openspec archive "${run.changeId}"`, {
       cwd: run.worktreePath,
     });
 

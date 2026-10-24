@@ -8,6 +8,8 @@ import { runGatesStep } from "./steps/run-gates-step";
 import { validateSpecStep } from "./steps/validate-spec-step";
 import { createWorktreeStep } from "./steps/create-worktree-step";
 import { implementTaskStep } from "./steps/implement-task-step";
+import { createChangeStep } from "./steps/create-change-step";
+import { analyzeVisualStep } from "./steps/analyze-visual-step";
 
 export const landingPageWorkflow = createWorkflow({
   id: "landing-page-workflow",
@@ -24,7 +26,9 @@ export const landingPageWorkflow = createWorkflow({
   }),
 })
   .then(validateSpecStep)
+  .then(createChangeStep)
   .then(createWorktreeStep)
+  .then(analyzeVisualStep)
   .then(implementTaskStep)
   .then(runGatesStep)
   .then(openPrStep)

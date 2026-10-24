@@ -8,6 +8,8 @@ dist/
 playwright-report/
 test-results/
 data/
+data/mastra.db
+data/mastra.db-*
 data/artifacts/
 *.db
 worktrees/

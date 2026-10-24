@@ -25,11 +25,16 @@
     "validate:skills": "npx tsx scripts/validate-skills.ts",
     "check:imports": "npx tsx scripts/check-imports.ts",
     "smoke:worktree": "npx tsx scripts/smoke-worktree.ts",
-    "smoke:worktree:orca": "npx tsx scripts/smoke-worktree-orca.ts"
+    "smoke:worktree:orca": "npx tsx scripts/smoke-worktree-orca.ts",
+    "smoke:acp": "npx tsx scripts/smoke-acp.ts",
+    "smoke:vision": "npx tsx scripts/smoke-vision-acp.ts",
+    "smoke:workflow": "npx tsx scripts/smoke-workflow.ts",
+    "cleanup:smoke": "npx tsx scripts/cleanup-smoke.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.9",
     "@astrojs/react": "^7.1.1",
+    "@mastra/acp": "^0.4.3",
     "@mastra/core": "^1.79.0",
     "@mastra/duckdb": "^1.15.0",
     "@mastra/libsql": "^1.27.0",
