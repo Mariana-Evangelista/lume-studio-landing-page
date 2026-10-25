@@ -9,22 +9,18 @@ try {
   const branchesOutput = execSync('git branch --list "lp/acme-saas/*"', { encoding: "utf-8" });
   const branches = branchesOutput
     .split("\n")
-    .map(b => b.trim())
+    .map(b => b.replace(/^[*+]\s+/, "").trim()) 
     .filter(Boolean);
 
   for (const branch of branches) {
-    const cleanBranch = branch.replace("* ", "");
-    console.warn(`Deleting branch: ${cleanBranch}`);
-    execSync(`git branch -D "${cleanBranch}"`, { stdio: "ignore" });
-  }
-
-  try {
-    execSync(
-      `orca worktree rm --worktree "name:add-acme-saas-landing-theme-foundation" --force --json`,
-      { stdio: "ignore" }
-    );
-  } catch {
-    void 0;
+    console.warn(`Deleting branch: ${branch}`);
+    try {
+        execSync(`git branch -D "${branch}"`, { stdio: "ignore" });
+    } catch {
+        console.warn(
+        `⚠️ Could not delete branch ${branch} (it is probably in use by a worktree).`
+        );
+    }
   }
 
   rmSync("worktrees", { recursive: true, force: true });
