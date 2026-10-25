@@ -1,8 +1,8 @@
 import { createStep } from "@mastra/core/workflows";
-import { z } from "zod";
-import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { z } from "zod";
+import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 
 const execFileAsync = promisify(execFile);
 
@@ -17,7 +17,7 @@ export const openPrStep = createStep({
     body: z.string(),
   }),
   outputSchema: z.object({
-    runId: z.string(),   
+    runId: z.string(),
     prNumber: z.number(),
     prUrl: z.string(),
   }),
@@ -29,62 +29,66 @@ export const openPrStep = createStep({
     const prAdapter = getPrAdapter();
     const repo = getTaskRunRepository();
 
-    console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch} to origin...`);
-
-    try {
-      await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
-        cwd: inputData.worktreePath,
-        shell: true,
-      });
-    } catch {
-      console.warn(`⚠️ [open-pr] The push failed, or the branch was already up to date.`);
-    }
-
-    console.warn(`📦 [open-pr] Creating Pull Request...`);
-    const pr = await prAdapter.create({
-      worktreePath: inputData.worktreePath,
-      branch: inputData.branch,
-      baseBranch: inputData.baseBranch,
-      title: inputData.title,
-      body: inputData.body,
-    });
-
-    repo.updateStatus(inputData.runId, "awaiting-review", {
-      pullRequestNumber: pr.number,
-      pullRequestUrl: pr.url,
-    });
-
+  
     if (!resumeData) {
+      console.warn(`🚀 [open-pr] Fazendo push da branch ${inputData.branch}...`);
+      try {
+        await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
+          cwd: inputData.worktreePath,
+          shell: true,
+        });
+      } catch {
+        console.warn(`⚠️ [open-pr] Push falhou ou a branch já estava atualizada.`);
+      }
+
+      console.warn(`📦 [open-pr] Criando Pull Request...`);
+      const pr = await prAdapter.create({
+        worktreePath: inputData.worktreePath,
+        branch: inputData.branch,
+        baseBranch: inputData.baseBranch,
+        title: inputData.title,
+        body: inputData.body,
+      });
+
+  
+      repo.updateStatus(inputData.runId, "awaiting-review", {
+        pullRequestNumber: pr.number,
+        pullRequestUrl: pr.url,
+      });
+
+      console.warn(`🛑 [open-pr] PR criada (#${pr.number}). Suspendendo o workflow...`);
       return await suspend({
         reason: "awaiting-review",
         prNumber: pr.number,
         prUrl: pr.url,
-        instructions:
-          "Review the PR and respond with a decision: approve | request_changes | reject.",
+        instructions: "Revise a PR no GitHub, faça o merge e depois retome o workflow.",
       });
+    }
+
+  
+    const taskRun = repo.findById(inputData.runId);
+    if (!taskRun || !taskRun.pullRequestNumber) {
+      throw new Error("TaskRun ou pullRequestNumber não encontrado no banco.");
     }
 
     if (resumeData.decision === "reject") {
-      repo.updateStatus(inputData.runId, "failed", {
-        lastError: "PR rejected by reviewer",
-      });
-      throw new Error(`PR rejected: ${resumeData.comment ?? "no comment"}`);
+      repo.updateStatus(inputData.runId, "failed", { lastError: "PR rejected by reviewer" });
+      throw new Error(`PR rejeitada: ${resumeData.comment ?? "sem comentário"}`);
     }
 
     if (resumeData.decision === "request_changes") {
-      repo.updateStatus(inputData.runId, "changes-requested", {
-        lastError: resumeData.comment,
-      });
+      repo.updateStatus(inputData.runId, "changes-requested", { lastError: resumeData.comment });
       throw new Error("changes-requested");
     }
 
-
     repo.updateStatus(inputData.runId, "approved");
+    
+    console.warn(`✅ [open-pr] Workflow aprovado. Avançando para verificação de merge...`);
 
     return {
-      runId: inputData.runId,  
-      prNumber: pr.number,
-      prUrl: pr.url,
+      runId: inputData.runId,
+      prNumber: taskRun.pullRequestNumber,
+      prUrl: taskRun.pullRequestUrl!,
     };
   },
 });
