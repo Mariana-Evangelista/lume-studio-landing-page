@@ -26,6 +26,26 @@ function extractJson(text: string): string {
   return withoutFences.slice(start, end + 1);
 }
 
+function normalizeSpecTasks(rawJson: unknown): unknown {
+  if (!rawJson || typeof rawJson !== "object" || !Array.isArray((rawJson as Record<string, unknown>).tasks)) return rawJson;
+
+  const normalizedTasks = ((rawJson as Record<string, unknown>).tasks as unknown[]).map((task: unknown) => {
+    if (!task || typeof task !== "object" || Array.isArray(task)) return task;
+
+    const normalizedTask = { ...task } as Record<string, unknown>;
+    if (typeof normalizedTask.acceptance === "string") {
+      normalizedTask.acceptance = normalizedTask.acceptance.split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+    }
+    if (typeof normalizedTask.files === "string") {
+      normalizedTask.files = normalizedTask.files.split(/\n|,/).map((s) => s.trim()).filter(Boolean);
+    }
+    return normalizedTask;
+  });
+
+  return { ...rawJson, tasks: normalizedTasks };
+}
+
+
 export const createChangeStep = createStep({
   id: "create-change",
   inputSchema: z.object({
@@ -77,7 +97,11 @@ export const createChangeStep = createStep({
 
     const response = await specPlanner.generate(prompt);
     const raw = extractJson(response.text);
-    const parsed = specTasksResponseSchema.parse(JSON.parse(raw));
+
+    const parsedRaw = JSON.parse(raw);
+    const normalized = normalizeSpecTasks(parsedRaw);
+
+    const parsed = specTasksResponseSchema.parse(normalized);
     const tasks = parsed.tasks;
 
     if (tasks.length === 0) {
