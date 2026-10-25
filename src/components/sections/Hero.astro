@@ -1,0 +1,107 @@
+---
+import { FiArrowRight, FiPlay, FiZap } from "react-icons/fi";
+---
+
+<section
+  id="hero"
+  aria-labelledby="hero-heading"
+  class="relative isolate overflow-hidden bg-night px-6 pt-24 pb-20 sm:pt-32 lg:pt-40"
+>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+    <div
+      class="absolute top-0 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-primary/25 blur-3xl"
+    >
+    </div>
+    <div
+      class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"
+    >
+    </div>
+  </div>
+
+  <div class="mx-auto flex max-w-5xl flex-col items-center text-center">
+    <p
+      class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 backdrop-blur"
+    >
+      <FiZap aria-hidden="true" className="h-4 w-4 text-brand-primary" />
+      <span>Introducing ACME 2.0</span>
+    </p>
+
+    <h1
+      id="hero-heading"
+      class="mt-8 max-w-4xl text-balance text-6xl font-semibold tracking-[-0.04em] text-surface sm:text-7xl lg:text-8xl"
+    >
+      Build faster
+    </h1>
+
+    <p
+      class="mt-6 max-w-2xl text-balance text-xl font-medium text-slate-200 sm:text-2xl"
+    >
+      Ship your best work without the busywork.
+    </p>
+
+    <p
+      class="mt-5 max-w-2xl text-pretty text-base leading-7 text-slate-400 sm:text-lg sm:leading-8"
+    >
+      ACME brings your roadmap, releases, and team into one calm workspace — so
+      momentum never waits on process.
+    </p>
+
+    <div
+      class="mt-10 flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row"
+    >
+      <a
+        href="#get-started"
+        class="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-primary px-7 py-3.5 text-base font-semibold text-surface shadow-lg shadow-brand-primary/25 transition hover:bg-brand-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:w-auto"
+      >
+        Start building free
+        <FiArrowRight
+          aria-hidden="true"
+          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+        />
+      </a>
+
+      <a
+        href="#how-it-works"
+        class="group inline-flex w-full items-center justify-center gap-3 rounded-full border border-white/10 bg-white/5 px-6 py-3.5 text-base font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:w-auto"
+      >
+        <span class="grid h-7 w-7 place-items-center rounded-full bg-white/10">
+          <FiPlay aria-hidden="true" className="h-3 w-3 translate-x-px" />
+        </span>
+        See how it works
+      </a>
+    </div>
+
+    <p class="mt-6 text-sm text-slate-500">
+      Free for 14 days. No credit card required.
+    </p>
+
+    <div class="mt-16 w-full max-w-4xl">
+      <div
+        class="rounded-3xl border border-white/10 bg-white/5 p-2 shadow-2xl shadow-black/40 ring-1 ring-white/5 sm:p-3"
+      >
+        <div
+          class="overflow-hidden rounded-2xl border border-white/10 bg-night-soft"
+        >
+          <div class="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
+            <span class="ml-3 text-xs font-medium text-slate-500">
+              app.acme.com/overview
+            </span>
+          </div>
+          <img
+            src="/assets/images/hero.png"
+            alt="Product dashboard"
+            width="1200"
+            height="800"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+            class="h-auto w-full"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
