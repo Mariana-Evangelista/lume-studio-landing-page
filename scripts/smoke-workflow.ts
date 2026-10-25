@@ -8,16 +8,18 @@ async function main() {
   const workflow = mastra.getWorkflow("landing-page-workflow");
   const run = await workflow.createRun();
 
-  const runId = crypto.randomUUID();
+  const mastraRunId = run.runId;
 
-  console.warn(`Run ID: ${runId}`);
-  console.warn(`Projeto: ${validFixture.project.id}`);
-  console.warn(`Change: add-${validFixture.project.id}-landing\n`);
+  const domainRunId = crypto.randomUUID();
+
+  console.warn(`Mastra Run ID (use este para resume): ${mastraRunId}`);
+  console.warn(`Domain Run ID (TaskRun): ${domainRunId}`);
+  console.warn(`Project: ${validFixture.project.id}\n`);
 
   try {
     const result = await run.start({
       inputData: {
-        runId,
+        runId: domainRunId,
         pageSpec: validFixture,
         changeId: `add-${validFixture.project.id}-landing`,
         taskId: `landing-page-${validFixture.project.id}`,
