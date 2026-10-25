@@ -32,6 +32,8 @@ const PROMPT_TEXT = `
   - Use semantic section ids: header, hero, about, services, projects, contact, footer.
   - "layout" must be one of: "single-column", "two-column", "grid", "stack".
   - Do NOT include any text before or after the JSON. Start with '{' and end with '}'.
+  - Do NOT describe colors or fonts.
+  - Return ONLY the JSON. No prose, no markdown fences.
   `.trim();
 
 export const analyzeVisualStep = createStep({
