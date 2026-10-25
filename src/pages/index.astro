@@ -1,9 +1,10 @@
 ---
+import SiteHeader from "../components/sections/SiteHeader.astro";
 import Hero from "../components/sections/Hero.astro";
 import "../styles/global.css";
 ---
 
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth scroll-pt-24">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -13,15 +14,36 @@ import "../styles/global.css";
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
 			rel="stylesheet"
 		/>
-		<title>Astro</title>
+		<title>ACME — Build faster</title>
+		<meta
+			name="description"
+			content="The platform for teams that want to deliver faster."
+		/>
+		<meta name="robots" content="index,follow" />
+		<meta name="theme-color" content="#011526" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="ACME — Build faster" />
+		<meta
+			property="og:description"
+			content="The platform for teams that want to deliver faster."
+		/>
 	</head>
 	<body
-		class="min-h-screen bg-night font-sans text-slate-300 antialiased selection:bg-brand-primary selection:text-surface"
+		class="min-h-screen bg-night font-sans text-content antialiased selection:bg-brand-primary selection:text-surface"
 	>
-		<main>
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-5 focus:py-2 focus:text-sm focus:font-semibold focus:text-night"
+		>
+			Skip to content
+		</a>
+
+		<SiteHeader />
+
+		<main id="main">
 			<Hero />
 		</main>
 	</body>
