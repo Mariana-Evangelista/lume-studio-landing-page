@@ -78,6 +78,8 @@ export const implementTaskStep = createStep({
       { cwd: inputData.worktreePath },
     );
 
+    console.warn(`✅ [implement-task] Commit successfully completed: ${sha.trim()}\n`);
+
     return {
       ...inputData,
       commitSha: sha.trim(),

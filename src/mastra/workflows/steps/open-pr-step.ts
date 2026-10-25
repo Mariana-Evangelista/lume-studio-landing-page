@@ -1,6 +1,10 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 export const openPrStep = createStep({
   id: "open-pr",
@@ -25,6 +29,18 @@ export const openPrStep = createStep({
     const prAdapter = getPrAdapter();
     const repo = getTaskRunRepository();
 
+    console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch} to origin...`);
+
+    try {
+      await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
+        cwd: inputData.worktreePath,
+        shell: true,
+      });
+    } catch {
+      console.warn(`⚠️ [open-pr] The push failed, or the branch was already up to date.`);
+    }
+
+    console.warn(`📦 [open-pr] Creating Pull Request...`);
     const pr = await prAdapter.create({
       worktreePath: inputData.worktreePath,
       branch: inputData.branch,

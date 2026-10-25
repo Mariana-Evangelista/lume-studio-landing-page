@@ -16,12 +16,27 @@ export class GitHeadlessAdapter implements WorktreeAdapter {
     await mkdir(this.worktreesRoot, { recursive: true });
     const worktreePath = join(this.worktreesRoot, input.name);
 
-    await execFileAsync("git", [
+     const createCmd = () => execFileAsync("git", [
       "worktree", "add",
       "-b", input.branch,
       worktreePath,
       input.baseRef,
     ], { cwd: this.repoRoot });
+
+    try {
+      await createCmd();
+    } catch (err) {
+      const msg = (err as Error).message;
+
+      if (msg.includes("already exists")) {
+        console.warn(`⚠️  Branch ${input.branch} already exists. Cleaning up and trying again...`);
+        await execFileAsync("git", ["worktree", "prune"], { cwd: this.repoRoot });
+        await execFileAsync("git", ["branch", "-D", input.branch], { cwd: this.repoRoot }).catch(() => {});
+        await createCmd(); 
+      } else {
+        throw err;
+      }
+    }
 
     return {
       worktreePath,

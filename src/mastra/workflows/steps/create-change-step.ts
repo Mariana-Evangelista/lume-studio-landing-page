@@ -44,7 +44,7 @@ export const createChangeStep = createStep({
     const changeId = `add-${inputData.projectId}-landing`;
 
     try {
-      await execAsync(`openspec new change ${changeId} --json`, {
+      await execAsync(`openspec new change ${changeId}`, {
       cwd: process.cwd(),
     });
     } catch (err) {
