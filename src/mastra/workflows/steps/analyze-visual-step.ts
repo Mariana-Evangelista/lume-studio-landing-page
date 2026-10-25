@@ -8,7 +8,7 @@ import {
 } from "../../agents/visual-analyzer";
 
 const PROMPT_TEXT = `
-  You are a visual analyst. Use the MCP vision tool to analyze the image at the absolute path provided below.
+  You are a visual analyst. Use the vision tool to analyze the image at the absolute path provided below.
 
   Then, return ONLY a JSON object matching this exact shape.
 
