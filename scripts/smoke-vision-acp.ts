@@ -5,13 +5,17 @@ import {
   visualTreeSchema,
 } from "../src/mastra/agents/visual-analyzer";
 import z from "zod";
+import sharp from "sharp";
 
-const img = await readFile("tests/fixtures/reference.png");
-const base64 = img.toString("base64");
+const imgBuffer = await readFile("tests/fixtures/reference.png");
+
+const resizedBuffer = await sharp(imgBuffer)
+  .resize({ width: 1440, withoutEnlargement: true })
+  .png({ quality: 80 })
+  .toBuffer();
 
 const PROMPT = `
-You are a visual analyst. Analyze the attached landing page screenshot.
-Use the vision tool to analyze the image at this path: ${img}
+You are a visual analyst. Analyze the attached landing page screenshot using vision tool.
 
 Return ONLY a JSON object matching this exact shape.
 
@@ -68,7 +72,7 @@ async function tryAnalyze(extraPrompt = ""): Promise<unknown> {
         type: "text" as const,
         text: extraPrompt ? `${PROMPT}\n\n${extraPrompt}` : PROMPT,
       },
-      { type: "image" as const, image: base64, mimeType: "image/png" },
+      { type: "image" as const, image: resizedBuffer, mimeType: "image/png" },
     ],
   });
 
