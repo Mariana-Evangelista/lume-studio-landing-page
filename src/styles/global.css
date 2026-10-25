@@ -3,9 +3,15 @@
 @theme {
   --color-brand-primary: #2563eb;
   --color-surface: #ffffff;
-  --color-night: #050914;
-  --color-night-soft: #0a1324;
-  --color-content: #e2e8f0;
+  --color-night: #011526;
+  --color-night-soft: #021c31;
+  --color-content: #aabac6;
+  --color-accent: #cc9c33;
+  --color-accent-soft: #e3bb62;
+  --color-teal: #23909b;
+  --color-teal-light: #67c7d2;
+  --color-paper: #7d858b;
+  --color-ink-line: #3f5563;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius-card: 1rem;
 }
