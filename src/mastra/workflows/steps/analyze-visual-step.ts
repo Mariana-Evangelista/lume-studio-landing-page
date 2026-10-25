@@ -116,7 +116,7 @@ export const analyzeVisualStep = createStep({
       const raw = extractJson(res.text);;
       console.warn("Extracted JSON:", raw.slice(0, 200), "...");
 
-      return JSON.parse(raw) as unknown;
+      return JSON.parse(raw);
     }
 
     let parsed: unknown;
