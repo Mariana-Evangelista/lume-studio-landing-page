@@ -87,9 +87,9 @@ export const createChangeStep = createStep({
     Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
 
     Rules:
-    - Each task must be small enough to produce one reviewable PR.
-    - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
-    - Do NOT mix theme foundation, hero, form, and SEO in the same task.
+    - "files" MUST be an array of strings (e.g. ["src/pages/index.astro"]).
+    - "acceptance" MUST be an array of strings (e.g. ["Mobile menu works", "Button is clickable"]).
+    - Do NOT return a single comma-separated string for arrays.
 
     PageSpec:
     ${JSON.stringify(inputData.pageSpec, null, 2)}
