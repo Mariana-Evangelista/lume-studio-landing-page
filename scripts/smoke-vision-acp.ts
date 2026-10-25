@@ -89,7 +89,7 @@ try {
 const result = visualTreeSchema.safeParse(parsed);
 
 if (!result.success) {
-  console.warn("Schema inválido. Tentando correção...");
+  console.warn("Invalid Schema. Try correction...");
   console.warn(JSON.stringify(z.treeifyError(result.error), null, 2));
   const correction = `
         Your previous response did NOT match the required schema.
