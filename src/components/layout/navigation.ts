@@ -4,7 +4,7 @@ export interface NavLink {
 }
 
 export const navLinks: NavLink[] = [
-  { label: "Home", href: "#home" },
+  { label: "Home", href: "#hero" },
   { label: "About Me", href: "#about" },
   { label: "Services", href: "#services" },
   { label: "Projects", href: "#projects" },
@@ -13,7 +13,7 @@ export const navLinks: NavLink[] = [
 
 export const footerNavColumns: NavLink[][] = [
   [
-    { label: "Home", href: "#home" },
+    { label: "Home", href: "#hero" },
     { label: "About Me", href: "#about" },
   ],
   [
