@@ -13,7 +13,7 @@ const linkClass =
   class="sticky top-0 z-50 w-full border-b border-ink-line/25 bg-night/90 backdrop-blur-md"
 >
   <Container
-    class="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-4 lg:gap-6"
+    class="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-4 lg:grid-cols-[1fr_auto_1fr] lg:gap-6"
   >
     <a
       href="#home"
@@ -39,7 +39,7 @@ const linkClass =
 
     <nav
       aria-label="Primary"
-      class="hidden items-center justify-center gap-x-7 lg:flex"
+      class="hidden items-center justify-center justify-self-center gap-x-7 lg:flex"
     >
       {
         navLinks.map((link, index) => (
