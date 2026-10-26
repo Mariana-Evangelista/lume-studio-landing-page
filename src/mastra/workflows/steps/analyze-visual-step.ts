@@ -2,39 +2,39 @@ import { createStep } from "@mastra/core/workflows";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import sharp from "sharp"; 
 import {
   createVisualAnalyzer,
   visualTreeSchema,
 } from "../../agents/visual-analyzer";
 
 const PROMPT_TEXT = `
-  You are a visual analyst. Use the vision tool to analyze the image at the absolute path provided below.
+You are a visual analyst. Analyze the attached landing page screenshot using vision tool.
 
-  Then, return ONLY a JSON object matching this exact shape.
+Return ONLY a JSON object matching this exact shape.
 
-  {
-    "viewport": { "width": 1440, "height": 900 },
-    "sections": [
-      {
-        "id": "hero",
-        "layout": "two-column",
-        "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
-        "constraints": ["primary CTA above the fold"]
-      }
-    ],
-    "constraints": ["hero image aligned right"]
-  }
+{
+  "viewport": { "width": 1440, "height": 900 },
+  "sections": [
+    {
+      "id": "hero",
+      "layout": "two-column",
+      "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
+      "constraints": ["primary CTA above the fold"]
+    }
+  ],
+  "constraints": ["hero image aligned right"]
+}
 
-  REQUIREMENTS:
-  - "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot.
-  - "elements" MUST list at least one element per section.
-  - Do NOT return empty arrays. An empty "sections" array is invalid.
-  - Use semantic section ids: header, hero, about, services, projects, contact, footer.
-  - "layout" must be one of: "single-column", "two-column", "grid", "stack".
-  - Do NOT include any text before or after the JSON. Start with '{' and end with '}'.
-  - Do NOT describe colors or fonts.
-  - Return ONLY the JSON. No prose, no markdown fences.
-  `.trim();
+REQUIREMENTS:
+- "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot (header, hero, about, services, projects, contact, footer).
+- "elements" MUST list at least one element per section.
+- Do NOT return empty arrays. An empty "sections" array is invalid.
+- Use semantic section ids: hero, about, services, projects, contact, footer.
+- "layout" must be one of: "single-column", "two-column", "grid", "stack".
+- Do NOT describe colors or fonts.
+- Return ONLY the JSON. No prose, no markdown fences.
+`.trim();
 
 export const analyzeVisualStep = createStep({
   id: "analyze-visual",
@@ -70,8 +70,12 @@ export const analyzeVisualStep = createStep({
     }
 
     const absolutePath = join(inputData.worktreePath, imagePath);
-    const imageBuffer = await readFile(absolutePath);
-    const base64 = imageBuffer.toString("base64");
+    const imgBuffer = await readFile(absolutePath);
+
+    const resizedBuffer = await sharp(imgBuffer)
+      .resize({ width: 1440, withoutEnlargement: true })
+      .png({ quality: 80 })
+      .toBuffer();
 
     function extractJson(text: string): string {
       const trimmed = text.trim();
@@ -96,24 +100,23 @@ export const analyzeVisualStep = createStep({
     const visualAnalyzer = createVisualAnalyzer();
 
     async function tryAnalyze(extraPrompt = "") {
-      const res = await visualAnalyzer.generate([
-        {
-          role: "user",
-          content: [
-            {
-              type: "text" as const,
-              text: extraPrompt ? `${PROMPT_TEXT}\n\n${extraPrompt}` : PROMPT_TEXT,
-            },
-            {
-              type: "image" as const,
-              image: base64,
-              mimeType: "image/png"
-            },
-          ],
-        },
-      ]);
+      
+      const res = await visualAnalyzer.generate({
+        role: "user",
+        content: [
+          {
+            type: "text" as const,
+            text: extraPrompt ? `${PROMPT_TEXT}\n\n${extraPrompt}` : PROMPT_TEXT,
+          },
+          {
+            type: "image" as const,
+            image: resizedBuffer,
+            mimeType: "image/png"
+          },
+        ],
+      });
 
-      const raw = extractJson(res.text);;
+      const raw = extractJson(res.text);
       console.warn("Extracted JSON:", raw.slice(0, 200), "...");
 
       return JSON.parse(raw);
