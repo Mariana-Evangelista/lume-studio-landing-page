@@ -1,0 +1,80 @@
+---
+/**
+ * Canonical <head> metadata for every route.
+ *
+ * Keeps title, description, robots, canonical, social cards, and JSON-LD in
+ * one place so the base layout stays focused on document structure. Every
+ * value can be overridden per page; the site config supplies the defaults.
+ */
+import { absoluteUrl, site } from "../../config/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  robots?: string;
+  image?: string;
+  imageAlt?: string;
+  keywords?: string[];
+  structuredData?: Record<string, unknown>[];
+  type?: "website" | "article";
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  robots = site.robots,
+  image = site.ogImage.path,
+  imageAlt = site.ogImage.alt,
+  keywords = site.keywords,
+  structuredData = [],
+  type = "website",
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, site.url).href;
+const imageUrl = absoluteUrl(image);
+
+// Escape "<" so untrusted JSON-LD values cannot close the script element.
+const jsonLd = structuredData.map((entry) =>
+  JSON.stringify(entry).replace(/</g, "\\u003c"),
+);
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
+<meta name="robots" content={robots} />
+<link rel="canonical" href={canonicalUrl} />
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+  rel="stylesheet"
+/>
+<link rel="preload" as="image" href={site.ogImage.path} fetchpriority="high" />
+
+<meta name="theme-color" content={site.themeColor} />
+<meta name="color-scheme" content="dark" />
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:locale" content={site.locale} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:type" content={site.ogImage.type} />
+<meta property="og:image:width" content={String(site.ogImage.width)} />
+<meta property="og:image:height" content={String(site.ogImage.height)} />
+<meta property="og:image:alt" content={imageAlt} />
+
+<meta name="twitter:card" content={site.twitterCard} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+{jsonLd.map((data) => <script type="application/ld+json" set:html={data} />)}

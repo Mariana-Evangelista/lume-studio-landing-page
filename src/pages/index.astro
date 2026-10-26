@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { site } from "../config/site";
 import SiteHeader from "../components/sections/SiteHeader.astro";
 import Hero from "../components/sections/Hero.astro";
 import About from "../components/sections/About.astro";
@@ -9,7 +10,12 @@ import Contact from "../components/sections/Contact.astro";
 import SiteFooter from "../components/sections/SiteFooter.astro";
 ---
 
-<BaseLayout>
+<BaseLayout
+  title={site.title}
+  description={site.description}
+  robots={site.robots}
+  keywords={site.keywords}
+>
   <SiteHeader />
 
   <main id="main">
