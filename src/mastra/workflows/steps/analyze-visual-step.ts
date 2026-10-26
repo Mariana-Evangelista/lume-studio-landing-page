@@ -154,6 +154,9 @@ export const analyzeVisualStep = createStep({
 
     const first = visualTreeSchema.safeParse(parsed);
     if (first.success) {
+      cache.set(hash, JSON.stringify(first.data));
+      cache.close();
+
       return { ...inputData, visualTree: first.data };
     }
 
@@ -172,11 +175,14 @@ export const analyzeVisualStep = createStep({
     const second = visualTreeSchema.safeParse(retry);
 
     if (!second.success) {
+      cache.close();
       throw new Error(
         `visual-analyzer failed after fix. Errors: ${JSON.stringify(z.treeifyError(second.error), null, 2)}`,
       );
     }
 
+    cache.set(hash, JSON.stringify(second.data));
+    cache.close();
     return { ...inputData, visualTree: second.data };
   },
 });
