@@ -37,7 +37,7 @@ export const archiveStep = createStep({
     }
 
     await execAsync(`openspec archive "${run.changeId}"`, {
-      cwd: run.worktreePath,
+      cwd: process.cwd(),
     });
 
     repo.updateStatus(inputData.runId, "completed", {
