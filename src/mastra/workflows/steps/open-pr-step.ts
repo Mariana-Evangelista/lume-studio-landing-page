@@ -25,6 +25,7 @@ export const openPrStep = createStep({
     decision: z.enum(["approve", "request_changes", "reject"]),
     comment: z.string().optional(),
   }),
+  retries: 3,
   execute: async ({ inputData, resumeData, suspend }) => {
     const prAdapter = getPrAdapter();
     const repo = getTaskRunRepository();

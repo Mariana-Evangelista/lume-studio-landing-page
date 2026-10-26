@@ -7,34 +7,11 @@ import {
   createVisualAnalyzer,
   visualTreeSchema,
 } from "../../agents/visual-analyzer";
+import type { PageSpec } from "../../../engine/schemas";
+import { createHash } from "node:crypto";
+import { VisualCacheRepository } from "../../../engine/persistence/visual-cache-repository";
 
-const PROMPT_TEXT = `
-You are a visual analyst. Analyze the attached landing page screenshot using vision tool.
 
-Return ONLY a JSON object matching this exact shape.
-
-{
-  "viewport": { "width": 1440, "height": 900 },
-  "sections": [
-    {
-      "id": "hero",
-      "layout": "two-column",
-      "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
-      "constraints": ["primary CTA above the fold"]
-    }
-  ],
-  "constraints": ["hero image aligned right"]
-}
-
-REQUIREMENTS:
-- "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot (header, hero, about, services, projects, contact, footer).
-- "elements" MUST list at least one element per section.
-- Do NOT return empty arrays. An empty "sections" array is invalid.
-- Use semantic section ids: hero, about, services, projects, contact, footer.
-- "layout" must be one of: "single-column", "two-column", "grid", "stack".
-- Do NOT describe colors or fonts.
-- Return ONLY the JSON. No prose, no markdown fences.
-`.trim();
 
 export const analyzeVisualStep = createStep({
   id: "analyze-visual",
@@ -59,10 +36,43 @@ export const analyzeVisualStep = createStep({
     baseRef: z.string(),
     visualTree: visualTreeSchema,
   }),
+  retries: 3,
   execute: async ({ inputData }) => {
-    const pageSpec = inputData.pageSpec as {
-      visualReference?: { imagePath?: string };
-    };
+    const pageSpec = inputData.pageSpec as PageSpec
+
+    const userSections = pageSpec.content.sections.map((s) => s.id);
+
+    const PROMPT_TEXT = `
+    You are a visual analyst. Analyze the attached landing page screenshot using vision tool.
+
+    CRITICAL: The user has defined these exact section IDs: ${JSON.stringify(userSections)}.
+    You MUST use these exact IDs in your "sections" array. Map what you see to these IDs.
+    If a visible section does not match any user ID, ignore it.
+
+    Return ONLY a JSON object matching this exact shape.
+
+    {
+      "viewport": { "width": 1440, "height": 900 },
+      "sections": [
+        {
+          "id": "hero",
+          "layout": "two-column",
+          "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
+          "constraints": ["primary CTA above the fold"]
+        }
+      ],
+      "constraints": ["hero image aligned right"]
+    }
+
+    REQUIREMENTS:
+    - "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot (header, hero, about, services, projects, contact, footer).
+    - "elements" MUST list at least one element per section.
+    - Do NOT return empty arrays. An empty "sections" array is invalid.
+    - Use semantic section ids: hero, about, services, projects, contact, footer.
+    - "layout" must be one of: "single-column", "two-column", "grid", "stack".
+    - Do NOT describe colors or fonts.
+    - Return ONLY the JSON. No prose, no markdown fences.
+    `.trim();
 
     const imagePath = pageSpec.visualReference?.imagePath;
     if (!imagePath) {
@@ -76,6 +86,16 @@ export const analyzeVisualStep = createStep({
       .resize({ width: 1440, withoutEnlargement: true })
       .png({ quality: 80 })
       .toBuffer();
+
+    const hash = createHash("sha256").update(resizedBuffer).digest("hex");
+    const cache = new VisualCacheRepository();
+
+    const cached = cache.get(hash);
+    if (cached) {
+      console.warn("⚡ [analyze-visual] Cache hit! Using saved VisualTree.");
+      const visualTree = visualTreeSchema.parse(JSON.parse(cached));
+      return { ...inputData, visualTree };
+    }
 
     function extractJson(text: string): string {
       const trimmed = text.trim();

@@ -1,15 +1,16 @@
 import { createStep } from "@mastra/core/workflows";
+import { exec } from "node:child_process";
 import { promisify } from "node:util";
+import { access } from "node:fs/promises";
+import { join } from "node:path";
+import { constants } from "node:fs";
 import { z } from "zod";
 import { getTaskRunRepository } from "../../../engine/registry";
-import { exec } from "node:child_process";
-
 
 const execAsync = promisify(exec);
 
 export const archiveStep = createStep({
   id: "archive-openspec",
-
   inputSchema: z.object({
     runId: z.string(),
     status: z.enum(["merged", "not-merged"]),
@@ -20,8 +21,8 @@ export const archiveStep = createStep({
     status: z.enum(["completed", "not-merged", "failed"]),
     commitSha: z.string().optional(),
   }),
+  retries: 3,
   execute: async ({ inputData }) => {
-  
     if (inputData.status !== "merged") {
       return {
         runId: inputData.runId,
@@ -36,9 +37,24 @@ export const archiveStep = createStep({
       throw new Error(`TaskRun not found: ${inputData.runId}`);
     }
 
-    await execAsync(`openspec archive "${run.changeId}"`, {
-      cwd: process.cwd(),
-    });
+    const changePath = join(process.cwd(), "openspec", "changes", run.changeId);
+
+    try {
+      await access(changePath, constants.F_OK);
+      
+      await execAsync(`openspec archive "${run.changeId}"`, {
+        cwd: process.cwd(),
+      });
+      console.warn(`✅ [archive] Change "${run.changeId}" archive.`);
+      
+    } catch (err) {
+      const error = err as NodeJS.ErrnoException;
+      if (error.code === "ENOENT") {
+        console.warn(`⚠️ [archive] Change "${run.changeId}" has already been archived. Skipping command`);
+      } else {
+        throw err;
+      }
+    }
 
     repo.updateStatus(inputData.runId, "completed", {
       commitSha: inputData.commitSha,

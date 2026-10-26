@@ -17,6 +17,7 @@ export const validateSpecStep = createStep({
     changeId: z.string(),
     taskId: z.string(),
   }),
+  retries: 0,
   execute: async ({ inputData }) => {
     const result = validatePageSpec(inputData.pageSpec);
     if (!result.success) {

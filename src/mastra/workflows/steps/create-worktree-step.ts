@@ -23,6 +23,7 @@ export const createWorktreeStep = createStep({
     changeId: z.string(),
     taskId: z.string(),
   }),
+  retries: 0,
   execute: async ({ inputData }) => {
     const { adapter } = await createWorktreeAdapter();
     const branch = buildBranchName(

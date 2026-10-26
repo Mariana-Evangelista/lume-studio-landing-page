@@ -18,7 +18,7 @@ export const implementTaskStep = createStep({
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
-    visualTree: visualTreeSchema,
+    visualTree: visualTreeSchema
   }),
   outputSchema: z.object({
     runId: z.string(),
@@ -31,6 +31,7 @@ export const implementTaskStep = createStep({
     baseRef: z.string(),
     commitSha: z.string(),
   }),
+  retries: 1,
   execute: async ({ inputData }) => {
     const astroBuilder = createAstroBuilder(inputData.worktreePath);
 

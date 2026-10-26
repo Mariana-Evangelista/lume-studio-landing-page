@@ -66,6 +66,7 @@ export const verifyMergeStep = createStep({
     status: z.enum(["merged", "not-merged"]),
     commitSha: z.string().optional(),
   }),
+  retries: 3,
   execute: async ({ inputData }) =>
     verifyMergeLogic(inputData, {
       prAdapter: getPrAdapter(),
