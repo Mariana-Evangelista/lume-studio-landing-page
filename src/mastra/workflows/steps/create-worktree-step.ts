@@ -2,6 +2,7 @@ import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
 import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
 import { buildBranchName } from "../../../engine/git/branch-naming";
+import { getTaskRunRepository } from "../../../engine/registry";
 
 export const createWorktreeStep = createStep({
   id: "create-worktree",
@@ -22,6 +23,7 @@ export const createWorktreeStep = createStep({
     changeId: z.string(),
     taskId: z.string(),
   }),
+  retries: 0,
   execute: async ({ inputData }) => {
     const { adapter } = await createWorktreeAdapter();
     const branch = buildBranchName(
@@ -35,6 +37,26 @@ export const createWorktreeStep = createStep({
       baseRef: "master",
       branch,
     });
+
+    const repo = getTaskRunRepository();
+    const now = new Date().toISOString();
+
+    repo.create({
+      runId: inputData.runId,
+      projectId: inputData.projectId,
+      changeId: inputData.changeId,
+      taskId: inputData.taskId,
+      branch: worktree.branch,
+      worktreePath: worktree.worktreePath,
+      baseRef: worktree.baseRef,
+      status: "worktree-created",
+      attempts: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    console.warn(`💾 [create-worktree] TaskRun ${inputData.runId} saved in the bank.`);
+    
     return {
       runId: inputData.runId,
       pageSpec: inputData.pageSpec,

@@ -60,6 +60,7 @@ export const createChangeStep = createStep({
     changeId: z.string(),
     taskId: z.string(),
   }),
+  retries: 2,
   execute: async ({ inputData }) => {
     const changeId = `add-${inputData.projectId}-landing`;
 

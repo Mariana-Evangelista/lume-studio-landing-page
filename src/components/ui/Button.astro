@@ -1,0 +1,26 @@
+---
+interface Props {
+  href: string;
+  label?: string;
+  class?: string;
+  "data-testid"?: string;
+}
+
+const {
+  href,
+  label = "Let's Talk",
+  class: className,
+  "data-testid": testId,
+} = Astro.props;
+---
+
+<a
+  href={href}
+  data-testid={testId}
+  class:list={[
+    "inline-flex items-center justify-center rounded-pill bg-accent px-6 py-3 text-sm font-semibold whitespace-nowrap text-night shadow-sketch-sm transition hover:-translate-y-0.5 hover:bg-accent-soft hover:shadow-sketch focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary",
+    className,
+  ]}
+>
+  {label}
+</a>

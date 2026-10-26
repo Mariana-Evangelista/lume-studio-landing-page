@@ -1,0 +1,181 @@
+import { createStep } from "@mastra/core/workflows";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { z } from "zod";
+import { visualTreeSchema } from "../../agents/visual-analyzer";
+import { createAstroBuilder } from "../../agents/astro-builder";
+import { scanCode, scanSeo } from "./gate-utils";
+import type { PageSpec } from "../../../engine/schemas";
+
+const execFileAsync = promisify(execFile);
+
+export const implementAndGateStep = createStep({
+  id: "implement-and-gate",
+  inputSchema: z.object({
+    runId: z.string(),
+    pageSpec: z.unknown(),
+    projectId: z.string(),
+    changeId: z.string(),
+    taskId: z.string(),
+    worktreePath: z.string(),
+    branch: z.string(),
+    baseRef: z.string(),
+    visualTree: visualTreeSchema,
+    attempts: z.number().default(0),
+    gateError: z.string().optional(),
+  }),
+  outputSchema: z.object({
+    runId: z.string(),
+    pageSpec: z.unknown(),
+    projectId: z.string(),
+    changeId: z.string(),
+    taskId: z.string(),
+    worktreePath: z.string(),
+    branch: z.string(),
+    baseRef: z.string(),
+    visualTree: visualTreeSchema,
+    attempts: z.number(),
+    gateError: z.string().optional(),
+    commitSha: z.string().optional(),
+  }),
+  execute: async ({ inputData }) => {
+    const attempt = inputData.attempts + 1;
+    console.warn(`\n🤖 [implement-and-gate] Attempt ${attempt}/3...`);
+
+    const astroBuilder = createAstroBuilder(inputData.worktreePath);
+    const errorContext = inputData.gateError
+      ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues:\n${inputData.gateError}`
+      : "";
+
+    const prompt = `
+    You are an expert Astro developer. Implement task ${inputData.taskId}.
+    CRITICAL: Use file system tools to create/modify files on disk.
+
+    Hard rules:
+    - Astro for static content, React ONLY for interactive islands.
+    - Tailwind only; NEVER use <style> or style="".
+    - Use react-icons for icons.
+
+    PageSpec:
+    ${JSON.stringify(inputData.pageSpec, null, 2)}
+
+    VisualTree:
+    ${JSON.stringify(inputData.visualTree, null, 2)}
+    ${errorContext}
+    `.trim();
+
+    try {
+      await astroBuilder.generate(prompt);
+
+      const { stdout: status } = await execFileAsync(
+        "git",
+        ["status", "--porcelain"],
+        { cwd: inputData.worktreePath }
+      );
+
+      if (!status.trim()) {
+        throw new Error("No files were modified on disk.");
+      }
+
+      await execFileAsync("git", ["add", "-A"], {
+        cwd: inputData.worktreePath,
+      });
+
+      await execFileAsync(
+        "git",
+        ["commit", "-m", `feat(${inputData.taskId}): attempt ${attempt}`],
+        { cwd: inputData.worktreePath }
+      );
+
+      console.warn(
+        `🔨 [implement-and-gate] Running build, lint, and typecheck validation...`
+      );
+
+      await execFileAsync("npm", ["run", "lint"], {
+        cwd: inputData.worktreePath,
+        shell: true,
+      });
+
+      await execFileAsync("npm", ["run", "typecheck"], {
+        cwd: inputData.worktreePath,
+        shell: true,
+      });
+
+      await execFileAsync("npm", ["run", "build"], {
+        cwd: inputData.worktreePath,
+        shell: true,
+      });
+
+      console.warn(
+        `🛡️ [implement-and-gate] Running scanners (Code & SEO)...`
+      );
+
+      const pageSpec = inputData.pageSpec as PageSpec;
+      const allowedLibraries = pageSpec?.libraries?.allowed ?? [];
+
+      const codeViolations = await scanCode(
+        inputData.worktreePath,
+        allowedLibraries
+      );
+
+      if (codeViolations.length > 0) {
+        throw new Error(
+          `Code violations:\n${codeViolations
+            .map(
+              (v) =>
+                `[${v.rule}] ${v.file}:${v.line} - ${v.snippet}`
+            )
+            .join("\n")}`
+        );
+      }
+
+      const seoViolations = await scanSeo(
+        inputData.worktreePath,
+        pageSpec
+      );
+
+      if (seoViolations.length > 0) {
+        throw new Error(
+          `SEO violations:\n${seoViolations
+            .map((v) => `[${v.rule}] ${v.file} - ${v.snippet}`)
+            .join("\n")}`
+        );
+      }
+
+      const { stdout: sha } = await execFileAsync(
+        "git",
+        ["rev-parse", "HEAD"],
+        { cwd: inputData.worktreePath }
+      );
+
+      console.warn(`✅ [implement-and-gate] Attempt ${attempt} passed!`);
+
+      return {
+        ...inputData,
+        attempts: attempt,
+        gateError: undefined,
+        commitSha: sha.trim(),
+      };
+    } catch (err) {
+      const error = err as {
+        stdout?: string;
+        stderr?: string;
+        message: string;
+      };
+
+      const errorMsg = `${error.message}\n${error.stdout || ""}\n${
+        error.stderr || ""
+      }`.trim();
+
+      console.warn(
+        `⚠️ [implement-and-gate] Attempt ${attempt} failed. Correction loop activated.`
+      );
+
+      return {
+        ...inputData,
+        attempts: attempt,
+        gateError: errorMsg,
+      };
+    }
+  },
+});

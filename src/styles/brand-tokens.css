@@ -1,0 +1,47 @@
+/*
+ * ACME brand tokens
+ * -----------------
+ * Single source of truth for the landing page design language.
+ *
+ * - PageSpec brand tokens: brand-primary, surface, Inter
+ * - VisualTree palette: dark navy base with a single mustard accent
+ * - Shared radii, layout widths, and hand-drawn shadows
+ *
+ * Every value is exposed through Tailwind's `@theme` so components only
+ * ever consume utilities such as `bg-night`, `text-accent`, `shadow-sketch`.
+ */
+@theme {
+  /* PageSpec brand colors */
+  --color-brand-primary: #2563eb;
+  --color-surface: #ffffff;
+
+  /* VisualTree palette */
+  --color-night: #011526;
+  --color-night-soft: #021c31;
+  --color-content: #aabac6;
+  --color-accent: #cc9c33;
+  --color-accent-soft: #e3bb62;
+  --color-teal: #23909b;
+  --color-teal-light: #67c7d2;
+  --color-paper: #7d858b;
+  --color-ink-line: #3f5563;
+
+  /* Typography */
+  --font-sans: "Inter", sans-serif;
+
+  /* Radii */
+  --radius-card: 1rem;
+  --radius-frame: 1.5rem;
+  --radius-pill: 9999px;
+
+  /* Layout widths */
+  --container-page: 72rem;
+  --container-copy: 36rem;
+
+  /* Hand-drawn offset shadows */
+  --drop-shadow-headline: 0 3px 0 rgb(0 0 0 / 0.25);
+  --shadow-sketch-sm: 3px 3px 0 0 rgb(0 0 0 / 0.35);
+  --shadow-sketch: 4px 4px 0 0 rgb(0 0 0 / 0.3);
+  --shadow-sketch-lg: 6px 6px 0 0 rgb(0 0 0 / 0.3);
+  --shadow-elevated: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+}

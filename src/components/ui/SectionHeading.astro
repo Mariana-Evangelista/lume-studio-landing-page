@@ -1,0 +1,28 @@
+---
+interface Props {
+  id?: string;
+  as?: "h2" | "h3";
+  tone?: "accent" | "night";
+  class?: string;
+}
+
+const {
+  id,
+  as: Tag = "h2",
+  tone = "accent",
+  class: className,
+} = Astro.props;
+
+const toneClass = tone === "night" ? "text-night" : "text-accent";
+---
+
+<Tag
+  id={id}
+  class:list={[
+    "text-3xl leading-[0.95] font-black tracking-[0.14em] uppercase sm:text-4xl lg:text-5xl",
+    toneClass,
+    className,
+  ]}
+>
+  <slot />
+</Tag>

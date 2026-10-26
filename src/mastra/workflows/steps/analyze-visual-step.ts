@@ -2,37 +2,16 @@ import { createStep } from "@mastra/core/workflows";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import sharp from "sharp"; 
 import {
   createVisualAnalyzer,
   visualTreeSchema,
 } from "../../agents/visual-analyzer";
+import type { PageSpec } from "../../../engine/schemas";
+import { createHash } from "node:crypto";
+import { VisualCacheRepository } from "../../../engine/persistence/visual-cache-repository";
 
-const PROMPT_TEXT = `
-  You are a visual analyst. Use the MCP vision tool to analyze the image at the absolute path provided below.
 
-  Then, return ONLY a JSON object matching this exact shape.
-
-  {
-    "viewport": { "width": 1440, "height": 900 },
-    "sections": [
-      {
-        "id": "hero",
-        "layout": "two-column",
-        "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
-        "constraints": ["primary CTA above the fold"]
-      }
-    ],
-    "constraints": ["hero image aligned right"]
-  }
-
-  REQUIREMENTS:
-  - "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot.
-  - "elements" MUST list at least one element per section.
-  - Do NOT return empty arrays. An empty "sections" array is invalid.
-  - Use semantic section ids: header, hero, about, services, projects, contact, footer.
-  - "layout" must be one of: "single-column", "two-column", "grid", "stack".
-  - Do NOT include any text before or after the JSON. Start with '{' and end with '}'.
-  `.trim();
 
 export const analyzeVisualStep = createStep({
   id: "analyze-visual",
@@ -57,10 +36,43 @@ export const analyzeVisualStep = createStep({
     baseRef: z.string(),
     visualTree: visualTreeSchema,
   }),
+  retries: 3,
   execute: async ({ inputData }) => {
-    const pageSpec = inputData.pageSpec as {
-      visualReference?: { imagePath?: string };
-    };
+    const pageSpec = inputData.pageSpec as PageSpec
+
+    const userSections = pageSpec.content.sections.map((s) => s.id);
+
+    const PROMPT_TEXT = `
+    You are a visual analyst. Analyze the attached landing page screenshot using vision tool.
+
+    CRITICAL: The user has defined these exact section IDs: ${JSON.stringify(userSections)}.
+    You MUST use these exact IDs in your "sections" array. Map what you see to these IDs.
+    If a visible section does not match any user ID, ignore it.
+
+    Return ONLY a JSON object matching this exact shape.
+
+    {
+      "viewport": { "width": 1440, "height": 900 },
+      "sections": [
+        {
+          "id": "hero",
+          "layout": "two-column",
+          "elements": ["headline", "subtitle", "primary-cta", "hero-image"],
+          "constraints": ["primary CTA above the fold"]
+        }
+      ],
+      "constraints": ["hero image aligned right"]
+    }
+
+    REQUIREMENTS:
+    - "sections" MUST contain at least one entry for EACH distinct section visible in the screenshot (header, hero, about, services, projects, contact, footer).
+    - "elements" MUST list at least one element per section.
+    - Do NOT return empty arrays. An empty "sections" array is invalid.
+    - Use semantic section ids: hero, about, services, projects, contact, footer.
+    - "layout" must be one of: "single-column", "two-column", "grid", "stack".
+    - Do NOT describe colors or fonts.
+    - Return ONLY the JSON. No prose, no markdown fences.
+    `.trim();
 
     const imagePath = pageSpec.visualReference?.imagePath;
     if (!imagePath) {
@@ -68,8 +80,22 @@ export const analyzeVisualStep = createStep({
     }
 
     const absolutePath = join(inputData.worktreePath, imagePath);
-    const imageBuffer = await readFile(absolutePath);
-    const base64 = imageBuffer.toString("base64");
+    const imgBuffer = await readFile(absolutePath);
+
+    const resizedBuffer = await sharp(imgBuffer)
+      .resize({ width: 1440, withoutEnlargement: true })
+      .png({ quality: 80 })
+      .toBuffer();
+
+    const hash = createHash("sha256").update(resizedBuffer).digest("hex");
+    const cache = new VisualCacheRepository();
+
+    const cached = cache.get(hash);
+    if (cached) {
+      console.warn("⚡ [analyze-visual] Cache hit! Using saved VisualTree.");
+      const visualTree = visualTreeSchema.parse(JSON.parse(cached));
+      return { ...inputData, visualTree };
+    }
 
     function extractJson(text: string): string {
       const trimmed = text.trim();
@@ -94,27 +120,26 @@ export const analyzeVisualStep = createStep({
     const visualAnalyzer = createVisualAnalyzer();
 
     async function tryAnalyze(extraPrompt = "") {
-      const res = await visualAnalyzer.generate([
-        {
-          role: "user",
-          content: [
-            {
-              type: "text" as const,
-              text: extraPrompt ? `${PROMPT_TEXT}\n\n${extraPrompt}` : PROMPT_TEXT,
-            },
-            {
-              type: "image" as const,
-              image: base64,
-              mimeType: "image/png"
-            },
-          ],
-        },
-      ]);
+      
+      const res = await visualAnalyzer.generate({
+        role: "user",
+        content: [
+          {
+            type: "text" as const,
+            text: extraPrompt ? `${PROMPT_TEXT}\n\n${extraPrompt}` : PROMPT_TEXT,
+          },
+          {
+            type: "image" as const,
+            image: resizedBuffer,
+            mimeType: "image/png"
+          },
+        ],
+      });
 
-      const raw = extractJson(res.text);;
+      const raw = extractJson(res.text);
       console.warn("Extracted JSON:", raw.slice(0, 200), "...");
 
-      return JSON.parse(raw) as unknown;
+      return JSON.parse(raw);
     }
 
     let parsed: unknown;
@@ -129,6 +154,9 @@ export const analyzeVisualStep = createStep({
 
     const first = visualTreeSchema.safeParse(parsed);
     if (first.success) {
+      cache.set(hash, JSON.stringify(first.data));
+      cache.close();
+
       return { ...inputData, visualTree: first.data };
     }
 
@@ -147,11 +175,14 @@ export const analyzeVisualStep = createStep({
     const second = visualTreeSchema.safeParse(retry);
 
     if (!second.success) {
+      cache.close();
       throw new Error(
         `visual-analyzer failed after fix. Errors: ${JSON.stringify(z.treeifyError(second.error), null, 2)}`,
       );
     }
 
+    cache.set(hash, JSON.stringify(second.data));
+    cache.close();
     return { ...inputData, visualTree: second.data };
   },
 });

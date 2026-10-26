@@ -46,9 +46,7 @@ export default [
 
   {
     files: ["**/*.{jsx,tsx}"],
-    extends: [
-      react.configs.recommended,
-    ],
+    ...react.configs.recommended,
   },
 
   {

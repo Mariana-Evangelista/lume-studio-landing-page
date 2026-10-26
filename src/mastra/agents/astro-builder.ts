@@ -5,9 +5,10 @@ export function createAstroBuilder(worktreePath: string): AcpAgent {
     id: "astro-builder",
     name: "Astro Builder",
     description: "Implements Astro tasks inside the provided worktree.",
-    command: "cmd.exe", 
-  args: ["/c", "opencode", "acp"],
-    cwd: worktreePath,          
+    command: "cmd.exe",
+    args: ["/c", "opencode", "acp"],
+    cwd: worktreePath,
     persistSession: false,
-  });
+    
+  })
 }
