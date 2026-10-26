@@ -1,21 +1,19 @@
 ---
 import { FiGlobe } from "react-icons/fi";
-
-const navLinks = [
-  { label: "Home", href: "#home" },
-  { label: "About Me", href: "#about" },
-  { label: "Services", href: "#services" },
-  { label: "Projects", href: "#projects" },
-  { label: "Contact Me", href: "#contact" },
-];
+import Button from "../ui/Button.astro";
+import Container from "../ui/Container.astro";
+import MobileMenu from "../layout/MobileMenu";
+import { navLinks } from "../layout/navigation";
 
 const linkClass =
   "rounded-sm text-xs font-medium tracking-wide whitespace-nowrap text-content transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:text-sm";
 ---
 
-<header class="relative z-30 w-full">
-  <div
-    class="mx-auto grid max-w-page grid-cols-[1fr_auto] items-center gap-x-6 gap-y-4 px-6 py-6 lg:grid-cols-[1fr_auto_1fr] lg:py-8"
+<header
+  class="sticky top-0 z-50 w-full border-b border-ink-line/25 bg-night/90 backdrop-blur-md"
+>
+  <Container
+    class="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-4 lg:gap-6"
   >
     <a
       href="#home"
@@ -27,13 +25,13 @@ const linkClass =
       >
         A
       </span>
-      <span class="block leading-tight">
+      <span class="hidden leading-tight sm:block">
         <span
           class="block text-base font-semibold tracking-[0.22em] text-surface"
           >ACME</span
         >
         <span
-          class="mt-0.5 hidden text-[0.6rem] font-medium tracking-[0.3em] text-content/70 uppercase sm:block"
+          class="mt-0.5 block text-[0.6rem] font-medium tracking-[0.3em] text-content/70 uppercase"
           >Build faster</span
         >
       </span>
@@ -41,33 +39,34 @@ const linkClass =
 
     <nav
       aria-label="Primary"
-      class="order-3 col-span-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:order-none lg:col-span-1 sm:gap-x-7"
+      class="hidden items-center justify-center gap-x-7 lg:flex"
     >
       {
-        navLinks.map((link) => (
-          <a href={link.href} class={linkClass}>
+        navLinks.map((link, index) => (
+          <a
+            href={link.href}
+            class={linkClass}
+            aria-current={index === 0 ? "page" : undefined}
+          >
             {link.label}
           </a>
         ))
       }
     </nav>
 
-    <div class="flex items-center gap-4 justify-self-end sm:gap-6">
+    <div class="flex items-center gap-3 justify-self-end sm:gap-4">
       <button
         type="button"
         aria-label="Change language — current language is English"
-        class="inline-flex items-center gap-2 rounded-sm text-sm font-medium tracking-wide text-content transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+        class="hidden items-center gap-2 rounded-sm text-sm font-medium tracking-wide text-content transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:inline-flex"
       >
         <FiGlobe aria-hidden="true" className="h-4 w-4" />
         <span>EN</span>
       </button>
 
-      <a
-        href="#contact"
-        class="inline-flex items-center justify-center rounded-pill bg-accent px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-night shadow-sketch-sm transition hover:-translate-y-0.5 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
-      >
-        Let's Talk
-      </a>
+      <Button href="#contact" />
+
+      <MobileMenu client:load />
     </div>
-  </div>
+  </Container>
 </header>

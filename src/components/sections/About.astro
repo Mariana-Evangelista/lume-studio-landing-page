@@ -1,0 +1,111 @@
+---
+import { FiArrowUpLeft } from "react-icons/fi";
+import Container from "../ui/Container.astro";
+import SectionHeading from "../ui/SectionHeading.astro";
+
+const credentials = [
+  {
+    label: "Mission",
+    text: "make shipping software feel as fast as thinking it.",
+  },
+  {
+    label: "Experience",
+    text: "6 years building product tooling for teams of every size.",
+  },
+  {
+    label: "Principles",
+    text: "small teams, tight feedback loops, and measurable outcomes.",
+  },
+  {
+    label: "Traction",
+    text: "2,400+ teams ship with ACME every single week.",
+  },
+];
+---
+
+<section
+  id="about"
+  aria-labelledby="about-heading"
+  class="relative overflow-hidden bg-night py-20 sm:py-24"
+>
+  <Container class="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+    <div class="relative mx-auto h-[21rem] w-full max-w-md sm:h-[24rem]">
+      <div
+        aria-hidden="true"
+        class="absolute inset-x-0 top-6 mx-auto h-56 w-44 rotate-[-14deg] rounded-frame border-2 border-paper/50 bg-night-soft/40"
+      >
+      </div>
+      <div
+        aria-hidden="true"
+        class="absolute inset-x-0 top-12 mx-auto h-60 w-48 rotate-[12deg] rounded-frame border-2 border-paper/60 bg-night-soft/30"
+      >
+      </div>
+
+      <figure
+        class="absolute top-1/2 left-1/2 w-56 -translate-x-1/2 -translate-y-1/2 -rotate-2 rounded-frame border-4 border-teal bg-night-soft p-2 shadow-sketch"
+      >
+        <div class="overflow-hidden rounded-xl border border-teal/30">
+          <img
+            src="/assets/images/hero.png"
+            alt="Product dashboard"
+            width="1200"
+            height="800"
+            loading="lazy"
+            decoding="async"
+            class="h-56 w-full object-cover object-left-top"
+          />
+        </div>
+        <figcaption
+          class="mt-2 text-center text-sm italic tracking-wide text-teal-light"
+        >
+          That's us! ☺
+        </figcaption>
+      </figure>
+
+      <span
+        aria-hidden="true"
+        class="absolute -top-2 left-10 h-1.5 w-10 rotate-[-28deg] rounded-pill bg-teal/60"
+      ></span>
+      <span
+        aria-hidden="true"
+        class="absolute top-6 left-2 h-1.5 w-6 rotate-[24deg] rounded-pill bg-teal/50"
+      ></span>
+      <span
+        aria-hidden="true"
+        class="absolute right-6 -bottom-1 h-1.5 w-8 rotate-[55deg] rounded-pill bg-teal/50"
+      ></span>
+    </div>
+
+    <div class="relative">
+      <FiArrowUpLeft
+        aria-hidden="true"
+        className="mb-4 hidden h-12 w-12 -rotate-12 text-ink-line lg:block"
+      />
+
+      <SectionHeading
+        id="about-heading"
+        class="text-4xl leading-[0.95] sm:text-5xl lg:text-6xl"
+      >
+        <span class="block">About</span>
+        <span class="block">ACME</span>
+      </SectionHeading>
+
+      <ul class="mt-8 space-y-4 sm:mt-10 sm:space-y-5">
+        {
+          credentials.map((item) => (
+            <li class="flex gap-3">
+              <span
+                aria-hidden="true"
+                class="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-content"
+              />
+              <p class="max-w-xl text-sm leading-7 text-content sm:text-base">
+                <span class="font-semibold text-surface">{item.label}:</span>{" "}
+                {item.text}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Container>
+</section>
