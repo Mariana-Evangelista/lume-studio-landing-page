@@ -19,5 +19,15 @@
   "acp": {
     "max_file_read_lines": 100,
     "send_diff_only": true
+  },
+  "watcher": {
+    "ignore": [
+      "node_modules/**",
+      "dist/**",
+      ".astro/**",
+      ".mastra/**",
+      "data/**",
+      "worktrees/**"
+    ]
   }
 }

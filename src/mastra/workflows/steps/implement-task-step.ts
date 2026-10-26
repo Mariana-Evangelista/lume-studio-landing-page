@@ -18,7 +18,7 @@ export const implementTaskStep = createStep({
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
-    visualTree: visualTreeSchema
+    visualTree: visualTreeSchema,
   }),
   outputSchema: z.object({
     runId: z.string(),
@@ -31,59 +31,111 @@ export const implementTaskStep = createStep({
     baseRef: z.string(),
     commitSha: z.string(),
   }),
-  retries: 1,
+  retries: 0,
   execute: async ({ inputData }) => {
-    const astroBuilder = createAstroBuilder(inputData.worktreePath);
+    const MAX_ATTEMPTS = 3;
+    let lastError = "";
+    let commitSha = "";
 
-    const prompt = `
-    You are an expert Astro developer. Implement task ${inputData.taskId} inside this worktree.
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      console.warn(`\n🤖 [implement-task] Attempt ${attempt}/${MAX_ATTEMPTS}...`);
 
-    Hard rules:
-    - Use Astro (.astro) for static content; React (.tsx) ONLY for interactive islands.
-    - Use Tailwind classes only; NEVER <style> tags or style="" attributes.
-    - Use react-icons for all interface icons.
-    - Follow the VisualTree layout exactly (section order, layout type, constraints).
-    - After editing, run "npm run build" and fix any errors before finishing.
+      const astroBuilder = createAstroBuilder(inputData.worktreePath);
 
-    PageSpec:
-    ${JSON.stringify(inputData.pageSpec, null, 2)}
+      const errorContext = lastError
+        ? `\n\n⚠️ WARNING: Your previous attempt failed with the following error. Fix it:\n${lastError}`
+        : "";
 
-    VisualTree:
-    ${JSON.stringify(inputData.visualTree, null, 2)}
-    `.trim();
+      const prompt = `
+      You are an expert Astro developer. Implement task ${inputData.taskId} inside this worktree.
 
-    await astroBuilder.generate(prompt);
+      Hard rules:
+      - Use Astro (.astro) for static content; React (.tsx) ONLY for interactive islands.
+      - Use Tailwind classes only; NEVER use <style> tags or style="" attributes.
+      - Use react-icons for all interface icons.
+      - Follow the VisualTree layout exactly (section order, layout type, constraints).
 
-    const { stdout: status } = await execFileAsync(
-      "git",
-      ["status", "--porcelain"],
-      { cwd: inputData.worktreePath },
-    );
+      PageSpec:
+      ${JSON.stringify(inputData.pageSpec, null, 2)}
 
-    if (!status.trim()) {
+      VisualTree:
+      ${JSON.stringify(inputData.visualTree, null, 2)}
+      ${errorContext}
+      `.trim();
+
+      await astroBuilder.generate(prompt);
+
+      const { stdout: status } = await execFileAsync(
+        "git",
+        ["status", "--porcelain"],
+        { cwd: inputData.worktreePath },
+      );
+
+      if (!status.trim()) {
+        lastError = `astro-builder did not modify any files for task ${inputData.taskId}.`;
+        console.warn(
+          `⚠️ [implement-task] The agent did not modify any files. Retrying...`,
+        );
+        continue;
+      }
+
+      await execFileAsync("git", ["add", "-A"], {
+        cwd: inputData.worktreePath,
+      });
+
+      await execFileAsync(
+        "git",
+        ["commit", "-m", `feat(${inputData.taskId}): attempt ${attempt}`],
+        { cwd: inputData.worktreePath },
+      );
+
+      try {
+        console.warn(
+          `🔨 [implement-task] Validating code (npm run build)...`,
+        );
+
+        await execFileAsync("npm", ["run", "build"], {
+          cwd: inputData.worktreePath,
+          shell: true,
+        });
+
+        const { stdout: sha } = await execFileAsync(
+          "git",
+          ["rev-parse", "HEAD"],
+          { cwd: inputData.worktreePath },
+        );
+
+        commitSha = sha.trim();
+
+        console.warn(
+          `✅ [implement-task] Commit and build validated successfully: ${commitSha}\n`,
+        );
+
+        break;
+      } catch (err) {
+        const error = err as {
+          stdout?: string;
+          stderr?: string;
+          message: string;
+        };
+
+        lastError = `Build error:\n${error.stdout}\n${error.stderr}`;
+
+        console.warn(
+          `⚠️ [implement-task] Build failed. The agent will attempt to fix it on the next retry.`,
+        );
+      }
+    }
+
+    if (!commitSha) {
       throw new Error(
-        `astro-builder did not modify any files for the task ${inputData.taskId}.`,
+        `The agent failed to generate valid code after ${MAX_ATTEMPTS} attempts. Last error: ${lastError}`,
       );
     }
 
-    await execFileAsync("git", ["add", "-A"], { cwd: inputData.worktreePath });
-    await execFileAsync(
-      "git",
-      ["commit", "-m", `feat(${inputData.taskId}): implement task`],
-      { cwd: inputData.worktreePath },
-    );
-
-    const { stdout: sha } = await execFileAsync(
-      "git",
-      ["rev-parse", "HEAD"],
-      { cwd: inputData.worktreePath },
-    );
-
-    console.warn(`✅ [implement-task] Commit successfully completed: ${sha.trim()}\n`);
-
     return {
       ...inputData,
-      commitSha: sha.trim(),
+      commitSha,
     };
   },
 });
