@@ -1,0 +1,108 @@
+---
+import {
+  FiArrowUpRight,
+  FiGithub,
+  FiLinkedin,
+  FiMail,
+  FiPhone,
+  FiPhoneCall,
+} from "react-icons/fi";
+import Container from "../ui/Container.astro";
+import SectionHeading from "../ui/SectionHeading.astro";
+
+const contactRows = [
+  {
+    label: "Email",
+    value: "hello@acme.dev",
+    href: "mailto:hello@acme.dev",
+    icon: FiMail,
+  },
+  {
+    label: "Phone",
+    value: "+1 (415) 555-0134",
+    href: "tel:+14155550134",
+    icon: FiPhone,
+  },
+  {
+    label: "GitHub",
+    value: "https://github.com/acme",
+    href: "https://github.com/acme",
+    icon: FiGithub,
+  },
+  {
+    label: "LinkedIn",
+    value: "https://www.linkedin.com/company/acme",
+    href: "https://www.linkedin.com/company/acme",
+    icon: FiLinkedin,
+  },
+];
+---
+
+<section
+  id="contact"
+  aria-labelledby="contact-heading"
+  class="bg-night pt-16 pb-20 sm:pt-20 sm:pb-24"
+>
+  <Container class="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+    <div>
+      <span
+        aria-hidden="true"
+        class="mb-5 block h-1.5 w-16 -rotate-6 rounded-pill bg-teal/70"
+      ></span>
+
+      <SectionHeading id="contact-heading">Contact ACME</SectionHeading>
+
+      <p class="mt-4 max-w-xl text-sm leading-7 text-content sm:text-base">
+        A custom project built for your business. Get in touch today and request
+        a free quote.
+      </p>
+
+      <ul class="mt-8 space-y-4">
+        {
+          contactRows.map(({ label, value, href, icon: Icon }) => (
+            <li>
+              <a
+                href={href}
+                aria-label={`${label}: ${value}`}
+                class="group inline-flex items-center gap-3 rounded-sm text-sm text-content transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:text-base"
+              >
+                <Icon
+                  aria-hidden="true"
+                  className="h-5 w-5 shrink-0 text-teal-light transition-colors group-hover:text-accent"
+                />
+                <span class="underline decoration-1 underline-offset-4">
+                  {value}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <a
+        href="mailto:hello@acme.dev"
+        class="mt-8 inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-accent transition-colors hover:text-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+      >
+        Start a project
+        <FiArrowUpRight aria-hidden="true" className="h-4 w-4" />
+      </a>
+    </div>
+
+    <div
+      aria-hidden="true"
+      class="relative mx-auto grid h-64 w-64 place-items-center sm:h-72 sm:w-72"
+    >
+      <div class="absolute inset-6 rounded-full bg-teal/10 blur-2xl"></div>
+      <div class="absolute inset-0 rounded-full border border-ink-line/50"></div>
+      <div class="absolute inset-8 rounded-full border border-ink-line/40"></div>
+      <div class="absolute inset-16 rounded-full border border-dashed border-teal/40"></div>
+      <FiPhoneCall
+        className="relative h-28 w-28 -rotate-12 text-ink-line sm:h-32 sm:w-32"
+      />
+      <span class="absolute top-6 right-8 h-2 w-2 rounded-full bg-accent"></span>
+      <span class="absolute bottom-10 left-4 h-1.5 w-1.5 rounded-full bg-teal-light"></span>
+      <span class="absolute top-1/2 -left-3 h-1 w-10 rotate-[-35deg] rounded-pill bg-teal/60"></span>
+      <span class="absolute right-0 bottom-16 h-1 w-8 rotate-[40deg] rounded-pill bg-accent/60"></span>
+    </div>
+  </Container>
+</section>
