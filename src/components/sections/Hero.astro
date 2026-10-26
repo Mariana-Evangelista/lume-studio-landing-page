@@ -3,6 +3,7 @@ import { FiArrowRight } from "react-icons/fi";
 import { LuCoffee, LuLightbulb } from "react-icons/lu";
 import HeroEyebrow from "./HeroEyebrow.astro";
 import TornDivider from "../ui/TornDivider.astro";
+import Button from "../ui/Button.astro";
 ---
 
 <section
@@ -12,23 +13,23 @@ import TornDivider from "../ui/TornDivider.astro";
 >
   <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
     <div
-      class="absolute top-24 left-1/2 h-80 w-[42rem] -translate-x-1/2 rounded-full bg-teal/10 blur-3xl"
+      class="absolute top-20 left-1/2 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-teal/10 blur-3xl"
     >
     </div>
     <div
-      class="absolute right-0 bottom-40 h-72 w-72 rounded-full bg-accent/10 blur-3xl"
+      class="absolute right-0 bottom-32 h-64 w-64 rounded-full bg-accent/10 blur-3xl"
     >
     </div>
   </div>
 
   <div
-    class="mx-auto flex max-w-page flex-col items-center px-6 pt-12 pb-20 text-center sm:pt-16 sm:pb-24"
+    class="relative mx-auto flex max-w-page flex-col items-center px-6 pt-4 pb-10 text-center sm:pt-6 sm:pb-12"
   >
     <HeroEyebrow />
 
     <h1
       id="hero-heading"
-      class="mt-16 text-6xl font-black uppercase leading-[0.9] tracking-[0.01em] text-accent drop-shadow-headline sm:mt-20 sm:text-8xl lg:text-[10rem]"
+      class="mt-6 text-6xl font-black uppercase leading-[0.88] tracking-[0.02em] text-accent drop-shadow-headline sm:mt-8 sm:text-7xl lg:text-[8.5rem]"
     >
       <span class="block">Build</span>
       <span class="block">faster</span>
@@ -36,13 +37,13 @@ import TornDivider from "../ui/TornDivider.astro";
 
     <p
       data-testid="hero-subheadline"
-      class="mt-10 pl-[0.55em] text-xl font-bold tracking-[0.55em] text-content/70 sm:mt-12 sm:text-2xl"
+      class="mt-6 pl-[0.4em] text-base font-bold tracking-[0.4em] text-content/70 sm:text-lg"
     >
       ...
     </p>
 
     <p
-      class="mt-4 max-w-xl text-pretty text-lg leading-8 font-medium text-teal-light sm:text-xl sm:leading-9"
+      class="mt-3 max-w-xl text-pretty text-base leading-7 font-medium text-teal-light sm:text-lg sm:leading-8"
     >
       The platform for teams that want to deliver faster.
       <LuLightbulb
@@ -51,18 +52,21 @@ import TornDivider from "../ui/TornDivider.astro";
       />
     </p>
 
+    <p class="mt-4 text-base font-semibold tracking-wide text-accent-soft sm:text-lg">
+      I'll help you bring your ideas to life.
+    </p>
+
     <svg
       viewBox="0 0 240 24"
       fill="none"
       aria-hidden="true"
-      class="mt-6 h-6 w-52 text-teal/80 sm:mt-8 sm:w-60"
+      class="mt-2 h-5 w-48 text-teal/80 sm:w-56"
     >
       <path
         d="M3 12C31 3 59 22 88 12S146 3 175 13s41 7 62-4"
         stroke="currentColor"
         stroke-width="3"
-        stroke-linecap="round"
-      ></path>
+        stroke-linecap="round"></path>
       <path
         d="M38 19c37-9 77 5 117-3"
         stroke="currentColor"
@@ -72,23 +76,18 @@ import TornDivider from "../ui/TornDivider.astro";
     </svg>
 
     <div
-      class="mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-6 sm:mt-20"
+      class="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-5 sm:mt-10"
     >
       <LuCoffee
         aria-hidden="true"
-        className="hidden h-12 w-12 -rotate-6 text-teal/70 md:block"
+        className="hidden h-11 w-11 -rotate-6 text-teal/70 md:block"
       />
 
-      <a
-        href="#contact"
-        class="inline-flex items-center justify-center rounded-pill bg-accent px-8 py-3.5 text-base font-semibold whitespace-nowrap text-night shadow-sketch transition hover:-translate-y-0.5 hover:bg-accent-soft hover:shadow-sketch-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
-      >
-        Let's Talk
-      </a>
+      <Button href="#contact" />
 
       <a
         href="#projects"
-        class="group inline-flex items-center gap-2 rounded-sm text-base font-medium text-surface underline decoration-1 underline-offset-8 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary sm:text-lg"
+        class="group inline-flex items-center gap-2 rounded-sm text-base font-medium text-surface underline decoration-1 underline-offset-8 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
       >
         See my work
         <FiArrowRight
@@ -99,7 +98,7 @@ import TornDivider from "../ui/TornDivider.astro";
     </div>
 
     <div
-      class="relative mt-14 w-60 rotate-2 sm:w-64 xl:absolute xl:top-[26rem] xl:right-8 xl:mt-0 xl:w-64"
+      class="relative mt-10 w-56 rotate-2 sm:w-64 xl:absolute xl:right-4 xl:bottom-24 xl:mt-0 xl:w-56"
     >
       <div
         class="rounded-card border border-accent/40 bg-night-soft/90 p-1.5 shadow-elevated ring-1 ring-surface/5"
