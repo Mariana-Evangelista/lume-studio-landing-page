@@ -1,18 +1,12 @@
-import { createStep } from "@mastra/core/workflows";
-import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { promisify } from "node:util";
-import { z } from "zod";
 import fg from "fast-glob";
-import * as cheerio from "cheerio";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as cheerio from "cheerio";
 import type { PageSpec } from "../../../engine/schemas";
-
-const execFileAsync = promisify(execFile);
 
 type ScanViolation = { file: string; rule: string; line: number; snippet: string };
 
-async function scanCode(worktreePath: string, allowedLibraries: string[]): Promise<ScanViolation[]> {
+export async function scanCode(worktreePath: string, allowedLibraries: string[]): Promise<ScanViolation[]> {
   const violations: ScanViolation[] = [];
 
   const files = await fg(["**/*.{astro,ts,tsx,js,jsx}"], {
@@ -71,7 +65,7 @@ async function scanCode(worktreePath: string, allowedLibraries: string[]): Promi
   return violations;
 }
 
-async function scanSeo(worktreePath: string, pageSpec: PageSpec): Promise<ScanViolation[]> {
+export async function scanSeo(worktreePath: string, pageSpec: PageSpec): Promise<ScanViolation[]> {
   const violations: ScanViolation[] = [];
 
   const htmlPath = join(worktreePath, "dist", "index.html");
@@ -198,81 +192,3 @@ async function scanSeo(worktreePath: string, pageSpec: PageSpec): Promise<ScanVi
 
   return violations;
 }
-
-export const runGatesStep = createStep({
-  id: "run-gates",
-  inputSchema: z.object({
-    runId: z.string(),
-    pageSpec: z.unknown(),
-    projectId: z.string(),
-    changeId: z.string(),
-    taskId: z.string(),
-    worktreePath: z.string(),
-    branch: z.string(),
-    baseRef: z.string(),
-    commitSha: z.string(),
-  }),
-  outputSchema: z.object({
-    runId: z.string(),
-    worktreePath: z.string(),
-    branch: z.string(),
-    baseBranch: z.string(),
-    title: z.string(),
-    body: z.string(),
-    changeId: z.string(),
-    taskId: z.string(),
-    commitSha: z.string(),
-  }),
-  retries: 0,
-  execute: async ({ inputData }) => {
-
-     const runCommand = async (cmd: string) => {
-      try {
-        await execFileAsync("npm", ["run", cmd], { cwd: inputData.worktreePath, shell: true });
-      } catch (err) {
-        const error = err as { stdout?: string; stderr?: string; message: string };
-        throw new Error(
-          `Gate "${cmd}" failed.\nSTDOUT: ${error.stdout}\nSTDERR: ${error.stderr}\n${error.message}`,
-          { cause: err }
-        );
-      }
-    };
-
-    await runCommand("lint");
-    await runCommand("typecheck");
-    await runCommand("build");
-
-    const pageSpec = inputData.pageSpec as PageSpec;
-    const allowedLibraries = pageSpec?.libraries?.allowed ?? [];
-    const codeViolations = await scanCode(inputData.worktreePath, allowedLibraries);
-    if (codeViolations.length > 0) {
-      const msg = codeViolations
-        .map(v => `  [${v.rule}] ${v.file}:${v.line} - ${v.snippet}`)
-        .join("\n");
-      throw new Error(`Code Gate failed with ${codeViolations.length} violation(s)):\n${msg}`);
-    }
-
-    const seoViolations = await scanSeo(inputData.worktreePath, pageSpec);
-    if (seoViolations.length > 0) {
-      const msg = seoViolations
-        .map(v => `  [${v.rule}] ${v.file} - ${v.snippet}`)
-        .join("\n");
-      throw new Error(`SEO gate failed with ${seoViolations.length} violation(s):\n${msg}`);
-    }
-
-
-    const projectName = pageSpec?.project?.name ?? inputData.projectId;
-
-    return {
-      runId: inputData.runId,
-      worktreePath: inputData.worktreePath,
-      branch: inputData.branch,
-      baseBranch: inputData.baseRef.replace(/^origin\//, ""),
-      title: `feat(${inputData.projectId}): ${inputData.taskId} - ${projectName}`,
-      body: `Task ${inputData.taskId} of change ${inputData.changeId}.`,
-      changeId: inputData.changeId,
-      taskId: inputData.taskId,
-      commitSha: inputData.commitSha,
-    };
-  },
-});

@@ -4,14 +4,14 @@ import { z } from "zod";
 import { openPrStep } from "./steps/open-pr-step";
 import { verifyMergeStep } from "./steps/verify-merge-step";
 import { archiveStep } from "./steps/archive-step";
-import { runGatesStep } from "./steps/run-gates-step";
 import { validateSpecStep } from "./steps/validate-spec-step";
 import { createWorktreeStep } from "./steps/create-worktree-step";
-import { implementTaskStep } from "./steps/implement-task-step";
 import { createChangeStep } from "./steps/create-change-step";
 import { analyzeVisualStep } from "./steps/analyze-visual-step";
 import { createDelayStep } from "./steps/delay-step";
 import { visualTreeSchema } from "../agents/visual-analyzer";
+import { finalCheckStep, initLoopStep } from "./steps/loop-steps";
+import { implementAndGateStep } from "./steps/implement-and-gate-step";
 
 const analyzeVisualOutputSchema = z.object({
   runId: z.string(),
@@ -48,8 +48,14 @@ export const landingPageWorkflow = createWorkflow({
   .then(createWorktreeStep)
   .then(analyzeVisualStep)
   .then(createDelayStep(3000, analyzeVisualOutputSchema))
-  .then(implementTaskStep)
-  .then(runGatesStep)
+  .then(initLoopStep)
+  .dowhile(
+    implementAndGateStep, 
+    async ({ inputData }) => {
+      return !!inputData.gateError && inputData.attempts < 3;
+    }    
+  )
+  .then(finalCheckStep)
   .then(openPrStep)
   .then(verifyMergeStep)
   .then(archiveStep)
