@@ -30,19 +30,18 @@ export const openPrStep = createStep({
     const prAdapter = getPrAdapter();
     const repo = getTaskRunRepository();
 
-  
     if (!resumeData) {
-      console.warn(`🚀 [open-pr] Fazendo push da branch ${inputData.branch}...`);
+      console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
       try {
         await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
           cwd: inputData.worktreePath,
           shell: true,
         });
       } catch {
-        console.warn(`⚠️ [open-pr] Push falhou ou a branch já estava atualizada.`);
+        console.warn(`⚠️ [open-pr] Push failed or the branch is already up to date.`);
       }
 
-      console.warn(`📦 [open-pr] Criando Pull Request...`);
+      console.warn(`📦 [open-pr] Creating Pull Request...`);
       const pr = await prAdapter.create({
         worktreePath: inputData.worktreePath,
         branch: inputData.branch,
@@ -51,40 +50,50 @@ export const openPrStep = createStep({
         body: inputData.body,
       });
 
-  
       repo.updateStatus(inputData.runId, "awaiting-review", {
         pullRequestNumber: pr.number,
         pullRequestUrl: pr.url,
       });
 
-      console.warn(`🛑 [open-pr] PR criada (#${pr.number}). Suspendendo o workflow...`);
+      console.warn(
+        `🛑 [open-pr] Pull Request created (#${pr.number}). Suspending workflow...`,
+      );
+
       return await suspend({
         reason: "awaiting-review",
         prNumber: pr.number,
         prUrl: pr.url,
-        instructions: "Revise a PR no GitHub, faça o merge e depois retome o workflow.",
+        instructions:
+          "Review the Pull Request on GitHub, merge it, and then resume the workflow.",
       });
     }
 
-  
     const taskRun = repo.findById(inputData.runId);
     if (!taskRun || !taskRun.pullRequestNumber) {
-      throw new Error("TaskRun ou pullRequestNumber não encontrado no banco.");
+      throw new Error("TaskRun or pullRequestNumber not found in the database.");
     }
 
     if (resumeData.decision === "reject") {
-      repo.updateStatus(inputData.runId, "failed", { lastError: "PR rejected by reviewer" });
-      throw new Error(`PR rejeitada: ${resumeData.comment ?? "sem comentário"}`);
+      repo.updateStatus(inputData.runId, "failed", {
+        lastError: "PR rejected by reviewer",
+      });
+      throw new Error(
+        `Pull Request rejected: ${resumeData.comment ?? "no comment provided"}`,
+      );
     }
 
     if (resumeData.decision === "request_changes") {
-      repo.updateStatus(inputData.runId, "changes-requested", { lastError: resumeData.comment });
+      repo.updateStatus(inputData.runId, "changes-requested", {
+        lastError: resumeData.comment,
+      });
       throw new Error("changes-requested");
     }
 
     repo.updateStatus(inputData.runId, "approved");
-    
-    console.warn(`✅ [open-pr] Workflow aprovado. Avançando para verificação de merge...`);
+
+    console.warn(
+      `✅ [open-pr] Workflow approved. Proceeding to merge verification...`,
+    );
 
     return {
       runId: inputData.runId,
