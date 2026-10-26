@@ -1,7 +1,7 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
 
-export function createDelayStep<T extends z.ZodTypeAny>(
+export function createDelayStep<T extends z.ZodType>(
   ms: number,
   schema: T
 ) {
