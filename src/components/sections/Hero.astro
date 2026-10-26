@@ -7,7 +7,8 @@ import Button from "../ui/Button.astro";
 ---
 
 <section
-  id="home"
+  id="hero"
+  data-testid="hero"
   aria-labelledby="hero-heading"
   class="relative isolate overflow-hidden bg-night"
 >
@@ -29,6 +30,7 @@ import Button from "../ui/Button.astro";
 
     <h1
       id="hero-heading"
+      data-testid="headline"
       class="mt-6 text-6xl font-black uppercase leading-[0.88] tracking-[0.02em] text-accent drop-shadow-headline sm:mt-8 sm:text-7xl lg:text-[8.5rem]"
     >
       <span class="block">Build</span>{" "}
@@ -36,13 +38,14 @@ import Button from "../ui/Button.astro";
     </h1>
 
     <p
-      data-testid="hero-subheadline"
+      data-testid="subtitle"
       class="mt-6 pl-[0.4em] text-base font-bold tracking-[0.4em] text-content/70 sm:text-lg"
     >
-      ...
+      <span data-testid="hero-subheadline">...</span>
     </p>
 
     <p
+      data-testid="tagline"
       class="mt-3 max-w-xl text-pretty text-base leading-7 font-medium text-teal-light sm:text-lg sm:leading-8"
     >
       The platform for teams that want to deliver faster.
@@ -52,7 +55,10 @@ import Button from "../ui/Button.astro";
       />
     </p>
 
-    <p class="mt-4 text-base font-semibold tracking-wide text-accent-soft sm:text-lg">
+    <p
+      data-testid="hero-tagline"
+      class="mt-4 text-base font-semibold tracking-wide text-accent-soft sm:text-lg"
+    >
       I'll help you bring your ideas to life.
     </p>
 
@@ -60,6 +66,7 @@ import Button from "../ui/Button.astro";
       viewBox="0 0 240 24"
       fill="none"
       aria-hidden="true"
+      data-testid="decorative-arrow"
       class="mt-2 h-5 w-48 text-teal/80 sm:w-56"
     >
       <path
@@ -83,10 +90,11 @@ import Button from "../ui/Button.astro";
         className="hidden h-11 w-11 -rotate-6 text-teal/70 md:block"
       />
 
-      <Button href="#contact" />
+      <Button href="#contact" data-testid="primary-cta" />
 
       <a
         href="#projects"
+        data-testid="secondary-cta"
         class="group inline-flex items-center gap-2 rounded-sm text-base font-medium text-surface underline decoration-1 underline-offset-8 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
       >
         See my work
@@ -115,6 +123,7 @@ import Button from "../ui/Button.astro";
         <img
           src="/assets/images/hero.png"
           alt="Product dashboard"
+          data-testid="hero-image"
           width="1200"
           height="800"
           loading="eager"

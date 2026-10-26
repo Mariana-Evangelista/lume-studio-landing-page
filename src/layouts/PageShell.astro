@@ -1,0 +1,55 @@
+---
+/**
+ * Page shell for the landing page.
+ *
+ * Owns the document chrome that is shared by every route: SEO head, the
+ * site header, the primary landmark, and the footer. Sections are provided
+ * through the default slot so pages stay focused on their content.
+ */
+import BaseLayout from "./BaseLayout.astro";
+import SiteHeader from "../components/sections/SiteHeader.astro";
+import SiteFooter from "../components/sections/SiteFooter.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  robots?: string;
+  image?: string;
+  imageAlt?: string;
+  keywords?: string[];
+  structuredData?: Record<string, unknown>[];
+  type?: "website" | "article";
+}
+
+const {
+  title,
+  description,
+  robots,
+  image,
+  imageAlt,
+  keywords,
+  structuredData,
+  type,
+} = Astro.props;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  robots={robots}
+  image={image}
+  imageAlt={imageAlt}
+  keywords={keywords}
+  structuredData={structuredData}
+  type={type}
+>
+  <div data-testid="page-shell" class="flex min-h-screen flex-col">
+    <SiteHeader />
+
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+
+    <SiteFooter />
+  </div>
+</BaseLayout>
