@@ -2,12 +2,12 @@ import "dotenv/config";
 
 process.env.USE_ORCA = "false";
 
-import { createWorktreeAdapter } from "../src/engine/adapters/worktree-factory";
+import { createWorktreeAdapter } from "../../src/engine/adapters/worktree-factory";
 import {
   PHASE_2_IDENTITY,
   PHASE_2_BRANCH,
   PHASE_2_BASE_REF,
-} from "../tests/fixtures/phase-2/identity";
+} from "../../tests/fixtures/phase-2/identity";
 
 const { adapter, kind } = await createWorktreeAdapter();
 

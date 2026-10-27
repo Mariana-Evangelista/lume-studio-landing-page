@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import {
   createVisualAnalyzer,
   visualTreeSchema,
-} from "../src/mastra/agents/visual-analyzer";
+} from "../../src/mastra/agents/visual-analyzer";
 import z from "zod";
 import sharp from "sharp";
 

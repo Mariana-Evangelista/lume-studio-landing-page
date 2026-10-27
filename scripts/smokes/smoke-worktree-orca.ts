@@ -1,10 +1,9 @@
-// tests/integration/orca-worktree-smoke.ts
 import "dotenv/config";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolve } from "node:path";
-import { OrcaAdapter } from "../src/engine/adapters/orca-adapter";
-import { PHASE_2_IDENTITY } from "../tests/fixtures/phase-2/identity";
+import { OrcaAdapter } from "../../src/engine/adapters/orca-adapter";
+import { PHASE_2_IDENTITY } from "../../tests/fixtures/phase-2/identity";
 
 const execFileAsync = promisify(execFile);
 

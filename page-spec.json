@@ -1,0 +1,77 @@
+{
+  "$schema": "./page-spec.schema.json",
+  "project": {
+    "id": "acme-saas",
+    "name": "ACME SaaS Landing",
+    "language": "en"
+  },
+  "visualReference": {
+    "imagePath": "tests/fixtures/reference.png",
+    "viewport": { "width": 1440, "height": 1200 },
+    "notes": []
+  },
+  "brand": {
+    "tokens": {
+      "colors": {
+        "brand-primary": "#2563eb",
+        "surface": "#ffffff"
+      },
+      "typography": {
+        "font-sans": "Inter, sans-serif"
+      }
+    },
+    "fonts": ["Inter"]
+  },
+  "content": {
+    "sections": [
+      {
+        "id": "hero",
+        "type": "hero",
+        "order": 0,
+        "copy": {
+          "headline": "Build faster",
+          "subheadline": "..."
+        }
+      }
+    ]
+  },
+  "behaviors": [
+    {
+      "id": "open-mobile-menu",
+      "trigger": "click",
+      "target": "[data-testid='menu-button']",
+      "action": "Open the mobile menu",
+      "expectedResult": "The menu should become visible",
+      "accessibilityAssertion": "The button must have aria-expanded='true'"
+    }
+  ],
+  "assets": [
+    {
+      "id": "hero-image",
+      "path": "assets/images/hero.png",
+      "type": "image",
+      "alt": "Product dashboard",
+      "usage": "Main hero image"
+    }
+  ],
+  "libraries": {
+    "allowed": ["astro", "react", "react-dom", "react-icons"],
+    "forbidden": ["jquery"]
+  },
+  "skills": [
+    {
+      "id": "astro-foundations",
+      "path": ".opencode/skills/astro-foundations",
+      "purpose": "Astro foundations",
+      "required": true
+    }
+  ],
+  "seo": {
+    "title": "ACME — Build faster",
+    "description": "The platform for teams that want to deliver faster."
+  },
+  "acceptance": {
+    "routes": ["/"],
+    "maxRepairAttempts": 3
+  }
+}
