@@ -14,7 +14,9 @@ data/artifacts/
 *.db
 worktrees/
 .agents/
-.opencode/
+.opencode/*
+!.opencode/skills/
+!.opencode/skills/**
 
 # dependencies
 node_modules/
