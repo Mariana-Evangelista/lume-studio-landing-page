@@ -56,6 +56,7 @@ export const createWorktreeStep = createStep({
     });
 
     console.warn(`💾 [create-worktree] TaskRun ${inputData.runId} saved in the bank.`);
+    console.warn(`TaskId: ${inputData.taskId}`)
     
     return {
       runId: inputData.runId,

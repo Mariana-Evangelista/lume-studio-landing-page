@@ -12,7 +12,7 @@ async function main() {
 
   const domainRunId = crypto.randomUUID();
 
-  console.warn(`Mastra Run ID (use este para resume): ${mastraRunId}`);
+  console.warn(`Mastra Run ID (for resume): ${mastraRunId}`);
   console.warn(`Domain Run ID (TaskRun): ${domainRunId}`);
   console.warn(`Project: ${validFixture.project.id}\n`);
 

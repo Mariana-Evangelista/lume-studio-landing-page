@@ -3,6 +3,7 @@ import { mastra } from "../src/mastra";
 
 async function main() {
   const runId = process.argv[2];
+  const taskIndex = process.argv[3] ? parseInt(process.argv[3], 10) : undefined;
 
   if (!runId) {
     console.error("❌ Usage: npx tsx scripts/resume-workflow.ts <runId>");
@@ -35,6 +36,7 @@ async function main() {
   try {
     const result = await run.resume({
       step: "open-pr",
+      forEachIndex: taskIndex,
       resumeData: {
         decision: "approve",
         comment: "LGTM! The generated code looks correct."
