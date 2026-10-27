@@ -48,6 +48,19 @@ Before getting started, make sure you have installed:
 - **Node.js** `v22.13.0` or later.
 - **Git** and the **GitHub CLI** (`gh`) authenticated (`gh auth login`).
 - **OpenCode CLI** installed and authenticated on your system.
+- **C++ Build Tools & Python** (Required for Windows users to compile native dependencies).
+
+### 🪟 Windows Users (Native Dependencies)
+
+Some dependencies used by this engine (such as `better-sqlite3` and `sharp`) are native Node.js modules. If you are on Windows, you **must** have Python and the Visual Studio C++ Build Tools installed.
+
+The easiest way to install them is via [Chocolatey](https://chocolatey.org/):
+
+```powershell
+choco install python visualstudio2026-workload-vctools -y
+```
+
+_Alternatively, you can download the [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) manually and select the "Desktop development with C++" workload during installation._
 
 ---
 
