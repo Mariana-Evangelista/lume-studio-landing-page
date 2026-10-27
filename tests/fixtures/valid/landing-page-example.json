@@ -60,7 +60,7 @@
   "skills": [
     {
       "id": "astro-foundations",
-      "path": "./skills/astro-foundations",
+      "path": ".opencode/skills/astro-foundations",
       "purpose": "Astro foundations",
       "required": true
     }
