@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { waitForVisualStability } from "../utils/stability";
+import { waitForVisualStability } from "../../utils/stability";
 
 test("homepage — visual", async ({ page }) => {
   await page.goto("/");

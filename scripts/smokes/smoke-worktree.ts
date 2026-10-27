@@ -7,7 +7,7 @@ import {
   PHASE_2_IDENTITY,
   PHASE_2_BRANCH,
   PHASE_2_BASE_REF,
-} from "../../tests/fixtures/phase-2/identity";
+} from "../../tests/engine/fixtures/phase-2/identity";
 
 const { adapter, kind } = await createWorktreeAdapter();
 

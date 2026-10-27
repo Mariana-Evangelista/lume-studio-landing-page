@@ -5,7 +5,7 @@
     "language": "en"
   },
   "visualReference": {
-    "imagePath": "tests/fixtures/reference.png",
+    "imagePath": "tests/engine/fixtures/reference.png",
     "viewport": { "width": 1440, "height": 1200 },
     "notes": []
   },

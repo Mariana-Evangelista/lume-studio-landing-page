@@ -8,8 +8,8 @@ import {
   PHASE_2_BRANCH,
   PHASE_2_BASE_REF,
 } from "../fixtures/phase-2/identity";
-import type { WorktreeAdapter } from "../../src/engine/adapters/worktree-adapter";
-import { createWorktreeAdapter } from "../../src/engine/adapters/worktree-factory";
+import type { WorktreeAdapter } from "../../../src/engine/adapters/worktree-adapter";
+import { createWorktreeAdapter } from "../../../src/engine/adapters/worktree-factory";
 
 const execFileAsync = promisify(execFile);
 

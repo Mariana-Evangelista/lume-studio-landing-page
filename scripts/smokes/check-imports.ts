@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { PageSpecSchema } from "../../src/engine/schemas";
-import validFixture from "../../tests/fixtures/valid/landing-page-example.json" with { type: "json" };
+import validFixture from "../../tests/engine/fixtures/valid/landing-page-example.json" with { type: "json" };
 
 const AGENT_WRITABLE_DIRS = [
   "src/components",

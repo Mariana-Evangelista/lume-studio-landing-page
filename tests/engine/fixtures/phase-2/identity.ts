@@ -1,4 +1,4 @@
-import { buildBranchName } from "../../../src/engine/git/branch-naming";
+import { buildBranchName } from "../../../../src/engine/git/branch-naming";
 
 export const PHASE_2_IDENTITY = {
   projectId: "acme-saas",

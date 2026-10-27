@@ -6,7 +6,7 @@ import {
   PHASE_2_BRANCH,
   PHASE_2_BASE_REF,
 } from "../fixtures/phase-2/identity";
-import { TaskRunRepository } from "../../src/engine/persistence/task-run-repository";
+import { TaskRunRepository } from "../../../src/engine/persistence/task-run-repository";
 
 const TEST_DB = "data/test-task-runs.db";
 

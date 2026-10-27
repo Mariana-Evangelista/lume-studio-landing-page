@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { mastra } from "../../src/mastra";
-import validFixture from "../../tests/fixtures/valid/landing-page-example.json" with { type: "json" };
+import validFixture from "../../tests/engine/fixtures/valid/landing-page-example.json" with { type: "json" };
 
 async function main() {
   console.warn("🚀 Starting the landing page workflow...\n");

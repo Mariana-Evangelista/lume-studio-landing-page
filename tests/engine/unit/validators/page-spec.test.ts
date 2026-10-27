@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { join } from "node:path";
-import { validatePageSpec } from "../../../src/engine/validators/page-spec";
+import { validatePageSpec } from "../../../../src/engine/validators/page-spec";
 
 import validFixture from "../../fixtures/valid/landing-page-example.json" with { type: "json" };
 import missingId from "../../fixtures/invalid/missing-project-id.json" with { type: "json" };

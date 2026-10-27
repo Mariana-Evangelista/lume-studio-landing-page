@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 
-import type { TaskRunRepository } from "../../src/engine/persistence/task-run-repository";
-import type { PullRequestAdapter } from "../../src/engine/adapters/pr-adapter";
-import { verifyMergeLogic } from "../../src/mastra/workflows/steps/verify-merge-step";
+import type { TaskRunRepository } from "../../../src/engine/persistence/task-run-repository";
+import type { PullRequestAdapter } from "../../../src/engine/adapters/pr-adapter";
+import { verifyMergeLogic } from "../../../src/mastra/workflows/steps/verify-merge-step";
 
 
 function makeDeps(overrides: {
