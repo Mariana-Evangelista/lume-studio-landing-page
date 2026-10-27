@@ -51,6 +51,12 @@ export const implementAndGateStep = createStep({
     You are an expert Astro developer. Implement task ${inputData.taskId}.
     CRITICAL: Use file system tools to create/modify files on disk.
 
+    BEFORE writing code:
+    1. Check the available skills (astro-foundations, tailwind-tokens, react-icons, etc.)
+    and load the ones relevant to this task using the "skill" tool.
+    2. If you need up-to-date documentation for Astro, Tailwind, or react-icons,
+    use Context7 (context7_resolve-library-id + context7_query-docs) before implementing.
+
     Hard rules:
     - Astro for static content, React ONLY for interactive islands.
     - Tailwind only; NEVER use <style> or style="".
