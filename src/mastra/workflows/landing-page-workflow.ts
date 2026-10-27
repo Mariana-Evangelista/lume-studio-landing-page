@@ -12,6 +12,8 @@ import { createDelayStep } from "./steps/delay-step";
 import { visualTreeSchema } from "../agents/visual-analyzer";
 import { finalCheckStep, initLoopStep } from "./steps/loop-steps";
 import { implementAndGateStep } from "./steps/implement-and-gate-step";
+import { runBehaviorGateStep } from "./steps/run-behavior-gate-step";
+import { runVisualGateStep } from "./steps/run-visual-gate-step";
 
 const analyzeVisualOutputSchema = z.object({
   runId: z.string(),
@@ -56,6 +58,8 @@ export const landingPageWorkflow = createWorkflow({
     }    
   )
   .then(finalCheckStep)
+  .then(runBehaviorGateStep) 
+  .then(runVisualGateStep)
   .then(openPrStep)
   .then(verifyMergeStep)
   .then(archiveStep)

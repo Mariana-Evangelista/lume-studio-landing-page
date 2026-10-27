@@ -35,6 +35,16 @@ export const initLoopStep = createStep({
   }),
 });
 
+export const FinalGateSchema = z.object({
+  runId: z.string(),
+  worktreePath: z.string(),
+  branch: z.string(),
+  baseBranch: z.string(),
+  title: z.string(),
+  body: z.string(),
+  pageSpec: z.any(),
+});
+
 
 
 export const finalCheckStep = createStep({
@@ -53,14 +63,7 @@ export const finalCheckStep = createStep({
     gateError: z.string().optional(),
     commitSha: z.string().optional(),
   }),
-  outputSchema: z.object({
-    runId: z.string(),
-    worktreePath: z.string(),
-    branch: z.string(),
-    baseBranch: z.string(),
-    title: z.string(),
-    body: z.string(),
-  }),
+  outputSchema: FinalGateSchema,
   execute: async ({ inputData }) => {
     if (inputData.gateError) {
       throw new Error(
@@ -75,6 +78,7 @@ export const finalCheckStep = createStep({
       baseBranch: inputData.baseRef.replace(/^origin\//, ""),
       title: `feat(${inputData.projectId}): ${inputData.taskId}`,
       body: `Change: ${inputData.changeId}\nTask: ${inputData.taskId}`,
+      pageSpec: inputData.pageSpec,
     };
   },
 });

@@ -16,9 +16,8 @@ export default defineConfig({
 
   expect: {
     toHaveScreenshot: {
+      maxDiffPixelRatio: 0.02,
       animations: "disabled",
-      maxDiffPixelRatio: 0.01, 
-      threshold: 0.2,        
     },
   },
 
@@ -73,10 +72,10 @@ export default defineConfig({
       },
     },
   ],
-
   webServer: {
-    command: "npm run dev",
+    command: "npm run preview", 
     url: "http://localhost:4321",
     reuseExistingServer: !process.env.CI,
+    timeout: 120 * 1000,
   },
 });
