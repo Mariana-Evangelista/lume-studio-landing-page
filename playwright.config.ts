@@ -1,11 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./tests",
+  testDir: "./tests/project",
   testMatch: /.*\.spec\.ts$/,
   testIgnore: [
-    "**/tests/integration/**",  
-    "**/tests/unit/**",         
+    "**/tests/engine/integration/**",  
+    "**/tests/engine/unit/**",         
   ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI, 

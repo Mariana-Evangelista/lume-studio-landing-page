@@ -61,6 +61,8 @@ export const implementAndGateStep = createStep({
     - Astro for static content, React ONLY for interactive islands.
     - Tailwind only; NEVER use <style> or style="".
     - Use react-icons for icons.
+    - If you create or update tests, place them ONLY in 'tests/project/'. 
+    - Do NOT touch files in 'tests/engine/'. Those are engine infrastructure tests.
 
     PageSpec:
     ${JSON.stringify(inputData.pageSpec, null, 2)}

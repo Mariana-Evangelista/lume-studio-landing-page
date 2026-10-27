@@ -27,7 +27,8 @@
       ".astro/**",
       ".mastra/**",
       "data/**",
-      "worktrees/**"
+      "worktrees/**",
+      "tests/engine/"
     ]
   }
 }
