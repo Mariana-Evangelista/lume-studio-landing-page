@@ -51,17 +51,41 @@ Before getting started, make sure you have installed:
 
 ---
 
-## 🚀 Installation & Setup
+## 🏗️ Creating a New Project (Primary Use Case)
 
-### 1. Clone the repository and install dependencies
+This engine is designed to be a **clonable base**. Do not fork or clone it directly to create a new project. Instead, use the GitHub Template feature to generate a fresh repository with a clean Git history.
+
+### 1. Mark the engine as a Template (one-time setup)
+
+If you are the maintainer of the engine, go to the engine's repository on GitHub, navigate to **Settings**, and check the **"Template repository"** box.
+
+### 2. Create a new project via GitHub CLI
+
+From any terminal, run:
 
 ```bash
-git clone <repository-url>
-cd landing-page-template
+gh repo create my-new-landing-page \
+  --template <your-username>/landing-page-template \
+  --private \
+  --clone
+```
+
+This command will:
+
+- Create a new repository called `my-new-landing-page` in your GitHub account.
+- Clone it locally into a folder named `my-new-landing-page`.
+- Configure the `origin` remote to point to your new project.
+
+### 3. Configure the new project
+
+Navigate into the new project folder and install dependencies:
+
+```bash
+cd my-new-landing-page
 npm install
 ```
 
-### 2. Configure environment variables
+### 4. Configure environment variables
 
 Create a `.env` file in the project root:
 
@@ -73,7 +97,7 @@ OPENROUTER_API_KEY=your_api_key_here
 OPENCODE_BIN=C:\Users\YourUser\AppData\Roaming\npm\opencode.cmd
 ```
 
-### 3. Plugin Configuration (Optional)
+### 5. Plugin Configuration (Optional)
 
 The engine is already configured to optimize token usage and prevent agent loops. Settings are defined in `opencode.json`:
 
@@ -83,6 +107,20 @@ The engine is already configured to optimize token usage and prevent agent loops
   "plugins": ["opencode-anti-loop", "@upstash/context7-opencode"]
 }
 ```
+
+---
+
+## 🛠️ Developing the Engine (Maintainers Only)
+
+If you are a maintainer working **on the engine itself** (not creating a new project), clone the repository directly:
+
+```bash
+git clone <repository-url>
+cd landing-page-template
+npm install
+```
+
+Use the scripts below for local development and testing of engine internals.
 
 ---
 
