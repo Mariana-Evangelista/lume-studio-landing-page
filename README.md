@@ -64,7 +64,7 @@ If you are the maintainer of the engine, go to the engine's repository on GitHub
 From any terminal, run:
 
 ```bash
-gh repo create my-new-landing-page --template <your-username>/landing-page-template --private s--clone
+gh repo create my-new-landing-page --template <your-username>/landing-page-template --private --clone
 ```
 
 This command will:
