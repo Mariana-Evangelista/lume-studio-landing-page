@@ -107,7 +107,19 @@ OPENROUTER_API_KEY=your_api_key_here
 OPENCODE_BIN=C:\Users\YourUser\AppData\Roaming\npm\opencode.cmd
 ```
 
-### 5. Plugin Configuration (Optional)
+### 5. Initialize the AI Skills (Required)
+
+The engine relies on Mastra's AI skills to guide the code generation. Because these skills are not tracked in Git (they are generated), you must initialize them in the new project before running the engine:
+
+```bash
+npx skills add mastra-ai/skills
+```
+
+This command downloads the official Mastra skills and places them in the `.opencode/skills/` directory. The `astro-builder` agent will read these skills to understand how to write Astro code, use Tailwind tokens, and follow the project's design rules.
+
+> **Note:** If the command places the skills in a different directory, move them to `.opencode/skills/` and commit them to Git. This ensures the Git worktree inherits them automatically.
+
+### 6. Plugin Configuration (Optional)
 
 The engine is already configured to optimize token usage and prevent agent loops. Settings are defined in `opencode.json`:
 
