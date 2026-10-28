@@ -84,13 +84,19 @@ export const createChangeStep = createStep({
     JSON schema:
     ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
 
+    CRITICAL FORMAT RULES for the tasks array:
+    - Each task MUST be a single line in the format: "- [ ] X.Y Description"
+    - X.Y is a numbered hierarchy (e.g., 1.1, 1.2, 2.1).
+    - Do NOT use headings like "## 1. Setup" followed by plain bullets.
+    - The checkbox "- [ ]" is REQUIRED for every task.
+
     Task:
     Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
 
     Rules:
-    - "files" MUST be an array of strings (e.g. ["src/pages/index.astro"]).
-    - "acceptance" MUST be an array of strings (e.g. ["Mobile menu works", "Button is clickable"]).
-    - Do NOT return a single comma-separated string for arrays.
+    - Each task must be small enough to produce one reviewable PR.
+    - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
+    - Do NOT mix theme foundation, hero, form, and SEO in the same task.
 
     PageSpec:
     ${JSON.stringify(inputData.pageSpec, null, 2)}
