@@ -30,6 +30,9 @@ describe("TaskRunRepository", () => {
     repo.create({
       runId,
       ...PHASE_2_IDENTITY,
+      taskTitle: "Header Section",             
+      taskDescription: "Implement the header", 
+      sectionId: "header",  
       branch: PHASE_2_BRANCH,
       worktreePath: "worktrees/fake",
       baseRef: PHASE_2_BASE_REF,

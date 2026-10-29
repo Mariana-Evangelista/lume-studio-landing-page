@@ -17,6 +17,9 @@ export type TaskRun = {
   projectId: string;
   changeId: string;
   taskId: string;
+  taskTitle: string,             
+  taskDescription: string, 
+  sectionId: string,  
   branch: string;
   worktreePath: string;
   baseRef: string;
