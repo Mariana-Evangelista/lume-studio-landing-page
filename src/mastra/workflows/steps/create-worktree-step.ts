@@ -12,16 +12,22 @@ export const createWorktreeStep = createStep({
     projectId: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string()
   }),
   outputSchema: z.object({
     runId: z.string(),
     pageSpec: z.unknown(),
-     projectId: z.string(), 
+    projectId: z.string(), 
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string()
   }),
   retries: 0,
   execute: async ({ inputData }) => {
@@ -57,7 +63,7 @@ export const createWorktreeStep = createStep({
 
     console.warn(`💾 [create-worktree] TaskRun ${inputData.runId} saved in the bank.`);
     console.warn(`TaskId: ${inputData.taskId}`)
-    
+
     return {
       runId: inputData.runId,
       pageSpec: inputData.pageSpec,
@@ -67,6 +73,9 @@ export const createWorktreeStep = createStep({
       baseRef: worktree.baseRef,
       changeId: inputData.changeId,
       taskId: inputData.taskId,
+      taskTitle: inputData.taskTitle,
+      taskDescription: inputData.taskDescription,
+      sectionId: inputData.sectionId
     };
   },
 });

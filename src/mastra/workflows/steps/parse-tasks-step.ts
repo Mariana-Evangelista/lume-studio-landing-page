@@ -20,6 +20,7 @@ export const parseTasksStep = createStep({
       taskId: z.string(),
       taskTitle: z.string(),
       taskDescription: z.string(),
+      sectionId: z.string()
     })
   ),
   execute: async ({ inputData }) => {
@@ -41,6 +42,7 @@ export const parseTasksStep = createStep({
       taskId: string;
       taskTitle: string;
       taskDescription: string;
+      sectionId: string
     }[] = [];
 
     let currentTitle = "";
@@ -54,16 +56,20 @@ export const parseTasksStep = createStep({
       }
 
      
-      const taskMatch = line.match(/^-\s+\[\s*\]\s+(\d+(?:\.\d+)*)\s+(.+)$/);
+      const taskMatch = line.match(/^[-*]\s+\[\s*[xX\s]?\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
       if (taskMatch) {
+        const idPart = taskMatch[1];      
+        const sectionId = taskMatch[2];   
+        const descPart = taskMatch[3];    
         tasks.push({
           runId: inputData.runId,
           pageSpec: inputData.pageSpec,
           projectId: inputData.projectId,
           changeId: inputData.changeId,
-          taskId: `task-${taskMatch[1].replace(/\./g, "-")}`,
-          taskTitle: currentTitle,
-          taskDescription: taskMatch[2].trim(),
+          taskId: idPart ? `task-${idPart.replace(/\./g, "-")}` : `task-${tasks.length + 1}`,
+          taskTitle: currentTitle || "General Tasks",
+          taskDescription: descPart.trim(),
+          sectionId: sectionId || "global", 
         });
       }
     }

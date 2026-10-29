@@ -21,6 +21,7 @@ const addBranchStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    sectionId: z.string()
   }),
   outputSchema: z.object({
     runId: z.string(),
@@ -30,6 +31,7 @@ const addBranchStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    sectionId: z.string(),
     branch: z.string(),
     baseRef: z.string(),
   }),
@@ -50,10 +52,14 @@ export const taskWorkflow = createWorkflow({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    sectionId: z.string()
   }),
   outputSchema: z.object({
     runId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string(),
     status: z.enum(["completed", "not-merged", "failed"]),
     commitSha: z.string().optional(),
   }),

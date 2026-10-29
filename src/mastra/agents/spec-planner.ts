@@ -5,6 +5,7 @@ export const specTaskSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),
+  sectionId: z.string().optional().describe("The ID of the section from the PageSpec this task belongs to. Use 'global' for tasks that apply to the whole page (e.g., theme setup)."),
   files: z.array(z.string()),
   acceptance: z.array(z.string()),
 });

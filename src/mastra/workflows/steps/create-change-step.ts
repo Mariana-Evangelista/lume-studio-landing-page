@@ -79,28 +79,51 @@ export const createChangeStep = createStep({
     const specPlanner = createSpecPlanner();
 
     const prompt = `
-    Return ONLY valid JSON. No prose, no markdown fences, no explanations.
+      Return ONLY valid JSON. No prose, no markdown fences, no explanations.
 
-    JSON schema:
-    ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
+      JSON schema:
+      ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
 
-    CRITICAL FORMAT RULES for the tasks array:
-    - Each task MUST be a single line in the format: "- [ ] X.Y Description"
-    - X.Y is a numbered hierarchy (e.g., 1.1, 1.2, 2.1).
-    - Do NOT use headings like "## 1. Setup" followed by plain bullets.
-    - The checkbox "- [ ]" is REQUIRED for every task.
+      You are a technical planner. Given the PageSpec below, produce a minimal, reviewable list of tasks.
 
-    Task:
-    Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
+      CRITICAL: For every task, you MUST fill the "sectionId" field.
+      - If the task modifies a specific section, use the exact "id" from the PageSpec's content.sections.
+      - If the task is a global setup (like configuring Tailwind or Fonts), use "global".
 
-    Rules:
-    - Each task must be small enough to produce one reviewable PR.
-    - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
-    - Do NOT mix theme foundation, hero, form, and SEO in the same task.
+      CRITICAL FORMATTING RULES:
+      1. You must group tasks under a markdown heading (##).
+      2. Each task must be a markdown checkbox (- [ ]).
+      3. The heading MUST be on its own line.
+      4. The checkbox MUST be on the next line, starting with the task ID.
+      5. Do NOT put the heading and the checkbox on the same line.
+      6. Do NOT merge the task ID into the heading.
 
-    PageSpec:
-    ${JSON.stringify(inputData.pageSpec, null, 2)}
-    `.trim();
+      CORRECT FORMAT EXAMPLE:
+      ## 1. Theme Foundation
+      - [ ] 1.1 Configure Tailwind theme and design tokens
+      - [ ] 1.2 Set up global CSS and fonts
+
+      ## 2. Hero Section
+      - [ ] 2.1 Implement the Hero component
+      - [ ] 2.2 Add hero decorations and CTA
+
+      INCORRECT FORMAT (DO NOT DO THIS):
+      ## 1.1 — - [ ] 1.1 Set up design tokens
+      - [ ] Set up design tokens
+      ## 1.1 — Configure theme foundation and global typography
+      - [ ] 1.1 Configure theme foundation and global typography
+
+      Task:
+      Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
+
+      Rules:
+      - Each task must be small enough to produce one reviewable PR.
+      - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
+      - Do NOT mix theme foundation, hero, form, and SEO in the same task.
+
+      PageSpec:
+      ${JSON.stringify(inputData.pageSpec, null, 2)}
+      `.trim();
 
     const response = await specPlanner.generate(prompt);
     const raw = extractJson(response.text);
@@ -123,9 +146,10 @@ export const createChangeStep = createStep({
       "",
       ...tasks.map((t) =>
         [
-          `## ${t.id} — ${t.title}`,
+
+          `## ${t.title}`,
           "",
-          t.description,
+          `- [ ] ${t.id} [section:${t.sectionId || "global"}] ${t.description}`,
           "",
           `**Files:** ${t.files.join(", ")}`,
           "",

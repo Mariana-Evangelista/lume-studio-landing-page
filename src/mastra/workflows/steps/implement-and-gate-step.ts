@@ -17,6 +17,9 @@ export const implementAndGateStep = createStep({
     projectId: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
@@ -47,9 +50,60 @@ export const implementAndGateStep = createStep({
       ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues:\n${inputData.gateError}`
       : "";
 
+    
+    const { taskId, taskDescription, sectionId } = inputData;
+    const pageSpec = inputData.pageSpec as PageSpec;
+    const visualTree = inputData.visualTree;
+
+    let filteredPageSpec: PageSpec;
+    let filteredVisualTree: typeof visualTree;
+
+    if (inputData.sectionId && inputData.sectionId !== "global") {
+      filteredPageSpec = {
+        ...pageSpec,
+        content: {
+          ...pageSpec.content,
+          sections: pageSpec.content.sections.filter(
+            (s) => s.id === inputData.sectionId
+          )
+        }
+      };
+      
+      filteredVisualTree = {
+        ...visualTree,
+        sections: visualTree.sections.filter(
+          (s) => s.id === inputData.sectionId
+        )
+      };
+    } else {
+      filteredPageSpec = {
+        ...pageSpec,
+        content: { ...pageSpec.content, sections: [] }
+      };
+      filteredVisualTree = { 
+        ...visualTree, 
+        sections: [] 
+      };
+    }
+
     const prompt = `
-    You are an expert Astro developer. Implement task ${inputData.taskId}.
+    You are an expert Astro developer. Implement ONLY the task described below.
     CRITICAL: Use file system tools to create/modify files on disk.
+
+    TASK ID: ${taskId}
+    TARGET SECTION: ${sectionId}
+    TASK DESCRIPTION: ${taskDescription}
+
+    You are strictly forbidden from implementing any other section.
+    If TARGET SECTION is "global", only create global configurations (like CSS variables, Tailwind config, or base layout).
+    If TARGET SECTION is a specific ID, only implement the component for that section.
+
+    PageSpec (filtered):
+    ${JSON.stringify(filteredPageSpec, null, 2)}
+
+    VisualTree (filtered):
+    ${JSON.stringify(filteredVisualTree, null, 2)}
+
 
     BEFORE writing code:
     1. Check the available skills (astro-foundations, tailwind-tokens, react-icons, etc.)

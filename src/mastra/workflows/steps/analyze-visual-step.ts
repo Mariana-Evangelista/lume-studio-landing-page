@@ -11,8 +11,6 @@ import type { PageSpec } from "../../../engine/schemas";
 import { createHash } from "node:crypto";
 import { VisualCacheRepository } from "../../../engine/persistence/visual-cache-repository";
 
-
-
 export const analyzeVisualStep = createStep({
   id: "analyze-visual",
   inputSchema: z.object({
@@ -21,6 +19,9 @@ export const analyzeVisualStep = createStep({
     projectId: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
@@ -31,6 +32,9 @@ export const analyzeVisualStep = createStep({
     projectId: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    taskTitle: z.string(),
+    taskDescription: z.string(),
+    sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
