@@ -7,7 +7,7 @@
   },
   "visualReference": {
     "imagePath": "tests/fixtures/reference.png",
-    "viewport": { "width": 1440, "height": 1200 },
+    "viewport": { "width": 1440, "height": 1024 },
     "notes": []
   },
   "brand": {
