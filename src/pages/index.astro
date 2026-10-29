@@ -1,11 +1,7 @@
 ---
 import PageShell from "../layouts/PageShell.astro";
 import { site } from "../config/site";
-import Hero from "../components/sections/Hero.astro";
-import About from "../components/sections/About.astro";
-import Services from "../components/sections/Services.astro";
-import Projects from "../components/sections/Projects.astro";
-import Contact from "../components/sections/Contact.astro";
+
 ---
 
 <PageShell
@@ -14,9 +10,5 @@ import Contact from "../components/sections/Contact.astro";
   robots={site.robots}
   keywords={site.keywords}
 >
-  <Hero />
-  <About />
-  <Services />
-  <Projects />
-  <Contact />
+  
 </PageShell>

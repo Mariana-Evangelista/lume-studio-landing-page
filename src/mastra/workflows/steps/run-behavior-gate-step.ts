@@ -14,7 +14,7 @@ export const runBehaviorGateStep = createStep({
     console.warn("🎭 [run-behavior-gate] Running Playwright (webServer managed)...");
 
     try {
-      await execFileAsync("npx", ["playwright", "test", "tests/e2e/behavior-smoke.spec.ts"], {
+      await execFileAsync("npx", ["playwright", "test", "tests/project/e2e/behavior-smoke.spec.ts"], {
         cwd: inputData.worktreePath,
         shell: true,
         timeout: 120_000,
