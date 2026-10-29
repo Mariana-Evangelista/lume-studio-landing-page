@@ -117,6 +117,9 @@ export const implementAndGateStep = createStep({
     - Use react-icons for icons.
     - If you create or update tests, place them ONLY in 'tests/project/'. 
     - Do NOT touch files in 'tests/engine/'. Those are engine infrastructure tests.
+    - CRITICAL: The root element of this component MUST have id="${inputData.sectionId}" (only if id different "global").
+      Example: <section id="${inputData.sectionId}"> ... </section>
+      This is required for the visual regression tests to work.
 
     PageSpec:
     ${JSON.stringify(inputData.pageSpec, null, 2)}

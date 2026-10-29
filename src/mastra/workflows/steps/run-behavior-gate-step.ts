@@ -1,16 +1,33 @@
 import { createStep } from "@mastra/core/workflows";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { FinalGateSchema } from "./loop-steps";
+import z from "zod";
 
 const execFileAsync = promisify(execFile);
 
+const GateSchema = z.object({
+  runId: z.string(),
+  worktreePath: z.string(),
+  branch: z.string(),
+  baseBranch: z.string(),
+  title: z.string(),
+  body: z.string(),
+  pageSpec: z.any(),
+  gateError: z.string().optional(),
+});
+
 export const runBehaviorGateStep = createStep({
   id: "run-behavior-gate",
-  inputSchema: FinalGateSchema,
-  outputSchema: FinalGateSchema,
+  inputSchema: GateSchema,
+  outputSchema: GateSchema,
   retries: 0,
   execute: async ({ inputData }) => {
+
+    if (inputData.gateError) {
+      console.warn("⏭️ [run-behavior-gate] Skipping tests due to previous code failures.");
+      return inputData;
+    }
+
     console.warn("🎭 [run-behavior-gate] Running Playwright (webServer managed)...");
 
     try {
@@ -24,10 +41,12 @@ export const runBehaviorGateStep = createStep({
       return inputData;
     } catch (err) {
       const error = err as { stdout?: string; stderr?: string };
-      throw new Error(
-        `Behavior Gate failed:\n${error.stdout}\n${error.stderr}`,
-        { cause: err }
-      );
+      console.warn("⚠️ [run-behavior-gate] Behavior test failed.");
+      
+       return {
+        ...inputData,
+        gateError: `Behavior Gate failed:\n${error.stdout}\n${error.stderr}`,
+      };
     }
   },
 });
