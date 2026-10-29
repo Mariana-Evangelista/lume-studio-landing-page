@@ -47,6 +47,7 @@ export class OrcaAdapter implements WorktreeAdapter {
         "--repo",
         `id:${input.repoId}`,
         "--name",
+         "--setup", "skip",
         input.name,
         "--json",
       ]);
