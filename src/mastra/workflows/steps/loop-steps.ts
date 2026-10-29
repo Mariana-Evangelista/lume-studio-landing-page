@@ -73,7 +73,7 @@ export const finalCheckStep = createStep({
     console.warn("🚨 [final-check] Gates failed. The worktree will be kept, and a fix PR will be opened.");
 
     title = `⚠️ [GATES FAILED] ${title}`;
-    body += `\n\n### 🚨 Erros detectados nos Quality Gates:\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\n*O código foi commitado no worktree. Revise os erros acima e faça o merge ou commit manual.*`;
+    body += `\n\n### 🚨 Errors detected in Quality Gates:\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\n*The code has been committed to the worktree. Please review the errors above and perform a merge or a manual commit.*`;
     }
 
 
