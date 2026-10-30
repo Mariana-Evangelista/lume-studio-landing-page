@@ -56,7 +56,7 @@ export const analyzeVisualStep = createStep({
     Return ONLY a JSON object matching this exact shape.
 
     {
-      "viewport": { "width": 1440, "height": 900 },
+      "viewport": { "width": 1440, "height": 1024 },
       "sections": [
         {
           "id": "hero",
