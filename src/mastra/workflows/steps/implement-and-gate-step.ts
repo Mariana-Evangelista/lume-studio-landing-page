@@ -113,7 +113,7 @@ export const implementAndGateStep = createStep({
 
     Hard rules:
     - Astro for static content, React ONLY for interactive islands.
-    - Tailwind only; NEVER use <style> or style="".
+    - Tailwind utilities only: never emit style blocks or inline style attributes.
     - Use react-icons for icons.
     - If you create or update tests, place them ONLY in 'tests/project/'. 
     - Do NOT touch files in 'tests/engine/'. Those are engine infrastructure tests.
