@@ -45,18 +45,19 @@ export const parseTasksStep = createStep({
       sectionId: string
     }[] = [];
 
-    let currentTitle = "";
+    let currentGroupTitle = "";
 
     for (const line of lines) {
       
-      const groupMatch = line.match(/^##\s+(\d+)\.\s+(.+)$/);
+      const trimmed = line.trim();
+      
+      const groupMatch = trimmed.match(/^##\s+(\d+\.)\s+(?!- \[)/);
       if (groupMatch) {
-        currentTitle = groupMatch[2].trim();
+        currentGroupTitle = trimmed.replace(/^##\s+/, "").trim();
         continue;
       }
 
-     
-      const taskMatch = line.match(/^[-*]\s+\[\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
+      const taskMatch = trimmed.match(/^[-*]\s+\[\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
       if (taskMatch) {
         const idPart = taskMatch[1];      
         const sectionId = taskMatch[2];   
@@ -67,7 +68,7 @@ export const parseTasksStep = createStep({
           projectId: inputData.projectId,
           changeId: inputData.changeId,
           taskId: idPart ? `task-${idPart.replace(/\./g, "-")}` : `task-${tasks.length + 1}`,
-          taskTitle: currentTitle || "General Tasks",
+          taskTitle: currentGroupTitle || "General Tasks",
           taskDescription: descPart.trim(),
           sectionId: sectionId || "global", 
         });
