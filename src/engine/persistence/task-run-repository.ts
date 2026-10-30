@@ -38,7 +38,7 @@ export class TaskRunRepository {
         change_id TEXT NOT NULL,
         task_id TEXT NOT NULL,
         task_title TEXT NOT NULL,            
-        task_description: TEXT NOT NULL, 
+        task_description TEXT NOT NULL, 
         section_id TEXT NOT NULL,
         branch TEXT NOT NULL,
         worktree_path TEXT NOT NULL,
