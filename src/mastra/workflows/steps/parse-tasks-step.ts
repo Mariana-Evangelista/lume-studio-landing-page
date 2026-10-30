@@ -56,7 +56,7 @@ export const parseTasksStep = createStep({
       }
 
      
-      const taskMatch = line.match(/^[-*]\s+\[\s*[xX\s]?\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
+      const taskMatch = line.match(/^[-*]\s+\[\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
       if (taskMatch) {
         const idPart = taskMatch[1];      
         const sectionId = taskMatch[2];   

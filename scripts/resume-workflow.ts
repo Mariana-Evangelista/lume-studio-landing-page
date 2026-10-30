@@ -35,11 +35,11 @@ async function main() {
 
   try {
     const result = await run.resume({
-      step: "open-pr",
+      step: "task-workflow", 
       forEachIndex: taskIndex,
       resumeData: {
         decision: "approve",
-        comment: "LGTM! Code validated.",
+        comment: "LGTM! Merged.",
       },
     });
 
