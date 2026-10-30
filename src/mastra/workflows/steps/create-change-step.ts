@@ -1,6 +1,6 @@
 import { createStep } from "@mastra/core/workflows";
 import { promisify } from "node:util";
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
@@ -63,6 +63,22 @@ export const createChangeStep = createStep({
   retries: 2,
   execute: async ({ inputData }) => {
     const changeId = `add-${inputData.projectId}-landing`;
+    const changeDir = join(process.cwd(), "openspec", "changes", changeId);
+    const tasksPath = join(changeDir, "tasks.md");
+
+    try {
+      await readFile(tasksPath, "utf-8");
+      console.warn(`tasks.md already exists. Skipping generation.`);
+      return {
+        runId: inputData.runId,
+        pageSpec: inputData.pageSpec,
+        projectId: inputData.projectId,
+        changeId,
+        taskId: "pending",
+      };
+    } catch {
+      void 0
+    }
 
     try {
       await execAsync(`openspec new change ${changeId}`, {
@@ -138,7 +154,6 @@ export const createChangeStep = createStep({
       throw new Error("spec-planner did not generate any tasks.");
     }
 
-    const changeDir = join(process.cwd(), "openspec", "changes", changeId);
     await mkdir(changeDir, { recursive: true });
 
     const tasksMd = [
@@ -146,7 +161,7 @@ export const createChangeStep = createStep({
       "",
       ...tasks.map((t) =>
         [
-
+         
           `## ${t.title}`,
           "",
           `- [ ] ${t.id} [section:${t.sectionId || "global"}] ${t.description}`,
@@ -160,7 +175,7 @@ export const createChangeStep = createStep({
       ),
     ].join("\n");
 
-    await writeFile(join(changeDir, "tasks.md"), tasksMd, "utf-8");
+    await writeFile(tasksPath, tasksMd, "utf-8");
 
     return {
       runId: inputData.runId,
