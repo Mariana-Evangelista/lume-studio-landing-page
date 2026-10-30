@@ -61,11 +61,10 @@ export class TaskRunRepository {
         `
       INSERT INTO task_runs (
         run_id, project_id, change_id, task_id,task_title,            
-        task_description, 
-        section_id, branch, worktree_path,
+        task_description, section_id, branch, worktree_path,
         base_ref, commit_sha, pr_number, pr_url, status, attempts,
         created_at, updated_at, last_error
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       )
       .run(
