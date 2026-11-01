@@ -45,7 +45,7 @@ async function main() {
     SELECT 
       run_id, 
       workflow_name, 
-      created_at,
+      "createdAt" AS created_at,
       snapshot
     FROM mastra_workflow_snapshot
     WHERE json_extract(snapshot, '$.status') = 'suspended'
