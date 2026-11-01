@@ -7,7 +7,6 @@
  * top-level heading — lives in `layouts/Default.astro`, imported here.
  */
 import "../styles/global.css";
-import SeoHead from "../components/seo/SeoHead.astro";
 import Default from "../layouts/Default.astro";
 import { site } from "../config/site";
 
@@ -20,8 +19,6 @@ import { site } from "../config/site";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-
-    <SeoHead />
   </head>
   <body
     id="global"
