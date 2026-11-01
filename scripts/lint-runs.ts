@@ -13,6 +13,7 @@ interface SnapshotRow {
 
 interface SnapshotState {
   status?: string;
+  parentWorkflow?: { runId?: string; workflowId?: string };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -20,6 +21,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function getTaskIndex(taskId: string): Promise<number | null> {
+
+  let originalId = taskId;
+  if (taskId.startsWith("task-")) {
+    originalId = taskId.slice(5).replace(/-/g, ".");
+  }
+
   try {
     const changesDir = join(process.cwd(), "openspec", "changes");
     const changes = await readdir(changesDir);
@@ -34,15 +41,15 @@ async function getTaskIndex(taskId: string): Promise<number | null> {
 
         for (const line of lines) {
           if (/^[-*]\s+\[\s*\]/.test(line.trim())) {
-            if (line.includes(taskId)) {
+            // Busca tanto pelo ID transformado quanto pelo original
+            if (line.includes(originalId) || line.includes(taskId)) {
               return index;
             }
-
             index++;
           }
         }
       } catch {
-        void 0
+        void 0;
       }
     }
 
@@ -57,18 +64,37 @@ function findTaskId(value: unknown): string | null {
     return null;
   }
 
-  if (typeof value.taskId === "string") {
+  if (typeof value.taskId === "string" && value.taskId.startsWith("task-")) {
     return value.taskId;
   }
 
   for (const key of Object.keys(value)) {
     const result = findTaskId(value[key]);
-
     if (result) {
       return result;
     }
   }
+  return null;
+}
 
+function findParentRunId(value: unknown): string | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (
+    isRecord(value.parentWorkflow) &&
+    typeof value.parentWorkflow.runId === "string"
+  ) {
+    return value.parentWorkflow.runId;
+  }
+
+  for (const key of Object.keys(value)) {
+    const result = findParentRunId(value[key]);
+    if (result) {
+      return result;
+    }
+  }
   return null;
 }
 
@@ -76,29 +102,28 @@ function parseSnapshot(raw: unknown): SnapshotState | null {
   try {
     let parsed: unknown;
 
-    if (Buffer.isBuffer(raw)) {
+    if (typeof raw === "string") {
+      parsed = JSON.parse(raw);
+    } else if (Buffer.isBuffer(raw)) {
       parsed = v8.deserialize(raw);
     } else if (raw instanceof Uint8Array) {
       parsed = v8.deserialize(Buffer.from(raw));
-    } else if (typeof raw === "string") {
-      parsed = JSON.parse(raw);
     } else {
       parsed = raw;
     }
 
+    if (typeof parsed === "string") {
+      try {
+        const inner = JSON.parse(parsed);
+        return isRecord(inner) ? (inner as SnapshotState) : null;
+      } catch {
+        void 0;
+      }
+    }
+
     return isRecord(parsed) ? (parsed as SnapshotState) : null;
   } catch {
-    try {
-      const asText = Buffer.isBuffer(raw)
-        ? raw.toString("utf-8")
-        : String(raw);
-
-      const parsed = JSON.parse(asText);
-
-      return isRecord(parsed) ? (parsed as SnapshotState) : null;
-    } catch {
-      return null;
-    }
+    return null;
   }
 }
 
@@ -118,7 +143,7 @@ async function main(): Promise<void> {
           run_id, 
           workflow_name, 
           "createdAt" AS created_at,
-          snapshot
+          json(snapshot) AS snapshot
         FROM mastra_workflow_snapshot
         ORDER BY "createdAt" DESC
         LIMIT 20`
@@ -157,18 +182,26 @@ async function main(): Promise<void> {
     }
 
     const status = snapshot.status ?? "unknown";
-
     if (status !== "suspended") {
+      continue;
+    }
+
+    const taskId = findTaskId(snapshot);
+    if (!taskId) {
+      
       continue;
     }
 
     found++;
 
-    const taskId = findTaskId(snapshot) ?? "unknown";
-    const taskIndex =
-      taskId !== "unknown" ? await getTaskIndex(taskId) : null;
+    const taskIndex = await getTaskIndex(taskId);
+    const parentRunId = findParentRunId(snapshot);
+    const resumeRunId = parentRunId ?? row.run_id;
 
-    console.warn(`- Run ID: ${row.run_id}`);
+    console.warn(`- Run ID (child): ${row.run_id}`);
+    if (parentRunId) {
+      console.warn(`  Run ID (parent): ${parentRunId}`);
+    }
     console.warn(`  Workflow: ${row.workflow_name}`);
     console.warn(`  Status: ${status}`);
     console.warn(`  Date: ${formatDate(row.created_at)}`);
@@ -181,7 +214,7 @@ async function main(): Promise<void> {
 
     if (taskIndex !== null) {
       console.warn(`\n  💡 To resume, run:`);
-      console.warn(`  npm run engine:resume ${row.run_id} ${taskIndex}`);
+      console.warn(`  npm run engine:resume ${resumeRunId} ${taskIndex}`);
     }
 
     console.warn("");
@@ -189,7 +222,7 @@ async function main(): Promise<void> {
 
   if (found === 0) {
     console.warn(
-      "No suspended runs found (only completed or failed runs were found)."
+      "No suspended runs with valid task IDs were found."
     );
   }
 
