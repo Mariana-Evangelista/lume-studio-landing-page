@@ -95,51 +95,44 @@ export const createChangeStep = createStep({
     const specPlanner = createSpecPlanner();
 
     const prompt = `
-      Return ONLY valid JSON. No prose, no markdown fences, no explanations.
+     Return ONLY valid JSON. No prose, no markdown fences, no explanations.
 
-      JSON schema:
-      ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
+    JSON schema:
+    ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
 
-      You are a technical planner. Given the PageSpec below, produce a minimal, reviewable list of tasks.
+    You are a technical planner and UX expert. Given the PageSpec below, produce a minimal, reviewable list of tasks.
 
-      CRITICAL: For every task, you MUST fill the "sectionId" field.
-      - If the task modifies a specific section, use the exact "id" from the PageSpec's content.sections.
-      - If the task is a global setup (like configuring Tailwind or Fonts), use "global".
+    === 🛠️ SKILLS TO LOAD ===
+    Before planning, you MUST load and follow these skills:
+    1. "landing-page-convertion-audit": Ensure tasks are planned with conversion in mind (CTAs, hierarchy).
+    2. "frontend-design": Ensure tasks dictate an intentional aesthetic direction (not generic AI look).
 
-      CRITICAL FORMATTING RULES:
-      1. You must group tasks under a markdown heading (##).
-      2. Each task must be a markdown checkbox (- [ ]).
-      3. The heading MUST be on its own line.
-      4. The checkbox MUST be on the next line, starting with the task ID.
-      5. Do NOT put the heading and the checkbox on the same line.
-      6. Do NOT merge the task ID into the heading.
+    === 📋 PLANNING RULES ===
+    1. Each task must be small enough to produce one reviewable PR.
+    2. Group by vertical slice (Header, Hero, About, Services, etc.).
+    3. Do NOT mix global configs (theme, tailwind) with specific sections.
+    4. When planning a section, group ALL its sub-components into a single task. For example, the Header task must include the MobileMenu and HeaderRow, instructing the implementer to create 'src/components/header/index.astro' and its sub-components.
 
-      CORRECT FORMAT EXAMPLE:
-      ## 1. Theme Foundation
-      - [ ] 1.1 Configure Tailwind theme and design tokens
-      - [ ] 1.2 Set up global CSS and fonts
+    === 📝 FORMATTING RULES ===
+    - You must group tasks under a markdown heading (##).
+    - Each task must be a markdown checkbox (- [ ]).
+    - The heading MUST be on its own line.
+    - The checkbox MUST be on the next line, starting with the task ID.
+    - Do NOT put the heading and the checkbox on the same line.
+    - Do NOT merge the task ID into the heading.
 
-      ## 2. Hero Section
-      - [ ] 2.1 Implement the Hero component
-      - [ ] 2.2 Add hero decorations and CTA
+    CORRECT FORMAT EXAMPLE:
+    ## 1. Theme Foundation
+    - [ ] 1.1 [section:global] Configure Tailwind theme and design tokens
+    ## 2. Header Section
+    - [ ] 2.1 [section:header] Implement Header component with MobileMenu and HeaderRow
 
-      INCORRECT FORMAT (DO NOT DO THIS):
-      ## 1.1 — - [ ] 1.1 Set up design tokens
-      - [ ] Set up design tokens
-      ## 1.1 — Configure theme foundation and global typography
-      - [ ] 1.1 Configure theme foundation and global typography
+    INCORRECT FORMAT (DO NOT DO THIS):
+    ## 1.1 — - [ ] 1.1 Set up design tokens
 
-      Task:
-      Given a PageSpec JSON, produce a minimal, reviewable list of tasks.
-
-      Rules:
-      - Each task must be small enough to produce one reviewable PR.
-      - Group by vertical slice (hero, social proof, FAQ, form), not by layer.
-      - Do NOT mix theme foundation, hero, form, and SEO in the same task.
-
-      PageSpec:
-      ${JSON.stringify(inputData.pageSpec, null, 2)}
-      `.trim();
+    PageSpec:
+    ${JSON.stringify(inputData.pageSpec, null, 2)}
+    `.trim();
 
     const response = await specPlanner.generate(prompt);
     const raw = extractJson(response.text);

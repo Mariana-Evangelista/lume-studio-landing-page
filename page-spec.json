@@ -60,10 +60,39 @@
   },
   "skills": [
     {
-      "id": "astro-foundations",
-      "path": ".opencode/skills/astro-foundations",
-      "purpose": "Astro foundations",
-      "required": true
+      "id": "building-components",
+      "path": ".opencode/skills/building-components",
+      "purpose": "Use this when creating or reviewing reusable UI components to follow best practices for composition, accessibility, and distribution (based on Vercel’s `components.build` specification)."
+    },
+    {
+      "id": "git-commit",
+      "path": ".opencode/skills/git-commit",
+      "purpose": "Use this when committing code: analyze the diff, group related changes, and write messages following the Conventional Commits standard (type(scope): description)."
+    },
+    {
+      "id": "landing-page-convertion-audit",
+      "path": ".opencode/skills/landing-page-convertion-audit",
+      "purpose": "Use it to audit an existing landing page, sales page, or checkout flow, diagnosing structural and messaging issues that hinder conversions, and receive a list of fixes prioritized by their expected impact."
+    },
+    {
+      "id": "frontend-design",
+      "path": ".opencode/skills/frontend-design",
+      "purpose": "Use this when building pages, components, or visual apps to define an intentional aesthetic direction (typography, color, composition) and deliver functional code that avoids a generic AI-generated look."
+    },
+    {
+      "id": "playwright-cli",
+      "path": ".opencode/skills/playwright-cli",
+      "purpose": "Use this when you need to control a real browser from the terminal (browsing, filling out forms, taking screenshots, extracting data, debugging workflows)—always take a snapshot before referencing any elements."
+    },
+    {
+      "id": "seo-audit",
+      "path": ".opencode/skills/seo-audit",
+      "purpose": "Use this when diagnosing a website's SEO issues—analyzing crawling, indexing, technical aspects, on-page elements, and content—to generate a prioritized plan of fixes."
+    },
+    {
+      "id": "web-design-guidelines",
+      "path": ".opencode/skills/web-design-guidelines",
+      "purpose": "Use this to review UI code against Vercel’s Web Interface Guidelines (covering accessibility, UX, and consistency), fetching the latest rules with each execution and reporting any issues in a `file:line` format."
     }
   ],
   "seo": {

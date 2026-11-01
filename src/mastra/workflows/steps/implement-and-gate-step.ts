@@ -50,7 +50,6 @@ export const implementAndGateStep = createStep({
       ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues:\n${inputData.gateError}`
       : "";
 
-    
     const { taskId, taskDescription, sectionId } = inputData;
     const pageSpec = inputData.pageSpec as PageSpec;
     const visualTree = inputData.visualTree;
@@ -87,7 +86,7 @@ export const implementAndGateStep = createStep({
     }
 
     const prompt = `
-    You are an expert Astro developer. Implement ONLY the task described below.
+    You are an expert Astro and Tailwind CSS developer. Implement ONLY the task described below.
     CRITICAL: Use file system tools to create/modify files on disk.
 
     TASK ID: ${taskId}
@@ -98,34 +97,54 @@ export const implementAndGateStep = createStep({
     If TARGET SECTION is "global", only create global configurations (like CSS variables, Tailwind config, or base layout).
     If TARGET SECTION is a specific ID, only implement the component for that section.
 
-    PageSpec (filtered):
+    PageSpec (filtered to your task):
     ${JSON.stringify(filteredPageSpec, null, 2)}
 
-    VisualTree (filtered):
+    VisualTree (filtered to your task):
     ${JSON.stringify(filteredVisualTree, null, 2)}
 
+    === 🛠️ SKILLS TO LOAD ===
+    BEFORE writing any code, you MUST check the available skills and load the ones relevant to this task using the "skill" tool:
+    1. "building-components": For Vercel best practices on composition and accessibility.
+    2. "web-design-guidelines": For Vercel Web Interface Guidelines (a11y, UX).
+    3. "frontend-design": To ensure the visual direction is intentional and not generic.
+    4. "git-commit": To format your commit message at the end.
 
-    BEFORE writing code:
-    1. Check the available skills (astro-foundations, tailwind-tokens, react-icons, etc.)
-    and load the ones relevant to this task using the "skill" tool.
-    2. If you need up-to-date documentation for Astro, Tailwind, or react-icons,
-    use Context7 (context7_resolve-library-id + context7_query-docs) before implementing.
+    === 📐 ARCHITECTURE & FILE STRUCTURE ===
+    - Componentization: Create a folder for this section in 'src/components/${sectionId}/'.
+      - The main entry point MUST be 'index.astro'.
+      - Sub-components (e.g., MobileMenu.astro, HeaderRow.astro) must be in the same folder and imported into index.astro.
+    - Scripts: If the component needs client-side behavior, create 'src/components/${sectionId}/scripts/${sectionId}-behavior.ts' and import it in index.astro.
+    - Utils: Reusable utilities go in 'src/utils/'. Non-reusable utilities go in 'src/components/${sectionId}/utils/'.
+    - Types: All TypeScript interfaces and types must go in 'src/types/${sectionId}/index.ts'.
+    - HTML/SEO: The <head>, metatags, and SEO configuration MUST be in 'src/pages/index.astro', importing the layout from 'src/layouts/'.
+    - Clean Code: Write readable, well-structured code following clean code principles.
 
-    Hard rules:
-    - Astro for static content, React ONLY for interactive islands.
-    - Tailwind utilities only: never emit style blocks or inline style attributes.
-    - Use react-icons for icons.
+    === 📏 STYLING & LAYOUT RULES (CRITICAL) ===
+    - RELATIVE UNITS ONLY: NEVER use 'px'. Always use 'rem', 'em', '%', 'vw', 'vh', or Tailwind spacing classes (p-4, m-8, gap-2, etc.).
+    - TYPOGRAPHY: Use Tailwind's native text scale ('text-sm', 'text-base', 'text-lg', 'text-xl', etc.). NEVER use custom font-size.
+    - BREAKPOINTS: Use ONLY Tailwind's native breakpoints ('sm:', 'md:', 'lg:', 'xl:', '2xl:'). 
+    - MOBILE MENU: Must ONLY be visible on screens smaller than or equal to 'sm'. Use classes like 'sm:hidden' for the menu button and 'hidden sm:flex' for the desktop nav.
+    - HEADER/NAVBAR/TOPBAR SPECIFIC RULE:
+      - Do NOT use 'max-width' containers for the header.
+      - Apply only horizontal padding (e.g., 'px-4 sm:px-8').
+      - The layout MUST use Flexbox with 'justify-between' (e.g., 'flex items-center justify-between').
+    - FLEX vs GRID: Use 'flex' for 1D layouts (rows/columns like navbars, button groups). Use 'grid' ONLY for 2D layouts (galleries, card grids).
+    - IMAGES/ICONS: Use relative sizing (e.g., 'w-full', 'h-auto', 'w-6', 'h-6') instead of fixed pixel dimensions.
+
+    === 🚫 PROHIBITIONS ===
+    - NEVER use '<style>' tags or 'style=""' attributes.
+    - NEVER hardcode 'px' values.
+    - Do NOT use 'grid' for simple row/column layouts.
+    - Do NOT put types inside component files; use 'src/types/'.
     - If you create or update tests, place them ONLY in 'tests/project/'. 
     - Do NOT touch files in 'tests/engine/'. Those are engine infrastructure tests.
-    - CRITICAL: The root element of this component MUST have id="${inputData.sectionId}" (only if id different "global").
-      Example: <section id="${inputData.sectionId}"> ... </section>
+
+    === 🎯 ROOT ELEMENT ID ===
+    - CRITICAL: The root element of this component MUST have id="${sectionId}" (only if sectionId is different from "global").
+      Example: <section id="${sectionId}"> ... </section>
       This is required for the visual regression tests to work.
 
-    PageSpec:
-    ${JSON.stringify(inputData.pageSpec, null, 2)}
-
-    VisualTree:
-    ${JSON.stringify(inputData.visualTree, null, 2)}
     ${errorContext}
     `.trim();
 
@@ -175,7 +194,6 @@ export const implementAndGateStep = createStep({
         `🛡️ [implement-and-gate] Running scanners (Code & SEO)...`
       );
 
-      const pageSpec = inputData.pageSpec as PageSpec;
       const allowedLibraries = pageSpec?.libraries?.allowed ?? [];
 
       const codeViolations = await scanCode(
