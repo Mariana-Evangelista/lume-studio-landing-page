@@ -1,38 +1,139 @@
 import "dotenv/config";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import readline from "node:readline/promises";
+import { stdin as input, stdout as output, exit } from "node:process";
+import Database from "better-sqlite3";
 import { mastra } from "../src/mastra";
+
+const execFileAsync = promisify(execFile);
+
+interface AwaitingReviewPR {
+  number: number;
+  url: string;
+}
+
+async function getLatestAwaitingReviewPR(): Promise<AwaitingReviewPR | null> {
+  const db = new Database("data/task-runs.db");
+  try {
+    const row = db
+      .prepare(
+        `SELECT pr_number AS number, pr_url AS url
+         FROM task_runs
+         WHERE status = 'awaiting-review' AND pr_number IS NOT NULL
+         ORDER BY updated_at DESC
+         LIMIT 1`
+      )
+      .get() as AwaitingReviewPR | undefined;
+    return row ?? null;
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
+async function getPRState(
+  prNumber: number,
+  cwd: string
+): Promise<"OPEN" | "MERGED" | "CLOSED"> {
+  const { stdout } = await execFileAsync(
+    "gh",
+    ["pr", "view", String(prNumber), "--json", "state"],
+    { cwd, shell: true }
+  );
+  const parsed = JSON.parse(stdout) as { state: "OPEN" | "MERGED" | "CLOSED" };
+  return parsed.state;
+}
+
+async function mergePR(prNumber: number, cwd: string): Promise<void> {
+  await execFileAsync(
+    "gh",
+    ["pr", "merge", String(prNumber), "--squash", "--delete-branch"],
+    { cwd, shell: true }
+  );
+}
 
 async function main() {
   const runId = process.argv[2];
 
   if (!runId) {
-    console.error(
-      "❌ Usage: npx tsx scripts/resume-workflow.ts <runId>"
-    );
-    console.error(
-      "Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285"
-    );
-    process.exit(1);
+    console.error("❌ Usage: npx tsx scripts/resume-workflow.ts <runId>");
+    console.error("Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285");
+    exit(1);
   }
-
-  console.warn(
-    `🔄 Resuming workflow ${runId} with 'approve'`
-  );
 
   const workflow = mastra.getWorkflow("landing-page-workflow");
   const state = await workflow.getWorkflowRunById(runId);
 
   if (!state || state.status !== "suspended") {
-    console.error(
-      `❌ Run not found or is not suspended (status: ${state?.status}).`
-    );
-    process.exit(1);
+    console.error(`❌ Run not found or is not suspended (status: ${state?.status}).`);
+    exit(1);
   }
 
+  const projectRoot = process.cwd();
+
+  const pr = await getLatestAwaitingReviewPR();
+
+  if (!pr) {
+    console.error("❌ No PR found in task_runs with status 'awaiting-review'.");
+    console.error("   This is unexpected - every task should open a PR before suspending.");
+    console.error("   Please check the database manually: data/task-runs.db");
+    exit(1);
+  }
+
+  console.warn(`📦 Found PR #${pr.number}: ${pr.url}`);
+
+  const prState = await getPRState(pr.number, projectRoot);
+  console.warn(`📊 Current PR state: ${prState}`);
+
+  if (prState === "MERGED") {
+    console.warn("✅ PR already merged. Proceeding to resume...");
+  } else if (prState === "OPEN") {
+    if (!input.isTTY) {
+      console.error("❌ PR is still open, but we are in a non-interactive environment.");
+      console.error("   Please merge the PR manually on GitHub and run this script again.");
+      exit(1);
+    }
+
+    const rl = readline.createInterface({ input, output });
+    const answer = await rl.question(
+      `\n🤔 PR #${pr.number} is still OPEN. Do you want to merge it now? (y/N) `
+    );
+    rl.close();
+
+    if (answer.trim().toLowerCase() === "y") {
+      console.warn(`🔀 Merging PR #${pr.number} (squash)...`);
+      try {
+        await mergePR(pr.number, projectRoot);
+        console.warn(`✅ PR #${pr.number} merged.`);
+        console.warn("   Waiting 2s for GitHub to update the PR state...");
+        await new Promise((r) => setTimeout(r, 2000));
+      } catch (err) {
+        console.error(`❌ Failed to merge PR: ${(err as Error).message}`);
+        console.error("   Please merge manually on GitHub and run this script again.");
+        exit(1);
+      }
+    } else {
+      console.warn("\n⏭️ Skipping merge.");
+      console.warn("   Please merge the PR manually on GitHub and run this script again.");
+      console.warn("   Or close the PR without merging to reject it.");
+      exit(0);
+    }
+  } else if (prState === "CLOSED") {
+    console.error(`❌ PR #${pr.number} was closed without merging.`);
+    console.error("   The task cannot be completed. Options:");
+    console.error("   - Reopen the PR on GitHub and merge it, then run this script again.");
+    console.error("   - Or open a new PR from the same branch.");
+    exit(1);
+  }
+
+  console.warn(`\n🔄 Resuming workflow ${runId}...`);
   const run = await workflow.createRun({ runId });
 
   try {
-     const result = await run.resume({
-      step: "task-workflow", 
+    const result = await run.resume({
+      step: "task-workflow",
       resumeData: {
         decision: "approve",
         comment: "LGTM! Merged.",
@@ -43,22 +144,15 @@ async function main() {
     console.warn("Final status:", result.status);
 
     if (result.status === "suspended") {
-      console.warn(
-        `\n🛑 The workflow has progressed and is now suspended.`
-      );
-      console.warn("💡 To resume, run:");
-      console.warn(
-        `npx tsx scripts/resume-workflow.ts ${runId}`
-      );
+      console.warn("\n🛑 Workflow suspended again, waiting for the next task.");
+      console.warn("💡 To resume again, run:");
+      console.warn(`   npx tsx scripts/resume-workflow.ts ${runId}`);
     } else if (result.status === "success") {
-      console.warn("🎉 All tasks have been completed successfully!");
+      console.warn("🎉 All tasks completed successfully!");
     }
   } catch (err) {
-    console.error(
-      "\n❌ Failed to resume workflow:",
-      (err as Error).message
-    );
+    console.error("\n❌ Failed to resume workflow:", (err as Error).message);
   }
 }
 
-main();
+void main();
