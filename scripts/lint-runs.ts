@@ -1,8 +1,6 @@
 import "dotenv/config";
 import Database from "better-sqlite3";
 import v8 from "node:v8";
-import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
 
 interface SnapshotRow {
   run_id: string;
@@ -18,45 +16,6 @@ interface SnapshotState {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function getTaskIndex(taskId: string): Promise<number | null> {
-
-  let originalId = taskId;
-  if (taskId.startsWith("task-")) {
-    originalId = taskId.slice(5).replace(/-/g, ".");
-  }
-
-  try {
-    const changesDir = join(process.cwd(), "openspec", "changes");
-    const changes = await readdir(changesDir);
-
-    for (const change of changes) {
-      const filePath = join(changesDir, change, "tasks.md");
-
-      try {
-        const content = await readFile(filePath, "utf-8");
-        const lines = content.split("\n");
-        let index = 0;
-
-        for (const line of lines) {
-          if (/^[-*]\s+\[\s*\]/.test(line.trim())) {
-            // Busca tanto pelo ID transformado quanto pelo original
-            if (line.includes(originalId) || line.includes(taskId)) {
-              return index;
-            }
-            index++;
-          }
-        }
-      } catch {
-        void 0;
-      }
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 function findTaskId(value: unknown): string | null {
@@ -194,7 +153,6 @@ async function main(): Promise<void> {
 
     found++;
 
-    const taskIndex = await getTaskIndex(taskId);
     const parentRunId = findParentRunId(snapshot);
     const resumeRunId = parentRunId ?? row.run_id;
 
@@ -206,15 +164,10 @@ async function main(): Promise<void> {
     console.warn(`  Status: ${status}`);
     console.warn(`  Date: ${formatDate(row.created_at)}`);
     console.warn(`  Task ID: ${taskId}`);
-    console.warn(
-      `  Task Index: ${
-        taskIndex !== null ? taskIndex : "Not found in tasks.md"
-      }`
-    );
 
-    if (taskIndex !== null) {
+    if (resumeRunId !== null) {
       console.warn(`\n  💡 To resume, run:`);
-      console.warn(`  npm run engine:resume ${resumeRunId} ${taskIndex}`);
+      console.warn(`  npm run engine:resume ${resumeRunId}`);
     }
 
     console.warn("");
