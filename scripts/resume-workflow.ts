@@ -3,22 +3,19 @@ import { mastra } from "../src/mastra";
 
 async function main() {
   const runId = process.argv[2];
-  const taskIndexStr = process.argv[3];
-  const taskIndex =
-    taskIndexStr !== undefined ? parseInt(taskIndexStr, 10) : undefined;
 
-  if (!runId || taskIndex === undefined) {
+  if (!runId) {
     console.error(
-      "❌ Usage: npx tsx scripts/resume-workflow.ts <runId> <taskIndex>"
+      "❌ Usage: npx tsx scripts/resume-workflow.ts <runId>"
     );
     console.error(
-      "Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285 0"
+      "Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285"
     );
     process.exit(1);
   }
 
   console.warn(
-    `🔄 Resuming workflow ${runId} with 'approve' for Task ${taskIndex}...`
+    `🔄 Resuming workflow ${runId} with 'approve'`
   );
 
   const workflow = mastra.getWorkflow("landing-page-workflow");
@@ -34,9 +31,8 @@ async function main() {
   const run = await workflow.createRun({ runId });
 
   try {
-    const result = await run.resume({
+     const result = await run.resume({
       step: "task-workflow", 
-      forEachIndex: taskIndex,
       resumeData: {
         decision: "approve",
         comment: "LGTM! Merged.",
@@ -48,13 +44,11 @@ async function main() {
 
     if (result.status === "suspended") {
       console.warn(
-        `\n🛑 The workflow has progressed and is now suspended, waiting for Task ${
-          taskIndex + 1
-        }.`
+        `\n🛑 The workflow has progressed and is now suspended.`
       );
       console.warn("💡 To resume, run:");
       console.warn(
-        `npx tsx scripts/resume-workflow.ts ${runId} ${taskIndex + 1}`
+        `npx tsx scripts/resume-workflow.ts ${runId}`
       );
     } else if (result.status === "success") {
       console.warn("🎉 All tasks have been completed successfully!");

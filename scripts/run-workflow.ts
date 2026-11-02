@@ -33,9 +33,9 @@ async function main() {
     });
 
     if (result.status === "suspended") {
-      console.warn("\n🛑 Workflow SUSPENDED, waiting for PR review (Task 0).");
+      console.warn("\n🛑 Workflow SUSPENDED, waiting for PR review");
       console.warn("\n💡 To resume after the merge, run:");
-      console.warn(`npx tsx scripts/resume-workflow.ts ${mastraRunId} 0\n`);
+      console.warn(`npx tsx scripts/resume-workflow.ts ${mastraRunId}`);
     } else {
       console.warn("\n✅ Workflow finished with status:", result.status);
     }
