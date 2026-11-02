@@ -5,30 +5,32 @@ import { chromium } from "playwright";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 import sharp from "sharp";
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, access } from "node:fs/promises";
+import { constants } from "node:fs";
 import { join } from "node:path";
-import z from "zod";
 import type { PageSpec } from "../../../engine/schemas";
+import { FinalGateSchema } from "./loop-steps";
 
 const execFileAsync = promisify(execFile);
 
-const GateSchema = z.object({
-  runId: z.string(),
-  worktreePath: z.string(),
-  branch: z.string(),
-  baseBranch: z.string(),
-  title: z.string(),
-  body: z.string(),
-  pageSpec: z.any(),
-  gateError: z.string().optional(),
-  sectionId: z.string().optional(),
-});
-
+async function waitForServer(url: string, timeoutMs: number): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      void 0;
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Preview server did not respond at ${url} within ${timeoutMs}ms.`);
+}
 
 export const runVisualGateStep = createStep({
   id: "run-visual-gate",
-  inputSchema: GateSchema,
-  outputSchema: GateSchema,
+  inputSchema: FinalGateSchema,
+  outputSchema: FinalGateSchema,
   retries: 0,
   execute: async ({ inputData }) => {
     if (inputData.gateError) {
@@ -36,15 +38,15 @@ export const runVisualGateStep = createStep({
       return inputData;
     }
 
-     if (inputData.sectionId === "global") {
+    if (inputData.sectionId === "global") {
       console.warn("⏭️ [run-visual-gate] Skipping: global task.");
       return inputData;
     }
 
-    const pageSpec = inputData.pageSpec as PageSpec
+    const pageSpec = inputData.pageSpec as PageSpec;
 
-     const section = pageSpec?.content?.sections?.find(
-      (s  ) => s.id === inputData.sectionId
+    const section = pageSpec?.content?.sections?.find(
+      (s) => s.id === inputData.sectionId
     );
 
     if (!section || !section.boundingBox) {
@@ -53,7 +55,6 @@ export const runVisualGateStep = createStep({
     }
 
     const { x, y, width, height } = section.boundingBox;
-
     console.warn(`🖼️ [run-visual-gate] Comparing section "${inputData.sectionId}" (${width}x${height} in x:${x}, y:${y})...`);
 
     const referencePath = join(
@@ -65,22 +66,42 @@ export const runVisualGateStep = createStep({
     const generatedPath = join(artifactsDir, `generated-${inputData.sectionId}.png`);
     const diffPath = join(artifactsDir, `diff-${inputData.sectionId}.png`);
 
-    execFileAsync("npm", ["run", "preview"], {
-      cwd: inputData.worktreePath,
-      shell: true,
-    }).catch((err: Error) => {
-      console.warn(`⚠️ [run-visual-gate] Server error: ${err.message}`);
+    const distPath = join(inputData.worktreePath, "dist");
+    try {
+      await access(distPath, constants.F_OK);
+    } catch {
+      console.warn("🏗️ [run-visual-gate] dist/ not found. Running build...");
+      await execFileAsync("npm", ["run", "build"], {
+        cwd: inputData.worktreePath,
+        shell: true,
+      });
+    }
+
+    const PREVIEW_PORT = 4322;
+    const previewUrl = `http://localhost:${PREVIEW_PORT}`;
+
+    console.warn(`🚀 [run-visual-gate] Starting preview on ${previewUrl}...`);
+
+    const previewProcess = execFileAsync(
+      "npm",
+      ["run", "preview", "--", "--port", String(PREVIEW_PORT)],
+      {
+        cwd: inputData.worktreePath,
+        shell: true,
+      }
+    ).catch((err: Error) => {
+      console.warn(`⚠️ [run-visual-gate] Preview process error: ${err.message}`);
     });
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 8000));
+      await waitForServer(previewUrl, 15000);
 
       const browser = await chromium.launch();
       const page = await browser.newPage({
         viewport: { width: 1440, height: 1024 },
       });
 
-      await page.goto("http://localhost:4321", {
+      await page.goto(previewUrl, {
         waitUntil: "networkidle",
       });
 
@@ -172,12 +193,13 @@ export const runVisualGateStep = createStep({
       };
     } finally {
       try {
-        await execFileAsync("npx", ["kill-port", "4321"], {
+        await execFileAsync("npx", ["kill-port", String(PREVIEW_PORT)], {
           shell: true,
         });
       } catch {
         void 0;
       }
+      await previewProcess;
     }
-  }
+  },
 });

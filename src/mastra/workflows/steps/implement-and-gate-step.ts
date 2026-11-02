@@ -136,7 +136,7 @@ export const implementAndGateStep = createStep({
     - IMAGES/ICONS: Use relative sizing (e.g., 'w-full', 'h-auto', 'w-6', 'h-6') instead of fixed pixel dimensions.
 
     === 🚫 PROHIBITIONS ===
-    - NEVER use '<style>' tags or 'style=""' attributes.
+    - NEVER use style blocks (style tags) or inline style attributes. 
     - NEVER hardcode 'px' values.
     - Do NOT use 'grid' for simple row/column layouts.
     - Do NOT put types inside component files; use 'src/types/'.
