@@ -49,7 +49,7 @@ async function getPRState(
 async function mergePR(prNumber: number, cwd: string): Promise<void> {
   await execFileAsync(
     "gh",
-    ["pr", "merge", String(prNumber), "--squash", "--delete-branch"],
+    ["pr", "merge", String(prNumber), "--squash"],
     { cwd, shell: true }
   );
 }
