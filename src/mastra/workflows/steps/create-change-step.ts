@@ -112,6 +112,7 @@ export const createChangeStep = createStep({
     2. Group by vertical slice (Header, Hero, About, Services, etc.).
     3. Do NOT mix global configs (theme, tailwind) with specific sections.
     4. When planning a section, group ALL its sub-components into a single task. For example, the Header task must include the MobileMenu and HeaderRow, instructing the implementer to create 'src/components/header/index.astro' and its sub-components.
+    5. COPY STANDARD: every visible string comes from page-spec.json. Plan section copy modules as 'src/i18n/sections/<sectionId>.ts', reading the spec through 'copyFromSpec'. Never plan hardcoded copy, per-locale files (en.ts/pt.ts), or a parallel copy registry. When a task changes text, page-spec.json is the only copy file to edit; tests must derive expectations from the spec (tests/utils/copy.ts).
 
     === 📝 FORMATTING RULES ===
     - You must group tasks under a markdown heading (##).

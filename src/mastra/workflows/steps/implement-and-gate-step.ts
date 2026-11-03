@@ -120,8 +120,19 @@ export const implementAndGateStep = createStep({
     - Scripts: If the component needs client-side behavior, create 'src/components/${sectionId}/scripts/${sectionId}-behavior.ts' and import it in index.astro.
     - Utils: Reusable utilities go in 'src/utils/'. Non-reusable utilities go in 'src/components/${sectionId}/utils/'.
     - Types: All TypeScript interfaces and types must go in 'src/types/${sectionId}/index.ts'.
+    - Copy: Visible copy is never authored in components. If multiple languages are required, section copy modules must live in src/i18n/sections/${sectionId}.ts and read page-spec.json through copyFromSpec from src/i18n/page-spec.ts. Otherwise, for a single language, the src/copy directory must be used instead.
     - HTML/SEO: The <head>, metatags, and SEO configuration MUST be in 'src/pages/index.astro', importing the layout from 'src/layouts/'.
     - Clean Code: Write readable, well-structured code following clean code principles.
+
+    === 📚 COPY & I18N (CRITICAL) ===
+    - page-spec.json is the ONLY source of visible copy. NEVER hardcode, duplicate, or re-type a user-facing string in components, layouts, section modules, or tests/project/.
+    - The 'src/i18n/' folder MUST be used ONLY when the project has internationalization (more than one locale or an explicit i18n requirement). If there is no internationalization, do NOT create or use 'src/i18n/'; use 'src/copy/' instead, with the same structure and rules described below.
+    - Section copy modules: 'src/i18n/sections/<sectionId>.ts' (with i18n) or 'src/copy/sections/<sectionId>.ts' (without i18n). Declare only the keys the section renders and read them with copyFromSpec("<sectionId>", keys).
+    - Shared infrastructure stays at the root of the chosen folder. With i18n, 'src/i18n/': 'index.ts', 'locale.ts', 'store.ts', 'localized.ts', 'page-spec.ts'. Without i18n, 'src/copy/': only the files strictly needed (e.g. 'index.ts', 'page-spec.ts'); do NOT add locale-related files (locale.ts, store.ts, localized.ts) since there is nothing to localize. In both cases, do NOT create per-locale files (en.ts, pt.ts) or another copy registry.
+    - Never keep both 'src/i18n/' and 'src/copy/' in the same project. Pick one according to whether internationalization exists.
+    - If the filtered PageSpec does not contain a needed visible string, STOP and report the missing key in your final message. Do not invent copy.
+    - Tests in 'tests/project/' must derive expected copy from 'tests/utils/copy.ts' or page-spec.json; never repeat literal copy in assertions.
+    - Changing a text is a page-spec.json-only change. Production code and tests must pick it up automatically.
 
     === 📏 STYLING & LAYOUT RULES (CRITICAL) ===
     - RELATIVE UNITS ONLY: NEVER use 'px'. Always use 'rem', 'em', '%', 'vw', 'vh', or Tailwind spacing classes (p-4, m-8, gap-2, etc.).

@@ -13,6 +13,15 @@
 - Use Tailwind classes only. Never `<style>` tags or `style=""` attributes.
 - Use `react-icons` for all interface icons.
 
+## Copy and i18n
+
+- `page-spec.json` is the only source of visible copy. Never hardcode, duplicate, or re-type user-facing strings in components, layouts, section modules, or tests.
+- Use `src/i18n/` only when the project has internationalization (more than one locale or an explicit i18n requirement). Without internationalization, do not create or use `src/i18n/`; use `src/copy/` instead. Never keep both folders in the same project.
+- Section copy modules live in `src/i18n/sections/<section>.ts` (with i18n) or `src/copy/sections/<section>.ts` (without i18n), and read the spec through `copyFromSpec` from the `page-spec.ts` of the chosen folder.
+- Keep shared infrastructure at the root of the chosen folder. With i18n: `src/i18n/` (`index.ts`, `locale.ts`, `store.ts`, `localized.ts`, `page-spec.ts`). Without i18n: `src/copy/` with only the files strictly needed (e.g. `index.ts`, `page-spec.ts`), and no locale-related files (`locale.ts`, `store.ts`, `localized.ts`). In both cases, do not create per-locale files (`en.ts`, `pt.ts`) or a parallel copy registry.
+- Tests in `tests/project/` derive expected copy from `tests/utils/copy.ts` or `page-spec.json`, never from literal strings.
+- If a needed string is missing from the spec, report it instead of inventing copy. Changing a text is a `page-spec.json`-only edit.
+
 ## Task planning
 
 - Group tasks by vertical slice (hero, social proof, FAQ, form), not by layer.
