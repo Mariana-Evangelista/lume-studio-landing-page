@@ -51,6 +51,8 @@ export const FinalGateSchema = z.object({
   body: z.string(),
   pageSpec: z.any(),
   gateError: z.string().optional(),
+  changeId: z.string(), 
+  taskId: z.string(), 
 });
 
 
@@ -94,7 +96,9 @@ export const finalCheckStep = createStep({
       body: body,
       pageSpec: inputData.pageSpec,
       gateError: inputData.gateError,
-      sectionId: inputData.sectionId
+      sectionId: inputData.sectionId,
+      changeId: inputData.changeId,
+      taskId: inputData.taskId, 
     };
   },
 });

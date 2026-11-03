@@ -21,8 +21,7 @@ async function main() {
       inputData: {
         runId: domainRunId,
         pageSpec: validFixture,
-        changeId: `add-${validFixture.project.id}-landing`,
-        taskId: `landing-page-${validFixture.project.id}`,
+        
       },
     });
 

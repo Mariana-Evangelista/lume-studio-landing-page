@@ -27,8 +27,6 @@ async function main() {
       inputData: {
         runId: domainRunId,
         pageSpec,
-        changeId: `add-${pageSpec.project.id}-landing`,
-        taskId: "init",
       },
     });
 

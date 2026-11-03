@@ -41,16 +41,26 @@ function makeDeps(overrides: {
   };
 }
 
+const input = {
+  runId: "r1",
+  prNumber: 1,
+  prUrl: "x",
+  changeId: "add-example-landing",
+  taskId: "task-1-1",
+};
+
 describe("verifyMergeLogic", () => {
   it("returns not-merged when PR is OPEN", async () => {
     const { deps, updateStatus } = makeDeps({ state: "OPEN" });
 
-    const result = await verifyMergeLogic(
-      { runId: "r1", prNumber: 1, prUrl: "x" },
-      deps,
-    );
+    const result = await verifyMergeLogic(input, deps);
 
-    expect(result).toEqual({ runId: "r1", status: "not-merged" });
+    expect(result).toEqual({
+      runId: "r1",
+      status: "not-merged",
+      changeId: input.changeId,
+      taskId: input.taskId,
+    });
     expect(updateStatus).toHaveBeenCalledWith(
       "r1",
       "awaiting-review",
@@ -66,23 +76,28 @@ describe("verifyMergeLogic", () => {
       mergeSha: "abc123",
     });
 
-    const result = await verifyMergeLogic(
-      { runId: "r1", prNumber: 1, prUrl: "x" },
-      deps,
-    );
+    const result = await verifyMergeLogic(input, deps);
 
-    expect(result).toEqual({ runId: "r1", status: "merged", commitSha: "abc123" });
+    expect(result).toEqual({
+      runId: "r1",
+      status: "merged",
+      commitSha: "abc123",
+      changeId: input.changeId,
+      taskId: input.taskId,
+    });
     expect(updateStatus).toHaveBeenCalledWith("r1", "merged", { commitSha: "abc123" });
   });
 
   it("returns not-merged when merged without a SHA (edge ​​case)", async () => {
     const { deps } = makeDeps({ state: "MERGED", mergeSha: null });
 
-    const result = await verifyMergeLogic(
-      { runId: "r1", prNumber: 1, prUrl: "x" },
-      deps,
-    );
+    const result = await verifyMergeLogic(input, deps);
 
-    expect(result).toEqual({ runId: "r1", status: "not-merged" });
+    expect(result).toEqual({
+      runId: "r1",
+      status: "not-merged",
+      changeId: input.changeId,
+      taskId: input.taskId,
+    });
   });
 });

@@ -7,15 +7,11 @@ export const validateSpecStep = createStep({
   inputSchema: z.object({
     runId: z.string(),
     pageSpec: z.unknown(),
-    changeId: z.string(),
-    taskId: z.string(),
   }),
   outputSchema: z.object({
     runId: z.string(),
     pageSpec: z.unknown(),
     projectId: z.string(),
-    changeId: z.string(),
-    taskId: z.string(),
   }),
   retries: 0,
   execute: async ({ inputData }) => {
@@ -29,8 +25,6 @@ export const validateSpecStep = createStep({
       runId: inputData.runId,
       pageSpec: result.data,
       projectId: result.data.project.id,
-      changeId: inputData.changeId,
-      taskId: inputData.taskId,
     };
   },
 });

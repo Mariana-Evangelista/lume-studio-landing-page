@@ -11,7 +11,6 @@ interface SnapshotRow {
 
 interface SnapshotState {
   status?: string;
-  parentWorkflow?: { runId?: string; workflowId?: string };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -19,9 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function findTaskId(value: unknown): string | null {
-  if (!isRecord(value)) {
-    return null;
-  }
+  if (!isRecord(value)) return null;
 
   if (typeof value.taskId === "string" && value.taskId.startsWith("task-")) {
     return value.taskId;
@@ -29,30 +26,7 @@ function findTaskId(value: unknown): string | null {
 
   for (const key of Object.keys(value)) {
     const result = findTaskId(value[key]);
-    if (result) {
-      return result;
-    }
-  }
-  return null;
-}
-
-function findParentRunId(value: unknown): string | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  if (
-    isRecord(value.parentWorkflow) &&
-    typeof value.parentWorkflow.runId === "string"
-  ) {
-    return value.parentWorkflow.runId;
-  }
-
-  for (const key of Object.keys(value)) {
-    const result = findParentRunId(value[key]);
-    if (result) {
-      return result;
-    }
+    if (result) return result;
   }
   return null;
 }
@@ -60,7 +34,6 @@ function findParentRunId(value: unknown): string | null {
 function parseSnapshot(raw: unknown): SnapshotState | null {
   try {
     let parsed: unknown;
-
     if (typeof raw === "string") {
       parsed = JSON.parse(raw);
     } else if (Buffer.isBuffer(raw)) {
@@ -75,11 +48,8 @@ function parseSnapshot(raw: unknown): SnapshotState | null {
       try {
         const inner = JSON.parse(parsed);
         return isRecord(inner) ? (inner as SnapshotState) : null;
-      } catch {
-        void 0;
-      }
+      } catch { void 0; }
     }
-
     return isRecord(parsed) ? (parsed as SnapshotState) : null;
   } catch {
     return null;
@@ -96,25 +66,19 @@ async function main(): Promise<void> {
   let rows: SnapshotRow[];
 
   try {
-    rows = db
-      .prepare(
-        `SELECT 
-          run_id, 
-          workflow_name, 
-          "createdAt" AS created_at,
-          json(snapshot) AS snapshot
-        FROM mastra_workflow_snapshot
-        ORDER BY "createdAt" DESC
-        LIMIT 20`
-      )
-      .all() as SnapshotRow[];
+    rows = db.prepare(`
+      SELECT 
+        run_id, 
+        workflow_name, 
+        "createdAt" AS created_at,
+        json(snapshot) AS snapshot
+      FROM mastra_workflow_snapshot
+      ORDER BY "createdAt" DESC
+      LIMIT 20
+    `).all() as SnapshotRow[];
   } catch {
     console.error("❌ Failed to query the database. Actual schema:\n");
-
-    const schema = db
-      .prepare("PRAGMA table_info(mastra_workflow_snapshot)")
-      .all();
-
+    const schema = db.prepare("PRAGMA table_info(mastra_workflow_snapshot)").all();
     console.warn(schema);
     db.close();
     return;
@@ -132,51 +96,32 @@ async function main(): Promise<void> {
 
   for (const row of rows) {
     const snapshot = parseSnapshot(row.snapshot);
-
     if (!snapshot) {
-      console.warn(
-        `⚠️ Failed to decode the snapshot for run ${row.run_id}`
-      );
+      console.warn(`⚠️ Failed to decode the snapshot for run ${row.run_id}`);
       continue;
     }
 
     const status = snapshot.status ?? "unknown";
-    if (status !== "suspended") {
-      continue;
-    }
+    if (status !== "suspended") continue;
 
     const taskId = findTaskId(snapshot);
-    if (!taskId) {
-      
-      continue;
-    }
+    if (!taskId) continue;
 
     found++;
 
-    const parentRunId = findParentRunId(snapshot);
-    const resumeRunId = parentRunId ?? row.run_id;
-
-    console.warn(`- Run ID (child): ${row.run_id}`);
-    if (parentRunId) {
-      console.warn(`  Run ID (parent): ${parentRunId}`);
-    }
+    console.warn(`- Run ID: ${row.run_id}`);
     console.warn(`  Workflow: ${row.workflow_name}`);
     console.warn(`  Status: ${status}`);
     console.warn(`  Date: ${formatDate(row.created_at)}`);
     console.warn(`  Task ID: ${taskId}`);
 
-    if (resumeRunId !== null) {
-      console.warn(`\n  💡 To resume, run:`);
-      console.warn(`  npm run engine:resume ${resumeRunId}`);
-    }
-
+    console.warn(`\n  💡 To resume, run:`);
+    console.warn(`  npm run engine:resume ${row.run_id}`);
     console.warn("");
   }
 
   if (found === 0) {
-    console.warn(
-      "No suspended runs with valid task IDs were found."
-    );
+    console.warn("No suspended runs with valid task IDs were found.");
   }
 
   db.close();
