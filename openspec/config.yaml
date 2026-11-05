@@ -26,15 +26,14 @@ project:
 tech_stack:
   framework: "Astro"
   language: "TypeScript"
-  styling: "Tailwind CSS"            # v3 or v4 — version pinned in the template
+  styling: "Tailwind CSS" # v3 or v4 — version pinned in the template
   ui_islands: "React via @astrojs/react"
-  icons: "react-icons"               # Required icon library
+  icons: "react-icons" # Required icon library
   testing: "Playwright"
   orchestration: "Mastra (v1+)"
-  ai_provider: "OpenCode (OpenAI-compatible)"
-  ai_model: "opencode/nemotron-3.5-super-vl-free"
+  ai_provider: "OpenCode Go (OpenAI-compatible)"
+  ai_model: "opencode/deepseek-v4.1-flash"
   planning: "OpenSpec"
-  worktree_tool: "Orca CLI with headless Git fallback"
   package_manager: "npm"
   node_version: ">=22.13.0"
 
@@ -44,14 +43,13 @@ tech_stack:
 # -----------------------------------------------------------------------------
 
 prohibitions:
-
   - id: no-style-tag
     rule: "Using the <style> tag in any component (.astro, .tsx, .jsx) is prohibited."
     detection: "Regex scanner: <style\\b"
     remediation: "Move styles to Tailwind or the global theme CSS."
 
   - id: no-inline-style
-    rule: "Using the style=\"...\" attribute on any element is prohibited."
+    rule: 'Using the style="..." attribute on any element is prohibited.'
     detection: "Regex scanner: style\\s*="
     remediation: "Replace with Tailwind classes or theme tokens."
 
@@ -97,7 +95,6 @@ icons:
 # -----------------------------------------------------------------------------
 
 acceptance_gates:
-
   contract:
     required: true
 
@@ -170,6 +167,7 @@ acceptance_gates:
       - "Lock viewport and fonts"
       - "Wait for fonts and images to load"
       - "Compare critical regions in addition to the global score"
+      - "Every section has a committed Playwright snapshot at desktop, tablet, and mobile"
       - "Intermediate scores require human review"
 
   security:
@@ -236,7 +234,6 @@ git:
 # -----------------------------------------------------------------------------
 
 task_states:
-
   order:
     - "validated"
     - "planned"
@@ -252,8 +249,8 @@ task_states:
     - "failed"
 
   final_states:
-    - "completed"    # Only after the actual merge
-    - "failed"       # Unrecoverable failure or explicit rejection
+    - "completed" # Only after the actual merge
+    - "failed" # Unrecoverable failure or explicit rejection
 
   suspend_state: "awaiting-review"
 
@@ -262,7 +259,6 @@ task_states:
 # -----------------------------------------------------------------------------
 
 completion_rule:
-
   description: >
     A task may only be marked as completed when there is evidence of
     a merge in the base repository. Approval without merge is NOT completion.
@@ -282,7 +278,6 @@ completion_rule:
 # -----------------------------------------------------------------------------
 
 conventions:
-
   astro:
     - "Prefer static components in .astro"
     - "Use React (.tsx/.jsx) only for interactivity, state, or React library reuse"
@@ -328,9 +323,7 @@ commands:
 # -----------------------------------------------------------------------------
 
 environment:
-
   variables:
-
     OPENCODE_API_KEY:
       description: "OpenCode provider API key."
       required: true
@@ -357,17 +350,14 @@ environment:
 # -----------------------------------------------------------------------------
 
 skills:
-
   required:
-    - "astro-foundations"
-    - "react-islands"
-    - "tailwind-tokens"
-    - "react-icons"
-    - "playwright"
-    - "seo"
-    - "accessibility"
-    - "git-task"
-    - "landing-page-components"
+    - "building-components"
+    - "git-commit"
+    - "landing-page-convertion-audit"
+    - "frontend-design"
+    - "playwright-cli"
+    - "seo-audit"
+    - "web-design-guidelines"
 
   policy:
     - "Skills are user-provided and versioned"
@@ -379,7 +369,6 @@ skills:
 # -----------------------------------------------------------------------------
 
 agents:
-
   - id: "visual-analyzer"
     role: "Interprets screenshots, assets, and constraints (read-only)"
 

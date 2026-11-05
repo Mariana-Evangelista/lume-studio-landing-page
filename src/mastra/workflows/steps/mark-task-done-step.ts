@@ -36,11 +36,10 @@ export const markTaskDoneStep = createStep({
 
     const content = await readFile(tasksPath, "utf-8");
     const originalId = inputData.taskId.replace(/^task-/, "").replace(/-/g, ".");
+    const escapedId = originalId.replace(/\./g, "\\.");
 
-    const updatedContent = content.replace(
-      new RegExp(`^(-\\s+\\[\\s*\\]\\s+)${originalId.replace(/\./g, "\\.")}\\b`, "m"),
-      `$1[x] ${originalId}`
-    );
+    const regex = new RegExp(`^-\\s+\\[\\s*\\]\\s+${escapedId}`, "m");
+    const updatedContent = content.replace(regex, `- [x] ${originalId}`);
 
     if (updatedContent === content) {
       console.warn(`⚠️ [mark-task-done] Could not find "${inputData.taskId}" in tasks.md.`);

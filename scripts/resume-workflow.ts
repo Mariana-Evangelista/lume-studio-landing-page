@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { execFile } from "node:child_process";
+import { execFile, execSync } from "node:child_process";
 import { promisify } from "node:util";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output, exit } from "node:process";
@@ -129,6 +129,20 @@ async function main() {
     exit(1);
   }
 
+  console.warn(`\n🔄 Syncing local repository with origin/master...`);
+  
+  try {
+    await execFileAsync("git", ["checkout", "master"], { cwd: projectRoot, shell: true });
+    
+    await execFileAsync("git", ["pull", "origin", "master"], { cwd: projectRoot, shell: true });
+    
+    console.warn("✅ Local repository is up to date with origin/master.");
+  } catch (err) {
+    console.error(`❌ Failed to sync local repository: ${(err as Error).message}`);
+    console.error("   Please resolve any local conflicts manually and try again.");
+    exit(1);
+  }
+
   console.warn(`\n🔄 Resuming workflow ${runId}...`);
   const run = await workflow.createRun({ runId });
 
@@ -147,6 +161,14 @@ async function main() {
       console.warn(`   npx tsx scripts/resume-workflow.ts ${runId}`);
     } else if (result.status === "success") {
       console.warn("🎉 All tasks completed successfully!");
+
+      console.warn("\n🚀 Starting the next task automatically...");
+
+      try {
+        execSync("npm run engine:run", { stdio: "inherit" });
+      } catch (e) {
+        console.error("❌ Failed to auto-run engine:run:", (e as Error).message);
+      }
     }
   } catch (err) {
     console.error("\n❌ Failed to resume workflow:", (err as Error).message);

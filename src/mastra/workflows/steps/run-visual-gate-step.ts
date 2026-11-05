@@ -80,11 +80,17 @@ export const runVisualGateStep = createStep({
     const PREVIEW_PORT = 4322;
     const previewUrl = `http://localhost:${PREVIEW_PORT}`;
 
+    try {
+      await execFileAsync("npx", ["kill-port", String(PREVIEW_PORT)], { shell: true });
+    } catch {
+      void 0;
+    }
+
     console.warn(`🚀 [run-visual-gate] Starting preview on ${previewUrl}...`);
 
     const previewProcess = execFileAsync(
-      "npm",
-      ["run", "preview", "--", "--port", String(PREVIEW_PORT)],
+       "npx",
+      ["astro", "preview", "--port", String(PREVIEW_PORT)],
       {
         cwd: inputData.worktreePath,
         shell: true,

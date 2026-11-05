@@ -27,6 +27,12 @@
 - Group tasks by vertical slice (hero, social proof, FAQ, form), not by layer.
 - Each task must be small enough to produce one reviewable PR.
 
+## Visual regression
+
+- Every new section must ship a Playwright visual snapshot in `tests/project/visual/<section>.spec.ts`, tagged `@visual`, covering desktop, tablet, and mobile.
+- The snapshot is part of the section's acceptance criteria; update the committed images when the section UI changes.
+- Capture against the production preview, never the Astro dev server.
+
 ## CRITICAL: Load `mastra` skill first
 
 Load the `mastra` skill BEFORE any Mastra work. Never rely on cached knowledge — APIs change between versions.

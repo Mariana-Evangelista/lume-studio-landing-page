@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "opencode/deepseek-v4.1-flash-free",
+  "model": "opencode-go/deepseek-v4.1-flash",
   "plugins": ["opencode-anti-loop", "@upstash/context7-opencode"],
   "permission": {
     "external_directory": "deny",
