@@ -12,7 +12,7 @@ async function main() {
   const rawSpec = await readFile(specPath, "utf-8");
   const pageSpec = PageSpecSchema.parse(JSON.parse(rawSpec));
 
-  const workflow = mastra.getWorkflow("landing-page-workflow");
+  const workflow = mastra.getWorkflow("websites-workflow");
   const run = await workflow.createRun();
 
   const mastraRunId = run.runId;

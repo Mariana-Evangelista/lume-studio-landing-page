@@ -6,7 +6,7 @@
 # =============================================================================
 
 project:
-  name: "landing-page-template-workflow"
+  name: "websites-workflow"
 
   description: >
     Generic and reusable AI-powered landing page generation engine.

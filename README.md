@@ -77,13 +77,13 @@ If you are the maintainer of the engine, go to the engine's repository on GitHub
 From any terminal, run:
 
 ```bash
-gh repo create my-new-landing-page --template <your-username>/landing-page-template --private --clone
+gh repo create my-new-website --template <your-username>/websites-template --private --clone
 ```
 
 This command will:
 
-- Create a new repository called `my-new-landing-page` in your GitHub account.
-- Clone it locally into a folder named `my-new-landing-page`.
+- Create a new repository called `my-new-website` in your GitHub account.
+- Clone it locally into a folder named `my-new-website`.
 - Configure the `origin` remote to point to your new project.
 
 ### 3. Configure the new project
@@ -91,7 +91,7 @@ This command will:
 Navigate into the new project folder and install dependencies:
 
 ```bash
-cd my-new-landing-page
+cd my-new-website
 npm install
 ```
 
@@ -128,7 +128,7 @@ If you are a maintainer working **on the engine itself** (not creating a new pro
 
 ```bash
 git clone <repository-url>
-cd landing-page-template
+cd websites-template
 npm install
 ```
 

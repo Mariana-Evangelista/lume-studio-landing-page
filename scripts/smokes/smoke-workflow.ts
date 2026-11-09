@@ -3,9 +3,9 @@ import { mastra } from "../../src/mastra";
 import validFixture from "../../tests/engine/fixtures/valid/landing-page-example.json" with { type: "json" };
 
 async function main() {
-  console.warn("🚀 Starting the landing page workflow...\n");
+  console.warn("🚀 Starting the websites workflow...\n");
 
-  const workflow = mastra.getWorkflow("landing-page-workflow");
+  const workflow = mastra.getWorkflow("websites-workflow");
   const run = await workflow.createRun();
 
   const mastraRunId = run.runId;

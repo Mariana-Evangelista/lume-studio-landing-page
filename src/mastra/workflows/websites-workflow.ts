@@ -14,8 +14,8 @@ import { verifyMergeStep } from "./steps/verify-merge-step";
 import { archiveStep } from "./steps/archive-step";
 import { markTaskDoneStep } from "./steps/mark-task-done-step";
 
-export const landingPageWorkflow = createWorkflow({
-  id: "landing-page-workflow",
+export const websitesWorkflow = createWorkflow({
+  id: "websites-workflow",
   inputSchema: z.object({
     runId: z.string(),
     pageSpec: z.unknown(),

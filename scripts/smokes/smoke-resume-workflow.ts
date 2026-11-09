@@ -15,7 +15,7 @@ async function main() {
 
   console.warn(`🔄 Resuming workflow ${runId} with the 'approve' decision...`);
 
-  const workflow = mastra.getWorkflow("landing-page-workflow");
+  const workflow = mastra.getWorkflow("websites-workflow");
 
   const state = await workflow.getWorkflowRunById(runId);
 

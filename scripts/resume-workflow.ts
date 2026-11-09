@@ -87,7 +87,7 @@ async function main() {
     exit(1);
   }
 
-  const workflow = mastra.getWorkflow("landing-page-workflow");
+  const workflow = mastra.getWorkflow("websites-workflow");
   const state = await workflow.getWorkflowRunById(runId);
 
   if (!state || state.status !== "suspended") {
