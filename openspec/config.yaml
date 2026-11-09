@@ -103,6 +103,8 @@ acceptance_gates:
       - "Assets exist and SHA-256 hashes verified"
       - "Libraries and skills resolved"
       - "Viewports and routes defined"
+      - "content.sections for landing pages or content.pages for institutional sites"
+      - "Every content.pages path listed in acceptance.routes, with a '/' page"
       - "Minimum SEO completed"
       - "No paths outside the workspace allowed"
 
@@ -113,6 +115,8 @@ acceptance_gates:
       - "npm run lint"
       - "npm run typecheck"
       - "npm run build"
+      - "npm run test:unit"
+      - "npm run test:integration"
 
     scanners:
       - "<style"
@@ -120,6 +124,7 @@ acceptance_gates:
       - "Imports outside libraries.allowed"
       - "Secrets and forbidden URLs"
       - "Icons outside react-icons"
+      - "Dead code, unused exports, and commented-out code in new changes"
 
   behavior:
     required: true
@@ -132,20 +137,24 @@ acceptance_gates:
       - "Verify absence of console errors"
       - "Verify links and navigation"
       - "Validate focus, keyboard navigation, labels, and error states"
+      - "Use the shared gotoPage helper (domcontentloaded + bounded font wait) for navigation to avoid WebKit load stalls"
+      - "Never change the UI to make a test pass"
       - "Store traces and screenshots per task"
 
   seo:
     required: true
 
     checks:
-      - "Title and meta description"
-      - "Correct lang attribute"
-      - "Canonical when applicable"
-      - "Open Graph and Twitter Cards"
-      - "Consistent heading hierarchy"
+      - "Title and meta description from the PageSpec"
+      - "Correct lang attribute and Content-Language per route"
+      - "Canonical when applicable, absolute and with the project's trailing-slash policy"
+      - "Reciprocal hreflang alternates (en, pt-BR, x-default) for every indexable locale route"
+      - "Open Graph and Twitter Cards with an absolute 1200x630 image"
+      - "Structured data when applicable (Person, WebSite, ProfilePage)"
+      - "Consistent heading hierarchy with a single h1 per page"
       - "Alt text for informative images"
-      - "robots.txt and sitemap"
-      - "Structured data when applicable"
+      - "robots.txt and sitemap; sitemap includes every locale URL with alternates"
+      - "Localized 404 is noindex,follow and has no canonical/hreflang"
       - "Absolute URLs when required by deployment"
 
   accessibility:
@@ -168,6 +177,7 @@ acceptance_gates:
       - "Wait for fonts and images to load"
       - "Compare critical regions in addition to the global score"
       - "Every section has a committed Playwright snapshot at desktop, tablet, and mobile"
+      - "Use gotoPage and waitForVisualStability; update baselines only for intentional UI changes"
       - "Intermediate scores require human review"
 
   security:
@@ -177,6 +187,99 @@ acceptance_gates:
       - "No unsafe HTML/JS in source code"
       - "No silent sanitization; fail with reproducible diagnostics"
       - "No imports from unapproved libraries"
+
+# -----------------------------------------------------------------------------
+# PRODUCTION REQUIREMENTS
+# These rules are part of the definition of done for every production change.
+# -----------------------------------------------------------------------------
+
+production:
+  content_model:
+    landing:
+      site_type: "landing"
+      source: "content.sections"
+    institutional:
+      site_type: "institutional"
+      source: "content.pages"
+      page_fields: ["id", "path", "name", "type", "sections", "seo"]
+      rules:
+        - "Unique page id and path"
+        - "Every page path listed in acceptance.routes"
+        - "At least one page with path '/'"
+        - "One task per page section, tagged [page:<pageId>] [section:<sectionId>]"
+        - "Every acceptance.routes path covered by a Playwright e2e test"
+    copy_modules: "Page-scoped copy modules live under src/i18n/sections/<pageId>/<sectionId>.ts for multi-page sites."
+
+  integrations:
+    sanity:
+      enabled_when: "integrations.sanity is present in the PageSpec"
+      dependency: "@sanity/client must be listed in libraries.allowed"
+      env:
+        - "SANITY_PROJECT_ID"
+        - "SANITY_DATASET"
+        - "SANITY_API_VERSION"
+        - "SANITY_READ_TOKEN"
+        - "SANITY_WRITE_TOKEN"
+        - "SANITY_STUDIO_URL"
+        - "SANITY_PREVIEW_SECRET"
+      rules:
+        - "When absent, no Sanity dependency, import, environment variable, schema, or query may be added."
+        - "Install @sanity/client in the worktree when integrations.sanity is present."
+        - "Fetch content server-side; never expose tokens to the client."
+        - "Environment values override PageSpec projectId/dataset per deployment."
+
+  seo:
+    canonical: "Absolute URL, trailing slash, from the PageSpec policy."
+    multi_page: "Page-level seo in content.pages[].seo overrides the site-level seo."
+    open_graph:
+      image: "/og.png"
+      dimensions: "1200x630"
+      twitter_card: "summary_large_image"
+    structured_data: ["Person", "WebSite", "ProfilePage"]
+    sitemap: "Both locale URLs with reciprocal xhtml:link alternates."
+    robots: "Allow crawling and point to the absolute sitemap URL."
+    not_found:
+      status: 404
+      robots: "noindex,follow"
+      canonical: false
+      hreflang: false
+      localized: true
+
+  assets:
+    favicon: "public/favicon.ico + public/favicon.svg (copy of the logo)"
+    apple_touch_icon: "public/apple-touch-icon.png (180x180)"
+    manifest_icons: ["public/icon-192.png", "public/icon-512.png"]
+    manifest: "src/pages/site.webmanifest.ts (prerendered)"
+    open_graph: "public/og.png (1200x630)"
+    generators: ["npm run generate:icons", "npm run generate:og"]
+
+  security:
+    headers:
+      - "Strict-Transport-Security: max-age=31536000; includeSubDomains"
+      - "X-Content-Type-Options: nosniff"
+      - "Referrer-Policy: strict-origin-when-cross-origin"
+      - "Permissions-Policy: camera=(), microphone=(), geolocation=()"
+      - "X-Frame-Options: DENY"
+    csp: "Astro security.csp with generated hashes. Never add unsafe-inline to script-src."
+
+  cache:
+    html: "no-cache"
+    hashed_assets: "public, max-age=31536000, immutable"
+    fonts: "public, max-age=604800"
+
+  deployment:
+    manual: ["DNS", "host", "HTTPS", "www redirect"]
+    static_host_note: "When output is static, move locale redirects and security headers to the host configuration."
+    source_of_truth: "page-spec.json (project.baseUrl, seo.canonical, seo.ogImage, notFound)."
+
+  gates:
+    - "npm run lint"
+    - "npm run typecheck"
+    - "npm run build"
+    - "npm run test:unit"
+    - "npm run test:integration"
+    - "npm run test:e2e"
+    - "npm run check:imports"
 
 # -----------------------------------------------------------------------------
 # SELF-HEALING
@@ -285,9 +388,22 @@ conventions:
     - "Use native Astro client-side scripts for simple behaviors"
 
   tailwind:
-    - "Tokens defined in the global CSS file (@theme in v4 or tailwind.config.ts in v3)"
+    - "Priority 1: canonical Tailwind utilities and theme tokens (@theme in v4 or tailwind.config.ts in v3)."
+    - "Priority 2: relative units (rem, em, %, vw, vh, clamp) when no canonical utility/token exists."
+    - "Priority 3: px only when technically necessary and justified in the task/PR. Never introduce ad-hoc pixel scales."
+    - "Do not use arbitrary values when a canonical utility or token already exists."
     - "No arbitrary CSS inside components; use utility classes and tokens"
     - "Tailwind version pinned in the template"
+
+  clean_code:
+    - "One responsibility per module or component; keep templates focused on rendering."
+    - "Separate rendering, copy/i18n, routing, SEO, assets, and tests."
+    - "Extract shared behavior into src/components/ui, src/components/social, src/config, src/i18n, or src/types; keep section-specific helpers inside the section folder."
+    - "No dead code, unused exports, commented-out code, or duplicated markup."
+    - "Keep files focused and readable; prefer early returns, explicit names, and small helpers over deep nesting."
+    - "Comments explain why, not what. Prefer self-explanatory names."
+    - "Use explicit types at boundaries; avoid any when a precise type exists."
+    - "Tests use shared helpers and derive expected copy from page-spec.json."
 
   react:
     - "React components imported as Astro islands"
@@ -315,8 +431,11 @@ commands:
   lint: "npm run lint"
   typecheck: "npm run typecheck"
   build: "npm run build"
+  test_unit: "npm run test:unit"
+  test_integration: "npm run test:integration"
   test_e2e: "npm run test:e2e"
-  full_gate: "npm run lint && npm run typecheck && npm run build && npm run test:e2e"
+  check_imports: "npm run check:imports"
+  full_gate: "npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:e2e && npm run check:imports"
 
 # -----------------------------------------------------------------------------
 # ENVIRONMENT

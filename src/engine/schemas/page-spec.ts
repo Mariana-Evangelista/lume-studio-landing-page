@@ -9,6 +9,8 @@ import { SkillRefSchema } from "./skills";
 import { SeoSchema } from "./seo";
 import { AcceptanceSchema } from "./acceptance";
 import { BehaviorSchema } from "./behaviors";
+import { NotFoundSchema } from "./not-found";
+import { IntegrationsSchema } from "./integrations";
 
 export const PageSpecSchema = z.object({
   project: ProjectSchema,
@@ -20,6 +22,8 @@ export const PageSpecSchema = z.object({
   libraries: LibrariesSchema,
   skills: z.array(SkillRefSchema).default([]),
   seo: SeoSchema,
+  notFound: NotFoundSchema.optional(),
+  integrations: IntegrationsSchema,
   acceptance: AcceptanceSchema,
 });
 

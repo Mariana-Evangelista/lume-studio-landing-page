@@ -5,6 +5,7 @@ export const ProjectSchema = z.object({
   name: z.string().min(1),
   language: z.string().default("pt-BR"),
   baseUrl: z.url().optional(),
+  siteType: z.enum(["landing", "institutional"]).default("landing"),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;
