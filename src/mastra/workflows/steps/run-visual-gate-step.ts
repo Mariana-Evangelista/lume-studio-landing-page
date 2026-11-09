@@ -45,8 +45,23 @@ export const runVisualGateStep = createStep({
 
     const pageSpec = inputData.pageSpec as PageSpec;
 
-    const section = pageSpec?.content?.sections?.find(
-      (s) => s.id === inputData.sectionId
+    const targetPage = inputData.pageId
+      ? (pageSpec.content.pages ?? []).find((page) => page.id === inputData.pageId)
+      : undefined;
+
+    if (inputData.pageId && !targetPage) {
+      return {
+        ...inputData,
+        gateError: `Visual Gate error: page "${inputData.pageId}" was not found in content.pages.`,
+      };
+    }
+
+    const targetSections = targetPage
+      ? targetPage.sections
+      : (pageSpec.content.sections ?? []);
+
+    const section = targetSections.find(
+      (entry) => entry.id === inputData.sectionId
     );
 
     if (!section || !section.boundingBox) {
@@ -55,16 +70,20 @@ export const runVisualGateStep = createStep({
     }
 
     const { x, y, width, height } = section.boundingBox;
-    console.warn(`🖼️ [run-visual-gate] Comparing section "${inputData.sectionId}" (${width}x${height} in x:${x}, y:${y})...`);
+    console.warn(`🖼️ [run-visual-gate] Comparing page "${targetPage?.id ?? "single-page"}" section "${inputData.sectionId}" (${width}x${height} in x:${x}, y:${y})...`);
 
     const referencePath = join(
       inputData.worktreePath,
       inputData.pageSpec.visualReference.imagePath
     );
 
+    const artifactPrefix = inputData.pageId
+      ? `${inputData.pageId}-${inputData.sectionId}`
+      : inputData.sectionId;
+
     const artifactsDir = join(inputData.worktreePath, "test-results", "visual");
-    const generatedPath = join(artifactsDir, `generated-${inputData.sectionId}.png`);
-    const diffPath = join(artifactsDir, `diff-${inputData.sectionId}.png`);
+    const generatedPath = join(artifactsDir, `generated-${artifactPrefix}.png`);
+    const diffPath = join(artifactsDir, `diff-${artifactPrefix}.png`);
 
     const distPath = join(inputData.worktreePath, "dist");
     try {
@@ -79,6 +98,7 @@ export const runVisualGateStep = createStep({
 
     const PREVIEW_PORT = 4322;
     const previewUrl = `http://localhost:${PREVIEW_PORT}`;
+    const pageUrl = new URL(targetPage?.path ?? "/", previewUrl).href;
 
     try {
       await execFileAsync("npx", ["kill-port", String(PREVIEW_PORT)], { shell: true });
@@ -89,7 +109,7 @@ export const runVisualGateStep = createStep({
     console.warn(`🚀 [run-visual-gate] Starting preview on ${previewUrl}...`);
 
     const previewProcess = execFileAsync(
-       "npx",
+      "npx",
       ["astro", "preview", "--port", String(PREVIEW_PORT)],
       {
         cwd: inputData.worktreePath,
@@ -107,7 +127,7 @@ export const runVisualGateStep = createStep({
         viewport: { width: 1440, height: 1024 },
       });
 
-      await page.goto(previewUrl, {
+      await page.goto(pageUrl, {
         waitUntil: "networkidle",
       });
 

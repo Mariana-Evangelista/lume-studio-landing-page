@@ -1,4 +1,3 @@
-// eslint.config.mjs
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import astroPlugin from "eslint-plugin-astro";
@@ -6,7 +5,8 @@ import react from "@eslint-react/eslint-plugin";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import globals from "globals";
 
-/** @type {import('eslint').Linter.Config[]} */
+const tsconfigRootDir = import.meta.dirname;
+
 export default [
   {
     ignores: [
@@ -15,6 +15,7 @@ export default [
       ".astro/**",
       ".mastra/**",
       ".agents/**",
+      ".comment-preview/**",
       ".opencode/**",
       ".vscode/**",
       "data/**",
@@ -40,6 +41,9 @@ export default [
         ...globals.browser,
         ...globals.node,
         ...globals.es2021,
+      },
+      parserOptions: {
+        tsconfigRootDir,
       },
     },
   },

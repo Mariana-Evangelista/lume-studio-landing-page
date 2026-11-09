@@ -12,6 +12,7 @@ export const initLoopStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
@@ -26,6 +27,7 @@ export const initLoopStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
@@ -46,16 +48,15 @@ export const FinalGateSchema = z.object({
   worktreePath: z.string(),
   branch: z.string(),
   baseBranch: z.string(),
+  pageId: z.string().optional(),
   sectionId: z.string(),
   title: z.string(),
   body: z.string(),
   pageSpec: z.any(),
   gateError: z.string().optional(),
-  changeId: z.string(), 
-  taskId: z.string(), 
+  changeId: z.string(),
+  taskId: z.string(),
 });
-
-
 
 export const finalCheckStep = createStep({
   id: "final-check",
@@ -65,6 +66,7 @@ export const finalCheckStep = createStep({
     projectId: z.string(),
     changeId: z.string(),
     taskId: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
@@ -86,7 +88,6 @@ export const finalCheckStep = createStep({
     body += `\n\n### 🚨 Errors detected in Quality Gates:\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\n*The code has been committed to the worktree. Please review the errors above and perform a merge or a manual commit.*`;
     }
 
-
     return {
       runId: inputData.runId,
       worktreePath: inputData.worktreePath,
@@ -96,9 +97,10 @@ export const finalCheckStep = createStep({
       body: body,
       pageSpec: inputData.pageSpec,
       gateError: inputData.gateError,
+      pageId: inputData.pageId,
       sectionId: inputData.sectionId,
       changeId: inputData.changeId,
-      taskId: inputData.taskId, 
+      taskId: inputData.taskId,
     };
   },
 });

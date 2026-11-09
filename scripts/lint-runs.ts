@@ -67,9 +67,9 @@ async function main(): Promise<void> {
 
   try {
     rows = db.prepare(`
-      SELECT 
-        run_id, 
-        workflow_name, 
+      SELECT
+        run_id,
+        workflow_name,
         "createdAt" AS created_at,
         json(snapshot) AS snapshot
       FROM mastra_workflow_snapshot

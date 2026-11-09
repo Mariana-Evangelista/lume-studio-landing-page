@@ -9,7 +9,7 @@ try {
   const branchesOutput = execSync('git branch --list "lp/*" "Mariana-Evangelista/*"', { encoding: "utf-8" });
   const branches = branchesOutput
     .split("\n")
-    .map(b => b.replace(/^[*+]\s+/, "").trim()) 
+    .map(b => b.replace(/^[*+]\s+/, "").trim())
     .filter(Boolean);
 
   for (const branch of branches) {

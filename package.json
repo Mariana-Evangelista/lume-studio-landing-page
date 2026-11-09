@@ -30,6 +30,8 @@
     "engine:cleanup": "npx tsx scripts/cleanup-workflow.ts",
     "engine:list-runs": "npx tsx scripts/list-runs.ts",
     "generate:schema": "npx tsx scripts/generate-spec-schema.ts",
+    "generate:icons": "npx tsx scripts/generate-icons.ts",
+    "generate:og": "npx tsx scripts/generate-og.ts",
     "smoke:acp": "npx tsx scripts/smoke-acp.ts",
     "smoke:vision": "npx tsx scripts/smoke-vision-acp.ts",
     "smoke:worktree": "npx tsx scripts/smoke-worktree.ts",

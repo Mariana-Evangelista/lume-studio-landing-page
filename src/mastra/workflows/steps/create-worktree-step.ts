@@ -19,6 +19,7 @@ export const createWorktreeStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     remainingTasks: z.number(),
   }),
@@ -31,6 +32,7 @@ export const createWorktreeStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     remainingTasks: z.number(),
     worktreePath: z.string(),
@@ -62,7 +64,7 @@ export const createWorktreeStep = createStep({
 
     const repo = getTaskRunRepository();
     const now = new Date().toISOString();
-    
+
     repo.create({
       runId: inputData.runId,
       projectId: inputData.projectId,
@@ -90,6 +92,7 @@ export const createWorktreeStep = createStep({
       taskId: inputData.taskId,
       taskTitle: inputData.taskTitle,
       taskDescription: inputData.taskDescription,
+      pageId: inputData.pageId,
       sectionId: inputData.sectionId,
       remainingTasks: inputData.remainingTasks,
       worktreePath: worktree.worktreePath,

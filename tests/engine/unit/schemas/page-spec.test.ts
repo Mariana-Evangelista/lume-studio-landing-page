@@ -3,10 +3,38 @@ import { PageSpecSchema } from "../../../../src/engine/schemas";
 import validFixture from "../../fixtures/valid/landing-page-example.json" with { type: "json" };
 import missingId from "../../fixtures/invalid/missing-project-id.json" with { type: "json" };
 
-
 describe("PageSpecSchema", () => {
   it("accepts a valid fixture", () => {
     const result = PageSpecSchema.safeParse(validFixture);
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts institutional pages and integrations", () => {
+    const result = PageSpecSchema.safeParse({
+      ...validFixture,
+      project: { ...validFixture.project, siteType: "institutional" },
+      content: {
+        sections: [],
+        pages: [
+          {
+            id: "home",
+            path: "/",
+            name: "Home",
+            type: "institutional",
+            sections: validFixture.content.sections,
+          },
+        ],
+      },
+      acceptance: { ...validFixture.acceptance, routes: ["/"] },
+      libraries: {
+        ...validFixture.libraries,
+        allowed: [...validFixture.libraries.allowed, "@sanity/client"],
+      },
+      integrations: {
+        sanity: { projectId: "project", dataset: "production" },
+      },
+    });
+
     expect(result.success).toBe(true);
   });
 

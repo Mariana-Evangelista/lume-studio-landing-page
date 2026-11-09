@@ -3,7 +3,9 @@
   "project": {
     "id": "acme-saas",
     "name": "ACME SaaS Landing",
-    "language": "en"
+    "language": "en",
+    "baseUrl": "",
+    "siteType": "landing"
   },
   "visualReference": {
     "imagePath": "tests/fixtures/reference.png",
@@ -97,7 +99,8 @@
   ],
   "seo": {
     "title": "ACME — Build faster",
-    "description": "The platform for teams that want to deliver faster."
+    "description": "The platform for teams that want to deliver faster.",
+    "canonical": "https://acme.com"
   },
   "acceptance": {
     "routes": ["/"],

@@ -4,15 +4,15 @@ export default defineConfig({
   testDir: "./tests/project",
   testMatch: /.*\.spec\.ts$/,
   testIgnore: [
-    "**/tests/engine/integration/**",  
-    "**/tests/engine/unit/**",         
+    "**/tests/engine/integration/**",
+    "**/tests/engine/unit/**",
   ],
   fullyParallel: true,
-  forbidOnly: !!process.env.CI, 
+  forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+
   workers: 2,
   reporter: [["html"], ["list"]],
-
 
   expect: {
     toHaveScreenshot: {
@@ -22,11 +22,10 @@ export default defineConfig({
   },
 
   use: {
-    baseURL: "http://localhost:4321", 
+    baseURL: "http://localhost:4321",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-
 
   projects: [
     {
@@ -73,7 +72,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run preview", 
+    command: "npm run preview",
     url: "http://localhost:4321",
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

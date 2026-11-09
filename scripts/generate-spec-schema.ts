@@ -6,7 +6,7 @@ import { PageSpecSchema } from "../src/engine/schemas";
 async function main() {
   const jsonSchema = z.toJSONSchema(PageSpecSchema, {
     target: "draft-2020-12",
-    io: "input", 
+    io: "input",
   });
 
   const outputPath = resolve(process.cwd(), "page-spec.schema.json");

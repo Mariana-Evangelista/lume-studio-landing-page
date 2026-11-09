@@ -17,13 +17,13 @@ export const runBehaviorGateStep = createStep({
       return inputData;
     }
 
-    console.warn("🎭 [run-behavior-gate] Running Playwright (webServer managed)...");
+    console.warn("🎭 [run-behavior-gate] Running Playwright e2e suite (webServer managed)...");
 
     try {
-      await execFileAsync("npx", ["playwright", "test", "tests/project/e2e/behavior-smoke.spec.ts"], {
+      await execFileAsync("npx", ["playwright", "test", "tests/project/e2e"], {
         cwd: inputData.worktreePath,
         shell: true,
-        timeout: 120_000,
+        timeout: 300_000,
       });
 
       console.warn("✅ [run-behavior-gate] Behavior validated.");
@@ -31,7 +31,7 @@ export const runBehaviorGateStep = createStep({
     } catch (err) {
       const error = err as { stdout?: string; stderr?: string };
       console.warn("⚠️ [run-behavior-gate] Behavior test failed.");
-      
+
        return {
         ...inputData,
         gateError: `Behavior Gate failed:\n${error.stdout}\n${error.stderr}`,

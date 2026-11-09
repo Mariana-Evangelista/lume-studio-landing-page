@@ -1,4 +1,5 @@
 import fg from "fast-glob";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as cheerio from "cheerio";
@@ -68,134 +69,167 @@ export async function scanCode(worktreePath: string, allowedLibraries: string[])
   return violations;
 }
 
+const resolveHtmlPath = (
+  worktreePath: string,
+  pagePath: string,
+): string | null => {
+  const normalized =
+    pagePath === "/" ? "" : pagePath.replace(/^\//, "").replace(/\/$/, "");
+  const relative = normalized ? `${normalized}/index.html` : "index.html";
+  const flatRelative = relative.replace(/\/index\.html$/, ".html");
+  const candidates = [
+    join(worktreePath, "dist", relative),
+    join(worktreePath, "dist", "client", relative),
+    join(worktreePath, "dist", flatRelative),
+    join(worktreePath, "dist", "client", flatRelative),
+  ];
+
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+};
+
+const relativeToWorktree = (worktreePath: string, file: string): string =>
+  file.slice(worktreePath.length + 1).replace(/\\/g, "/");
+
 export async function scanSeo(worktreePath: string, pageSpec: PageSpec): Promise<ScanViolation[]> {
   const violations: ScanViolation[] = [];
 
-  const htmlPath = join(worktreePath, "dist", "index.html");
-  let html: string;
+  const pages =
+    pageSpec.content?.pages?.length > 0
+      ? pageSpec.content.pages.map((page) => ({
+          path: page.path,
+          seo: page.seo,
+        }))
+      : [{ path: "/", seo: undefined }];
 
-  try {
-    html = await readFile(htmlPath, "utf-8");
-  } catch {
-    try {
-      html = await readFile(join(worktreePath, "dist", "client", "index.html"), "utf-8");
-    } catch {
+  for (const page of pages) {
+    const htmlPath = resolveHtmlPath(worktreePath, page.path);
+
+    if (!htmlPath) {
       violations.push({
-        file: "dist/index.html",
+        file: `dist${page.path === "/" ? "/index.html" : `${page.path.replace(/\/$/, "")}/index.html`}`,
         rule: "seo-html-missing",
         line: 0,
-        snippet: "HTML file not found. The build may have failed.",
+        snippet: `HTML for page "${page.path}" not found. The build may have failed.`,
       });
-      return violations;
+      continue;
     }
-  }
 
-  const $ = cheerio.load(html);
+    const html = await readFile(htmlPath, "utf-8");
+    const $ = cheerio.load(html);
+    const file = relativeToWorktree(worktreePath, htmlPath);
+    const isHome = page.path === "/";
+    const expectedTitle =
+      page.seo?.title ?? (isHome ? pageSpec.seo.title : undefined);
+    const expectedDescription =
+      page.seo?.description ?? (isHome ? pageSpec.seo.description : undefined);
+    const expectedCanonical =
+      page.seo?.canonical ?? (isHome ? pageSpec.seo.canonical : undefined);
 
-  const title = $("title").text().trim();
-  if (!title) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-title-missing",
-      line: 0,
-      snippet: "<title> is missing or empty",
-    });
-  } else if (pageSpec?.seo?.title && title !== pageSpec.seo.title) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-title-mismatch",
-      line: 0,
-      snippet: `Expected: "${pageSpec.seo.title}", found: "${title}"`,
-    });
-  }
-
-  const description = $('meta[name="description"]').attr("content")?.trim();
-  if (!description) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-description-missing",
-      line: 0,
-      snippet: "Meta description is missing",
-    });
-  } else if (pageSpec?.seo?.description && description !== pageSpec.seo.description) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-description-mismatch",
-      line: 0,
-      snippet: `Expected: "${pageSpec.seo.description}", found: "${description}"`,
-    });
-  }
-
-  if (pageSpec?.seo?.canonical) {
-    const canonical = $('link[rel="canonical"]').attr("href")?.trim();
-
-    if (!canonical) {
+    const title = $("title").text().trim();
+    if (!title) {
       violations.push({
-        file: "dist/index.html",
-        rule: "seo-canonical-missing",
+        file,
+        rule: "seo-title-missing",
         line: 0,
-        snippet: "Canonical URL is missing",
+        snippet: "<title> is missing or empty",
       });
-    } else if (canonical !== pageSpec.seo.canonical) {
+    } else if (expectedTitle && title !== expectedTitle) {
       violations.push({
-        file: "dist/index.html",
-        rule: "seo-canonical-mismatch",
+        file,
+        rule: "seo-title-mismatch",
         line: 0,
-        snippet: `Expected: "${pageSpec.seo.canonical}", found: "${canonical}"`,
+        snippet: `Expected: "${expectedTitle}", found: "${title}"`,
       });
     }
-  }
 
-  if (!$('meta[property="og:title"]').attr("content")) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-og-title-missing",
-      line: 0,
-      snippet: "og:title is missing",
-    });
-  }
-
-  if (!$('meta[property="og:description"]').attr("content")) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-og-description-missing",
-      line: 0,
-      snippet: "og:description is missing",
-    });
-  }
-
-  if (!$('meta[name="twitter:card"]').attr("content")) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-twitter-card-missing",
-      line: 0,
-      snippet: "twitter:card is missing",
-    });
-  }
-
-  const h1Count = $("h1").length;
-  if (h1Count !== 1) {
-    violations.push({
-      file: "dist/index.html",
-      rule: "seo-h1-count",
-      line: 0,
-      snippet: `Expected 1 <h1>, found ${h1Count}`,
-    });
-  }
-
-  $("img").each((_, el) => {
-    const alt = $(el).attr("alt");
-    const src = $(el).attr("src") || "unknown";
-
-    if (alt === undefined || alt.trim() === "") {
+    const description = $('meta[name="description"]').attr("content")?.trim();
+    if (!description) {
       violations.push({
-        file: "dist/index.html",
-        rule: "seo-img-alt-missing",
+        file,
+        rule: "seo-description-missing",
         line: 0,
-        snippet: `Image "${src}" is missing an alt attribute`,
+        snippet: "Meta description is missing",
+      });
+    } else if (expectedDescription && description !== expectedDescription) {
+      violations.push({
+        file,
+        rule: "seo-description-mismatch",
+        line: 0,
+        snippet: `Expected: "${expectedDescription}", found: "${description}"`,
       });
     }
-  });
+
+    if (expectedCanonical) {
+      const canonical = $('link[rel="canonical"]').attr("href")?.trim();
+
+      if (!canonical) {
+        violations.push({
+          file,
+          rule: "seo-canonical-missing",
+          line: 0,
+          snippet: "Canonical URL is missing",
+        });
+      } else if (canonical !== expectedCanonical) {
+        violations.push({
+          file,
+          rule: "seo-canonical-mismatch",
+          line: 0,
+          snippet: `Expected: "${expectedCanonical}", found: "${canonical}"`,
+        });
+      }
+    }
+
+    if (!$('meta[property="og:title"]').attr("content")) {
+      violations.push({
+        file,
+        rule: "seo-og-title-missing",
+        line: 0,
+        snippet: "og:title is missing",
+      });
+    }
+
+    if (!$('meta[property="og:description"]').attr("content")) {
+      violations.push({
+        file,
+        rule: "seo-og-description-missing",
+        line: 0,
+        snippet: "og:description is missing",
+      });
+    }
+
+    if (!$('meta[name="twitter:card"]').attr("content")) {
+      violations.push({
+        file,
+        rule: "seo-twitter-card-missing",
+        line: 0,
+        snippet: "twitter:card is missing",
+      });
+    }
+
+    const h1Count = $("h1").length;
+    if (h1Count !== 1) {
+      violations.push({
+        file,
+        rule: "seo-h1-count",
+        line: 0,
+        snippet: `Expected 1 <h1>, found ${h1Count}`,
+      });
+    }
+
+    $("img").each((_, el) => {
+      const alt = $(el).attr("alt");
+      const src = $(el).attr("src") || "unknown";
+
+      if (alt === undefined) {
+        violations.push({
+          file,
+          rule: "seo-img-alt-missing",
+          line: 0,
+          snippet: `Image "${src}" has no alt attribute (use alt="" for decorative images)`,
+        });
+      }
+    });
+  }
 
   return violations;
 }

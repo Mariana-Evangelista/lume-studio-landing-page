@@ -1,6 +1,5 @@
 import { createWorkflow } from "@mastra/core/workflows";
 import { z } from "zod";
-
 import { validateSpecStep } from "./steps/validate-spec-step";
 import { createChangeStep } from "./steps/create-change-step";
 import { parseTasksStep } from "./steps/parse-tasks-step";
@@ -33,8 +32,8 @@ export const landingPageWorkflow = createWorkflow({
 })
   .then(validateSpecStep)
   .then(createChangeStep)
-  .then(parseTasksStep)       
-  .then(createWorktreeStep)   
+  .then(parseTasksStep)
+  .then(createWorktreeStep)
   .then(analyzeVisualStep)
   .then(initLoopStep)
   .dowhile(
@@ -44,8 +43,8 @@ export const landingPageWorkflow = createWorkflow({
   .then(finalCheckStep)
   .then(runBehaviorGateStep)
   .then(runVisualGateStep)
-  .then(openPrStep)           
-  .then(verifyMergeStep)      
-  .then(markTaskDoneStep)     
-  .then(archiveStep)          
+  .then(openPrStep)
+  .then(verifyMergeStep)
+  .then(markTaskDoneStep)
+  .then(archiveStep)
   .commit();

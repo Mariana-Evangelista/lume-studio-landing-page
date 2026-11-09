@@ -1,12 +1,13 @@
 import { createStep } from "@mastra/core/workflows";
 import { promisify } from "node:util";
-import { writeFile, mkdir, readFile } from "node:fs/promises";
+import { writeFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
   createSpecPlanner,
   specTasksResponseSchema,
 } from "../../agents/spec-planner";
+import { PLANNING_REQUIREMENTS } from "../../agents/requirements";
 
 import { exec } from "node:child_process";
 const execAsync = promisify(exec);
@@ -45,7 +46,6 @@ function normalizeSpecTasks(rawJson: unknown): unknown {
   return { ...rawJson, tasks: normalizedTasks };
 }
 
-
 export const createChangeStep = createStep({
   id: "create-change",
   inputSchema: z.object({
@@ -62,9 +62,43 @@ export const createChangeStep = createStep({
   }),
   retries: 2,
   execute: async ({ inputData }) => {
-    const changeId = `add-${inputData.projectId}-landing`;
+    const siteType =
+      (inputData.pageSpec as { project?: { siteType?: string } })?.project
+        ?.siteType ?? "landing";
+    const changeId = `add-${inputData.projectId}-${siteType}`;
     const changeDir = join(process.cwd(), "openspec", "changes", changeId);
     const tasksPath = join(changeDir, "tasks.md");
+    const archiveDir = join(process.cwd(), "openspec", "changes", "archive");
+
+    try {
+      const archivedDirs = await readdir(archiveDir);
+      if (archivedDirs.some((d) => d.includes(changeId))) {
+        throw new Error(
+          `Change "${changeId}" has already been archived. All tasks are complete. Nothing left to do.`
+        );
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT" && !(err as Error).message.includes("already been archived")) {
+        throw err;
+      }
+      if ((err as Error).message.includes("already been archived")) {
+        throw err;
+      }
+    }
+
+    try {
+      await readFile(tasksPath, "utf-8");
+      console.warn(`tasks.md already exists. Skipping generation.`);
+      return {
+        runId: inputData.runId,
+        pageSpec: inputData.pageSpec,
+        projectId: inputData.projectId,
+        changeId,
+        taskId: "pending",
+      };
+    } catch {
+      void 0
+    }
 
     try {
       await readFile(tasksPath, "utf-8");
@@ -95,7 +129,7 @@ export const createChangeStep = createStep({
     const specPlanner = createSpecPlanner();
 
     const prompt = `
-     Return ONLY valid JSON. No prose, no markdown fences, no explanations.
+    Return ONLY valid JSON. No prose, no markdown fences, no explanations.
 
     JSON schema:
     ${JSON.stringify(z.toJSONSchema(specTasksResponseSchema), null, 2)}
@@ -114,6 +148,8 @@ export const createChangeStep = createStep({
     4. When planning a section, group ALL its sub-components into a single task. For example, the Header task must include the MobileMenu and HeaderRow, instructing the implementer to create 'src/components/header/index.astro' and its sub-components.
     5. COPY STANDARD: every visible string comes from page-spec.json. Plan section copy modules as 'src/i18n/sections/<sectionId>.ts', reading the spec through 'copyFromSpec'. Never plan hardcoded copy, per-locale files (en.ts/pt.ts), or a parallel copy registry. When a task changes text, page-spec.json is the only copy file to edit; tests must derive expectations from the spec (tests/utils/copy.ts).
 
+${PLANNING_REQUIREMENTS}
+
     === 📝 FORMATTING RULES ===
     - You must group tasks under a markdown heading (##).
     - Each task must be a markdown checkbox (- [ ]).
@@ -125,8 +161,11 @@ export const createChangeStep = createStep({
     CORRECT FORMAT EXAMPLE:
     ## 1. Theme Foundation
     - [ ] 1.1 [section:global] Configure Tailwind theme and design tokens
-    ## 2. Header Section
-    - [ ] 2.1 [section:header] Implement Header component with MobileMenu and HeaderRow
+    ## 2. Home Page
+    - [ ] 2.1 [page:home] [section:hero] Implement Home Hero
+    - [ ] 2.2 [page:home] [section:services] Implement Home Services
+    ## 3. About Page
+    - [ ] 3.1 [page:about] [section:hero] Implement About Hero
 
     INCORRECT FORMAT (DO NOT DO THIS):
     ## 1.1 — - [ ] 1.1 Set up design tokens
@@ -155,10 +194,10 @@ export const createChangeStep = createStep({
       "",
       ...tasks.map((t) =>
         [
-         
+
           `## ${t.title}`,
           "",
-          `- [ ] ${t.id} [section:${t.sectionId || "global"}] ${t.description}`,
+          `- [ ] ${t.id} ${t.pageId ? `[page:${t.pageId}] ` : ""}[section:${t.sectionId || "global"}] ${t.description}`,
           "",
           `**Files:** ${t.files.join(", ")}`,
           "",

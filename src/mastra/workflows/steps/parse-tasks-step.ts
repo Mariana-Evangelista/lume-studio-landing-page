@@ -19,6 +19,7 @@ export const parseTasksStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     remainingTasks: z.number(),
   }),
@@ -39,9 +40,10 @@ export const parseTasksStep = createStep({
       taskId: string;
       taskTitle: string;
       taskDescription: string;
+      pageId?: string;
       sectionId: string;
     } | null = null;
-    
+
     let remainingTasks = 0;
 
     for (const line of lines) {
@@ -53,21 +55,22 @@ export const parseTasksStep = createStep({
         continue;
       }
 
-      const taskMatch = trimmed.match(/^[-*]\s+\[\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
-      
+      const taskMatch = trimmed.match(/^[-*]\s+\[\s*\]\s+(?:(\d+(?:\.\d+)*)[\s—–-]+)?(?:\[page:([^\]]+)\]\s+)?(?:\[section:([^\]]+)\]\s+)?(.+)$/);
+
       if (taskMatch) {
         remainingTasks++;
-        
-  
+
         if (!pendingTask) {
           const idPart = taskMatch[1];
-          const sectionId = taskMatch[2];
-          const descPart = taskMatch[3];
-          
+          const pageId = taskMatch[2];
+          const sectionId = taskMatch[3];
+          const descPart = taskMatch[4];
+
           pendingTask = {
             taskId: idPart ? `task-${idPart.replace(/\./g, "-")}` : `task-${remainingTasks}`,
             taskTitle: currentGroupTitle || "General Tasks",
             taskDescription: descPart.trim(),
+            pageId: pageId || undefined,
             sectionId: sectionId || "global",
           };
         }
@@ -80,7 +83,6 @@ export const parseTasksStep = createStep({
 
     console.warn(`📋 [parse-tasks] Next task: ${pendingTask.taskId} (${remainingTasks} pending total)`);
 
-  
     return {
       runId: inputData.runId,
       pageSpec: inputData.pageSpec,
@@ -89,6 +91,7 @@ export const parseTasksStep = createStep({
       taskId: pendingTask.taskId,
       taskTitle: pendingTask.taskTitle,
       taskDescription: pendingTask.taskDescription,
+      pageId: pendingTask.pageId,
       sectionId: pendingTask.sectionId,
       remainingTasks,
     };

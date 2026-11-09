@@ -4,6 +4,12 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { visualTreeSchema } from "../../agents/visual-analyzer";
 import { createAstroBuilder } from "../../agents/astro-builder";
+import {
+  CLEAN_CODE_RULES,
+  COPY_I18N_RULES,
+  PRODUCTION_RULES,
+  STYLING_RULES,
+} from "../../agents/requirements";
 import { scanCode, scanSeo } from "./gate-utils";
 import type { PageSpec } from "../../../engine/schemas";
 
@@ -19,6 +25,7 @@ export const implementAndGateStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
@@ -35,6 +42,7 @@ export const implementAndGateStep = createStep({
     taskId: z.string(),
     taskTitle: z.string(),
     taskDescription: z.string(),
+    pageId: z.string().optional(),
     sectionId: z.string(),
     worktreePath: z.string(),
     branch: z.string(),
@@ -53,38 +61,82 @@ export const implementAndGateStep = createStep({
       ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues:\n${inputData.gateError}`
       : "";
 
-    const { taskId, taskDescription, sectionId } = inputData;
+    const { taskId, taskDescription, pageId, sectionId } = inputData;
     const pageSpec = inputData.pageSpec as PageSpec;
     const visualTree = inputData.visualTree;
+
+    const targetPage = pageId
+      ? (pageSpec.content.pages ?? []).find((page) => page.id === pageId)
+      : undefined;
+
+    if (pageId && !targetPage) {
+      throw new Error(`Page "${pageId}" was not found in content.pages.`);
+    }
+
+    const targetSections = targetPage
+      ? targetPage.sections
+      : (pageSpec.content.sections ?? []);
+
+    const componentDir = pageId
+      ? `src/components/${pageId}/${sectionId}`
+      : `src/components/${sectionId}`;
+    const copyModule = pageId
+      ? `src/i18n/sections/${pageId}/${sectionId}.ts`
+      : `src/i18n/sections/${sectionId}.ts`;
+    const typeModule = pageId
+      ? `src/types/${pageId}/${sectionId}.ts`
+      : `src/types/${sectionId}/index.ts`;
+    const visualSectionId = pageId ? `${pageId}.${sectionId}` : sectionId;
 
     let filteredPageSpec: PageSpec;
     let filteredVisualTree: typeof visualTree;
 
-    if (inputData.sectionId && inputData.sectionId !== "global") {
-      filteredPageSpec = {
-        ...pageSpec,
-        content: {
-          ...pageSpec.content,
-          sections: pageSpec.content.sections.filter(
-            (s) => s.id === inputData.sectionId
-          )
-        }
-      };
-      
+    if (sectionId && sectionId !== "global") {
+      const filteredSections = targetSections.filter(
+        (section) => section.id === sectionId
+      );
+
+      filteredPageSpec = targetPage
+        ? {
+            ...pageSpec,
+            content: {
+              ...pageSpec.content,
+              sections: [],
+              pages: [{ ...targetPage, sections: filteredSections }]
+            }
+          }
+        : {
+            ...pageSpec,
+            content: {
+              ...pageSpec.content,
+              sections: filteredSections
+            }
+          };
+
       filteredVisualTree = {
         ...visualTree,
         sections: visualTree.sections.filter(
-          (s) => s.id === inputData.sectionId
+          (section) =>
+            section.id === visualSectionId || section.id === sectionId
         )
+      };
+    } else if (targetPage) {
+      filteredPageSpec = {
+        ...pageSpec,
+        content: { ...pageSpec.content, sections: [], pages: [targetPage] }
+      };
+      filteredVisualTree = {
+        ...visualTree,
+        sections: []
       };
     } else {
       filteredPageSpec = {
         ...pageSpec,
         content: { ...pageSpec.content, sections: [] }
       };
-      filteredVisualTree = { 
-        ...visualTree, 
-        sections: [] 
+      filteredVisualTree = {
+        ...visualTree,
+        sections: []
       };
     }
 
@@ -93,12 +145,15 @@ export const implementAndGateStep = createStep({
     CRITICAL: Use file system tools to create/modify files on disk.
 
     TASK ID: ${taskId}
+    TARGET PAGE: ${pageId ?? "single-page"}
+    TARGET PAGE PATH: ${targetPage?.path ?? "/"}
     TARGET SECTION: ${sectionId}
     TASK DESCRIPTION: ${taskDescription}
 
-    You are strictly forbidden from implementing any other section.
-    If TARGET SECTION is "global", only create global configurations (like CSS variables, Tailwind config, or base layout).
-    If TARGET SECTION is a specific ID, only implement the component for that section.
+    You are strictly forbidden from implementing any other page or section.
+    If TARGET PAGE is "single-page", this is a landing page with content.sections.
+    If TARGET PAGE is set, this is an institutional page from content.pages; implement only that page's target section.
+    If TARGET SECTION is "global", only create global configurations (like CSS variables, Tailwind config, base layout, metadata, or shared navigation).
 
     PageSpec (filtered to your task):
     ${JSON.stringify(filteredPageSpec, null, 2)}
@@ -114,45 +169,31 @@ export const implementAndGateStep = createStep({
     4. "git-commit": To format your commit message at the end.
 
     === 📐 ARCHITECTURE & FILE STRUCTURE ===
-    - Componentization: Create a folder for this section in 'src/components/${sectionId}/'.
+    - Componentization: Create a folder for this section in '${componentDir}/'.
       - The main entry point MUST be 'index.astro'.
       - Sub-components (e.g., MobileMenu.astro, HeaderRow.astro) must be in the same folder and imported into index.astro.
-    - Scripts: If the component needs client-side behavior, create 'src/components/${sectionId}/scripts/${sectionId}-behavior.ts' and import it in index.astro.
-    - Utils: Reusable utilities go in 'src/utils/'. Non-reusable utilities go in 'src/components/${sectionId}/utils/'.
-    - Types: All TypeScript interfaces and types must go in 'src/types/${sectionId}/index.ts'.
-    - Copy: Visible copy is never authored in components. If multiple languages are required, section copy modules must live in src/i18n/sections/${sectionId}.ts and read page-spec.json through copyFromSpec from src/i18n/page-spec.ts. Otherwise, for a single language, the src/copy directory must be used instead.
-    - HTML/SEO: The <head>, metatags, and SEO configuration MUST be in 'src/pages/index.astro', importing the layout from 'src/layouts/'.
-    - Clean Code: Write readable, well-structured code following clean code principles.
+    - Scripts: If the component needs client-side behavior, create '${componentDir}/scripts/${sectionId}-behavior.ts' and import it in index.astro.
+    - Utils: Shared utilities go in 'src/config', 'src/i18n', or 'src/components/ui'. Non-reusable utilities go in '${componentDir}/utils/'.
+    - Types: All TypeScript interfaces and types must go in '${typeModule}'.
+    - Copy: Visible copy is never authored in components. Section copy modules live in '${copyModule}' and read 'page-spec.json' through 'copyFromSpec' from 'src/i18n/page-spec.ts'. For multi-page sites, scope copy modules per page so identical section IDs do not collide.
+    - HTML/SEO: The <head>, metatags, and SEO configuration MUST be in the base layout under 'src/layouts/', importing the shared SEO component from 'src/components/seo/'.
 
-    === 📚 COPY & I18N (CRITICAL) ===
-    - page-spec.json is the ONLY source of visible copy. NEVER hardcode, duplicate, or re-type a user-facing string in components, layouts, section modules, or tests/project/.
-    - The 'src/i18n/' folder MUST be used ONLY when the project has internationalization (more than one locale or an explicit i18n requirement). If there is no internationalization, do NOT create or use 'src/i18n/'; use 'src/copy/' instead, with the same structure and rules described below.
-    - Section copy modules: 'src/i18n/sections/<sectionId>.ts' (with i18n) or 'src/copy/sections/<sectionId>.ts' (without i18n). Declare only the keys the section renders and read them with copyFromSpec("<sectionId>", keys).
-    - Shared infrastructure stays at the root of the chosen folder. With i18n, 'src/i18n/': 'index.ts', 'locale.ts', 'store.ts', 'localized.ts', 'page-spec.ts'. Without i18n, 'src/copy/': only the files strictly needed (e.g. 'index.ts', 'page-spec.ts'); do NOT add locale-related files (locale.ts, store.ts, localized.ts) since there is nothing to localize. In both cases, do NOT create per-locale files (en.ts, pt.ts) or another copy registry.
-    - Never keep both 'src/i18n/' and 'src/copy/' in the same project. Pick one according to whether internationalization exists.
-    - If the filtered PageSpec does not contain a needed visible string, STOP and report the missing key in your final message. Do not invent copy.
-    - Tests in 'tests/project/' must derive expected copy from 'tests/utils/copy.ts' or page-spec.json; never repeat literal copy in assertions.
-    - Changing a text is a page-spec.json-only change. Production code and tests must pick it up automatically.
+${COPY_I18N_RULES}
 
-    === 📏 STYLING & LAYOUT RULES (CRITICAL) ===
-    - RELATIVE UNITS ONLY: NEVER use 'px'. Always use 'rem', 'em', '%', 'vw', 'vh', or Tailwind spacing classes (p-4, m-8, gap-2, etc.).
-    - TYPOGRAPHY: Use Tailwind's native text scale ('text-sm', 'text-base', 'text-lg', 'text-xl', etc.). NEVER use custom font-size.
-    - BREAKPOINTS: Use ONLY Tailwind's native breakpoints ('sm:', 'md:', 'lg:', 'xl:', '2xl:'). 
-    - MOBILE MENU: Must ONLY be visible on screens smaller than or equal to 'sm'. Use classes like 'sm:hidden' for the menu button and 'hidden sm:flex' for the desktop nav.
-    - HEADER/NAVBAR/TOPBAR SPECIFIC RULE:
-      - Do NOT use 'max-width' containers for the header.
-      - Apply only horizontal padding (e.g., 'px-4 sm:px-8').
-      - The layout MUST use Flexbox with 'justify-between' (e.g., 'flex items-center justify-between').
-    - FLEX vs GRID: Use 'flex' for 1D layouts (rows/columns like navbars, button groups). Use 'grid' ONLY for 2D layouts (galleries, card grids).
-    - IMAGES/ICONS: Use relative sizing (e.g., 'w-full', 'h-auto', 'w-6', 'h-6') instead of fixed pixel dimensions.
+${CLEAN_CODE_RULES}
+
+${PRODUCTION_RULES}
+
+${STYLING_RULES}
 
     === 🚫 PROHIBITIONS ===
-    - NEVER use style blocks (style tags) or inline style attributes. 
-    - NEVER hardcode 'px' values.
+    - NEVER use style blocks (style tags) or inline style attributes.
+    - Do not use 'px' unless technically necessary and justified; prefer canonical Tailwind utilities, then relative units.
     - Do NOT use 'grid' for simple row/column layouts.
     - Do NOT put types inside component files; use 'src/types/'.
-    - If you create or update tests, place them ONLY in 'tests/project/'. 
+    - If you create or update tests, place them ONLY in 'tests/project/'.
     - Do NOT touch files in 'tests/engine/'. Those are engine infrastructure tests.
+    - Do NOT change the UI to make a test pass. Fix the test or the implementation instead.
 
     === 🎯 ROOT ELEMENT ID ===
     - CRITICAL: The root element of this component MUST have id="${sectionId}" (only if sectionId is different from "global").

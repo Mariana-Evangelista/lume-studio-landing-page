@@ -64,7 +64,7 @@ export const archiveStep = createStep({
         cwd: process.cwd(),
       });
       console.warn(`✅ [archive] Change "${run.changeId}" archived.`);
-      
+
     } catch (err) {
       const error = err as NodeJS.ErrnoException;
       if (error.code === "ENOENT") {

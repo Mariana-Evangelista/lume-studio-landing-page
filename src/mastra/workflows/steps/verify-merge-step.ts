@@ -41,11 +41,11 @@ export async function verifyMergeLogic(
     deps.repo.updateStatus(input.runId, "awaiting-review", {
       lastError: `approved-but-not-merged (state=${state.state})`,
     });
-    return { 
-      runId: input.runId, 
-      status: "not-merged", 
-      changeId: input.changeId, 
-      taskId: input.taskId 
+    return {
+      runId: input.runId,
+      status: "not-merged",
+      changeId: input.changeId,
+      taskId: input.taskId
     };
   }
 
@@ -54,21 +54,21 @@ export async function verifyMergeLogic(
     deps.repo.updateStatus(input.runId, "awaiting-review", {
       lastError: "merged-without-commit-sha",
     });
-    return { 
-      runId: input.runId, 
-      status: "not-merged", 
-      changeId: input.changeId, 
-      taskId: input.taskId 
+    return {
+      runId: input.runId,
+      status: "not-merged",
+      changeId: input.changeId,
+      taskId: input.taskId
     };
   }
 
   deps.repo.updateStatus(input.runId, "merged", { commitSha });
-  return { 
-    runId: input.runId, 
-    status: "merged", 
-    commitSha, 
-    changeId: input.changeId, 
-    taskId: input.taskId 
+  return {
+    runId: input.runId,
+    status: "merged",
+    commitSha,
+    changeId: input.changeId,
+    taskId: input.taskId
   };
 }
 
@@ -79,14 +79,14 @@ export const verifyMergeStep = createStep({
     prNumber: z.number(),
     prUrl: z.string(),
     changeId: z.string(),
-    taskId: z.string(), 
+    taskId: z.string(),
   }),
   outputSchema: z.object({
     runId: z.string(),
     status: z.enum(["merged", "not-merged"]),
     commitSha: z.string().optional(),
     changeId: z.string(),
-    taskId: z.string(), 
+    taskId: z.string(),
   }),
   retries: 3,
   execute: async ({ inputData }) =>
