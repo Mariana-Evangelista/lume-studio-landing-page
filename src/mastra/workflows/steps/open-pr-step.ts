@@ -12,24 +12,27 @@ interface GhPrListResult {
   state: string;
 }
 
+export const OpenPrInputSchema = z.object({
+  runId: z.string(),
+  worktreePath: z.string(),
+  branch: z.string(),
+  baseBranch: z.string(),
+  title: z.string(),
+  body: z.string(),
+  pageSpec: z.any(),
+  gateError: z.string().optional(),
+  pageId: z.string().optional(),
+  sectionId: z.string().optional(),
+  changeId: z.string(),
+  taskId: z.string(),
+  // Default keeps runs suspended by older builds resumable.
+  attempts: z.number().default(0),
+  commitSha: z.string().optional(),
+});
+
 export const openPrStep = createStep({
   id: "open-pr",
-  inputSchema: z.object({
-    runId: z.string(),
-    worktreePath: z.string(),
-    branch: z.string(),
-    baseBranch: z.string(),
-    title: z.string(),
-    body: z.string(),
-    pageSpec: z.any(),
-    gateError: z.string().optional(),
-    pageId: z.string().optional(),
-    sectionId: z.string().optional(),
-    changeId: z.string(),
-    taskId: z.string(),
-    attempts: z.number(),
-    commitSha: z.string().optional(),
-  }),
+  inputSchema: OpenPrInputSchema,
   outputSchema: z.object({
     runId: z.string(),
     prNumber: z.number(),

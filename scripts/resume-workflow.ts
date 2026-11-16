@@ -37,13 +37,27 @@ async function hasPendingTasks(): Promise<boolean> {
   return false;
 }
 
-async function getLatestAwaitingReviewPR(): Promise<AwaitingReviewPR | null> {
+async function getAwaitingReviewPR(
+  domainRunId?: string
+): Promise<AwaitingReviewPR | null> {
   const db = new Database("data/task-runs.db");
   try {
+    const select = `SELECT pr_number AS number, pr_url AS url FROM task_runs`;
+
+    if (domainRunId) {
+      const scoped = db
+        .prepare(
+          `${select}
+           WHERE run_id = ? AND pr_number IS NOT NULL
+             AND status IN ('awaiting-review', 'approved')`
+        )
+        .get(domainRunId) as AwaitingReviewPR | undefined;
+      if (scoped) return scoped;
+    }
+
     const row = db
       .prepare(
-        `SELECT pr_number AS number, pr_url AS url
-         FROM task_runs
+        `${select}
          WHERE status = 'awaiting-review' AND pr_number IS NOT NULL
          ORDER BY updated_at DESC
          LIMIT 1`
@@ -90,17 +104,34 @@ async function main() {
   const workflow = mastra.getWorkflow("websites-workflow");
   const state = await workflow.getWorkflowRunById(runId);
 
-  if (!state || state.status !== "suspended") {
-    console.error(`❌ Run not found or is not suspended (status: ${state?.status}).`);
+  if (!state) {
+    console.error(`❌ Run not found: ${runId}`);
+    exit(1);
+  }
+
+  if (state.status !== "suspended") {
+    console.error(`❌ Run ${runId} cannot be resumed (status: ${state.status}).`);
+    if (state.status === "failed" || state.status === "bailed") {
+      console.error(`   Reason: ${state.error?.message ?? "unknown error"}`);
+      console.error("   This run is terminal. A failed run keeps the workspace booked in");
+      console.error("   task_runs, so fix the cause, close the bookkeeping (tasks.md +");
+      console.error("   data/task-runs.db), and start a new run with `npm run engine:run`.");
+    } else if (state.status === "success") {
+      console.error("   The run already finished. Start the next task with `npm run engine:run`.");
+    }
     exit(1);
   }
 
   const projectRoot = process.cwd();
 
-  const pr = await getLatestAwaitingReviewPR();
+  const domainRunId = (state.payload as { runId?: string } | undefined)?.runId;
+  const pr = await getAwaitingReviewPR(domainRunId);
 
   if (!pr) {
     console.error("❌ No PR found in task_runs with status 'awaiting-review'.");
+    if (domainRunId) {
+      console.error(`   Looked for run_id '${domainRunId}' and any awaiting-review task.`);
+    }
     console.error("   This is unexpected - every task should open a PR before suspending.");
     console.error("   Please check the database manually: data/task-runs.db");
     exit(1);
