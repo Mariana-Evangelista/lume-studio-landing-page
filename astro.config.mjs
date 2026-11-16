@@ -21,6 +21,13 @@ export default defineConfig({
 
   integrations: [react()],
 
+  compressHTML: true,
+
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: "hover",
+  },
+
   markdown: {
     syntaxHighlight: false,
   },
@@ -35,6 +42,7 @@ export default defineConfig({
         "object-src 'none'",
         "img-src 'self' data:",
         "font-src 'self'",
+        "media-src 'self'",
         "connect-src 'self'",
       ],
     },

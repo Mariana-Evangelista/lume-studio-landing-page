@@ -1,29 +1,5 @@
 ---
-/**
- * Landing page.
- *
- * Owns the document itself: <html>, the <head> metadata (SEO, fonts, icons),
- * and the <body> defaults. The visible chrome — fixed header, main landmark,
- * top-level heading — lives in `layouts/Default.astro`, imported here.
- */
-import "../styles/global.css";
 import Default from "../layouts/Default.astro";
-import { site } from "../config/site";
-
-/** Self-hosted latin subsets in /public/fonts; preloaded to avoid a swap flash. */
 ---
 
-<!doctype html>
-<html lang={site.language} class="scroll-smooth scroll-pt-7">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="generator" content={Astro.generator} />
-  </head>
-  <body
-    id="global"
-    class="min-h-screen bg-surface-canvas font-body text-content-primary antialiased"
-  >
-    <Default />
-  </body>
-</html>
+<Default />
