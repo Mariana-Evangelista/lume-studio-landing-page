@@ -10,7 +10,13 @@ import {
   PRODUCTION_RULES,
   STYLING_RULES,
 } from "../../agents/requirements";
+import {
+  commitAttemptChanges,
+  getHeadSha,
+  revertAttemptChanges,
+} from "./attempt-changes";
 import { scanCode, scanSeo } from "./gate-utils";
+import { getTaskRunRepository } from "../../../engine/registry";
 import type { PageSpec } from "../../../engine/schemas";
 
 const execFileAsync = promisify(execFile);
@@ -58,7 +64,10 @@ export const implementAndGateStep = createStep({
 
     const astroBuilder = createAstroBuilder(inputData.worktreePath);
     const errorContext = inputData.gateError
-      ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues:\n${inputData.gateError}`
+      ? `\n\n⚠️ WARNING: Your previous attempt failed. Fix the following issues in the product code:
+${inputData.gateError}
+
+Do not work around a gate by changing the workflow, the engine, the scripts, the PageSpec, or the tests under 'tests/engine/'. Fix the implementation instead.`
       : "";
 
     const { taskId, taskDescription, pageId, sectionId } = inputData;
@@ -166,7 +175,12 @@ export const implementAndGateStep = createStep({
     1. "building-components": For Vercel best practices on composition and accessibility.
     2. "web-design-guidelines": For Vercel Web Interface Guidelines (a11y, UX).
     3. "frontend-design": To ensure the visual direction is intentional and not generic.
-    4. "git-commit": To format your commit message at the end.
+
+    === 🚫 WORKFLOW OWNERSHIP ===
+    - Do NOT run any git command (add, commit, push, checkout, reset, stash). The workflow commits and validates your changes.
+    - Do NOT modify 'src/mastra/', 'src/engine/', 'tests/engine/', 'scripts/', 'openspec/', '.opencode/', or 'page-spec.json'.
+      Those files belong to the workflow and are reverted automatically if touched.
+    - Leave your changes on disk and report anything you could not fix in your final message.
 
     === 📐 ARCHITECTURE & FILE STRUCTURE ===
     - Componentization: Create a folder for this section in '${componentDir}/'.
@@ -204,27 +218,25 @@ ${STYLING_RULES}
     `.trim();
 
     try {
+      const headBefore = await getHeadSha(inputData.worktreePath);
+
       await astroBuilder.generate(prompt);
 
-      const { stdout: status } = await execFileAsync(
-        "git",
-        ["status", "--porcelain"],
-        { cwd: inputData.worktreePath }
+      const attemptChanges = await commitAttemptChanges(
+        inputData.worktreePath,
+        headBefore,
+        `feat(${inputData.taskId}): attempt ${attempt}`,
       );
 
-      if (!status.trim()) {
-        throw new Error("No files were modified on disk.");
+      if (attemptChanges.protectedFiles.length > 0) {
+        await revertAttemptChanges(inputData.worktreePath, headBefore);
+
+        throw new Error(
+          `The builder modified files owned by the workflow and the attempt was reverted:\n` +
+            attemptChanges.protectedFiles.map((file) => `- ${file}`).join("\n") +
+            `\n\nFix the product code instead of the workflow, and never run git commands.`
+        );
       }
-
-      await execFileAsync("git", ["add", "-A"], {
-        cwd: inputData.worktreePath,
-      });
-
-      await execFileAsync(
-        "git",
-        ["commit", "-m", `feat(${inputData.taskId}): attempt ${attempt}`],
-        { cwd: inputData.worktreePath }
-      );
 
       console.warn(
         `🔨 [implement-and-gate] Running build, lint, and typecheck validation...`
@@ -280,19 +292,27 @@ ${STYLING_RULES}
         );
       }
 
-      const { stdout: sha } = await execFileAsync(
-        "git",
-        ["rev-parse", "HEAD"],
-        { cwd: inputData.worktreePath }
-      );
+      const sha = attemptChanges.head;
 
       console.warn(`✅ [implement-and-gate] Attempt ${attempt} passed!`);
+
+      try {
+        getTaskRunRepository().update(inputData.runId, {
+          attempts: attempt,
+          commitSha: sha,
+          lastError: null,
+        });
+      } catch (persistError) {
+        console.warn(
+          `⚠️ [implement-and-gate] Could not persist attempt state: ${(persistError as Error).message}`
+        );
+      }
 
       return {
         ...inputData,
         attempts: attempt,
         gateError: undefined,
-        commitSha: sha.trim(),
+        commitSha: sha,
       };
     } catch (err) {
       const error = err as {
@@ -308,6 +328,22 @@ ${STYLING_RULES}
       console.warn(
         `⚠️ [implement-and-gate] Attempt ${attempt} failed. Correction loop activated.`
       );
+
+      const sha = await getHeadSha(inputData.worktreePath).catch(
+        () => undefined
+      );
+
+      try {
+        getTaskRunRepository().update(inputData.runId, {
+          attempts: attempt,
+          lastError: errorMsg,
+          ...(sha ? { commitSha: sha } : {}),
+        });
+      } catch (persistError) {
+        console.warn(
+          `⚠️ [implement-and-gate] Could not persist attempt state: ${(persistError as Error).message}`
+        );
+      }
 
       return {
         ...inputData,

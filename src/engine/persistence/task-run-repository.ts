@@ -3,6 +3,10 @@ import type { TaskRun, TaskStatus } from "../types/task-run";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+export type TaskRunPatch = Partial<Omit<TaskRun, "lastError">> & {
+  lastError?: string | null;
+};
+
 interface TaskRunRow {
   run_id: string;
   project_id: string;
@@ -92,11 +96,28 @@ export class TaskRunRepository {
   updateStatus(
     runId: string,
     status: TaskStatus,
-    patch: Partial<TaskRun> = {},
+    patch: TaskRunPatch = {},
   ): void {
-    const fields: string[] = ["status = ?", "updated_at = ?"];
-    const values: unknown[] = [status, new Date().toISOString()];
+    this.updateRow(runId, status, patch);
+  }
 
+  /** Persists progress without changing the lifecycle status. */
+  update(runId: string, patch: TaskRunPatch): void {
+    this.updateRow(runId, undefined, patch);
+  }
+
+  private updateRow(
+    runId: string,
+    status: TaskStatus | undefined,
+    patch: TaskRunPatch,
+  ): void {
+    const fields: string[] = [];
+    const values: unknown[] = [];
+
+    if (status !== undefined) {
+      fields.push("status = ?");
+      values.push(status);
+    }
     if (patch.commitSha !== undefined) {
       fields.push("commit_sha = ?");
       values.push(patch.commitSha);
@@ -118,7 +139,10 @@ export class TaskRunRepository {
       values.push(patch.lastError);
     }
 
+    fields.push("updated_at = ?");
+    values.push(new Date().toISOString());
     values.push(runId);
+
     this.db
       .prepare(`UPDATE task_runs SET ${fields.join(", ")} WHERE run_id = ?`)
       .run(...values);

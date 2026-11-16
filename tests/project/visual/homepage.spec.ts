@@ -1,8 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { gotoPage } from "../../utils/navigation";
 import { waitForVisualStability } from "../../utils/stability";
 
-test("homepage — visual", async ({ page }) => {
-  await page.goto("/");
+test("homepage — visual @visual", async ({ page }) => {
+  await gotoPage(page, "/");
   await waitForVisualStability(page);
   await expect(page).toHaveScreenshot("homepage.png");
 });

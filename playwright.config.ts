@@ -46,6 +46,7 @@ export default defineConfig({
       name: "tablet",
       use: {
         ...devices["iPad (gen 7)"] ,
+        browserName: "chromium",
         viewport: { width: 768, height: 1024 },
         launchOptions: {
           args: [
