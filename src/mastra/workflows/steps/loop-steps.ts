@@ -56,28 +56,32 @@ export const FinalGateSchema = z.object({
   gateError: z.string().optional(),
   changeId: z.string(),
   taskId: z.string(),
-  attempts: z.number(),
+  // Default keeps runs suspended by older builds resumable.
+  attempts: z.number().default(0),
+  commitSha: z.string().optional(),
+});
+
+export const FinalCheckInputSchema = z.object({
+  runId: z.string(),
+  pageSpec: z.unknown(),
+  projectId: z.string(),
+  changeId: z.string(),
+  taskId: z.string(),
+  pageId: z.string().optional(),
+  sectionId: z.string(),
+  worktreePath: z.string(),
+  branch: z.string(),
+  baseRef: z.string(),
+  visualTree: visualTreeSchema,
+  // Default keeps runs suspended by older builds resumable.
+  attempts: z.number().default(0),
+  gateError: z.string().optional(),
   commitSha: z.string().optional(),
 });
 
 export const finalCheckStep = createStep({
   id: "final-check",
-  inputSchema: z.object({
-    runId: z.string(),
-    pageSpec: z.unknown(),
-    projectId: z.string(),
-    changeId: z.string(),
-    taskId: z.string(),
-    pageId: z.string().optional(),
-    sectionId: z.string(),
-    worktreePath: z.string(),
-    branch: z.string(),
-    baseRef: z.string(),
-    visualTree: visualTreeSchema,
-    attempts: z.number(),
-    gateError: z.string().optional(),
-    commitSha: z.string().optional(),
-  }),
+  inputSchema: FinalCheckInputSchema,
   outputSchema: FinalGateSchema,
   execute: async ({ inputData }) => {
     const title = `feat(${inputData.projectId}): ${inputData.taskId}`;
