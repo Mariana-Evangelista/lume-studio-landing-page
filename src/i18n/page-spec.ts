@@ -35,7 +35,7 @@ export const copyFromSpec = <
   for (const key of keys) {
     if (!Object.hasOwn(sectionCopy, key)) {
       throw new Error(
-        `Missing string copy for ${sectionId}.${String(key)}. Add the key to content.sections in page-spec.json.`,
+        `Missing copy for ${sectionId}.${String(key)}. Add the key to content.sections in page-spec.json.`,
       );
     }
 
