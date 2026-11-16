@@ -14,6 +14,7 @@ export const site: SiteConfig = {
   ogImage: pageSpec.seo.ogImage,
   twitterCard: "summary_large_image",
   structuredData: pageSpec.seo.structuredData,
+  themeColor: pageSpec.brand.tokens.colors.surface,
 };
 
 export const absoluteUrl = (path: string): string =>

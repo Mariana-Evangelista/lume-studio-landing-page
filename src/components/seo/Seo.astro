@@ -1,6 +1,6 @@
 ---
 import type { ImageMetadata } from "astro";
-import { site } from "../../config/site";
+import { absoluteUrl, site } from "../../config/site";
 
 const assets = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/**/*.{jpg,jpeg,png,webp}",
@@ -13,7 +13,7 @@ if (!ogImageAsset) {
   throw new Error(`OG image asset not found: ${site.ogImage}`);
 }
 
-const ogImageUrl = new URL(ogImageAsset.src, site.url).href;
+const ogImageUrl = absoluteUrl(ogImageAsset.src);
 const ogImageType = `image/${ogImageAsset.format === "jpg" ? "jpeg" : ogImageAsset.format}`;
 ---
 

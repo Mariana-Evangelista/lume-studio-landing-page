@@ -24,6 +24,13 @@
   src: url("/fonts/cormorant-garamond-latin-italic-400-600.woff2") format("woff2");
 }
 
+/**
+ * Brand tokens from page-spec.json, mirrored one to one. The `static` flag
+ * keeps every token in the compiled stylesheet so sections can rely on the
+ * full palette, radius, spacing and shadow scale instead of inventing values.
+ * Pixel values below are the brand definition itself; every section-level
+ * style should use the generated utility or the token variable.
+ */
 @theme static {
   --color-primary: #8C5B3E;
   --color-primary-foreground: #FFFFFF;
@@ -50,9 +57,9 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* The base unit also derives fractional steps such as 0.5 (0.125rem). */
   --spacing: 0.25rem;
   --spacing-0: 0rem;
+  --spacing-0\.5: 0.125rem;
   --spacing-1: 0.25rem;
   --spacing-2: 0.5rem;
   --spacing-3: 0.75rem;
@@ -77,11 +84,19 @@
 }
 
 :root {
-  --header-h: 5rem;
+  /* Measured from the prototypes: 68px below the desktop breakpoint, 88px at lg. */
+  --header-h: 4.25rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 5.5rem;
+  }
 }
 
 @layer base {
   html {
+    -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
@@ -121,8 +136,10 @@
     *,
     *::before,
     *::after {
+      animation-delay: 0ms !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
+      transition-delay: 0ms !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }

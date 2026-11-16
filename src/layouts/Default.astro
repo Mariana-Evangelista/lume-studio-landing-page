@@ -1,11 +1,10 @@
 ---
-import { globalCopy } from "../i18n/sections/global";
+import GlobalShell from "../components/global/index.astro";
 import Base from "./Base.astro";
 ---
 
 <Base>
-  <main id="main" class="flex-1">
-    <h1 class="sr-only">{globalCopy.siteName}</h1>
+  <GlobalShell>
     <slot />
-  </main>
+  </GlobalShell>
 </Base>

@@ -25,8 +25,18 @@ export interface PageSpecSection {
   copy: Record<string, unknown>;
 }
 
+export interface PageSpecBrand {
+  tokens: {
+    colors: {
+      surface: string;
+      [token: string]: string;
+    };
+  };
+}
+
 export interface PageSpec {
   project: PageSpecProject;
+  brand: PageSpecBrand;
   seo: PageSpecSeo;
   content: {
     sections: PageSpecSection[];
@@ -46,4 +56,5 @@ export interface SiteConfig {
   ogImage: string;
   twitterCard: "summary_large_image";
   structuredData: StructuredData[];
+  themeColor: string;
 }

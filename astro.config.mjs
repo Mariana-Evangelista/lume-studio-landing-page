@@ -15,6 +15,8 @@ const hoistedNodeModules = resolve(
 );
 
 export default defineConfig({
+  site: "https://lumestudio.mevangelista.com",
+
   output: "server",
 
   adapter: node({ mode: "standalone" }),
@@ -34,17 +36,28 @@ export default defineConfig({
 
   security: {
     csp: {
+      algorithm: "SHA-256",
+      // Astro owns script-src and style-src: it adds the generated hashes for
+      // every inline script and style it emits. Listing them here would
+      // replace that behaviour and drop the hashes.
+      // frame-ancestors is omitted because browsers ignore it in meta CSP;
+      // clickjacking protection belongs in the host X-Frame-Options header.
       directives: [
         "default-src 'self'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-ancestors 'none'",
         "object-src 'none'",
         "img-src 'self' data:",
         "font-src 'self'",
         "media-src 'self'",
         "connect-src 'self'",
       ],
+      scriptDirective: {
+        resources: ["'self'"],
+      },
+      styleDirective: {
+        resources: ["'self'"],
+      },
     },
   },
 
