@@ -15,7 +15,19 @@ export async function scanCode(worktreePath: string, allowedLibraries: string[])
 
   const files = await fg(["**/*.{astro,ts,tsx,js,jsx}"], {
     cwd: worktreePath,
-    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**"],
+    // Only rendered application code is subject to the style/import rules.
+    // Dependencies (including nested installs such as studio/node_modules) and
+    // build tooling that emits HTML strings for image rendering are excluded.
+    ignore: [
+      "**/node_modules/**",
+      "dist/**",
+      "**/dist/**",
+      ".astro/**",
+      ".mastra/**",
+      ".opencode/**",
+      "scripts/**",
+    ],
+    followSymbolicLinks: false,
     absolute: true,
   });
 
