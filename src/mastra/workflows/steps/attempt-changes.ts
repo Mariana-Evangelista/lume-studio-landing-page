@@ -3,11 +3,6 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-/**
- * Files owned by the workflow itself. A builder that edits them can silence a
- * failing gate instead of fixing the product code, so every attempt that
- * touches them is reverted and reported as a failure.
- */
 const PROTECTED_PATH_PREFIXES = [
   "src/mastra/",
   "src/engine/",
@@ -42,11 +37,6 @@ export interface AttemptChanges {
   protectedFiles: string[];
 }
 
-/**
- * Commits whatever the builder left on disk, or accepts the commit it made
- * itself. Failing when nothing changed keeps the correction loop honest: the
- * workflow only validates real work.
- */
 export async function commitAttemptChanges(
   worktreePath: string,
   headBefore: string,
