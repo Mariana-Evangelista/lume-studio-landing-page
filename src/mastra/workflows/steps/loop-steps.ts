@@ -56,6 +56,8 @@ export const FinalGateSchema = z.object({
   gateError: z.string().optional(),
   changeId: z.string(),
   taskId: z.string(),
+  attempts: z.number(),
+  commitSha: z.string().optional(),
 });
 
 export const finalCheckStep = createStep({
@@ -78,14 +80,13 @@ export const finalCheckStep = createStep({
   }),
   outputSchema: FinalGateSchema,
   execute: async ({ inputData }) => {
-    let title = `feat(${inputData.projectId}): ${inputData.taskId}`;
-    let body = `Change: ${inputData.changeId}\nTask: ${inputData.taskId}`;
+    const title = `feat(${inputData.projectId}): ${inputData.taskId}`;
+    const body = `Change: ${inputData.changeId}\nTask: ${inputData.taskId}`;
 
     if (inputData.gateError) {
-    console.warn("🚨 [final-check] Gates failed. The worktree will be kept, and a fix PR will be opened.");
-
-    title = `⚠️ [GATES FAILED] ${title}`;
-    body += `\n\n### 🚨 Errors detected in Quality Gates:\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\n*The code has been committed to the worktree. Please review the errors above and perform a merge or a manual commit.*`;
+      console.warn(
+        "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed."
+      );
     }
 
     return {
@@ -93,14 +94,16 @@ export const finalCheckStep = createStep({
       worktreePath: inputData.worktreePath,
       branch: inputData.branch,
       baseBranch: inputData.baseRef.replace(/^origin\//, ""),
-      title: title,
-      body: body,
+      title,
+      body,
       pageSpec: inputData.pageSpec,
       gateError: inputData.gateError,
       pageId: inputData.pageId,
       sectionId: inputData.sectionId,
       changeId: inputData.changeId,
       taskId: inputData.taskId,
+      attempts: inputData.attempts,
+      commitSha: inputData.commitSha,
     };
   },
 });
