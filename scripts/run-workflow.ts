@@ -6,7 +6,7 @@ import { mastra } from "../src/mastra";
 import { PageSpecSchema } from "../src/engine/schemas";
 
 async function main() {
-  console.warn("🚀 Starting the Landing Page Engine...\n");
+  console.warn("🚀 Starting the Website Engine...\n");
 
   const specPath = resolve(process.cwd(), "page-spec.json");
   const rawSpec = await readFile(specPath, "utf-8");
