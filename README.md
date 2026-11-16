@@ -116,7 +116,7 @@ The engine is already configured to optimize token usage and prevent agent loops
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["@upstash/context7-opencode"]
+  "plugins": ["opencode-triage"]
 }
 ```
 
