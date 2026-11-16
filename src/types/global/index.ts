@@ -1,48 +1,8 @@
-export type StructuredData = Record<string, unknown>;
+import type { StructuredData } from "../page-spec";
 
-export interface PageSpecProject {
-  id: string;
-  name: string;
-  language: string;
-  baseUrl: string;
-  siteType: string;
-}
+export type * from "../page-spec";
 
-export interface PageSpecSeo {
-  title: string;
-  description: string;
-  canonical: string;
-  keywords: string[];
-  ogImage: string;
-  structuredData: StructuredData[];
-  robots: string;
-}
-
-export interface PageSpecSection {
-  id: string;
-  type: string;
-  order: number;
-  copy: Record<string, unknown>;
-}
-
-export interface PageSpecBrand {
-  tokens: {
-    colors: {
-      surface: string;
-      [token: string]: string;
-    };
-  };
-}
-
-export interface PageSpec {
-  project: PageSpecProject;
-  brand: PageSpecBrand;
-  seo: PageSpecSeo;
-  content: {
-    sections: PageSpecSection[];
-  };
-}
-
+/** Site-wide values derived from the validated PageSpec for the document shell. */
 export interface SiteConfig {
   name: string;
   title: string;
@@ -52,9 +12,9 @@ export interface SiteConfig {
   language: string;
   locale: string;
   robots: string;
-  keywords: string[];
+  keywords: readonly string[];
   ogImage: string;
   twitterCard: "summary_large_image";
-  structuredData: StructuredData[];
+  structuredData: readonly StructuredData[];
   themeColor: string;
 }

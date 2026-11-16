@@ -27,6 +27,9 @@ export default [
       "*.db-*",
       "*.tsbuildinfo",
       "public/**",
+      // The Sanity Studio is a separate package with its own dependency graph
+      // and ESLint config; site lint must not load that config.
+      "studio/**",
     ],
   },
 
