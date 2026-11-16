@@ -1,0 +1,60 @@
+{
+  "project": {
+    "name": "ACME SaaS Landing"
+  },
+  "visualReference": {
+    "imagePath": "assets/references/hero.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1200
+    },
+    "notes": []
+  },
+  "brand": {
+    "tokens": {
+      "colors": {
+        "brand-primary": "#2563eb",
+        "surface": "#ffffff"
+      },
+      "typography": {
+        "font-sans": "Inter, sans-serif"
+      }
+    },
+    "fonts": ["Inter"]
+  },
+  "content": {
+    "sections": [
+      {
+        "id": "hero",
+        "type": "hero",
+        "order": 0,
+        "copy": {
+          "headline": "Build faster"
+        }
+      }
+    ]
+  },
+  "behaviors": [],
+  "assets": [
+    {
+      "id": "hero-image",
+      "path": "images/this-file-does-not-exist.png",
+      "type": "image",
+      "alt": "Hero",
+      "usage": "Main hero"
+    }
+  ],
+  "libraries": {
+    "allowed": ["astro", "react", "react-dom", "react-icons"],
+    "forbidden": []
+  },
+  "skills": [],
+  "seo": {
+    "title": "ACME — Build faster",
+    "description": "The platform for teams that want to deliver faster."
+  },
+  "acceptance": {
+    "routes": ["/"],
+    "maxRepairAttempts": 3
+  }
+}

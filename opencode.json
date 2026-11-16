@@ -1,0 +1,34 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/deepseek-v4.1-flash",
+  "plugins": ["opencode-anti-loop", "@upstash/context7-opencode"],
+  "permission": {
+    "external_directory": "deny",
+    "edit": "allow",
+    "bash": {
+      "*": "ask",
+      "git *": "allow",
+      "npm run *": "allow"
+    }
+  },
+  "compression": {
+    "auto": true,
+    "max_tokens": 5000,
+    "strategy": "summary"
+  },
+  "acp": {
+    "max_file_read_lines": 100,
+    "send_diff_only": true
+  },
+  "watcher": {
+    "ignore": [
+      "node_modules/**",
+      "dist/**",
+      ".astro/**",
+      ".mastra/**",
+      "data/**",
+      "worktrees/**",
+      "tests/engine/"
+    ]
+  }
+}
