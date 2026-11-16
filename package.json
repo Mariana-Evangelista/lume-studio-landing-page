@@ -14,7 +14,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "astro check",
     "validate:skills": "npx tsx scripts/validate-skills.ts",
-    "check:imports": "npx tsx scripts/check-imports.ts",
+    "check:imports": "npx tsx scripts/smokes/check-imports.ts",
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:unit:watch": "vitest --config vitest.config.ts",

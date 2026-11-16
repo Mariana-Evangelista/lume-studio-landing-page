@@ -1,1 +1,147 @@
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/montserrat-latin-400-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond-latin-400-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/cormorant-garamond-latin-italic-400-600.woff2") format("woff2");
+}
+
+/**
+ * Brand tokens from page-spec.json, mirrored one to one. The `static` flag
+ * keeps every token in the compiled stylesheet so sections can rely on the
+ * full palette, radius, spacing and shadow scale instead of inventing values.
+ * Pixel values below are the brand definition itself; every section-level
+ * style should use the generated utility or the token variable.
+ */
+@theme static {
+  --color-primary: #8C5B3E;
+  --color-primary-foreground: #FFFFFF;
+  --color-primary-deep: #5A3F2F;
+  --color-primary-soft: #BF9C7B;
+  --color-surface: #FAF8F4;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-warm: #F2E6D8;
+  --color-muted: #E7E2DA;
+  --color-muted-foreground: #5A514B;
+  --color-foreground: #292623;
+  --color-border: #E7E2DA;
+  --color-error: #B42318;
+  --color-video-overlay: #201A16CC;
+
+  --font-sans: Montserrat, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Cormorant Garamond, ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  --spacing: 0.25rem;
+  --spacing-0: 0rem;
+  --spacing-0\.5: 0.125rem;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+  --spacing-24: 6rem;
+  --spacing-32: 8rem;
+
+  --shadow-xs: 0 1px 2px 0 rgb(41 38 35 / 0.05);
+  --shadow-sm:
+    0 1px 3px 0 rgb(41 38 35 / 0.10), 0 1px 2px -1px rgb(41 38 35 / 0.10);
+  --shadow-md:
+    0 4px 6px -1px rgb(41 38 35 / 0.10), 0 2px 4px -2px rgb(41 38 35 / 0.10);
+  --shadow-lg:
+    0 10px 15px -3px rgb(41 38 35 / 0.10), 0 4px 6px -4px rgb(41 38 35 / 0.10);
+}
+
+:root {
+  /* Measured from the prototypes: 68px below the desktop breakpoint, 88px at lg. */
+  --header-h: 4.25rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 5.5rem;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-foreground);
+  }
+
+  :focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+  }
+
+  section[id] {
+    scroll-margin-top: calc(var(--header-h) + 0.75rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-delay: 0ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

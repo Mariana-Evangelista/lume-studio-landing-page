@@ -27,6 +27,8 @@ export const openPrStep = createStep({
     sectionId: z.string().optional(),
     changeId: z.string(),
     taskId: z.string(),
+    attempts: z.number(),
+    commitSha: z.string().optional(),
   }),
   outputSchema: z.object({
     runId: z.string(),
@@ -110,12 +112,35 @@ export const openPrStep = createStep({
     let prNumber: number;
     let prUrl: string;
 
+    const prTitle = inputData.gateError
+      ? `⚠️ [GATES FAILED] ${inputData.title}`
+      : inputData.title;
+    const prBody = inputData.gateError
+      ? `${inputData.body}\n\n### 🚨 Quality gates failed after ${inputData.attempts} attempt(s):\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\nThe branch is kept for inspection. Fix the issues and re-run the task.`
+      : inputData.body;
+
     if (existingPr) {
       console.warn(
-        `ℹ️ [open-pr] PR already exists (#${existingPr.number}). Reusing.`
+        `ℹ️ [open-pr] PR already exists (#${existingPr.number}). Reusing and updating it.`
       );
       prNumber = existingPr.number;
       prUrl = existingPr.url;
+
+      try {
+        await execFileAsync(
+          "gh",
+          [
+            "pr", "edit", String(prNumber),
+            "--title", prTitle,
+            "--body", prBody,
+          ],
+          { cwd: inputData.worktreePath, shell: true }
+        );
+      } catch (err) {
+        console.warn(
+          `⚠️ [open-pr] Could not update the existing PR: ${(err as Error).message}`
+        );
+      }
     } else {
       try {
         const { stdout: log } = await execFileAsync(
@@ -139,16 +164,33 @@ export const openPrStep = createStep({
         worktreePath: inputData.worktreePath,
         branch: inputData.branch,
         baseBranch: inputData.baseBranch,
-        title: inputData.title,
-        body: inputData.body,
+        title: prTitle,
+        body: prBody,
       });
       prNumber = pr.number;
       prUrl = pr.url;
     }
 
+    if (inputData.gateError) {
+      repo.updateStatus(inputData.runId, "failed", {
+        pullRequestNumber: prNumber,
+        pullRequestUrl: prUrl,
+        commitSha: inputData.commitSha,
+        attempts: inputData.attempts,
+        lastError: inputData.gateError,
+      });
+
+      throw new Error(
+        `Quality gates failed after ${inputData.attempts} attempt(s). The branch and PR ${prUrl} were kept for inspection.\n\n${inputData.gateError}`
+      );
+    }
+
     repo.updateStatus(inputData.runId, "awaiting-review", {
       pullRequestNumber: prNumber,
       pullRequestUrl: prUrl,
+      commitSha: inputData.commitSha,
+      attempts: inputData.attempts,
+      lastError: null,
     });
 
     return await suspend({

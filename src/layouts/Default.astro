@@ -1,21 +1,10 @@
 ---
-/**
- * Default page layout: the fixed header, the primary landmark, and the
- * document's single always-present top-level heading. Sections arrive through
- * the slot, so pages stay focused on their content.
- */
-
-import { site } from "../config/site";
+import GlobalShell from "../components/global/index.astro";
+import Base from "./Base.astro";
 ---
 
-<div data-testid="page-shell" class="flex min-h-screen flex-col">
-
-  <main id="main" class="flex-1 pt-7">
-    <!--
-      Kept until the hero lands: the document always exposes one top-level
-      heading, replaced by the visible headline once that slice exists.
-    -->
-    <h1 class="sr-only">{site.title}</h1>
+<Base>
+  <GlobalShell>
     <slot />
-  </main>
-</div>
+  </GlobalShell>
+</Base>
