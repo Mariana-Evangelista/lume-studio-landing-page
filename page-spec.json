@@ -1,109 +1,1445 @@
 {
   "$schema": "./page-spec.schema.json",
   "project": {
-    "id": "acme-saas",
-    "name": "ACME SaaS Landing",
-    "language": "en",
-    "baseUrl": "",
+    "id": "lume-studio",
+    "name": "Lume Studio",
+    "language": "en-US",
+    "baseUrl": "https://lumestudio.mevangelista.com",
     "siteType": "landing"
   },
   "visualReference": {
-    "imagePath": "tests/fixtures/reference.png",
-    "viewport": { "width": 1440, "height": 1024 },
-    "notes": []
+    "imagePath": "src/assets/references/desktop.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "notes": [
+      "All images in src/assets/references are the authoritative visual source of truth for this project.",
+      "The folder contains desktop, mobile, and tablet prototypes, plus a preview of the open mobile menu. Use every provided prototype for implementation and visual QA at its corresponding viewport.",
+      "Overall style: calm, warm, editorial boutique Pilates rather than a generic gym; welcoming and refined, with a personal, approachable tone.",
+      "Use the warm ivory page ground, white raised surfaces, sand section bands, clay accents, and dark charcoal text shown in the prototypes. Keep contrast clear and decoration restrained.",
+      "Typography pairs Montserrat for body/UI text with Cormorant Garamond for editorial headings and selected italic highlights. Preserve the hierarchy, scale, line breaks, and letter spacing shown in each prototype.",
+      "Preserve the prototypes generous whitespace, clear section rhythm, restrained rounded cards, fine dividers, compact pill CTAs, and natural-light studio photography. Avoid heavy shadows, loud gradients, excessive ornament, or aggressive fitness styling.",
+      "The hero is cinematic and full-bleed, with centered overlay copy over muted studio video and a warm dark scrim. Keep the content legible across the full video frame and maintain the prototypes calm composition.",
+      "Treat responsive compositions as intentional designs: follow the matching desktop, tablet, mobile, and open-menu prototype rather than mechanically shrinking the desktop layout."
+    ]
   },
   "brand": {
     "tokens": {
       "colors": {
-        "brand-primary": "#2563eb",
-        "surface": "#ffffff"
+        "primary": "#8C5B3E",
+        "primary-foreground": "#FFFFFF",
+        "primary-deep": "#5A3F2F",
+        "primary-soft": "#BF9C7B",
+        "surface": "#FAF8F4",
+        "surface-raised": "#FFFFFF",
+        "surface-warm": "#F2E6D8",
+        "muted": "#E7E2DA",
+        "muted-foreground": "#5A514B",
+        "foreground": "#292623",
+        "border": "#E7E2DA",
+        "error": "#B42318",
+        "video-overlay": "#201A16CC"
       },
       "typography": {
-        "font-sans": "Inter, sans-serif"
+        "sans": "Montserrat, ui-sans-serif, system-ui, sans-serif",
+        "serif": "Cormorant Garamond, ui-serif, Georgia, serif",
+        "mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        "rules": "Cormorant Garamond only for main titles; italic serif for intro lead, footer promise and testimonial quotes; body/UI/labels in Montserrat; no em dash in body, testimonials or CTAs."
+      },
+      "radii": {
+        "none": "0px",
+        "sm": "4px",
+        "md": "8px",
+        "lg": "12px",
+        "xl": "16px",
+        "full": "9999px"
+      },
+      "spacing": {
+        "0": "0rem",
+        "1": "0.25rem",
+        "2": "0.5rem",
+        "3": "0.75rem",
+        "4": "1rem",
+        "5": "1.25rem",
+        "6": "1.5rem",
+        "8": "2rem",
+        "10": "2.5rem",
+        "12": "3rem",
+        "16": "4rem",
+        "20": "5rem",
+        "24": "6rem",
+        "32": "8rem",
+        "0.5": "0.125rem"
+      },
+      "shadows": {
+        "xs": "0 1px 2px 0 rgb(41 38 35 / 0.05)",
+        "sm": "0 1px 3px 0 rgb(41 38 35 / 0.10), 0 1px 2px -1px rgb(41 38 35 / 0.10)",
+        "md": "0 4px 6px -1px rgb(41 38 35 / 0.10), 0 2px 4px -2px rgb(41 38 35 / 0.10)",
+        "lg": "0 10px 15px -3px rgb(41 38 35 / 0.10), 0 4px 6px -4px rgb(41 38 35 / 0.10)"
       }
     },
-    "fonts": ["Inter"]
+    "fonts": [
+      "Montserrat",
+      "Cormorant Garamond"
+    ]
   },
   "content": {
     "sections": [
       {
-        "id": "hero",
-        "type": "hero",
+        "id": "header",
+        "type": "site-header",
         "order": 0,
         "copy": {
-          "headline": "Build faster",
-          "subheadline": "..."
+          "brand": "Lume Studio",
+          "desktopNavigation": {
+            "home": "Home",
+            "aboutUs": {
+              "label": "About Us",
+              "items": [
+                "Introduction",
+                "Classes",
+                "First Visit",
+                "Instructors",
+                "Testimonials"
+              ]
+            },
+            "pricing": "Pricing",
+            "faq": "FAQ"
+          },
+          "cta": "Book your first class",
+          "mobileMenu": {
+            "openLabel": "Open navigation menu",
+            "items": [
+              "Home",
+              "About Us",
+              "Introduction",
+              "Classes",
+              "First Visit",
+              "Instructors",
+              "Testimonials",
+              "Pricing",
+              "FAQ"
+            ],
+            "cta": "Book your first class"
+          }
+        },
+        "responsive": {
+          "sticky": true,
+          "desktopBreakpoint": "1024px",
+          "desktopNavigation": "centered between logo and CTA",
+          "mobileMenuToggle": "quiet outlined 40x40px minimum",
+          "mobileMenuCta": "light text on primary surface",
+          "anchorOffset": "calc(var(--header-h) + 0.75rem)",
+          "aboutDropdown": [
+            "click",
+            "hover",
+            "focus",
+            "Escape",
+            "arrow keys"
+          ]
         }
+      },
+      {
+        "id": "hero",
+        "type": "video-hero",
+        "order": 1,
+        "copy": {
+          "eyebrow": "Pilates studio, South Congress, Austin",
+          "mainText": "Pilates that meets you where you are.",
+          "supportingText": "Small group and private sessions with close guidance, in a bright studio that holds eight people at most.",
+          "actions": {
+            "primaryCta": "Book your first class",
+            "secondaryCta": "Explore the studio"
+          }
+        },
+        "responsive": {
+          "fullBleed": true,
+          "contentVerticalAlignment": "center",
+          "video": {
+            "autoplay": true,
+            "muted": true,
+            "loop": true,
+            "playsInline": true,
+            "decorative": true,
+            "poster": "/src/assets/hero/fallback-poster.jpg",
+            "reducedMotion": "pause video and show poster"
+          },
+          "overlay": "directional warm-dark scrim; maintain WCAG AA",
+          "overscan": "115% centered crop to avoid source watermark",
+          "noFactsRow": true
+        }
+      },
+      {
+        "id": "about-introduction",
+        "type": "image-copy",
+        "order": 2,
+        "copy": {
+          "eyebrow": "Introduction",
+          "heading": "About the studio",
+          "subheading": "A small room, close attention, and a pace you can keep.",
+          "lead": "Lume is built on one idea: fewer people in the room means more attention on you.",
+          "body": [
+            "Classes hold eight at most, so the instructor can see how each person moves and adjust the work as the session goes. The room is bright and uncluttered, with reformer and mat work taught side by side.",
+            "Emily Carter opened the studio in 2021 for people who want somewhere to practise rather than somewhere to be seen, and complete beginners are who it is built for."
+          ],
+          "imageAlt": "The Lume studio: a reformer area and a mat area in warm timber and white walls"
+        },
+        "responsive": {
+          "desktopGrid": "7fr image / 5fr copy",
+          "desktopVerticalAlignment": "center",
+          "mobileOrder": "copy then image",
+          "imageAspectRatio": "3:2",
+          "objectFit": "cover",
+          "noDistortion": true
+        }
+      },
+      {
+        "id": "about-classes",
+        "type": "class-cards",
+        "order": 3,
+        "copy": {
+          "eyebrow": "Classes",
+          "heading": "Three ways to start, all of them open to beginners.",
+          "intro": "Every format is taught by an instructor who can see the whole room. Pick the one that matches how much attention you want on the first day.",
+          "classCards": [
+            {
+              "number": "01",
+              "title": "Small Group Pilates",
+              "description": "Mat and reformer work in a group of eight or fewer. The instructor watches every person and offers adjustments as the class moves.",
+              "cta": "See class pricing",
+              "imageAlt": "A client working through a reformer movement in the bright studio"
+            },
+            {
+              "number": "02",
+              "title": "Private Pilates",
+              "description": "One instructor, one person, one hour. Useful if you want to work on something specific, or if you would rather not begin in a group.",
+              "cta": "See session pricing",
+              "imageAlt": "One instructor beside a single client on a reformer during a private session"
+            },
+            {
+              "number": "03",
+              "title": "Introductory Trial",
+              "description": "A first class at a beginner pace, with time before it to talk through your goals and any movement you would rather avoid.",
+              "cta": "See the trial",
+              "imageAlt": "The Lume studio ready for a first class: mats laid out on pale timber in soft window light"
+            }
+          ]
+        },
+        "responsive": {
+          "cards": 3,
+          "breakpoints": {
+            "mobile": "single column",
+            "tablet": "two columns",
+            "desktop": "three columns"
+          },
+          "noBeginnerBadges": true,
+          "imageBehavior": "natural grade; no photo-altering hover"
+        }
+      },
+      {
+        "id": "about-first-visit",
+        "type": "steps",
+        "order": 4,
+        "copy": {
+          "eyebrow": "First visit",
+          "heading": "Your first hour, step by step.",
+          "intro": "Three steps and about an hour. Most people who come for a first class have never used a reformer.",
+          "steps": [
+            {
+              "number": "01",
+              "title": "Choose a session",
+              "description": "Start with the introductory trial. It runs at a beginner pace, and the booking form asks two short questions about what you want from the practice."
+            },
+            {
+              "number": "02",
+              "title": "Meet the instructor",
+              "description": "Arrive ten minutes early. You will talk through your goals and anything that feels sensitive before the class begins, so nothing has to be explained mid-movement."
+            },
+            {
+              "number": "03",
+              "title": "Take the class",
+              "description": "The instructor guides the room through each movement and adjusts what you do as you go. Ask for a slower option at any point, including the first minute."
+            }
+          ]
+        },
+        "responsive": {
+          "desktop": "three horizontal columns with emphasized serif numerals",
+          "below1024": "stacked steps",
+          "omitWhatToBringBlock": true
+        }
+      },
+      {
+        "id": "about-instructors",
+        "type": "instructor-cards",
+        "order": 5,
+        "copy": {
+          "eyebrow": "Instructors",
+          "heading": "Two instructors, both in the room with you.",
+          "intro": "Lume runs small enough that you will know who is teaching before you arrive, and they will know it is your first class.",
+          "instructors": [
+            {
+              "name": "Emily Carter",
+              "role": "Founder and Lead Instructor",
+              "bio": "Emily opened Lume in 2021. She teaches mat and reformer work, and spends the first minutes of a class watching how people settle onto the equipment before deciding what the session will be.",
+              "imageAlt": "Portrait of Emily Carter seated on a mat in the studio"
+            },
+            {
+              "name": "James Brooks",
+              "role": "Senior Instructor",
+              "bio": "James teaches the early classes and most of the private sessions. He is patient with a first attempt at a movement, and will repeat a cue as many times as it takes for it to land.",
+              "imageAlt": "Portrait of James Brooks leaning against a rail before a class"
+            }
+          ]
+        },
+        "responsive": {
+          "cards": 2,
+          "portraitCrop": "square, object-fit cover, no distortion",
+          "photoTreatment": "natural grade, no filter or photo-altering hover",
+          "identityMapping": "confirm which file corresponds to each named instructor before binding"
+        }
+      },
+      {
+        "id": "about-testimonials",
+        "type": "testimonials",
+        "order": 6,
+        "copy": {
+          "eyebrow": "Testimonials",
+          "heading": "Notes from people who started where you are.",
+          "intro": "Three clients, three different starting points. These quotes are written for this design study, not collected from real clients.",
+          "conceptNote": "Concept content",
+          "quotes": [
+            {
+              "text": "I had never touched a reformer. The instructor set it up, showed me what each part did, and then we simply started. Nobody stood around watching me get it wrong.",
+              "attribution": "Sarah M. / Small group, six months"
+            },
+            {
+              "text": "Eight people in a room means someone notices when your shoulder is doing the work instead of your centre. That is the whole reason I stay.",
+              "attribution": "Daniel R. / Small group, one year"
+            },
+            {
+              "text": "I booked privately because I did not want to be the beginner in a group. Two months later I moved into the group classes and I prefer them now.",
+              "attribution": "Priya N. / Private, then small group"
+            }
+          ]
+        },
+        "responsive": {
+          "cards": 3,
+          "hierarchy": "one full-width dominant lead quote, two secondary cards",
+          "mobile": "lead first, then secondary cards",
+          "fictionalContentLabel": true
+        }
+      },
+      {
+        "id": "pricing",
+        "type": "pricing-cards",
+        "order": 7,
+        "copy": {
+          "eyebrow": "Pricing",
+          "heading": "Three ways to practise, no joining fee.",
+          "intro": "Prices are per person. The trial is a single class, so you can decide about a monthly package after you have been in the room.",
+          "plans": [
+            {
+              "label": "Small group",
+              "title": "Weekly practice",
+              "price": "$189",
+              "period": "/ month",
+              "description": "One group class a week, booked ahead, in a room of eight or fewer. Pause the plan when you travel.",
+              "option": "Twice a week — $329 / month",
+              "cta": "Choose small group"
+            },
+            {
+              "badge": "Best for beginners",
+              "label": "Introductory trial",
+              "title": "First class",
+              "price": "$35",
+              "period": "/ one class",
+              "description": "A beginner-paced group class with a short conversation before it. Recommended if this is your first time on a reformer.",
+              "option": "Includes a ten minute introduction and a full group class.",
+              "cta": "Book the trial"
+            },
+            {
+              "label": "Private",
+              "title": "One to one",
+              "price": "$115",
+              "period": "/ session",
+              "description": "An hour with one instructor. Book a single session, or a short run of them while you build confidence.",
+              "option": "No package needed — Sessions can be booked one at a time.",
+              "cta": "Book a private session"
+            }
+          ],
+          "disclaimer": "These prices, packages, schedules and cancellation rules are concept content for this design study. Confirm current rates and terms with the studio before publishing or booking."
+        },
+        "responsive": {
+          "desktop": "3 cards; featured introductory trial in the middle",
+          "tablet768to1023": "horizontal scroll-snap carousel, next-card peek, real previous/next 44px buttons, keyboard accessible; no featured lift",
+          "mobileBelow768": "vertical stack centered; preserve designed card width, do not stretch full width",
+          "pricingOrder": [
+            "small group",
+            "introductory trial",
+            "private"
+          ],
+          "priceValuesFont": "bold Montserrat, not serif",
+          "ctaDestination": "Tally form placeholder URL below",
+          "note": "centered full-width concept pricing disclaimer"
+        }
+      },
+      {
+        "id": "faq",
+        "type": "accessible-accordion",
+        "order": 8,
+        "copy": {
+          "eyebrow": "FAQ",
+          "heading": "Questions people ask before a first class.",
+          "intro": "If yours is not here, write to hello@lumestudio.com and a person will answer, usually the same day.",
+          "items": [
+            {
+              "question": "I have never done Pilates. Is this for me?",
+              "answer": "Yes. Most people who come for a first class have never used a reformer. The introductory trial runs at a beginner pace, and the instructor explains each movement before you try it, then offers a simpler version if you want one."
+            },
+            {
+              "question": "What should I wear?",
+              "answer": "Something you can move and stretch in, such as leggings or shorts and a fitted top. Grip socks help on the reformer. We keep spare pairs at the desk if you forget yours."
+            },
+            {
+              "question": "Do I need to bring equipment?",
+              "answer": "No. Mats, reformers, rings and bands are all in the studio. Bring water, and a small towel if you like one under your hands."
+            },
+            {
+              "question": "How long is a class?",
+              "answer": "Group classes run 50 minutes and private sessions run 55. Allow an extra ten minutes before your first class so there is time to talk before you begin."
+            },
+            {
+              "question": "How do I reschedule or cancel?",
+              "answer": "Move or cancel a class up to 12 hours before it starts at no cost. Inside 12 hours the class is charged, because a place in a group of eight is hard to fill at short notice. Message the studio and we will do what we can."
+            },
+            {
+              "question": "Can I book a private session?",
+              "answer": "Yes, and you can book one without taking a group class first. Private sessions suit people who want to work on something specific, or who would rather begin one to one."
+            },
+            {
+              "question": "Where is the studio?",
+              "answer": "On South Congress Avenue in Austin, a short walk from the shops and a few minutes from Downtown and Zilker. The exact address and parking notes come with your booking confirmation."
+            }
+          ]
+        },
+        "responsive": {
+          "items": 7,
+          "singleOrMultipleOpen": "Support native disclosure state; use the accordion interaction behavior defined in this specification.",
+          "semantic": "button in heading, aria-expanded, aria-controls, labelled region",
+          "keyboard": "Tab, Enter, Space",
+          "motion": "subtle height and plus/minus transition; honor reduced motion"
+        }
+      },
+      {
+        "id": "visit-details",
+        "type": "visit-information",
+        "order": 9,
+        "copy": {
+          "eyebrow": "Visit",
+          "heading": "South Congress, Austin.",
+          "intro": "Weekday mornings through to early evening, with shorter hours at the weekend. Classes start on the hour and the door opens ten minutes before.",
+          "hours": {
+            "label": "Hours",
+            "mondayToFriday": "6:30 to 20:00",
+            "saturday": "8:00 to 14:00",
+            "sunday": "9:00 to 12:00"
+          },
+          "studio": {
+            "label": "Studio",
+            "address": "South Congress Avenue\nAustin, Texas",
+            "note": "The exact address and parking notes come with your booking confirmation."
+          },
+          "email": {
+            "label": "Email",
+            "value": "hello@lumestudio.com"
+          },
+          "instagram": {
+            "label": "Instagram",
+            "value": "@lumestudio.austin"
+          },
+          "map": {
+            "alt": "Map placeholder marking the studio on South Congress Avenue in Austin",
+            "studioLabel": "LUME STUDIO",
+            "streetLabel": "SOUTH CONGRESS AVE",
+            "placeholderLabel": "MAP PLACEHOLDER"
+          }
+        },
+        "responsive": {
+          "map": "SVG schematic directly on page surface, no background panel",
+          "mapAccessibility": "role=img and descriptive aria-label",
+          "mapSource": "/src/assets/visit-details/map.svg",
+          "allBusinessDetails": "concept content; confirm before production"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "site-footer",
+        "order": 10,
+        "copy": {
+          "brand": "Lume Studio",
+          "promise": "A more attentive way to move, strengthen, and feel at home in your body.",
+          "studioLinks": {
+            "heading": "Studio",
+            "items": [
+              "Home",
+              "Pricing",
+              "FAQ",
+              "Visit"
+            ]
+          },
+          "aboutLinks": {
+            "heading": "About Us",
+            "items": [
+              "Introduction",
+              "Classes",
+              "First Visit",
+              "Instructors",
+              "Testimonials"
+            ]
+          },
+          "contact": {
+            "heading": "Contact",
+            "socialLinks": [
+              "Lume Studio on Instagram",
+              "Lume Studio on X",
+              "Lume Studio on YouTube"
+            ],
+            "email": "hello@lumestudio.com",
+            "instagram": "@lumestudio.austin",
+            "cta": "Book your first class"
+          },
+          "copyright": "© 2026 Lume Studio. Concept design study.",
+          "legalLinks": [
+            "Privacy",
+            "Terms"
+          ]
+        },
+        "responsive": {
+          "columns": "four columns on wide desktop",
+          "surface": "surface-raised white",
+          "contactOrder": [
+            "heading",
+            "social icons",
+            "contact links",
+            "booking CTA last"
+          ],
+          "logo": "same logo; footer mark approx 25% larger than header baseline",
+          "disclaimerParagraph": false,
+          "copyrightConceptLabel": true,
+          "legalLinks": "visual placeholders until destinations approved"
+        }
+      }
+    ],
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "name": "Lume Studio Landing Page",
+        "type": "landing",
+        "sections": [
+          {
+            "id": "header",
+            "type": "site-header",
+            "order": 0,
+            "copy": {
+              "brand": "Lume Studio",
+              "desktopNavigation": {
+                "home": "Home",
+                "aboutUs": {
+                  "label": "About Us",
+                  "items": [
+                    "Introduction",
+                    "Classes",
+                    "First Visit",
+                    "Instructors",
+                    "Testimonials"
+                  ]
+                },
+                "pricing": "Pricing",
+                "faq": "FAQ"
+              },
+              "cta": "Book your first class",
+              "mobileMenu": {
+                "openLabel": "Open navigation menu",
+                "items": [
+                  "Home",
+                  "About Us",
+                  "Introduction",
+                  "Classes",
+                  "First Visit",
+                  "Instructors",
+                  "Testimonials",
+                  "Pricing",
+                  "FAQ"
+                ],
+                "cta": "Book your first class"
+              }
+            },
+            "responsive": {
+              "sticky": true,
+              "desktopBreakpoint": "1024px",
+              "desktopNavigation": "centered between logo and CTA",
+              "mobileMenuToggle": "quiet outlined 40x40px minimum",
+              "mobileMenuCta": "light text on primary surface",
+              "anchorOffset": "calc(var(--header-h) + 0.75rem)",
+              "aboutDropdown": [
+                "click",
+                "hover",
+                "focus",
+                "Escape",
+                "arrow keys"
+              ]
+            }
+          },
+          {
+            "id": "hero",
+            "type": "video-hero",
+            "order": 1,
+            "copy": {
+              "eyebrow": "Pilates studio, South Congress, Austin",
+              "mainText": "Pilates that meets you where you are.",
+              "supportingText": "Small group and private sessions with close guidance, in a bright studio that holds eight people at most.",
+              "actions": {
+                "primaryCta": "Book your first class",
+                "secondaryCta": "Explore the studio"
+              }
+            },
+            "responsive": {
+              "fullBleed": true,
+              "contentVerticalAlignment": "center",
+              "video": {
+                "autoplay": true,
+                "muted": true,
+                "loop": true,
+                "playsInline": true,
+                "decorative": true,
+                "poster": "/src/assets/hero/fallback-poster.jpg",
+                "reducedMotion": "pause video and show poster"
+              },
+              "overlay": "directional warm-dark scrim; maintain WCAG AA",
+              "overscan": "115% centered crop to avoid source watermark",
+              "noFactsRow": true
+            }
+          },
+          {
+            "id": "about-introduction",
+            "type": "image-copy",
+            "order": 2,
+            "copy": {
+              "eyebrow": "Introduction",
+              "heading": "About the studio",
+              "subheading": "A small room, close attention, and a pace you can keep.",
+              "lead": "Lume is built on one idea: fewer people in the room means more attention on you.",
+              "body": [
+                "Classes hold eight at most, so the instructor can see how each person moves and adjust the work as the session goes. The room is bright and uncluttered, with reformer and mat work taught side by side.",
+                "Emily Carter opened the studio in 2021 for people who want somewhere to practise rather than somewhere to be seen, and complete beginners are who it is built for."
+              ],
+              "imageAlt": "The Lume studio: a reformer area and a mat area in warm timber and white walls"
+            },
+            "responsive": {
+              "desktopGrid": "7fr image / 5fr copy",
+              "desktopVerticalAlignment": "center",
+              "mobileOrder": "copy then image",
+              "imageAspectRatio": "3:2",
+              "objectFit": "cover",
+              "noDistortion": true
+            }
+          },
+          {
+            "id": "about-classes",
+            "type": "class-cards",
+            "order": 3,
+            "copy": {
+              "eyebrow": "Classes",
+              "heading": "Three ways to start, all of them open to beginners.",
+              "intro": "Every format is taught by an instructor who can see the whole room. Pick the one that matches how much attention you want on the first day.",
+              "classCards": [
+                {
+                  "number": "01",
+                  "title": "Small Group Pilates",
+                  "description": "Mat and reformer work in a group of eight or fewer. The instructor watches every person and offers adjustments as the class moves.",
+                  "cta": "See class pricing",
+                  "imageAlt": "A client working through a reformer movement in the bright studio"
+                },
+                {
+                  "number": "02",
+                  "title": "Private Pilates",
+                  "description": "One instructor, one person, one hour. Useful if you want to work on something specific, or if you would rather not begin in a group.",
+                  "cta": "See session pricing",
+                  "imageAlt": "One instructor beside a single client on a reformer during a private session"
+                },
+                {
+                  "number": "03",
+                  "title": "Introductory Trial",
+                  "description": "A first class at a beginner pace, with time before it to talk through your goals and any movement you would rather avoid.",
+                  "cta": "See the trial",
+                  "imageAlt": "The Lume studio ready for a first class: mats laid out on pale timber in soft window light"
+                }
+              ]
+            },
+            "responsive": {
+              "cards": 3,
+              "breakpoints": {
+                "mobile": "single column",
+                "tablet": "two columns",
+                "desktop": "three columns"
+              },
+              "noBeginnerBadges": true,
+              "imageBehavior": "natural grade; no photo-altering hover"
+            }
+          },
+          {
+            "id": "about-first-visit",
+            "type": "steps",
+            "order": 4,
+            "copy": {
+              "eyebrow": "First visit",
+              "heading": "Your first hour, step by step.",
+              "intro": "Three steps and about an hour. Most people who come for a first class have never used a reformer.",
+              "steps": [
+                {
+                  "number": "01",
+                  "title": "Choose a session",
+                  "description": "Start with the introductory trial. It runs at a beginner pace, and the booking form asks two short questions about what you want from the practice."
+                },
+                {
+                  "number": "02",
+                  "title": "Meet the instructor",
+                  "description": "Arrive ten minutes early. You will talk through your goals and anything that feels sensitive before the class begins, so nothing has to be explained mid-movement."
+                },
+                {
+                  "number": "03",
+                  "title": "Take the class",
+                  "description": "The instructor guides the room through each movement and adjusts what you do as you go. Ask for a slower option at any point, including the first minute."
+                }
+              ]
+            },
+            "responsive": {
+              "desktop": "three horizontal columns with emphasized serif numerals",
+              "below1024": "stacked steps",
+              "omitWhatToBringBlock": true
+            }
+          },
+          {
+            "id": "about-instructors",
+            "type": "instructor-cards",
+            "order": 5,
+            "copy": {
+              "eyebrow": "Instructors",
+              "heading": "Two instructors, both in the room with you.",
+              "intro": "Lume runs small enough that you will know who is teaching before you arrive, and they will know it is your first class.",
+              "instructors": [
+                {
+                  "name": "Emily Carter",
+                  "role": "Founder and Lead Instructor",
+                  "bio": "Emily opened Lume in 2021. She teaches mat and reformer work, and spends the first minutes of a class watching how people settle onto the equipment before deciding what the session will be.",
+                  "imageAlt": "Portrait of Emily Carter seated on a mat in the studio"
+                },
+                {
+                  "name": "James Brooks",
+                  "role": "Senior Instructor",
+                  "bio": "James teaches the early classes and most of the private sessions. He is patient with a first attempt at a movement, and will repeat a cue as many times as it takes for it to land.",
+                  "imageAlt": "Portrait of James Brooks leaning against a rail before a class"
+                }
+              ]
+            },
+            "responsive": {
+              "cards": 2,
+              "portraitCrop": "square, object-fit cover, no distortion",
+              "photoTreatment": "natural grade, no filter or photo-altering hover",
+              "identityMapping": "confirm which file corresponds to each named instructor before binding"
+            }
+          },
+          {
+            "id": "about-testimonials",
+            "type": "testimonials",
+            "order": 6,
+            "copy": {
+              "eyebrow": "Testimonials",
+              "heading": "Notes from people who started where you are.",
+              "intro": "Three clients, three different starting points. These quotes are written for this design study, not collected from real clients.",
+              "conceptNote": "Concept content",
+              "quotes": [
+                {
+                  "text": "I had never touched a reformer. The instructor set it up, showed me what each part did, and then we simply started. Nobody stood around watching me get it wrong.",
+                  "attribution": "Sarah M. / Small group, six months"
+                },
+                {
+                  "text": "Eight people in a room means someone notices when your shoulder is doing the work instead of your centre. That is the whole reason I stay.",
+                  "attribution": "Daniel R. / Small group, one year"
+                },
+                {
+                  "text": "I booked privately because I did not want to be the beginner in a group. Two months later I moved into the group classes and I prefer them now.",
+                  "attribution": "Priya N. / Private, then small group"
+                }
+              ]
+            },
+            "responsive": {
+              "cards": 3,
+              "hierarchy": "one full-width dominant lead quote, two secondary cards",
+              "mobile": "lead first, then secondary cards",
+              "fictionalContentLabel": true
+            }
+          },
+          {
+            "id": "pricing",
+            "type": "pricing-cards",
+            "order": 7,
+            "copy": {
+              "eyebrow": "Pricing",
+              "heading": "Three ways to practise, no joining fee.",
+              "intro": "Prices are per person. The trial is a single class, so you can decide about a monthly package after you have been in the room.",
+              "plans": [
+                {
+                  "label": "Small group",
+                  "title": "Weekly practice",
+                  "price": "$189",
+                  "period": "/ month",
+                  "description": "One group class a week, booked ahead, in a room of eight or fewer. Pause the plan when you travel.",
+                  "option": "Twice a week — $329 / month",
+                  "cta": "Choose small group"
+                },
+                {
+                  "badge": "Best for beginners",
+                  "label": "Introductory trial",
+                  "title": "First class",
+                  "price": "$35",
+                  "period": "/ one class",
+                  "description": "A beginner-paced group class with a short conversation before it. Recommended if this is your first time on a reformer.",
+                  "option": "Includes a ten minute introduction and a full group class.",
+                  "cta": "Book the trial"
+                },
+                {
+                  "label": "Private",
+                  "title": "One to one",
+                  "price": "$115",
+                  "period": "/ session",
+                  "description": "An hour with one instructor. Book a single session, or a short run of them while you build confidence.",
+                  "option": "No package needed — Sessions can be booked one at a time.",
+                  "cta": "Book a private session"
+                }
+              ],
+              "disclaimer": "These prices, packages, schedules and cancellation rules are concept content for this design study. Confirm current rates and terms with the studio before publishing or booking."
+            },
+            "responsive": {
+              "desktop": "3 cards; featured introductory trial in the middle",
+              "tablet768to1023": "horizontal scroll-snap carousel, next-card peek, real previous/next 44px buttons, keyboard accessible; no featured lift",
+              "mobileBelow768": "vertical stack centered; preserve designed card width, do not stretch full width",
+              "pricingOrder": [
+                "small group",
+                "introductory trial",
+                "private"
+              ],
+              "priceValuesFont": "bold Montserrat, not serif",
+              "ctaDestination": "Tally form placeholder URL below",
+              "note": "centered full-width concept pricing disclaimer"
+            }
+          },
+          {
+            "id": "faq",
+            "type": "accessible-accordion",
+            "order": 8,
+            "copy": {
+              "eyebrow": "FAQ",
+              "heading": "Questions people ask before a first class.",
+              "intro": "If yours is not here, write to hello@lumestudio.com and a person will answer, usually the same day.",
+              "items": [
+                {
+                  "question": "I have never done Pilates. Is this for me?",
+                  "answer": "Yes. Most people who come for a first class have never used a reformer. The introductory trial runs at a beginner pace, and the instructor explains each movement before you try it, then offers a simpler version if you want one."
+                },
+                {
+                  "question": "What should I wear?",
+                  "answer": "Something you can move and stretch in, such as leggings or shorts and a fitted top. Grip socks help on the reformer. We keep spare pairs at the desk if you forget yours."
+                },
+                {
+                  "question": "Do I need to bring equipment?",
+                  "answer": "No. Mats, reformers, rings and bands are all in the studio. Bring water, and a small towel if you like one under your hands."
+                },
+                {
+                  "question": "How long is a class?",
+                  "answer": "Group classes run 50 minutes and private sessions run 55. Allow an extra ten minutes before your first class so there is time to talk before you begin."
+                },
+                {
+                  "question": "How do I reschedule or cancel?",
+                  "answer": "Move or cancel a class up to 12 hours before it starts at no cost. Inside 12 hours the class is charged, because a place in a group of eight is hard to fill at short notice. Message the studio and we will do what we can."
+                },
+                {
+                  "question": "Can I book a private session?",
+                  "answer": "Yes, and you can book one without taking a group class first. Private sessions suit people who want to work on something specific, or who would rather begin one to one."
+                },
+                {
+                  "question": "Where is the studio?",
+                  "answer": "On South Congress Avenue in Austin, a short walk from the shops and a few minutes from Downtown and Zilker. The exact address and parking notes come with your booking confirmation."
+                }
+              ]
+            },
+            "responsive": {
+              "items": 7,
+              "singleOrMultipleOpen": "Support native disclosure state; use the accordion interaction behavior defined in this specification.",
+              "semantic": "button in heading, aria-expanded, aria-controls, labelled region",
+              "keyboard": "Tab, Enter, Space",
+              "motion": "subtle height and plus/minus transition; honor reduced motion"
+            }
+          },
+          {
+            "id": "visit-details",
+            "type": "visit-information",
+            "order": 9,
+            "copy": {
+              "eyebrow": "Visit",
+              "heading": "South Congress, Austin.",
+              "intro": "Weekday mornings through to early evening, with shorter hours at the weekend. Classes start on the hour and the door opens ten minutes before.",
+              "hours": {
+                "label": "Hours",
+                "mondayToFriday": "6:30 to 20:00",
+                "saturday": "8:00 to 14:00",
+                "sunday": "9:00 to 12:00"
+              },
+              "studio": {
+                "label": "Studio",
+                "address": "South Congress Avenue\nAustin, Texas",
+                "note": "The exact address and parking notes come with your booking confirmation."
+              },
+              "email": {
+                "label": "Email",
+                "value": "hello@lumestudio.com"
+              },
+              "instagram": {
+                "label": "Instagram",
+                "value": "@lumestudio.austin"
+              },
+              "map": {
+                "alt": "Map placeholder marking the studio on South Congress Avenue in Austin",
+                "studioLabel": "LUME STUDIO",
+                "streetLabel": "SOUTH CONGRESS AVE",
+                "placeholderLabel": "MAP PLACEHOLDER"
+              }
+            },
+            "responsive": {
+              "map": "SVG schematic directly on page surface, no background panel",
+              "mapAccessibility": "role=img and descriptive aria-label",
+              "mapSource": "/src/assets/visit-details/map.svg",
+              "allBusinessDetails": "concept content; confirm before production"
+            }
+          },
+          {
+            "id": "footer",
+            "type": "site-footer",
+            "order": 10,
+            "copy": {
+              "brand": "Lume Studio",
+              "promise": "A more attentive way to move, strengthen, and feel at home in your body.",
+              "studioLinks": {
+                "heading": "Studio",
+                "items": [
+                  "Home",
+                  "Pricing",
+                  "FAQ",
+                  "Visit"
+                ]
+              },
+              "aboutLinks": {
+                "heading": "About Us",
+                "items": [
+                  "Introduction",
+                  "Classes",
+                  "First Visit",
+                  "Instructors",
+                  "Testimonials"
+                ]
+              },
+              "contact": {
+                "heading": "Contact",
+                "socialLinks": [
+                  "Lume Studio on Instagram",
+                  "Lume Studio on X",
+                  "Lume Studio on YouTube"
+                ],
+                "email": "hello@lumestudio.com",
+                "instagram": "@lumestudio.austin",
+                "cta": "Book your first class"
+              },
+              "copyright": "© 2026 Lume Studio. Concept design study.",
+              "legalLinks": [
+                "Privacy",
+                "Terms"
+              ]
+            },
+            "responsive": {
+              "columns": "four columns on wide desktop",
+              "surface": "surface-raised white",
+              "contactOrder": [
+                "heading",
+                "social icons",
+                "contact links",
+                "booking CTA last"
+              ],
+              "logo": "same logo; footer mark approx 25% larger than header baseline",
+              "disclaimerParagraph": false,
+              "copyrightConceptLabel": true,
+              "legalLinks": "visual placeholders until destinations approved"
+            }
+          }
+        ],
+        "seo": {
+          "title": "Lume Studio | Pilates in South Congress, Austin",
+          "description": "Small-group and private Pilates in South Congress, Austin, with thoughtful guidance for beginners and every stage of your practice.",
+          "keywords": [
+            "Pilates South Congress Austin",
+            "beginner Pilates Austin",
+            "small group Pilates",
+            "private Pilates Austin",
+            "Lume Studio"
+          ],
+          "canonical": "https://lumestudio.mevangelista.com/",
+          "robots": "noindex,nofollow until domain and fictional business content are reviewed"
+        }
+      },
+      {
+        "id": "admin",
+        "path": "/admin",
+        "name": "Sanity Studio",
+        "type": "institutional",
+        "sections": [
+          {
+            "id": "sanity-studio",
+            "type": "sanity-studio-mount",
+            "order": 0,
+            "copy": {
+              "description": "Mount Sanity Studio at /admin. Use Sanity Studio authentication; do not implement custom authentication.",
+              "route": "/admin",
+              "accessControl": "handled by Sanity",
+              "contentModels": "Lume landing-page content and site settings; keep editable copy and media aligned with the landing page schema."
+            },
+            "responsive": {
+              "studio": "Sanity-managed responsive interface"
+            }
+          }
+        ]
       }
     ]
   },
   "behaviors": [
     {
-      "id": "open-mobile-menu",
+      "id": "hero-entrance",
+      "trigger": "load",
+      "target": "#hero .hero-content",
+      "action": "Run one subtle staggered opacity/translate entrance for eyebrow, title, support and actions; disable under prefers-reduced-motion.",
+      "expectedResult": "Hero content settles into view without scroll-driven spectacle.",
+      "accessibilityAssertion": "Animation is nonessential and disabled for reduced motion."
+    },
+    {
+      "id": "header-shadow",
+      "trigger": "scroll",
+      "target": "header",
+      "action": "Apply subtle shadow once scroll position exceeds 8px.",
+      "expectedResult": "Sticky header gains separation from page content.",
+      "accessibilityAssertion": "No content or state depends on shadow alone."
+    },
+    {
+      "id": "about-dropdown",
       "trigger": "click",
-      "target": "[data-testid='menu-button']",
-      "action": "Open the mobile menu",
-      "expectedResult": "The menu should become visible",
-      "accessibilityAssertion": "The button must have aria-expanded='true'"
+      "target": "#about-menu",
+      "action": "Toggle About Us submenu and aria-expanded; also support hover/focus, Escape returns focus to toggle, arrow keys cycle links.",
+      "expectedResult": "All five subsection links are reachable by mouse, touch and keyboard.",
+      "accessibilityAssertion": "Menu state is announced; no hover-only behavior."
+    },
+    {
+      "id": "mobile-nav",
+      "trigger": "click",
+      "target": "#mobile-menu",
+      "action": "Open/close full navigation panel; Escape closes; selecting a link closes panel and navigates to anchor.",
+      "expectedResult": "Mobile navigation works with touch and keyboard and matches menu-mobile reference.",
+      "accessibilityAssertion": "Toggle has accessible name and aria-expanded; panel links have visible focus."
+    },
+    {
+      "id": "anchor-navigation",
+      "trigger": "click",
+      "target": "section[id]",
+      "action": "Navigate to section anchor with scroll-margin-top calc(var(--header-h) + 0.75rem).",
+      "expectedResult": "Target heading is visible below sticky header.",
+      "accessibilityAssertion": "Focus/navigation order remains logical; all target IDs unique."
+    },
+    {
+      "id": "faq-toggle",
+      "trigger": "click",
+      "target": "#faq [data-accordion-trigger]",
+      "action": "Toggle associated answer panel and plus/minus icon state.",
+      "expectedResult": "Answer expands/collapses with subtle animation.",
+      "accessibilityAssertion": "Real button, aria-expanded, aria-controls, labelled region; keyboard Enter/Space."
+    },
+    {
+      "id": "pricing-carousel",
+      "trigger": "click",
+      "target": "#pricing-plans",
+      "action": "In 768-1023px range scroll exactly one card-width on prev/next; disable buttons at boundaries; update on scroll and resize.",
+      "expectedResult": "Carousel shows adjacent-card peek and controls function without page-level horizontal overflow.",
+      "accessibilityAssertion": "Region focusable and labelled; real 44x44 buttons with aria-label and aria-controls; reduced motion uses instant scroll."
+    },
+    {
+      "id": "booking-cta",
+      "trigger": "click",
+      "target": "[data-booking-cta]",
+      "action": "Navigate to configured Tally placeholder URL https://tally.so/r/REPLACE_WITH_REAL_FORM_ID.",
+      "expectedResult": "Header, hero, mobile panel, pricing and footer booking CTAs open the same external form destination.",
+      "accessibilityAssertion": "Link has descriptive name and visible focus; open same tab unless final product owner specifies otherwise.",
+      "analyticsEvent": "booking_cta_click"
+    },
+    {
+      "id": "hero-video-reduced-motion",
+      "trigger": "load",
+      "target": "#hero video",
+      "action": "If prefers-reduced-motion is reduce, do not autoplay; pause/remove autoplay and display fallback poster.",
+      "expectedResult": "Static poster shown without motion.",
+      "accessibilityAssertion": "Video is decorative, muted and has no audio."
+    },
+    {
+      "id": "class-card-links",
+      "trigger": "click",
+      "target": "#about-classes a",
+      "action": "Scroll to corresponding pricing card/section.",
+      "expectedResult": "Class selection leads to relevant pricing choice.",
+      "accessibilityAssertion": "Link text identifies destination."
     }
   ],
   "assets": [
     {
-      "id": "hero-image",
-      "path": "assets/images/hero.png",
+      "id": "A01",
+      "path": "src/assets/shared/logo.svg",
       "type": "image",
-      "alt": "Product dashboard",
-      "usage": "Main hero image"
+      "alt": "Lume Studio",
+      "usage": "Brand mark in sticky header and footer; preserve intrinsic proportions.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A02",
+      "path": "src/assets/hero/hero-presentation-video.mp4",
+      "type": "video",
+      "alt": "",
+      "usage": "Decorative ambient hero background; autoplay muted loop playsinline, hidden from assistive technology; 115% centered overscan per spec.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A03",
+      "path": "src/assets/hero/fallback-poster.jpg",
+      "type": "image",
+      "alt": "",
+      "usage": "Hero video poster, image fallback and reduced-motion static hero image.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A04",
+      "path": "src/assets/about-us-introduction/studio-structure.png",
+      "type": "image",
+      "alt": "The Lume studio: a reformer area and a mat area in warm timber and white walls",
+      "usage": "About introduction image; 3:2 cover crop, no distortion.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A05",
+      "path": "src/assets/about-us-classes/class-small-group.jpg",
+      "type": "image",
+      "alt": "A client working through a reformer movement in the bright studio",
+      "usage": "Small Group Pilates card.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A06",
+      "path": "src/assets/about-us-classes/class-private.jpg",
+      "type": "image",
+      "alt": "One instructor beside a single client on a reformer during a private session",
+      "usage": "Private Pilates card.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A07",
+      "path": "src/assets/about-us-classes/class-trial.jpg",
+      "type": "image",
+      "alt": "The Lume studio ready for a first class: mats laid out on pale timber in soft window light",
+      "usage": "Introductory Trial card; calm empty studio photo, center-weighted crop; also poster source if suitable.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A08",
+      "path": "src/assets/about-us-instructors/instructor-founder.jpg",
+      "type": "image",
+      "alt": "Portrait of Emily Carter seated on a mat in the studio",
+      "usage": "Instructor portrait for founder profile only after identity-to-file confirmation.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A09",
+      "path": "src/assets/about-us-instructors/instructor-senior.jpg",
+      "type": "image",
+      "alt": "Portrait of James Brooks leaning against a rail before a class",
+      "usage": "Instructor portrait for senior profile only after identity-to-file confirmation.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
+    },
+    {
+      "id": "A10",
+      "path": "src/assets/visit-details/map.svg",
+      "type": "image",
+      "alt": "Map placeholder marking the studio on South Congress Avenue in Austin",
+      "usage": "Inline map placeholder in Visit section, no background panel.",
+      "license": "Provided project asset; usage rights to be confirmed by project owner."
     }
   ],
   "libraries": {
-    "allowed": ["astro", "react", "react-dom", "react-icons"],
-    "forbidden": ["jquery"]
+    "allowed": [
+      "Astro",
+      "TypeScript",
+      "Tailwind CSS",
+      "React (Astro islands only where interaction requires it)",
+      "shadcn/ui adapted to Astro + React",
+      "React Icons",
+      "Sanity Studio v3",
+      "@sanity/client",
+      "@sanity/image-url",
+      "Zod (configuration/content validation)",
+      "Playwright CLI for QA"
+    ],
+    "forbidden": [
+      "Next.js as site framework",
+      "another CMS in parallel with Sanity",
+      "custom authentication for /admin",
+      "unapproved analytics or tracking",
+      "copying third-party branding from references",
+      "duotone/filters on instructor or class photos",
+      "external image URLs for supplied local assets"
+    ]
   },
   "skills": [
     {
       "id": "building-components",
-      "path": ".opencode/skills/building-components",
-      "purpose": "Use this when creating or reviewing reusable UI components to follow best practices for composition, accessibility, and distribution (based on Vercel’s `components.build` specification)."
+      "path": "skills/building-components/SKILL.md",
+      "purpose": "Required component implementation guidance; apply component composition and quality practices.",
+      "required": true
     },
     {
       "id": "git-commit",
-      "path": ".opencode/skills/git-commit",
-      "purpose": "Use this when committing code: analyze the diff, group related changes, and write messages following the Conventional Commits standard (type(scope): description)."
+      "path": "skills/git-commit/SKILL.md",
+      "purpose": "Required commit message and Git workflow guidance; only when authorized commits are created.",
+      "required": true
     },
     {
-      "id": "landing-page-convertion-audit",
-      "path": ".opencode/skills/landing-page-convertion-audit",
-      "purpose": "Use it to audit an existing landing page, sales page, or checkout flow, diagnosing structural and messaging issues that hinder conversions, and receive a list of fixes prioritized by their expected impact."
+      "id": "landing-page-conversion-audit",
+      "path": "landing-page-conversion-audit/SKILL.md",
+      "purpose": "Required conversion review of CTA hierarchy, user flow, objections and conversion friction.",
+      "required": true
     },
     {
-      "id": "frontend-design",
-      "path": ".opencode/skills/frontend-design",
-      "purpose": "Use this when building pages, components, or visual apps to define an intentional aesthetic direction (typography, color, composition) and deliver functional code that avoids a generic AI-generated look."
+      "id": "mastra",
+      "path": "skills/mastra/SKILL.md",
+      "purpose": "Required skill entry supplied by requester; consult only if the implementation uses Mastra-related functionality, otherwise record as not applicable.",
+      "required": true
+    },
+    {
+      "id": "mastra-factory",
+      "path": "skills/mastra-factory/SKILL.md",
+      "purpose": "Required skill entry supplied by requester; consult only if implementation uses Mastra Factory, otherwise record as not applicable.",
+      "required": true
     },
     {
       "id": "playwright-cli",
-      "path": ".opencode/skills/playwright-cli",
-      "purpose": "Use this when you need to control a real browser from the terminal (browsing, filling out forms, taking screenshots, extracting data, debugging workflows)—always take a snapshot before referencing any elements."
+      "path": "skills/playwright-cli/SKILL.md",
+      "purpose": "Required browser verification and responsive interaction testing.",
+      "required": true
+    },
+    {
+      "id": "sanity-best-practices",
+      "path": "skills/sanity-best-practices/SKILL.md",
+      "purpose": "Required Sanity schema, Studio, query, image and editorial modeling guidance.",
+      "required": true
     },
     {
       "id": "seo-audit",
-      "path": ".opencode/skills/seo-audit",
-      "purpose": "Use this when diagnosing a website's SEO issues—analyzing crawling, indexing, technical aspects, on-page elements, and content—to generate a prioritized plan of fixes."
-    },
-    {
-      "id": "web-design-guidelines",
-      "path": ".opencode/skills/web-design-guidelines",
-      "purpose": "Use this to review UI code against Vercel’s Web Interface Guidelines (covering accessibility, UX, and consistency), fetching the latest rules with each execution and reporting any issues in a `file:line` format."
+      "path": "seo-audit/SKILL.md",
+      "purpose": "Required metadata, crawlability, semantic and technical SEO audit.",
+      "required": true
     }
   ],
   "seo": {
-    "title": "ACME — Build faster",
-    "description": "The platform for teams that want to deliver faster.",
-    "canonical": "https://acme.com"
+    "title": "Lume Studio | Pilates in South Congress, Austin",
+    "description": "Small-group and private Pilates in South Congress, Austin, with thoughtful guidance for beginners and every stage of your practice.",
+    "canonical": "https://lumestudio.mevangelista.com/",
+    "keywords": [
+      "Pilates South Congress Austin",
+      "beginner Pilates Austin",
+      "small group Pilates",
+      "private Pilates Austin"
+    ],
+    "translations": {},
+    "ogImage": "/src/assets/hero/fallback-poster.jpg",
+    "structuredData": [
+      {
+        "@context": "https://schema.org",
+        "@type": "HealthClub",
+        "name": "Lume Studio",
+        "description": "Fictional boutique Pilates studio concept. Replace and verify all business details before indexing or launch.",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "South Congress Avenue",
+          "addressLocality": "Austin",
+          "addressRegion": "TX",
+          "addressCountry": "US"
+        },
+        "email": "hello@lumestudio.com"
+      }
+    ],
+    "robots": "noindex,nofollow until real business facts, destination URLs and domain are approved"
+  },
+  "notFound": {
+    "copy": {
+      "en-US": {
+        "title": "Page not found",
+        "message": "The page you are looking for could not be found.",
+        "homeCta": "Return to Home"
+      }
+    }
+  },
+  "integrations": {
+    "sanity": {
+      "projectId": "REPLACE_WITH_SANITY_PROJECT_ID",
+      "dataset": "REPLACE_WITH_SANITY_DATASET",
+      "apiVersion": "2026-01-01",
+      "studioUrl": "https://lumestudio.mevangelista.com/admin",
+      "readTokenEnv": "SANITY_READ_TOKEN",
+      "writeTokenEnv": "SANITY_WRITE_TOKEN",
+      "previewSecretEnv": "SANITY_PREVIEW_SECRET"
+    }
   },
   "acceptance": {
-    "routes": ["/"],
+    "routes": [
+      "/",
+      "/admin"
+    ],
+    "requiredSelectors": [
+      "header",
+      "main",
+      "footer",
+      "#hero",
+      "#about-introduction",
+      "#about-classes",
+      "#about-first-visit",
+      "#about-instructors",
+      "#about-testimonials",
+      "#pricing",
+      "#faq",
+      "#visit-details",
+      "[data-booking-cta]"
+    ],
+    "visualTolerance": 0.1,
     "maxRepairAttempts": 3
+  },
+  "implementation": {
+    "stack": {
+      "framework": "Astro",
+      "language": "TypeScript strict mode",
+      "styling": "Tailwind CSS, with semantic CSS variables derived from brand tokens",
+      "components": "shadcn/ui components adapted to Astro/React; use React Icons with consistent stroke style",
+      "cms": "Sanity Studio embedded at /admin. Sanity authentication owns access control. Sanity is restricted to editing visible text and approved small supporting images only. Hero video and hero poster/fallback are static project assets and are never editable in Sanity."
+    },
+    "assetConvention": "Use the provided files under src/assets with the listed paths. All copy, implementation requirements, and acceptance criteria are included directly in this specification. Do not add runtime or build-time dependencies on any unlisted files.",
+    "routing": "Public landing page at / and Sanity Studio route at /admin. No separate booking backend or user accounts.",
+    "booking": {
+      "provider": "Tally",
+      "placeholderUrl": "https://tally.so/r/REPLACE_WITH_REAL_FORM_ID",
+      "replacement": "Centralize in PUBLIC_TALLY_FORM_URL or a single site setting; replace placeholder before production. All booking CTAs share this target.",
+      "externalPlatform": "Tally form; no custom booking form or payment processing."
+    },
+    "sanityContentModel": [
+      "siteCopy: text-only document containing editable visible copy strings for the page (headings, subtitles, paragraphs, card descriptions, testimonial text/attribution, FAQ questions/answers, labels, contact display text, pricing display text, CTA labels, and footer text). No URLs, IDs, ordering, visibility flags, design tokens, layout settings, or component configuration.",
+      "supportingImages: only curated, small non-hero image slots for class-card photography and instructor portrait photography. Use Sanity image fields with required alt text and validation; do not allow arbitrary asset types or video uploads.",
+      "No editable Sanity field may control page structure, section order/visibility, layout, styles, routes, navigation destinations, Tally destination, business logic, or technical settings."
+    ],
+    "configuration": "Read SANITY_PROJECT_ID, SANITY_DATASET, SANITY_API_VERSION, SANITY_READ_TOKEN, SANITY_WRITE_TOKEN, SANITY_STUDIO_URL and SANITY_PREVIEW_SECRET from the project .env. The supplied project ID, dataset, tokens, Studio URL and preview secret are currently blank, so configure them locally before CMS integration. Never commit .env or secrets; never bundle write tokens or preview secrets into the browser. SANITY_API_VERSION is 2026-01-01. Mount Sanity Studio at the internal /admin route; Sanity authentication handles access.",
+    "designRules": [
+      "Light theme only.",
+      "Colors are semantic tokens, no raw hex values in component styles.",
+      "Container max-width 72rem with responsive gutters.",
+      "Desktop header nav group centered on page axis between wordmark and CTA at >=1024px.",
+      "Hero center-aligned vertically, full bleed, no facts row.",
+      "CTA buttons compact pill, preserve minimum touch target except menu toggle at minimum 40x40px.",
+      "No separate closing CTA section.",
+      "No invented credentials, facts, policy or medical claims.",
+      "No em dashes in body copy, testimonials or CTAs.",
+      "Class and instructor photos natural grade; no photo filters.",
+      "Map has no panel background.",
+      "Footer has no fictional disclaimer paragraph; concept label remains in testimonials, pricing note and copyright."
+    ],
+    "responsiveRules": {
+      "breakpointsPx": {
+        "sm": 640,
+        "md": 768,
+        "lg": 1024,
+        "xl": 1280,
+        "2xl": 1536
+      },
+      "qaViewports": [
+        "390x844",
+        "768x1024",
+        "1440x1000"
+      ],
+      "overflow": "zero horizontal page overflow at all QA widths",
+      "container": "max-width 72rem",
+      "pricing": "three columns desktop; carousel 768-1023; stacked centered designed-width cards below 768",
+      "firstVisit": "horizontal three-step desktop from 1024; stacked below",
+      "introduction": "7fr/5fr layout; text first and image second on small screens"
+    },
+    "accessibility": [
+      "One H1 and semantic heading order; header/main/footer landmarks and skip link.",
+      "WCAG AA: 4.5:1 normal text, 3:1 large text.",
+      "Visible 2px focus outline with offset; over hero use contrasting outline.",
+      "All links/buttons have accessible names; functional icons labelled; decorative icons hidden from AT.",
+      "FAQ semantic accordion as specified; mobile nav and About dropdown keyboard/touch/screen-reader support.",
+      "All interactive targets >=44x44 except compact menu toggle, >=40x40.",
+      "prefers-reduced-motion disables animations, smooth scrolling and autoplaying video; show fallback poster.",
+      "Video muted, looped, playsinline; never autoplay audio.",
+      "Map labeled with role img and aria-label; content images descriptive alt text.",
+      "Do not communicate state by color alone."
+    ],
+    "contentCaveats": [
+      "All people, claims of business operation, pricing, hours, policy, address details, testimonials, contact data and social handles are concept content and must be approved before launch.",
+      "Do not imply medical treatment or guaranteed physical outcomes.",
+      "Do not use prenatal practice image.",
+      "Confirm instructor portrait-to-name mapping.",
+      "Replace Tally placeholder and example canonical/base URL before production.",
+      "Sanity project ID/dataset and tokens are configuration placeholders, not real credentials."
+    ],
+    "testPlan": [
+      "Verify the completed page against the layout, typography, color, spacing, responsive, and interaction requirements written in this specification at each required viewport.",
+      "Verify zero horizontal overflow at 390, 768, 1440.",
+      "Verify all supplied image paths resolve and video poster fallback appears.",
+      "Test mobile navigation open/close, Escape, link selection and keyboard focus.",
+      "Test About dropdown click/hover/focus/Escape/arrow keys.",
+      "Test FAQ with keyboard and screen reader semantics.",
+      "Test carousel controls at 768px, boundary disabled state, keyboard and reduced motion.",
+      "Test all booking CTAs resolve to the same fake Tally URL and are easy to replace centrally.",
+      "Test reduced-motion mode, semantic heading hierarchy, alt text, color contrast, visible focus.",
+      "Test /admin renders Sanity Studio and does not add custom auth.",
+      "Run Astro build, TypeScript checks, lint, SEO audit, conversion audit and Playwright browser checks.",
+      "Verify Sanity Studio exposes only the allowlisted text fields and curated small supporting-image slots.",
+      "Verify no Sanity schema or Studio input can change the hero video, hero poster/fallback, logo, map, links, routes, layout, styles, order, visibility, or technical settings.",
+      "Verify the hero video and fallback poster are loaded from static project asset paths and remain unchanged after Sanity content updates."
+    ],
+    "decisionsAndConflicts": [
+      "The final page structure and navigation are fixed as Home, About Us, Pricing, and FAQ, with no separate closing CTA section.",
+      "Prices use the briefing figures as codified by final design decisions: $35 trial, $189/month once weekly group, $329/month twice weekly option (not fourth card), $115 private session.",
+      "The 44px target rule has the explicit 40px menu-toggle exception.",
+      "Asset license details were not provided; verify rights before public launch."
+    ],
+    "sanityEditPolicy": {
+      "editable": "Visible text/copy strings and curated small supporting images only (class-card and instructor-card image slots).",
+      "notEditable": [
+        "Hero video source, playback settings, video poster, and fallback poster.",
+        "Logo, map SVG, global design tokens, CSS, layout, component structure, routes, navigation links/hrefs, Tally form URL, SEO/robots settings, analytics, section order/visibility, and technical configuration.",
+        "Arbitrary file uploads, video fields, document references, and asset replacement outside the approved small-image slots."
+      ],
+      "heroMedia": "The hero video at src/assets/hero/hero-presentation-video.mp4 and poster/fallback at src/assets/hero/fallback-poster.jpg are hard-coded project assets, not Sanity fields. The hero video must never be changeable through Sanity.",
+      "schemaEnforcement": "Define strict Sanity schemas with only the allowlisted text and image fields. Do not expose document structure/settings through custom inputs or generic object editors. Keep section ordering and presentation hard-coded in the Astro application.",
+      "publication": "Editors may update allowlisted strings/images only; publishing changes must not alter technical configuration or page structure."
+    }
   }
 }
