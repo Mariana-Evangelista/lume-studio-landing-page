@@ -1,0 +1,55 @@
+---
+import { aboutTestimonialsContent } from "../../../i18n/sections/about-testimonials";
+import Section from "../../layout/Section.astro";
+import SectionHeading from "../../ui/SectionHeading.astro";
+import LeadQuote from "./LeadQuote.astro";
+import TestimonialCard from "./TestimonialCard.astro";
+
+const { eyebrow, heading, intro, conceptNote, quotes } =
+  aboutTestimonialsContent;
+const [leadQuote, ...secondaryQuotes] = quotes;
+const headingId = "about-testimonials-title";
+---
+
+<Section id="about-testimonials" tone="warm" labelledby={headingId}>
+  <div class="flex flex-col gap-10">
+    <div class="flex flex-col gap-6">
+      <SectionHeading
+        id={headingId}
+        eyebrow={eyebrow}
+        eyebrowTone="primary"
+        eyebrowClass="text-xs uppercase tracking-widest"
+        headingClass="max-w-none lg:max-w-lg"
+      >
+        {heading}
+      </SectionHeading>
+
+      <p class="max-w-md text-base leading-relaxed text-muted-foreground">
+        {intro}
+      </p>
+
+      <p
+        class="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-surface-raised px-3 py-1.5 font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground"
+      >
+        <span aria-hidden="true" class="h-1 w-1 rounded-full bg-primary" />
+        {conceptNote}
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-6 lg:gap-8">
+      {leadQuote && <LeadQuote quote={leadQuote} />}
+
+      {
+        secondaryQuotes.length > 0 && (
+          <ul class="grid list-none grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+            {secondaryQuotes.map((quote) => (
+              <li>
+                <TestimonialCard quote={quote} />
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+</Section>

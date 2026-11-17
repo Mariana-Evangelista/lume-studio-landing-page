@@ -1,0 +1,21 @@
+---
+import type { TestimonialCardProps } from "../../../types/about-testimonials";
+
+const { quote } = Astro.props as TestimonialCardProps;
+---
+
+<figure
+  class="flex h-full flex-col rounded-md bg-surface-raised p-6 sm:p-8"
+>
+  <blockquote
+    class="font-serif text-base italic leading-snug text-foreground lg:text-lg"
+  >
+    <p>{quote.text}</p>
+  </blockquote>
+
+  <figcaption
+    class="mt-6 font-sans text-xs font-medium uppercase tracking-wide text-muted-foreground"
+  >
+    {quote.attribution}
+  </figcaption>
+</figure>
