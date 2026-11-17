@@ -1,4 +1,4 @@
-import type { StructuredData } from "../page-spec";
+import type { SectionId, StructuredData } from "../page-spec";
 
 export type * from "../page-spec";
 
@@ -76,4 +76,65 @@ export interface SectionHeadingProps {
   lead?: string;
   id?: string;
   class?: string;
+}
+
+/**
+ * Server-only Sanity connection settings.
+ *
+ * The read token is optional (a public dataset needs none) and never leaves
+ * server code, so it is never part of a value returned to a component.
+ */
+export interface SanityConfig {
+  projectId: string;
+  dataset: string;
+  apiVersion: string;
+  readToken?: string;
+}
+
+/**
+ * One supporting-image slot Sanity is allowed to fill.
+ *
+ * `id` is also the `slot` value stored in the content document. The PageSpec
+ * asset named by `pageSpecAssetId` stays the fallback, and `altPath` locates
+ * the PageSpec alt text used when Sanity supplies no replacement alt.
+ */
+export interface SanityImageSlot {
+  id: string;
+  sectionId: SectionId;
+  altPath: string;
+  pageSpecAssetId: string;
+  description: string;
+}
+
+/** A single string field, or a list of values aligned to an existing array. */
+export type SanityTextKind = "text" | "list";
+
+/** Fully colonized allowlist entry for one PageSpec section. */
+export interface SanitySectionAllowlist {
+  readonly text: readonly string[];
+  readonly images: readonly SanityImageSlot[];
+}
+
+/** A supporting image resolved from Sanity, already shaped for rendering. */
+export interface SanityOverlayImage {
+  url: string;
+  alt: string;
+}
+
+/**
+ * Validated, allowlisted overrides ready to merge over PageSpec defaults.
+ *
+ * Text entries are keyed by `<sectionId>.<dot.path>`; the allowlist's `[]`
+ * traversal marker is dropped from the key. A value is either one string or,
+ * for an array path such as `classCards[].title`, one value per existing
+ * element. Anything absent keeps the PageSpec default.
+ */
+export interface SanityOverlay {
+  readonly text: Readonly<Record<string, string | readonly string[]>>;
+  readonly images: Readonly<Record<string, SanityOverlayImage>>;
+}
+
+/** Seam that lets the resolver be exercised without network access. */
+export interface ResolveSanityOverlayOptions {
+  fetchDocument?: () => Promise<unknown | null>;
 }

@@ -47,7 +47,7 @@ export default defineConfig({
         "base-uri 'self'",
         "form-action 'self'",
         "object-src 'none'",
-        "img-src 'self' data:",
+        "img-src 'self' data: https://cdn.sanity.io",
         "font-src 'self'",
         "media-src 'self'",
         "connect-src 'self'",
