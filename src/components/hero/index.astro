@@ -1,0 +1,21 @@
+---
+import Container from "../ui/Container.astro";
+import HeroContent from "./HeroContent.astro";
+import HeroVideo from "./HeroVideo.astro";
+---
+
+<section
+  id="hero"
+  aria-labelledby="hero-title"
+  class="relative isolate flex min-h-[calc(100svh-var(--header-h))] items-center overflow-hidden bg-foreground"
+>
+  <HeroVideo />
+
+  <Container class="relative z-10 pt-20">
+    <HeroContent />
+  </Container>
+</section>
+
+<script>
+  import "./scripts/hero-behavior";
+</script>

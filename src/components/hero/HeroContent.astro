@@ -1,0 +1,75 @@
+---
+import { FiArrowRight } from "react-icons/fi";
+import { heroContent } from "../../i18n/sections/hero";
+import Button from "../ui/Button.astro";
+import {
+  heroEntranceClass,
+  heroEntranceDelayClass,
+} from "./utils/classes";
+import { splitHeadline } from "./utils/headline";
+
+const { eyebrow, heading, supportingText, primaryAction, secondaryAction } =
+  heroContent;
+
+const headline = splitHeadline(heading);
+---
+
+<div class="hero-content group" data-hero-content>
+  <p
+    class:list={[
+      "flex items-center gap-3 text-[0.6875rem] font-medium uppercase tracking-widest text-surface/85 sm:text-xs",
+      heroEntranceClass,
+      heroEntranceDelayClass.eyebrow,
+    ]}
+  >
+    <span aria-hidden="true" class="h-px w-6 shrink-0 bg-primary-soft"></span>
+    {eyebrow}
+  </p>
+
+  <h1
+    id="hero-title"
+    class:list={[
+      "mt-5 font-serif text-[2.625rem] font-medium leading-display text-surface sm:text-[3.375rem] lg:text-[5rem]",
+      heroEntranceClass,
+      heroEntranceDelayClass.heading,
+    ]}
+  >
+    <span class="block">{headline.first}</span>
+    {headline.second && <span class="block">{headline.second}</span>}
+  </h1>
+
+  <p
+    class:list={[
+      "mt-6 max-w-md text-[0.9375rem] leading-relaxed text-surface/85 sm:text-[1.0625rem]",
+      heroEntranceClass,
+      heroEntranceDelayClass.supporting,
+    ]}
+  >
+    {supportingText}
+  </p>
+
+  <div
+    class:list={[
+      "mt-10 flex flex-col items-start gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-6",
+      heroEntranceClass,
+      heroEntranceDelayClass.actions,
+    ]}
+  >
+    <Button
+      href={primaryAction.href}
+      size="sm"
+      bookingCta
+      class="min-h-11 px-4 text-[0.625rem] uppercase tracking-widest"
+    >
+      {primaryAction.label}
+    </Button>
+
+    <a
+      href={secondaryAction.href}
+      class="inline-flex min-h-11 items-center gap-2 text-[0.625rem] font-medium uppercase tracking-widest text-surface transition-colors hover:text-surface-warm focus-visible:outline-surface"
+    >
+      <FiArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {secondaryAction.label}
+    </a>
+  </div>
+</div>
