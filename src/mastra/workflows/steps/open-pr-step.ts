@@ -82,9 +82,10 @@ export const openPrStep = createStep({
 
     console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
     try {
+      // No `shell: true`: args must reach git verbatim. A shell would re-split
+      // refs and messages that contain spaces or shell metacharacters.
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
         cwd: inputData.worktreePath,
-        shell: true,
       });
     } catch {
       console.warn(`⚠️ [open-pr] Push failed or branch is already up to date.`);
@@ -100,7 +101,7 @@ export const openPrStep = createStep({
           "--state", "all",
           "--json", "number,url,state",
         ],
-        { cwd: inputData.worktreePath, shell: true }
+        { cwd: inputData.worktreePath }
       );
       const list = JSON.parse(stdout) as GhPrListResult[];
       if (list.length > 0) {
@@ -130,6 +131,10 @@ export const openPrStep = createStep({
       prUrl = existingPr.url;
 
       try {
+        // `--title`/`--body` carry free text. Passing the args array straight to
+        // `gh` (no shell) keeps a multi-word title as one argument; with
+        // `shell: true` Windows splits it and `gh` rejects `pr edit` with
+        // "accepts at most 1 arg(s), received N".
         await execFileAsync(
           "gh",
           [
@@ -137,7 +142,7 @@ export const openPrStep = createStep({
             "--title", prTitle,
             "--body", prBody,
           ],
-          { cwd: inputData.worktreePath, shell: true }
+          { cwd: inputData.worktreePath }
         );
       } catch (err) {
         console.warn(
@@ -149,7 +154,7 @@ export const openPrStep = createStep({
         const { stdout: log } = await execFileAsync(
           "git",
           ["log", `origin/${inputData.baseBranch}..HEAD`, "--oneline"],
-          { cwd: inputData.worktreePath, shell: true }
+          { cwd: inputData.worktreePath }
         );
         if (!log.trim()) {
           throw new Error(
