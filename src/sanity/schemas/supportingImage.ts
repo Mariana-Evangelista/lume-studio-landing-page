@@ -1,37 +1,8 @@
 import { defineArrayMember, defineField } from "sanity";
 
-import pageSpecJson from "../../../page-spec.json";
-import type { SectionId, SanityImageSlot } from "../../types/global";
 import { SANITY_IMAGE_SLOTS } from "../allowlist";
 
 const SUPPORTING_IMAGE_TYPE = "supportingImage";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/**
- * Reads the PageSpec alt text for a slot so a new document starts with the
- * shipped description. Sanity still validates a non-empty alt for every image
- * the editor uploads.
- */
-const readAltText = (slot: SanityImageSlot): string => {
-  const section = pageSpecJson.content.sections.find(
-    (candidate) => candidate.id === (slot.sectionId as SectionId),
-  );
-
-  let current: unknown = section?.copy;
-  for (const segment of slot.altPath.split(".")) {
-    if (Array.isArray(current)) {
-      current = current[Number(segment)];
-    } else if (isRecord(current)) {
-      current = current[segment];
-    } else {
-      return "";
-    }
-  }
-
-  return typeof current === "string" ? current : "";
-};
 
 const slotOptions = SANITY_IMAGE_SLOTS.map((slot) => ({
   title: `${slot.sectionId}: ${slot.description}`,
@@ -42,6 +13,11 @@ const slotOptions = SANITY_IMAGE_SLOTS.map((slot) => ({
  * Supporting-image slots are the only images Sanity may replace. Each entry
  * carries its allowlisted slot id, the uploaded image and the required alt
  * text the resolver attaches to the rendered photograph.
+ *
+ * The field starts empty on purpose: a slot only becomes an override once an
+ * editor uploads a replacement. An empty array keeps every PageSpec
+ * photograph and its shipped alt, and requiring an image per entry would make
+ * a freshly seeded document impossible to publish.
  */
 export const supportingImagesField = defineField({
   name: "supportingImages",
@@ -90,10 +66,4 @@ export const supportingImagesField = defineField({
       },
     }),
   ],
-  initialValue: SANITY_IMAGE_SLOTS.map((slot) => ({
-    _key: slot.id.replaceAll(".", "-"),
-    _type: SUPPORTING_IMAGE_TYPE,
-    slot: slot.id,
-    alt: readAltText(slot),
-  })),
 });
