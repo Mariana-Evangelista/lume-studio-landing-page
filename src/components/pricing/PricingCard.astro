@@ -1,0 +1,79 @@
+---
+import { FiCheck } from "react-icons/fi";
+import { BOOKING_URL } from "../../config/links";
+import type { PricingCardProps } from "../../types/pricing";
+import Button from "../ui/Button.astro";
+import PricingPrice from "./PricingPrice.astro";
+import { splitPricingOption } from "./utils/option";
+
+const { plan } = Astro.props as PricingCardProps;
+const { featured } = plan;
+const option = splitPricingOption(plan.option);
+
+const mutedTextClass = featured
+  ? "text-primary-foreground/85"
+  : "text-muted-foreground";
+const strongTextClass = featured ? "text-primary-foreground" : "text-foreground";
+---
+
+<article
+  id={plan.id}
+  class:list={[
+    "relative flex h-full flex-col rounded-md border px-6 pb-8 pt-8",
+    featured
+      ? "border-primary bg-primary shadow-md"
+      : "border-border bg-surface-raised",
+  ]}
+>
+  {
+    plan.badge && (
+      <p class="absolute left-1/2 top-0 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1.5 font-sans text-xs font-semibold uppercase tracking-widest text-primary-deep shadow-xs">
+        <FiCheck aria-hidden="true" className="h-3 w-3 shrink-0" />
+        {plan.badge}
+      </p>
+    )
+  }
+
+  <p
+    class:list={[
+      "font-sans text-xs font-medium uppercase tracking-widest",
+      featured ? "text-primary-foreground/80" : "text-muted-foreground",
+    ]}
+  >
+    {plan.label}
+  </p>
+
+  <h3 class:list={["mt-4 font-serif text-2xl leading-snug", strongTextClass]}>
+    {plan.title}
+  </h3>
+
+  <PricingPrice price={plan.price} period={plan.period} featured={featured} />
+
+  <p class:list={["mt-4 text-sm leading-relaxed", mutedTextClass]}>
+    {plan.description}
+  </p>
+
+  <div
+    class:list={[
+      "mt-6 border-t pt-5",
+      featured ? "border-primary-foreground/25" : "border-border",
+    ]}
+  >
+    <p class:list={["text-sm leading-relaxed", mutedTextClass]}>
+      <span class:list={["font-semibold", strongTextClass]}>{option.lead}</span>
+      <span>{option.rest}</span>
+    </p>
+  </div>
+
+  <div class="mt-auto pt-8">
+    <Button
+      href={BOOKING_URL}
+      variant={featured ? "light" : "outline"}
+      size="sm"
+      bookingCta
+      class="w-full font-semibold uppercase tracking-widest"
+    >
+      {plan.cta}
+    </Button>
+  </div>
+</article>

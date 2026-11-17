@@ -1,0 +1,75 @@
+---
+import { PRICING_CAROUSEL_LABELS } from "../../config/pricing";
+import { pricingContent } from "../../i18n/sections/pricing";
+import Section from "../layout/Section.astro";
+import SectionHeading from "../ui/SectionHeading.astro";
+import PricingCard from "./PricingCard.astro";
+import PricingCarousel from "./PricingCarousel.tsx";
+import { buildPricingPlans } from "./utils/plans";
+
+const { eyebrow, heading, intro, plans, disclaimer } = pricingContent;
+const pricingPlans = buildPricingPlans(plans);
+const headingId = "pricing-title";
+const trackId = "pricing-plans";
+---
+
+<Section id="pricing" labelledby={headingId}>
+  <div class="flex flex-col">
+    <div class="flex flex-col gap-6">
+      <SectionHeading
+        id={headingId}
+        eyebrow={eyebrow}
+        eyebrowTone="primary"
+        eyebrowClass="text-xs uppercase tracking-widest"
+        headingClass="max-w-none lg:max-w-md"
+      >
+        {heading}
+      </SectionHeading>
+
+      <p class="max-w-md text-base leading-relaxed text-muted-foreground">
+        {intro}
+      </p>
+    </div>
+
+    <div
+      id="pricing-carousel"
+      role="region"
+      aria-labelledby={headingId}
+      class="relative mt-6 md:mt-10 lg:mt-24"
+    >
+      <ul
+        id={trackId}
+        tabindex="-1"
+        data-pricing-track
+        class="flex list-none flex-col items-center gap-5 pb-2 md:snap-x md:snap-mandatory md:flex-row md:items-stretch md:gap-6 md:overflow-x-auto md:pb-4 md:pt-6 md:[scrollbar-width:none] lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-6 lg:overflow-visible lg:pb-0 lg:pt-0 md:[&::-webkit-scrollbar]:hidden"
+      >
+        {
+          pricingPlans.map((plan) => (
+            <li
+              data-pricing-card
+              class:list={[
+                "w-full max-w-85 shrink-0 snap-start md:w-[45%] md:max-w-none lg:w-auto",
+                plan.featured && "lg:-mt-6",
+              ]}
+            >
+              <PricingCard plan={plan} />
+            </li>
+          ))
+        }
+      </ul>
+
+      <PricingCarousel
+        client:load
+        trackId={trackId}
+        previousLabel={PRICING_CAROUSEL_LABELS.previous}
+        nextLabel={PRICING_CAROUSEL_LABELS.next}
+      />
+    </div>
+
+    <p
+      class="mx-auto mt-10 max-w-md text-center text-sm leading-relaxed text-muted-foreground lg:mt-8"
+    >
+      {disclaimer}
+    </p>
+  </div>
+</Section>

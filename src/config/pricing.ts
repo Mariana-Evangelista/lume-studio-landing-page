@@ -9,3 +9,15 @@ export const PRICING_PLAN_ANCHORS = {
   private: "pricing-private",
   introductoryTrial: "pricing-introductory-trial",
 } as const;
+
+/**
+ * Accessible names for the tablet carousel controls.
+ *
+ * The PageSpec defines no copy for these controls, so the names stay
+ * functional and minimal instead of inventing editorial copy. They are
+ * announced to assistive technology only.
+ */
+export const PRICING_CAROUSEL_LABELS = {
+  previous: "Previous pricing plan",
+  next: "Next pricing plan",
+} as const;
