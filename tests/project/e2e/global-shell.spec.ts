@@ -30,7 +30,10 @@ test("global shell — brand tokens, metadata, and motion", async ({ page }) => 
   if (typeof brand !== "string") {
     throw new Error("Header brand copy is missing from the PageSpec");
   }
-  await expect(page.locator("h1").first()).toHaveText(brand);
+  await expect(page.locator("header img").first()).toHaveAttribute(
+    "alt",
+    brand,
+  );
 
   const jsonLd = await page
     .locator('script[type="application/ld+json"]')

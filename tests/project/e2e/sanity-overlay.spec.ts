@@ -25,7 +25,10 @@ test("sanity overlay — placeholder credentials keep PageSpec defaults", async 
     throw new Error("Header brand copy is missing from the PageSpec");
   }
 
-  await expect(page.locator("h1").first()).toHaveText(brand);
+  await expect(page.locator("header img").first()).toHaveAttribute(
+    "alt",
+    brand,
+  );
   expect(sanityRequests).toEqual([]);
 
   const document = await page.content();
