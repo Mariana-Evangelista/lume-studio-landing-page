@@ -1,0 +1,19 @@
+---
+import type { LeadQuoteProps } from "../../../types/about-testimonials";
+
+const { quote } = Astro.props as LeadQuoteProps;
+---
+
+<figure class="rounded-md bg-surface-raised p-6 sm:p-8 lg:p-10">
+  <blockquote
+    class="font-serif text-2xl italic leading-snug text-foreground lg:text-[2.5rem]"
+  >
+    <p>{quote.text}</p>
+  </blockquote>
+
+  <figcaption
+    class="mt-6 font-sans text-xs font-medium uppercase tracking-wide text-muted-foreground lg:mt-8"
+  >
+    {quote.attribution}
+  </figcaption>
+</figure>
