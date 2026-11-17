@@ -293,6 +293,24 @@ When the block is present, add `@sanity/client` to `libraries.allowed`, install 
 
 The generated integration must fetch content on the server (Astro SSR) and keep secrets out of client bundles. If a value must be exposed to the browser, use Astro's `PUBLIC_` prefix explicitly and only for non-secret project/dataset identifiers.
 
+### ✏️ Editorial surface at `/admin`
+
+When `integrations.sanity` is present, the site also owns a prerendered editorial route at `/admin`. It mounts Sanity Studio as a client-only island with hash routing, so the Studio never requests site routes or shares the landing-page layout, header or footer.
+
+- `sanity.config.ts` is the single Studio entry point. It resolves `SANITY_PROJECT_ID`, `SANITY_DATASET` and `SANITY_API_VERSION` from the environment and falls back to `integrations.sanity` in `page-spec.json`.
+- `src/sanity/schemas/` generates the `siteCopy` singleton from `SANITY_ALLOWLIST`. Editors can change allowlisted visible copy and the curated supporting-image slots only. There is no document type or field for pages, routes, section order, SEO, layout or link destinations.
+- Every supporting image requires alt text. The slot id is chosen from the allowlist, and an empty slot keeps the PageSpec photograph and its shipped alt.
+- The route builds and prerenders while the PageSpec still carries `REPLACE_WITH_*` placeholders. It simply cannot connect to an API yet.
+
+To connect the Studio once real credentials exist:
+
+1. Create the Sanity project and dataset, then set `SANITY_PROJECT_ID` and `SANITY_DATASET` (and `SANITY_API_VERSION` if it differs from the PageSpec) in the deployment environment. Set them locally in `.env` for `npm run dev`.
+2. Add the site origin, for example `https://lumestudio.mevangelista.com`, to the Sanity project's CORS origins so the browser Studio can authenticate.
+3. Set `SANITY_READ_TOKEN` when the dataset is private. It stays server-side; the Studio never receives it.
+4. Open `/admin`, publish the single `siteCopy` document and upload any supporting images. Missing or cleared values keep the PageSpec default.
+
+`SANITY_STUDIO_URL` remains optional: use it only when the Studio is also hosted separately (for example with `npx sanity deploy`). The site route at `/admin` is the canonical editorial surface.
+
 ---
 
 ## 🤖 Running the Engine
