@@ -1,0 +1,15 @@
+---
+import HeaderRow from "./HeaderRow.astro";
+---
+
+<header
+  id="header"
+  data-header
+  class="sticky top-0 z-40 flex min-h-(--header-h) items-center border-b border-border bg-surface-raised transition-shadow duration-200"
+>
+  <HeaderRow />
+</header>
+
+<script>
+  import "./scripts/header-behavior";
+</script>

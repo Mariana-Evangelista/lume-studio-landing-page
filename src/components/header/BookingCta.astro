@@ -1,0 +1,11 @@
+---
+import { BOOKING_URL } from "../../config/links";
+import type { BookingCtaProps } from "../../types/header";
+import Button from "../ui/Button.astro";
+
+const { label, size = "md", class: className } = Astro.props as BookingCtaProps;
+---
+
+<Button href={BOOKING_URL} size={size} bookingCta class={className}>
+  {label}
+</Button>

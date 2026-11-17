@@ -1,0 +1,45 @@
+---
+import { FiChevronDown } from "react-icons/fi";
+import type { AboutDropdownProps } from "../../types/header";
+import { desktopNavItemClass } from "./utils/classes";
+
+const { about } = Astro.props as AboutDropdownProps;
+---
+
+<li class="relative" data-about-dropdown>
+  <button
+    type="button"
+    id="about-menu-toggle"
+    data-about-toggle
+    aria-expanded="false"
+    aria-controls="about-menu"
+    class:list={[desktopNavItemClass, "group gap-1.5"]}
+  >
+    {about.label}
+    <FiChevronDown
+      className="h-3.5 w-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180"
+      aria-hidden="true"
+    />
+  </button>
+
+  <div
+    id="about-menu"
+    data-about-panel
+    hidden
+    class="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3"
+  >
+    <ul class="min-w-56 rounded-md border border-border bg-surface-raised p-2 shadow-sm">
+      {about.items.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            data-about-link
+            class="block rounded-sm px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-surface-warm hover:text-foreground focus-visible:bg-surface-warm focus-visible:text-foreground"
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</li>

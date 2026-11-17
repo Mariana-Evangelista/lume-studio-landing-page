@@ -1,7 +1,10 @@
 ---
+import Header from "../components/header/index.astro";
 import Default from "../layouts/Default.astro";
 
 export const prerender = true;
 ---
 
-<Default />
+<Default>
+  <Header slot="header" />
+</Default>
