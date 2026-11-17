@@ -4,23 +4,20 @@ import {
   SANITY_SECTION_IDS,
   toOverlayKey,
 } from "./allowlist";
+import { SECTION_FIELD_NAMES } from "./section-fields";
 
 /**
  * The single content document the site reads from Sanity.
  *
- * Shape (see `SANITY_ALLOWLIST` for what may appear inside `copy`):
+ * Each section is a fixed field on the document (section ids with hyphens are
+ * camelCased because Sanity field names cannot contain them), and only the
+ * allowlisted paths exist inside it:
  *
  * {
  *   _id: "siteCopy",
  *   _type: "siteCopy",
- *   sections: [
- *     { _key: "hero", id: "hero", copy: { mainText: "...", actions: { primaryCta: "..." } } },
- *     {
- *       _key: "about-classes",
- *       id: "about-classes",
- *       copy: { classCards: [{ title: "...", description: "..." }] },
- *     },
- *   ],
+ *   hero: { mainText: "...", actions: { primaryCta: "..." } },
+ *   aboutClasses: { classCards: [{ title: "...", description: "..." }] },
  *   supportingImages: [
  *     { slot: "about-classes.classCards.0.image", alt: "...", image: { _type: "image", asset: { _ref } } },
  *   ],
@@ -31,7 +28,7 @@ export const SITE_CONTENT_DOCUMENT_TYPE = "siteCopy";
 
 /** The document id is fixed so a single fetch addresses all editable copy. */
 const sectionTextProjection = (sectionId: SectionId, path: string): string =>
-  `    "${toOverlayKey(sectionId, path)}": sections[id == "${sectionId}"][0].copy.${path}`;
+  `    "${toOverlayKey(sectionId, path)}": ${SECTION_FIELD_NAMES[sectionId]}.${path}`;
 
 const TEXT_PROJECTION = SANITY_SECTION_IDS.flatMap((sectionId) =>
   SANITY_ALLOWLIST[sectionId].text.map((path) =>

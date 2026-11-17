@@ -48,9 +48,11 @@ export default defineConfig({
         "form-action 'self'",
         "object-src 'none'",
         "img-src 'self' data: https://cdn.sanity.io",
-        "font-src 'self'",
+        "font-src 'self' https://cdn.sanity.io https://design-system-static.sanity.io",
         "media-src 'self'",
-        "connect-src 'self'",
+        // The embedded Studio at /admin talks to the Sanity API from the
+        // browser. Site pages only read Sanity on the server.
+        "connect-src 'self' https://*.sanity.io https://*.api.sanity.io wss://*.api.sanity.io",
       ],
       scriptDirective: {
         resources: ["'self'"],
