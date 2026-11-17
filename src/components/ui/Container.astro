@@ -1,0 +1,16 @@
+---
+import type { ContainerProps } from "../../types/global";
+
+const { as = "div", id, class: className } = Astro.props as ContainerProps;
+const Tag = as;
+---
+
+<Tag
+  id={id}
+  class:list={[
+    "mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-12",
+    className,
+  ]}
+>
+  <slot />
+</Tag>

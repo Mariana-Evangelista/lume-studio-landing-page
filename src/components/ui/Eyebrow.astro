@@ -1,0 +1,19 @@
+---
+import type { EyebrowProps } from "../../types/global";
+
+const { rule = true, class: className } = Astro.props as EyebrowProps;
+---
+
+<p
+  class:list={[
+    "flex items-center gap-3 font-sans text-sm font-medium tracking-wide text-muted-foreground",
+    className,
+  ]}
+>
+  {
+    rule && (
+      <span aria-hidden="true" class="h-px w-6 shrink-0 bg-primary-soft" />
+    )
+  }
+  <slot />
+</p>

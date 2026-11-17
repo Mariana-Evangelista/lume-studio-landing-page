@@ -1,0 +1,42 @@
+---
+import Eyebrow from "./Eyebrow.astro";
+import type { HeadingLevel, SectionHeadingProps } from "../../types/global";
+
+const {
+  level = 2,
+  eyebrow,
+  lead,
+  id,
+  class: className,
+} = Astro.props as SectionHeadingProps;
+
+const headingTags = {
+  1: "h1",
+  2: "h2",
+  3: "h3",
+  4: "h4",
+  5: "h5",
+  6: "h6",
+} as const satisfies Record<HeadingLevel, string>;
+
+const Heading = headingTags[level];
+---
+
+<div class:list={["flex flex-col gap-4", className]}>
+  {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+
+  <Heading
+    id={id}
+    class="max-w-xl font-serif text-3xl font-normal leading-display tracking-tight text-foreground sm:text-4xl lg:text-5xl"
+  >
+    <slot />
+  </Heading>
+
+  {
+    lead && (
+      <p class="max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">
+        {lead}
+      </p>
+    )
+  }
+</div>
