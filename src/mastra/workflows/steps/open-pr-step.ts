@@ -25,7 +25,6 @@ export const OpenPrInputSchema = z.object({
   sectionId: z.string().optional(),
   changeId: z.string(),
   taskId: z.string(),
-  // Default keeps runs suspended by older builds resumable.
   attempts: z.number().default(0),
   commitSha: z.string().optional(),
 });
@@ -82,8 +81,6 @@ export const openPrStep = createStep({
 
     console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
     try {
-      // No `shell: true`: args must reach git verbatim. A shell would re-split
-      // refs and messages that contain spaces or shell metacharacters.
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
         cwd: inputData.worktreePath,
       });
@@ -131,10 +128,6 @@ export const openPrStep = createStep({
       prUrl = existingPr.url;
 
       try {
-        // `--title`/`--body` carry free text. Passing the args array straight to
-        // `gh` (no shell) keeps a multi-word title as one argument; with
-        // `shell: true` Windows splits it and `gh` rejects `pr edit` with
-        // "accepts at most 1 arg(s), received N".
         await execFileAsync(
           "gh",
           [
