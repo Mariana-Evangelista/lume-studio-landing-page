@@ -1,0 +1,48 @@
+---
+import { absoluteUrl, OG_IMAGE, ogImagePath, site } from "../../config/site";
+import type { LocalImageAsset } from "../../types/global";
+
+const localAssets = import.meta.glob<{ default: LocalImageAsset }>(
+  "/src/assets/**/*.{jpg,jpeg,png,webp}",
+  { eager: true },
+);
+
+const ogImage = localAssets[ogImagePath]?.default;
+
+if (!ogImage) {
+  throw new Error(
+    `Missing ${OG_IMAGE.width}x${OG_IMAGE.height} Open Graph derivative for seo.ogImage: ${ogImagePath}`,
+  );
+}
+
+if (ogImage.width !== OG_IMAGE.width || ogImage.height !== OG_IMAGE.height) {
+  throw new Error(
+    `Open Graph derivative must be ${OG_IMAGE.width}x${OG_IMAGE.height}, received ${ogImage.width}x${ogImage.height}: ${ogImagePath}`,
+  );
+}
+
+const ogImageUrl = absoluteUrl(ogImage.src);
+const ogImageType =
+  ogImage.format === "jpg" ? "image/jpeg" : `image/${ogImage.format}`;
+---
+
+<title>{site.title}</title>
+<meta name="description" content={site.description} />
+<meta name="keywords" content={site.keywords.join(", ")} />
+<meta name="robots" content={site.robots} />
+<link rel="canonical" href={site.canonical} />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:title" content={site.title} />
+<meta property="og:description" content={site.description} />
+<meta property="og:url" content={site.canonical} />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:image:type" content={ogImageType} />
+<meta property="og:image:width" content={String(OG_IMAGE.width)} />
+<meta property="og:image:height" content={String(OG_IMAGE.height)} />
+
+<meta name="twitter:card" content={site.twitterCard} />
+<meta name="twitter:title" content={site.title} />
+<meta name="twitter:description" content={site.description} />
+<meta name="twitter:image" content={ogImageUrl} />

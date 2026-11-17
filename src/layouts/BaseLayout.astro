@@ -1,5 +1,6 @@
 ---
-import Seo from "../components/seo/Seo.astro";
+import SeoHead from "../components/seo/SeoHead.astro";
+import StructuredData from "../components/seo/StructuredData.astro";
 import { site } from "../config/site";
 import { globalCopy } from "../i18n/sections/global";
 import "../styles/global.css";
@@ -39,7 +40,8 @@ import "../styles/global.css";
       crossorigin="anonymous"
     />
 
-    <Seo />
+    <SeoHead />
+    <StructuredData />
   </head>
 
   <body id="global" class="flex min-h-dvh flex-col">
