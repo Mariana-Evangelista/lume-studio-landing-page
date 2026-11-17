@@ -1,0 +1,39 @@
+---
+import { FiArrowRight } from "react-icons/fi";
+import type { ClassCardProps } from "../../../types/about-classes";
+import ClassCardMedia from "./ClassCardMedia.astro";
+
+const { card } = Astro.props as ClassCardProps;
+---
+
+<article
+  id={card.id}
+  class="flex h-full flex-col overflow-hidden rounded-md bg-surface-raised"
+>
+  <ClassCardMedia image={card.image} alt={card.imageAlt} />
+
+  <div class="flex flex-1 flex-col p-6">
+    <p class="font-sans text-sm font-medium tracking-wide text-muted-foreground">
+      {card.number}
+    </p>
+
+    <h3 class="mt-4 font-serif text-2xl leading-snug text-foreground">
+      {card.title}
+    </h3>
+
+    <p class="mt-4 text-base leading-relaxed text-muted-foreground">
+      {card.description}
+    </p>
+
+    <a
+      href={card.href}
+      class="group mt-auto inline-flex min-h-11 items-center gap-2 self-start pt-6 text-xs font-semibold uppercase tracking-widest text-primary transition-colors hover:text-primary-deep"
+    >
+      {card.cta}
+      <FiArrowRight
+        aria-hidden="true"
+        className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+      />
+    </a>
+  </div>
+</article>

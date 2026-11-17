@@ -1,0 +1,16 @@
+---
+import { Image } from "astro:assets";
+import type { ClassCardMediaProps } from "../../../types/about-classes";
+
+const { image, alt } = Astro.props as ClassCardMediaProps;
+---
+
+<Image
+  src={image}
+  alt={alt}
+  widths={[334, 400, 500, 668]}
+  sizes="(min-width: 64rem) 22rem, (min-width: 48rem) 45vw, 92vw"
+  loading="lazy"
+  decoding="async"
+  class="aspect-4/3 w-full object-cover"
+/>
