@@ -126,7 +126,8 @@
     outline-offset: 0.125rem;
   }
 
-  section[id] {
+  section[id],
+  [id^="pricing-"] {
     scroll-margin-top: calc(var(--header-h) + 0.75rem);
   }
 

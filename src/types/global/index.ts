@@ -80,6 +80,8 @@ export interface SectionHeadingProps {
   lead?: string;
   id?: string;
   class?: string;
+  /** Replaces the default `max-w-xl` heading width when the design needs a different measure. */
+  headingClass?: string;
 }
 
 /**

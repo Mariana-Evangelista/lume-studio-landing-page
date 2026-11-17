@@ -9,6 +9,7 @@ const {
   lead,
   id,
   class: className,
+  headingClass,
 } = Astro.props as SectionHeadingProps;
 
 const headingTags = {
@@ -28,7 +29,10 @@ const Heading = headingTags[level];
 
   <Heading
     id={id}
-    class="max-w-xl font-serif text-3xl font-normal leading-display tracking-tight text-foreground sm:text-4xl lg:text-5xl"
+    class:list={[
+      "font-serif text-3xl font-normal leading-display tracking-tight text-foreground sm:text-4xl lg:text-5xl",
+      headingClass ?? "max-w-xl",
+    ]}
   >
     <slot />
   </Heading>
