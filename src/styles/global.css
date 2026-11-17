@@ -50,6 +50,8 @@
   --font-serif: Cormorant Garamond, ui-serif, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --leading-display: 1.05;
+
   --radius-none: 0px;
   --radius-sm: 4px;
   --radius-md: 8px;

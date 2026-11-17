@@ -1,0 +1,30 @@
+---
+import Container from "../ui/Container.astro";
+import type { SectionProps, SectionTone } from "../../types/global";
+
+const {
+  id,
+  tone = "surface",
+  labelledby,
+  class: className,
+} = Astro.props as SectionProps;
+
+const toneClasses: Record<SectionTone, string> = {
+  surface: "bg-surface",
+  warm: "bg-surface-warm",
+};
+---
+
+<section
+  id={id}
+  aria-labelledby={labelledby}
+  class:list={[
+    "py-20 sm:py-24 lg:py-28",
+    toneClasses[tone],
+    className,
+  ]}
+>
+  <Container>
+    <slot />
+  </Container>
+</section>

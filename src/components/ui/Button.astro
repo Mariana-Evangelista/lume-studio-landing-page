@@ -1,0 +1,51 @@
+---
+import type { ButtonProps, ButtonVariant } from "../../types/global";
+
+const {
+  href,
+  variant = "primary",
+  bookingCta = false,
+  type = "button",
+  target,
+  rel,
+  ariaLabel,
+  id,
+  class: className,
+} = Astro.props as ButtonProps;
+
+const variantClasses: Record<ButtonVariant, string> = {
+  primary:
+    "bg-primary text-primary-foreground hover:bg-primary-deep focus-visible:outline-primary-foreground",
+  outline:
+    "border border-border bg-transparent text-foreground hover:border-primary hover:text-primary",
+  light:
+    "bg-surface text-primary-deep hover:bg-surface-warm focus-visible:outline-primary-foreground",
+};
+
+const classes = [
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium transition-colors",
+  variantClasses[variant],
+  className,
+]
+  .filter(Boolean)
+  .join(" ");
+
+const attributes = {
+  id,
+  class: classes,
+  "aria-label": ariaLabel,
+  "data-booking-cta": bookingCta ? "" : undefined,
+};
+---
+
+{
+  href ? (
+    <a href={href} target={target} rel={rel} {...attributes}>
+      <slot />
+    </a>
+  ) : (
+    <button type={type} {...attributes}>
+      <slot />
+    </button>
+  )
+}

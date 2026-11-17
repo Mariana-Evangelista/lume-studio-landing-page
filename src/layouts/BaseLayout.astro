@@ -1,6 +1,7 @@
 ---
 import Seo from "../components/seo/Seo.astro";
 import { site } from "../config/site";
+import { globalCopy } from "../i18n/sections/global";
 import "../styles/global.css";
 ---
 
@@ -42,6 +43,19 @@ import "../styles/global.css";
   </head>
 
   <body id="global" class="flex min-h-dvh flex-col">
-    <slot />
+    <a
+      href="#main"
+      class="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lg transition-transform focus:translate-y-0"
+    >
+      {globalCopy.skipLink}
+    </a>
+
+    <slot name="header" />
+
+    <main id="main" tabindex="-1" class="flex-1">
+      <slot />
+    </main>
+
+    <slot name="footer" />
   </body>
 </html>

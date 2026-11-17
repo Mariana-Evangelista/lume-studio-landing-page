@@ -18,3 +18,55 @@ export interface SiteConfig {
   structuredData: readonly StructuredData[];
   themeColor: string;
 }
+
+/** Elements the shared page container may render as. */
+export type ContainerElement =
+  | "div"
+  | "section"
+  | "article"
+  | "header"
+  | "footer";
+
+export interface ContainerProps {
+  as?: ContainerElement;
+  id?: string;
+  class?: string;
+}
+
+export type SectionTone = "surface" | "warm";
+
+export interface SectionProps {
+  id: string;
+  tone?: SectionTone;
+  labelledby?: string;
+  class?: string;
+}
+
+export type ButtonVariant = "primary" | "outline" | "light";
+
+export interface ButtonProps {
+  href?: string;
+  variant?: ButtonVariant;
+  bookingCta?: boolean;
+  type?: "button" | "submit" | "reset";
+  target?: string;
+  rel?: string;
+  ariaLabel?: string;
+  id?: string;
+  class?: string;
+}
+
+export interface EyebrowProps {
+  rule?: boolean;
+  class?: string;
+}
+
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface SectionHeadingProps {
+  level?: HeadingLevel;
+  eyebrow?: string;
+  lead?: string;
+  id?: string;
+  class?: string;
+}
