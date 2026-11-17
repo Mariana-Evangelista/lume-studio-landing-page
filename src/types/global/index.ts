@@ -76,6 +76,7 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export interface SectionHeadingProps {
   level?: HeadingLevel;
   eyebrow?: string;
+  eyebrowClass?: string;
   lead?: string;
   id?: string;
   class?: string;
