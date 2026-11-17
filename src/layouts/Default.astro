@@ -1,12 +1,9 @@
 ---
-import GlobalShell from "../components/global/index.astro";
 import BaseLayout from "./BaseLayout.astro";
 ---
 
 <BaseLayout>
   <slot name="header" slot="header" />
-  <GlobalShell>
-    <slot />
-  </GlobalShell>
+  <slot />
   <slot name="footer" slot="footer" />
 </BaseLayout>
