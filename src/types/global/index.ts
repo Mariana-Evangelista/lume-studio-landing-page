@@ -138,3 +138,15 @@ export interface SanityOverlay {
 export interface ResolveSanityOverlayOptions {
   fetchDocument?: () => Promise<unknown | null>;
 }
+
+/**
+ * Public connection settings handed to the embedded Studio island.
+ *
+ * Project id and dataset are not credentials; the read/write tokens stay in
+ * server-side code and never reach the Studio bundle.
+ */
+export interface StudioSettings {
+  projectId: string;
+  dataset: string;
+  apiVersion: string;
+}

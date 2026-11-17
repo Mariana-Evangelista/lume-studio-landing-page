@@ -1,0 +1,41 @@
+---
+import { pageSpec } from "../../config/page-spec";
+import AdminStudio from "../../sanity/studio/AdminStudio";
+import { resolveStudioSettings } from "../../sanity/studio-settings";
+import "../../styles/global.css";
+
+export const prerender = true;
+
+const settings = resolveStudioSettings();
+
+// Sanity injects its theme at runtime. The relaxation is scoped to this route
+// only; script-src keeps Astro's hashes and the site CSP is untouched.
+Astro.csp?.insertStyleResource({
+  resource: "'unsafe-inline'",
+  kind: "element",
+});
+Astro.csp?.insertStyleResource({
+  resource: "'unsafe-inline'",
+  kind: "attribute",
+});
+---
+
+<!doctype html>
+<html lang={pageSpec.project.language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{pageSpec.project.name}</title>
+  </head>
+
+  <body class="bg-surface">
+    <AdminStudio settings={settings} client:only="react" />
+  </body>
+</html>
