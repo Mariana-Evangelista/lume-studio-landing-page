@@ -1,0 +1,22 @@
+---
+import { site } from "../../config/site";
+import type { StructuredData } from "../../types/global";
+
+/**
+ * JSON-LD is a non-executable data block, so CSP `script-src` does not apply
+ * and Astro does not need to hash it. Escaping `<` keeps PageSpec content from
+ * closing the block while the JSON parses exactly as authored.
+ */
+const serialize = (data: StructuredData): string =>
+  JSON.stringify(data).replace(/</g, "\\u003c");
+---
+
+{
+  site.structuredData.map((data) => (
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={serialize(data)}
+    />
+  ))
+}

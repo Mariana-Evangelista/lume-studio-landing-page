@@ -10,13 +10,20 @@ export interface SiteConfig {
   url: string;
   canonical: string;
   language: string;
-  locale: string;
   robots: string;
   keywords: readonly string[];
   ogImage: string;
   twitterCard: "summary_large_image";
   structuredData: readonly StructuredData[];
   themeColor: string;
+}
+
+/** Local asset metadata returned by Astro's `import.meta.glob` image imports. */
+export interface LocalImageAsset {
+  src: string;
+  width: number;
+  height: number;
+  format: string;
 }
 
 /** Elements the shared page container may render as. */
