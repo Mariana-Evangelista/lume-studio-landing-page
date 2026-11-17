@@ -1,0 +1,22 @@
+---
+import type { InstructorCardProps } from "../../../types/about-instructors";
+import InstructorPortrait from "./InstructorPortrait.astro";
+
+const { instructor } = Astro.props as InstructorCardProps;
+---
+
+<article class="flex flex-col">
+  <InstructorPortrait image={instructor.image} alt={instructor.imageAlt} />
+
+  <h3 class="mt-6 font-serif text-2xl font-normal leading-snug text-foreground">
+    {instructor.name}
+  </h3>
+
+  <p class="mt-4 font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">
+    {instructor.role}
+  </p>
+
+  <p class="mt-4 max-w-md text-base leading-relaxed text-muted-foreground">
+    {instructor.bio}
+  </p>
+</article>
