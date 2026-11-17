@@ -25,7 +25,6 @@ export const OpenPrInputSchema = z.object({
   sectionId: z.string().optional(),
   changeId: z.string(),
   taskId: z.string(),
-  // Default keeps runs suspended by older builds resumable.
   attempts: z.number().default(0),
   commitSha: z.string().optional(),
 });
@@ -84,7 +83,7 @@ export const openPrStep = createStep({
     try {
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
         cwd: inputData.worktreePath,
-        shell: true,
+
       });
     } catch {
       console.warn(`⚠️ [open-pr] Push failed or branch is already up to date.`);
@@ -100,7 +99,7 @@ export const openPrStep = createStep({
           "--state", "all",
           "--json", "number,url,state",
         ],
-        { cwd: inputData.worktreePath, shell: true }
+        { cwd: inputData.worktreePath }
       );
       const list = JSON.parse(stdout) as GhPrListResult[];
       if (list.length > 0) {
@@ -130,6 +129,7 @@ export const openPrStep = createStep({
       prUrl = existingPr.url;
 
       try {
+
         await execFileAsync(
           "gh",
           [
@@ -137,7 +137,7 @@ export const openPrStep = createStep({
             "--title", prTitle,
             "--body", prBody,
           ],
-          { cwd: inputData.worktreePath, shell: true }
+          { cwd: inputData.worktreePath }
         );
       } catch (err) {
         console.warn(
@@ -149,7 +149,7 @@ export const openPrStep = createStep({
         const { stdout: log } = await execFileAsync(
           "git",
           ["log", `origin/${inputData.baseBranch}..HEAD`, "--oneline"],
-          { cwd: inputData.worktreePath, shell: true }
+          { cwd: inputData.worktreePath }
         );
         if (!log.trim()) {
           throw new Error(

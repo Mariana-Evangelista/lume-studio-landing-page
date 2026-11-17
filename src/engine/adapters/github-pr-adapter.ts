@@ -53,7 +53,7 @@ export class GitHubPrAdapter implements PullRequestAdapter {
     const { stdout } = await execFileAsync(
       "gh",
       ["pr", "view", String(input.number), "--json", "number,url,state"],
-      { cwd: input.worktreePath, shell: true },
+      { cwd: input.worktreePath },
     );
 
     return JSON.parse(stdout) as PullRequestResult;
