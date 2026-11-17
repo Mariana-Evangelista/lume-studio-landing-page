@@ -1,0 +1,70 @@
+---
+import logo from "../../assets/shared/logo.svg";
+import { headerContent } from "../../i18n/sections/header";
+import Container from "../ui/Container.astro";
+import AboutDropdown from "./AboutDropdown.astro";
+import BookingCta from "./BookingCta.astro";
+import MobileMenu from "./MobileMenu.astro";
+import { desktopNavLinkClass } from "./utils/classes";
+
+const { brand, desktopNavigation, cta } = headerContent;
+---
+
+<Container class="relative flex items-center gap-3 sm:gap-4">
+  <a
+    href={desktopNavigation.home.href}
+    class="inline-flex shrink-0 items-center rounded-sm"
+  >
+    <img
+      src={logo.src}
+      width={logo.width}
+      height={logo.height}
+      alt={brand}
+      class="h-12 w-auto lg:h-14"
+      loading="eager"
+      decoding="async"
+    />
+  </a>
+
+  <nav
+    class="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block"
+  >
+    <ul class="flex items-center gap-1">
+      <li>
+        <a
+          href={desktopNavigation.home.href}
+          aria-current="page"
+          class:list={[
+            desktopNavLinkClass,
+            "text-foreground underline decoration-1 underline-offset-4",
+          ]}
+        >
+          {desktopNavigation.home.label}
+        </a>
+      </li>
+
+      <AboutDropdown about={desktopNavigation.about} />
+
+      <li>
+        <a href={desktopNavigation.pricing.href} class={desktopNavLinkClass}>
+          {desktopNavigation.pricing.label}
+        </a>
+      </li>
+
+      <li>
+        <a href={desktopNavigation.faq.href} class={desktopNavLinkClass}>
+          {desktopNavigation.faq.label}
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="ml-auto flex items-center gap-2 sm:gap-3">
+    <BookingCta
+      label={cta}
+      size="sm"
+      class="uppercase tracking-widest max-sm:px-3 max-sm:tracking-normal sm:min-h-11 sm:px-5 lg:px-6"
+    />
+    <MobileMenu />
+  </div>
+</Container>

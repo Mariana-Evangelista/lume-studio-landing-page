@@ -1,0 +1,48 @@
+---
+import { FiMenu, FiX } from "react-icons/fi";
+import { headerContent } from "../../i18n/sections/header";
+import BookingCta from "./BookingCta.astro";
+import { mobileMenuSpacingClass } from "./utils/classes";
+
+const { mobileMenu } = headerContent;
+---
+
+<button
+  type="button"
+  data-mobile-toggle
+  aria-expanded="false"
+  aria-controls="mobile-menu"
+  aria-label={mobileMenu.openLabel}
+  class="group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary lg:hidden"
+>
+  <FiMenu className="h-5 w-5 group-aria-expanded:hidden" aria-hidden="true" />
+  <FiX className="hidden h-5 w-5 group-aria-expanded:block" aria-hidden="true" />
+</button>
+
+<nav
+  id="mobile-menu"
+  data-mobile-panel
+  hidden
+  class="fixed inset-x-0 bottom-0 top-(--header-h) z-30 overflow-y-auto bg-surface-raised px-5 pb-10 pt-2 sm:px-8 lg:hidden"
+>
+  <ul>
+    {
+      mobileMenu.items.map((item) => (
+        <li class:list={[item.dividerAfter && "border-b border-border"]}>
+          <a
+            href={item.href}
+            data-mobile-link
+            class={mobileMenuSpacingClass[item.spacing]}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <BookingCta
+    label={mobileMenu.cta}
+    class="mt-10 w-full uppercase tracking-widest"
+  />
+</nav>

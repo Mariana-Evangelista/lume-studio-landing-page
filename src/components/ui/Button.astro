@@ -1,9 +1,14 @@
 ---
-import type { ButtonProps, ButtonVariant } from "../../types/global";
+import type {
+  ButtonProps,
+  ButtonSize,
+  ButtonVariant,
+} from "../../types/global";
 
 const {
   href,
   variant = "primary",
+  size = "md",
   bookingCta = false,
   type = "button",
   target,
@@ -22,8 +27,14 @@ const variantClasses: Record<ButtonVariant, string> = {
     "bg-surface text-primary-deep hover:bg-surface-warm focus-visible:outline-primary-foreground",
 };
 
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: "min-h-9 px-4 text-xs",
+  md: "min-h-11 px-6 text-sm",
+};
+
 const classes = [
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium transition-colors",
+  "inline-flex min-w-11 items-center justify-center gap-2 rounded-full font-medium transition-colors",
+  sizeClasses[size],
   variantClasses[variant],
   className,
 ]

@@ -51,9 +51,12 @@ export interface SectionProps {
 
 export type ButtonVariant = "primary" | "outline" | "light";
 
+export type ButtonSize = "sm" | "md";
+
 export interface ButtonProps {
   href?: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   bookingCta?: boolean;
   type?: "button" | "submit" | "reset";
   target?: string;
