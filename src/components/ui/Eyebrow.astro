@@ -1,12 +1,19 @@
 ---
-import type { EyebrowProps } from "../../types/global";
+import type { EyebrowProps, EyebrowTone } from "../../types/global";
 
-const { rule = true, class: className } = Astro.props as EyebrowProps;
+const { rule = true, tone = "muted", class: className } =
+  Astro.props as EyebrowProps;
+
+const toneClasses: Record<EyebrowTone, string> = {
+  muted: "text-muted-foreground",
+  primary: "text-primary",
+};
 ---
 
 <p
   class:list={[
-    "flex items-center gap-3 font-sans text-sm font-medium tracking-wide text-muted-foreground",
+    "flex items-center gap-3 font-sans text-sm font-medium tracking-wide",
+    toneClasses[tone],
     className,
   ]}
 >

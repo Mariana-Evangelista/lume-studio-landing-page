@@ -66,8 +66,11 @@ export interface ButtonProps {
   class?: string;
 }
 
+export type EyebrowTone = "muted" | "primary";
+
 export interface EyebrowProps {
   rule?: boolean;
+  tone?: EyebrowTone;
   class?: string;
 }
 
@@ -76,6 +79,7 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export interface SectionHeadingProps {
   level?: HeadingLevel;
   eyebrow?: string;
+  eyebrowTone?: EyebrowTone;
   eyebrowClass?: string;
   lead?: string;
   id?: string;

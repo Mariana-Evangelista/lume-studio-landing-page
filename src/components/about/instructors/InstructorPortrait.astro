@@ -1,0 +1,16 @@
+---
+import { Image } from "astro:assets";
+import type { InstructorPortraitProps } from "../../../types/about-instructors";
+
+const { image, alt } = Astro.props as InstructorPortraitProps;
+---
+
+<Image
+  src={image}
+  alt={alt}
+  widths={[335, 515, 768, 1030]}
+  sizes="(min-width: 64rem) 32rem, (min-width: 48rem) 45vw, 92vw"
+  loading="lazy"
+  decoding="async"
+  class="aspect-square w-full rounded-md object-cover"
+/>

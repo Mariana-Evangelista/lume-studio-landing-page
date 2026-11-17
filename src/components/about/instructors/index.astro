@@ -1,0 +1,41 @@
+---
+import { aboutInstructorsContent } from "../../../i18n/sections/about-instructors";
+import Section from "../../layout/Section.astro";
+import SectionHeading from "../../ui/SectionHeading.astro";
+import InstructorCard from "./InstructorCard.astro";
+import { buildInstructors } from "./utils/instructors";
+
+const { eyebrow, heading, intro, instructors } = aboutInstructorsContent;
+const profiles = buildInstructors(instructors);
+const headingId = "about-instructors-title";
+---
+
+<Section id="about-instructors" labelledby={headingId}>
+  <div class="flex flex-col gap-12 lg:gap-16">
+    <div class="flex flex-col gap-6">
+      <SectionHeading
+        id={headingId}
+        eyebrow={eyebrow}
+        eyebrowTone="primary"
+        eyebrowClass="text-xs uppercase tracking-widest"
+        headingClass="max-w-none md:max-w-2xl lg:max-w-[26rem]"
+      >
+        {heading}
+      </SectionHeading>
+
+      <p class="max-w-lg text-base leading-relaxed text-muted-foreground">
+        {intro}
+      </p>
+    </div>
+
+    <ul class="grid list-none grid-cols-1 gap-12 md:grid-cols-2 md:gap-x-10">
+      {
+        profiles.map((instructor) => (
+          <li>
+            <InstructorCard instructor={instructor} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Section>

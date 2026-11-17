@@ -5,6 +5,7 @@ import type { HeadingLevel, SectionHeadingProps } from "../../types/global";
 const {
   level = 2,
   eyebrow,
+  eyebrowTone,
   eyebrowClass,
   lead,
   id,
@@ -25,7 +26,13 @@ const Heading = headingTags[level];
 ---
 
 <div class:list={["flex flex-col gap-4", className]}>
-  {eyebrow && <Eyebrow class={eyebrowClass}>{eyebrow}</Eyebrow>}
+  {
+    eyebrow && (
+      <Eyebrow tone={eyebrowTone} class={eyebrowClass}>
+        {eyebrow}
+      </Eyebrow>
+    )
+  }
 
   <Heading
     id={id}
