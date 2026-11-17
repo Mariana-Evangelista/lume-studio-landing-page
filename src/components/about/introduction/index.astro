@@ -1,0 +1,38 @@
+---
+import { aboutIntroductionContent } from "../../../i18n/sections/about-introduction";
+import Section from "../../layout/Section.astro";
+import SectionHeading from "../../ui/SectionHeading.astro";
+import AboutIntroMedia from "./AboutIntroMedia.astro";
+
+const { eyebrow, heading, subheading, lead, body, imageAlt } =
+  aboutIntroductionContent;
+
+const headingId = "about-introduction-title";
+---
+
+<Section id="about-introduction" labelledby={headingId}>
+  <div class="grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-16">
+    <div class="flex flex-col gap-6 lg:order-2 lg:col-span-5">
+      <SectionHeading
+        id={headingId}
+        eyebrow={eyebrow}
+        eyebrowClass="text-xs uppercase tracking-widest"
+        lead={subheading}
+      >
+        {heading}
+      </SectionHeading>
+
+      <p class="max-w-prose font-serif text-lg italic leading-relaxed text-muted-foreground">
+        {lead}
+      </p>
+
+      <div class="flex max-w-prose flex-col gap-5 text-base leading-relaxed text-muted-foreground lg:text-lg">
+        {body.map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+    </div>
+
+    <div class="lg:order-1 lg:col-span-7">
+      <AboutIntroMedia alt={imageAlt} />
+    </div>
+  </div>
+</Section>

@@ -1,0 +1,17 @@
+---
+import { Image } from "astro:assets";
+import studioStructure from "../../../assets/about-us-introduction/studio-structure.png";
+import type { AboutIntroductionMediaProps } from "../../../types/about-introduction";
+
+const { alt } = Astro.props as AboutIntroductionMediaProps;
+---
+
+<Image
+  src={studioStructure}
+  alt={alt}
+  widths={[480, 720, 960, 1200]}
+  sizes="(min-width: 64rem) 36rem, 100vw"
+  loading="lazy"
+  decoding="async"
+  class="aspect-3/2 w-full rounded-sm object-cover"
+/>
