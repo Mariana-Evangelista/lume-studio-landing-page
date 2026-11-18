@@ -1,0 +1,48 @@
+---
+import { faqContent } from "../../i18n/sections/faq";
+import Section from "../layout/Section.astro";
+import SectionHeading from "../ui/SectionHeading.astro";
+import FaqAccordion from "./FaqAccordion.tsx";
+import { splitIntroEmail } from "./utils/intro";
+
+const { eyebrow, heading, intro, items } = faqContent;
+const headingId = "faq-title";
+const introParts = splitIntroEmail(intro);
+---
+
+<Section id="faq" labelledby={headingId}>
+  <div class="flex flex-col">
+    <div class="flex flex-col gap-6">
+      <SectionHeading
+        id={headingId}
+        eyebrow={eyebrow}
+        eyebrowTone="primary"
+        eyebrowClass="text-xs uppercase tracking-widest"
+        headingClass="max-w-72 sm:max-w-none lg:max-w-md"
+      >
+        {heading}
+      </SectionHeading>
+
+      <p class="max-w-lg text-base leading-relaxed text-muted-foreground">
+        {
+          introParts ? (
+            <Fragment>
+              {introParts.before}
+              <a
+                href={`mailto:${introParts.email}`}
+                class="text-muted-foreground underline decoration-primary-soft underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+              >
+                {introParts.email}
+              </a>
+              {introParts.after}
+            </Fragment>
+          ) : (
+            intro
+          )
+        }
+      </p>
+    </div>
+
+    <FaqAccordion client:load items={items} />
+  </div>
+</Section>
