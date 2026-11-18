@@ -27,8 +27,10 @@ const headingId = "visit-details-title";
       </p>
     </div>
 
-    <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-5 lg:gap-16">
-      <div class="lg:col-span-2">
+    <div
+      class="grid grid-cols-1 items-start gap-6 md:gap-12 lg:grid-cols-[26rem_1fr] lg:gap-16"
+    >
+      <div>
         <VisitFacts
           hours={hours}
           studio={studio}
@@ -37,7 +39,7 @@ const headingId = "visit-details-title";
         />
       </div>
 
-      <div class="lg:col-span-3">
+      <div>
         <VisitMap map={map} />
       </div>
     </div>
