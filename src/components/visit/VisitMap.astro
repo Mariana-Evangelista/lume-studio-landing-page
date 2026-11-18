@@ -1,0 +1,75 @@
+---
+import type { VisitMapProps } from "../../types/visit-details";
+
+const { map } = Astro.props as VisitMapProps;
+---
+
+<svg
+  viewBox="0 0 480 360"
+  role="img"
+  aria-label={map.alt}
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  class="block h-auto w-full"
+>
+  <g class="stroke-primary" stroke-opacity="0.34" stroke-width="1">
+    <path d="M0 56h480"></path>
+    <path d="M0 118h480"></path>
+    <path d="M0 186h480"></path>
+    <path d="M0 250h480"></path>
+    <path d="M0 312h480"></path>
+    <path d="M64 0v360"></path>
+    <path d="M124 0v56"></path>
+    <path d="M124 118v68"></path>
+    <path d="M124 250v62"></path>
+    <path d="M330 0v118"></path>
+    <path d="M330 186v174"></path>
+    <path d="M404 0v56"></path>
+    <path d="M404 118v132"></path>
+    <path d="M404 312v48"></path>
+    <path d="M0 20L480 344"></path>
+  </g>
+
+  <path
+    d="M198 0C193 118 208 236 224 360"
+    class="stroke-primary"
+    stroke-width="2"
+    stroke-opacity="0.55"></path>
+
+  <g class="fill-primary" fill-opacity="0.10">
+    <rect x="132" y="66" width="58" height="44"></rect>
+    <rect x="212" y="66" width="108" height="44"></rect>
+    <rect x="212" y="128" width="108" height="50"></rect>
+    <rect x="132" y="196" width="58" height="46"></rect>
+    <rect x="340" y="196" width="56" height="46"></rect>
+  </g>
+
+  <circle
+    cx="215"
+    cy="186"
+    r="14"
+    class="stroke-primary"
+    stroke-width="1"
+    stroke-opacity="0.5"></circle>
+  <circle cx="215" cy="186" r="5" class="fill-primary"></circle>
+
+  <text
+    x="240"
+    y="182"
+    class="fill-primary font-sans"
+    font-size="9"
+    font-weight="600"
+    letter-spacing="1.6">{map.studioLabel}</text>
+  <text
+    x="240"
+    y="196"
+    class="fill-muted-foreground font-sans"
+    font-size="8"
+    letter-spacing="1.2">{map.streetLabel}</text>
+  <text
+    x="18"
+    y="340"
+    class="fill-muted-foreground font-sans"
+    font-size="7"
+    letter-spacing="1.4">{map.placeholderLabel}</text>
+</svg>
