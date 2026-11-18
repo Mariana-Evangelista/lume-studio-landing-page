@@ -1,30 +1,7 @@
 ---
-import AboutClasses from "../components/about/classes/index.astro";
-import AboutFirstVisit from "../components/about/first-visit/index.astro";
-import AboutInstructors from "../components/about/instructors/index.astro";
-import AboutIntroduction from "../components/about/introduction/index.astro";
-import AboutTestimonials from "../components/about/testimonials/index.astro";
-import Faq from "../components/faq/index.astro";
-import Footer from "../components/footer/index.astro";
-import Header from "../components/header/index.astro";
-import Hero from "../components/hero/index.astro";
-import Pricing from "../components/pricing/index.astro";
-import Visit from "../components/visit/index.astro";
-import Default from "../layouts/Default.astro";
+import LandingPage from "../components/global/index.astro";
 
 export const prerender = true;
 ---
 
-<Default>
-  <Header slot="header" />
-  <Hero />
-  <AboutIntroduction />
-  <AboutClasses />
-  <AboutFirstVisit />
-  <AboutInstructors />
-  <AboutTestimonials />
-  <Pricing />
-  <Faq />
-  <Visit />
-  <Footer slot="footer" />
-</Default>
+<LandingPage />

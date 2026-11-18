@@ -1,0 +1,58 @@
+---
+import AboutClasses from "../about/classes/index.astro";
+import AboutFirstVisit from "../about/first-visit/index.astro";
+import AboutInstructors from "../about/instructors/index.astro";
+import AboutIntroduction from "../about/introduction/index.astro";
+import AboutTestimonials from "../about/testimonials/index.astro";
+import Faq from "../faq/index.astro";
+import Footer from "../footer/index.astro";
+import Header from "../header/index.astro";
+import Hero from "../hero/index.astro";
+import Pricing from "../pricing/index.astro";
+import Visit from "../visit/index.astro";
+import { getPageSpec } from "../../i18n/page-spec";
+import Default from "../../layouts/Default.astro";
+
+/**
+ * Composition order is declared once here. The build fails if it drifts from
+ * `page-spec.json`, so section order stays a PageSpec decision.
+ */
+const composedOrder = [
+  "header",
+  "hero",
+  "about-introduction",
+  "about-classes",
+  "about-first-visit",
+  "about-instructors",
+  "about-testimonials",
+  "pricing",
+  "faq",
+  "visit-details",
+  "footer",
+] as const;
+
+const specOrder = getPageSpec().content.sections.map(({ id }) => id);
+const orderMatchesSpec =
+  composedOrder.length === specOrder.length &&
+  composedOrder.every((id, index) => id === specOrder[index]);
+
+if (!orderMatchesSpec) {
+  throw new Error(
+    `Section order must match page-spec.json (${specOrder.join(", ")}).`,
+  );
+}
+---
+
+<Default>
+  <Header slot="header" />
+  <Hero />
+  <AboutIntroduction />
+  <AboutClasses />
+  <AboutFirstVisit />
+  <AboutInstructors />
+  <AboutTestimonials />
+  <Pricing />
+  <Faq />
+  <Visit />
+  <Footer slot="footer" />
+</Default>
