@@ -1,0 +1,43 @@
+---
+import { BOOKING_URL } from "../../config/links";
+import type { FooterContactProps } from "../../types/footer";
+import Button from "../ui/Button.astro";
+import FooterSocial from "./FooterSocial";
+
+const { contact } = Astro.props as FooterContactProps;
+
+const contactLinkClass =
+  "text-base text-foreground transition-colors hover:text-primary";
+---
+
+<div class="flex flex-col items-start">
+  <h2 class="text-xs font-medium uppercase tracking-widest text-foreground">
+    {contact.heading}
+  </h2>
+
+  <div class="mt-5">
+    <FooterSocial links={contact.socialLinks} />
+  </div>
+
+  <ul class="mt-4 flex flex-col gap-4">
+    <li>
+      <a href={contact.email.href} class={contactLinkClass}>
+        {contact.email.label}
+      </a>
+    </li>
+    <li>
+      <a href={contact.instagram.href} class={contactLinkClass}>
+        {contact.instagram.label}
+      </a>
+    </li>
+  </ul>
+
+  <Button
+    href={BOOKING_URL}
+    size="sm"
+    bookingCta
+    class="mt-10 min-h-10 whitespace-nowrap uppercase tracking-wider"
+  >
+    {contact.cta}
+  </Button>
+</div>
