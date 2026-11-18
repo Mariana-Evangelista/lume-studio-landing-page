@@ -1,0 +1,10 @@
+---
+import mapArtwork from "../../assets/visit-details/map.svg?raw";
+import type { VisitMapProps } from "../../types/visit-details";
+import { inlineVisitMap } from "./utils/inline-map";
+
+const { map } = Astro.props as VisitMapProps;
+const artwork = inlineVisitMap(mapArtwork, map);
+---
+
+<Fragment set:html={artwork} />
