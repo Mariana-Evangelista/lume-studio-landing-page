@@ -4,7 +4,7 @@ import { gotoPage } from "../../utils/navigation";
 
 interface HeaderCopy {
   cta: string;
-  mobileMenu: { openLabel: string; items: string[] };
+  mobileMenu: { openLabel: string; cta: string; items: string[] };
 }
 
 interface HeroCopy {
