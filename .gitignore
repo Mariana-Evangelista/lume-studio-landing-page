@@ -16,6 +16,8 @@ worktrees/
 .agents/
 .comment-preview/
 .opencode/*
+!.opencode/agents/
+!.opencode/agents/**
 !.opencode/skills/
 !.opencode/skills/**
 

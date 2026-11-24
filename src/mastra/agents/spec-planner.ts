@@ -1,5 +1,6 @@
-import { AcpAgent } from "@mastra/acp";
+import type { AcpAgent } from "@mastra/acp";
 import { z } from "zod";
+import { createWorkflowAgent } from "../acp/agent";
 
 export const specTaskSchema = z.object({
   id: z.string(),
@@ -18,14 +19,5 @@ export const specTasksResponseSchema = z.object({
 export type SpecTask = z.infer<typeof specTaskSchema>;
 
 export function createSpecPlanner(): AcpAgent {
-  return new AcpAgent({
-    id: "spec-planner",
-    name: "Spec Planner",
-    description: "Given a PageSpec, produces a JSON list of tasks.",
-    command: "cmd.exe",
-    args: ["/c", "opencode", "acp"],
-    cwd: process.cwd(),
-    persistSession: false,
-
-  });
+  return createWorkflowAgent({ agentId: "spec-planner", cwd: process.cwd() });
 }

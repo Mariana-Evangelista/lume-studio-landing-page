@@ -1,14 +1,6 @@
-import { AcpAgent } from "@mastra/acp";
+import type { AcpAgent } from "@mastra/acp";
+import { createWorkflowAgent } from "../acp/agent";
 
 export function createAstroBuilder(worktreePath: string): AcpAgent {
-  return new AcpAgent({
-    id: "astro-builder",
-    name: "Astro Builder",
-    description: "Implements Astro tasks inside the provided worktree.",
-    command: "cmd.exe",
-    args: ["/c", "opencode", "acp"],
-    cwd: worktreePath,
-    persistSession: false,
-    
-  })
+  return createWorkflowAgent({ agentId: "astro-builder", cwd: worktreePath });
 }

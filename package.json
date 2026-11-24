@@ -39,6 +39,7 @@
     "generate:icons": "npx tsx scripts/generate-icons.ts",
     "generate:og": "npx tsx scripts/generate-og.ts",
     "smoke:acp": "npx tsx scripts/smokes/smoke-acp.ts",
+    "smoke:acp-mode": "npx tsx scripts/smokes/smoke-acp-mode.ts",
     "smoke:vision": "npx tsx scripts/smokes/smoke-vision-acp.ts",
     "smoke:worktree": "npx tsx scripts/smokes/smoke-worktree.ts",
     "smoke:worktree:orca": "npx tsx scripts/smokes/smoke-worktree-orca.ts",
