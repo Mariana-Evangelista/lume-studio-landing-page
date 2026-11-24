@@ -46,7 +46,7 @@ describe("scanSeo image alt rule", () => {
       {
         file: "dist/index.html",
         rule: "seo-img-alt-missing",
-        line: 0,
+        line: 13,
         snippet:
           'Image "/logo.svg" has no alt attribute (use alt="" for decorative images)',
       },

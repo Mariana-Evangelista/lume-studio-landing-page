@@ -1,13 +1,15 @@
-import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { extname, join, relative } from "node:path";
-import { PageSpecSchema } from "../../src/engine/schemas";
-import validFixture from "../../tests/engine/fixtures/valid/landing-page-example.json" with { type: "json" };
+import { join, relative } from "node:path";
+import ts from "typescript";
+import { PageSpecV2Schema } from "../../src/engine/schemas";
 
-const AGENT_WRITABLE_DIRS = [
+const SCAN_DIRS = [
   "src/components",
   "src/pages",
   "src/layouts",
+  "src/static-data",
+  "src/config",
+  "src/i18n",
 ];
 
 const ALLOWED_EXTENSIONS = new Set([".astro", ".ts", ".tsx", ".js", ".jsx"]);
@@ -17,90 +19,134 @@ function isRelativeOrAlias(specifier: string): boolean {
     specifier.startsWith(".") ||
     specifier.startsWith("/") ||
     specifier.startsWith("@/") ||
-    specifier.startsWith("~/")
+    specifier.startsWith("~/") ||
+    specifier.startsWith("node:") ||
+    specifier.startsWith("astro:")
   );
 }
 
-function isNodeBuiltin(specifier: string): boolean {
-  return specifier.startsWith("node:");
-}
-
-
 function getPackageName(specifier: string): string | null {
-  if (isRelativeOrAlias(specifier) || isNodeBuiltin(specifier)) return null;
+  if (isRelativeOrAlias(specifier)) {
+    return null;
+  }
+
   const parts = specifier.split("/");
-  return specifier.startsWith("@") ? `${parts[0]}/${parts[1]}` : parts[0];
+  if (specifier.startsWith("@")) {
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null;
+  }
+
+  return parts[0] ?? null;
 }
 
-function extractImports(content: string): string[] {
-  const imports: string[] = [];
-  const importRegex = /import\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
-  const requireRegex = /require\(\s*["']([^"']+)["']\s*\)/g;
+function extractFromAst(file: string, content: string): string[] {
+  const kind = file.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : file.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : file.endsWith(".ts")
+        ? ts.ScriptKind.TS
+        : ts.ScriptKind.JS;
 
-  for (const regex of [importRegex, requireRegex]) {
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(content)) !== null) {
-      imports.push(match[1]);
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, kind);
+  const specifiers = new Set<string>();
+
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      specifiers.add(node.moduleSpecifier.text);
+    }
+
+    if (ts.isCallExpression(node)) {
+      const [first] = node.arguments;
+      if (
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+          (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
+        first &&
+        ts.isStringLiteral(first)
+      ) {
+        specifiers.add(first.text);
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+  return [...specifiers];
+}
+
+function extractFromAstro(content: string): string[] {
+  const pattern =
+    /(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']|require\(\s*["']([^"']+)["']\s*\)/g;
+  const specifiers = new Set<string>();
+
+  for (const match of content.matchAll(pattern)) {
+    const specifier = match[1] ?? match[2];
+    if (specifier) {
+      specifiers.add(specifier);
     }
   }
 
-  return imports;
+  return [...specifiers];
 }
 
-async function main() {
-  const pageSpec = PageSpecSchema.parse(validFixture);
-  const allowed = new Set(pageSpec.libraries.allowed);
-  const forbidden = new Set(pageSpec.libraries.forbidden);
-
-  const violations: { file: string; pkg: string; reason: string }[] = [];
-
-  async function walk(dir: string): Promise<void> {
+async function walk(dir: string): Promise<string[]> {
+  try {
     const entries = await readdir(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const fullPath = join(dir, entry.name);
+    const files: string[] = [];
 
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
       if (entry.isDirectory()) {
-        await walk(fullPath);
+        files.push(...(await walk(path)));
+      } else if (ALLOWED_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")))) {
+        files.push(path);
+      }
+    }
+
+    return files;
+  } catch {
+    return [];
+  }
+}
+
+async function main(): Promise<void> {
+  const root = process.cwd();
+  const specPath = join(root, "page-spec.v2.example.json");
+  const spec = PageSpecV2Schema.parse(JSON.parse(await readFile(specPath, "utf8")));
+  const allowed = new Set(spec.libraries.allowed);
+  const forbidden = new Set(spec.libraries.forbidden);
+  const files = (await Promise.all(SCAN_DIRS.map((dir) => walk(join(root, dir))))).flat();
+  const violations: string[] = [];
+
+  for (const file of files) {
+    const content = await readFile(file, "utf8");
+    const specifiers = file.endsWith(".astro")
+      ? extractFromAstro(content)
+      : extractFromAst(file, content);
+
+    for (const specifier of specifiers) {
+      const packageName = getPackageName(specifier);
+      if (!packageName) {
         continue;
       }
 
-      if (!ALLOWED_EXTENSIONS.has(extname(entry.name))) continue;
-
-      const content = await readFile(fullPath, "utf-8");
-      for (const specifier of extractImports(content)) {
-        const pkg = getPackageName(specifier);
-        if (!pkg) continue;
-
-        if (forbidden.has(pkg)) {
-          violations.push({
-            file: relative(process.cwd(), fullPath),
-            pkg,
-            reason: "explicitly forbidden",
-          });
-        } else if (!allowed.has(pkg)) {
-          violations.push({
-            file: relative(process.cwd(), fullPath),
-            pkg,
-            reason: "not in libraries.allowed",
-          });
-        }
+      const location = relative(root, file);
+      if (forbidden.has(packageName)) {
+        violations.push(`${location}: forbidden library "${packageName}"`);
+      } else if (!allowed.has(packageName)) {
+        violations.push(`${location}: unapproved library "${packageName}"`);
       }
     }
   }
 
-  for (const dir of AGENT_WRITABLE_DIRS) {
-    const absolute = join(process.cwd(), dir);
-    if (!existsSync(absolute)) {
-      console.warn(`⏭  ${dir}/ does not exist — skipping.`);
-      continue;
-    }
-    await walk(absolute);
-  }
-
   if (violations.length > 0) {
-    console.error("❌ Unauthorized imports found:\n");
-    for (const v of violations) {
-      console.error(`   ${v.file} → ${v.pkg} (${v.reason})`);
+    console.error("❌ Unauthorized imports found:");
+    for (const violation of violations) {
+      console.error(`  - ${violation}`);
     }
     process.exit(1);
   }
@@ -108,4 +154,4 @@ async function main() {
   console.warn("✅ All imports are allowed by libraries.allowed.");
 }
 
-main();
+void main();

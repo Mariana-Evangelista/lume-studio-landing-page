@@ -1,234 +1,360 @@
-import fg from "fast-glob";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import * as cheerio from "cheerio";
-import type { PageSpec } from "../../../engine/schemas";
+import { load } from "cheerio";
+import fg from "fast-glob";
+import ts from "typescript";
+import type { PageSpec, PageSpecV2 } from "../../../engine/schemas";
 
-type ScanViolation = { file: string; rule: string; line: number; snippet: string };
+export type ScanViolation = {
+  file: string;
+  rule: string;
+  line: number;
+  snippet: string;
+};
 
-const STYLE_TAG_PATTERN = new RegExp(String.raw`<\s*style\b`, "i");
-const INLINE_STYLE_PATTERN = new RegExp(String.raw`\sstyle\s*=\s*["']`, "i");
+const STYLE_TAG_PATTERN = /<\s*style\b/i;
+const INLINE_STYLE_PATTERN = /\sstyle\s*=\s*["']/i;
 
-export async function scanCode(worktreePath: string, allowedLibraries: string[]): Promise<ScanViolation[]> {
-  const violations: ScanViolation[] = [];
+type ImportRef = {
+  specifier: string;
+  line: number;
+};
 
-  const files = await fg(["**/*.{astro,ts,tsx,js,jsx}"], {
-    cwd: worktreePath,
-    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**"],
-    absolute: true,
+function isRelativeOrAlias(specifier: string): boolean {
+  return (
+    specifier.startsWith(".") ||
+    specifier.startsWith("/") ||
+    specifier.startsWith("@/") ||
+    specifier.startsWith("~/") ||
+    specifier.startsWith("node:") ||
+    specifier.startsWith("astro:")
+  );
+}
+
+function getPackageName(specifier: string): string | null {
+  if (isRelativeOrAlias(specifier)) return null;
+
+  if (specifier.startsWith("@")) {
+    const [scope, name] = specifier.split("/");
+    return name ? `${scope}/${name}` : scope;
+  }
+
+  return specifier.split("/")[0] ?? null;
+}
+
+function extractAstroImports(content: string): ImportRef[] {
+  const refs: ImportRef[] = [];
+  const patterns = [
+    /import\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g,
+    /export\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g,
+    /require\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+
+  content.split(/\r?\n/).forEach((line, index) => {
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(line)) !== null) {
+        refs.push({ specifier: match[1] ?? "", line: index + 1 });
+      }
+    }
   });
 
+  return refs;
+}
+
+function extractImports(content: string, file: string): ImportRef[] {
+  if (file.endsWith(".astro")) return extractAstroImports(content);
+
+  const scriptKind = file.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : file.endsWith(".jsx")
+      ? ts.ScriptKind.JSX
+      : file.endsWith(".js")
+        ? ts.ScriptKind.JS
+        : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, scriptKind);
+  const refs: ImportRef[] = [];
+
+  const add = (node: ts.Node, specifier: string): void => {
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    refs.push({ specifier, line });
+  };
+
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      add(node, node.moduleSpecifier.text);
+    }
+
+    if (ts.isCallExpression(node)) {
+      const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+      const isRequire = ts.isIdentifier(node.expression) && node.expression.text === "require";
+      const first = node.arguments[0];
+      if ((isDynamicImport || isRequire) && first && ts.isStringLiteral(first)) {
+        add(node, first.text);
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+  return refs;
+}
+
+function relativeToWorktree(worktreePath: string, file: string): string {
+  const normalized = file.replaceAll("\\", "/");
+  const root = worktreePath.replaceAll("\\", "/");
+  return normalized.startsWith(`${root}/`) ? normalized.slice(root.length + 1) : normalized;
+}
+
+export async function scanCode(
+  worktreePath: string,
+  allowedLibraries: string[],
+): Promise<ScanViolation[]> {
+  const files = await fg(["**/*.{astro,ts,tsx,js,jsx}"], {
+    cwd: worktreePath,
+    absolute: true,
+    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**"],
+  });
+  const allowed = new Set(allowedLibraries);
+  const violations: ScanViolation[] = [];
+
   for (const file of files) {
-    const content = await readFile(file, "utf-8");
-    const lines = content.split("\n");
+    const content = await readFile(file, "utf8");
+    const relative = relativeToWorktree(worktreePath, file);
 
-    lines.forEach((line, index) => {
-      const lineNumber = index + 1;
-
+    content.split(/\r?\n/).forEach((line, index) => {
       if (STYLE_TAG_PATTERN.test(line)) {
-        violations.push({
-          file: file.replace(worktreePath, "").replace(/^[\\/]/, ""),
-          rule: "no-style-tag",
-          line: lineNumber,
-          snippet: line.trim(),
-        });
+        violations.push({ file: relative, rule: "no-style-tag", line: index + 1, snippet: line.trim() });
       }
-
       if (INLINE_STYLE_PATTERN.test(line)) {
-        violations.push({
-          file: file.replace(worktreePath, "").replace(/^[\\/]/, ""),
-          rule: "no-inline-style",
-          line: lineNumber,
-          snippet: line.trim(),
-        });
-      }
-
-      const importMatch = line.match(/(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/);
-      if (importMatch) {
-        const pkg = importMatch[1];
-
-        if (!pkg.startsWith(".") && !pkg.startsWith("@/") && !pkg.startsWith("node:")) {
-          const pkgName = pkg.startsWith("@")
-            ? pkg.split("/").slice(0, 2).join("/")
-            : pkg.split("/")[0];
-
-          if (!allowedLibraries.includes(pkgName) && !pkgName.startsWith("astro")) {
-            violations.push({
-              file: file.replace(worktreePath, "").replace(/^[\\/]/, ""),
-              rule: "unapproved-library",
-              line: lineNumber,
-              snippet: line.trim(),
-            });
-          }
-        }
+        violations.push({ file: relative, rule: "no-inline-style", line: index + 1, snippet: line.trim() });
       }
     });
+
+    for (const ref of extractImports(content, file)) {
+      const pkg = getPackageName(ref.specifier);
+      if (!pkg || allowed.has(pkg) || pkg.startsWith("astro")) continue;
+      violations.push({
+        file: relative,
+        rule: "unapproved-library",
+        line: ref.line,
+        snippet: ref.specifier,
+      });
+    }
   }
 
   return violations;
 }
 
-const resolveHtmlPath = (
-  worktreePath: string,
-  pagePath: string,
-): string | null => {
-  const normalized =
-    pagePath === "/" ? "" : pagePath.replace(/^\//, "").replace(/\/$/, "");
-  const relative = normalized ? `${normalized}/index.html` : "index.html";
-  const flatRelative = relative.replace(/\/index\.html$/, ".html");
+function resolveHtmlPath(worktreePath: string, pagePath: string): string | undefined {
+  const clean = pagePath === "/" ? "" : pagePath.replace(/^\/+|\/+$/g, "");
   const candidates = [
-    join(worktreePath, "dist", relative),
-    join(worktreePath, "dist", "client", relative),
-    join(worktreePath, "dist", flatRelative),
-    join(worktreePath, "dist", "client", flatRelative),
+    join(worktreePath, "dist", clean, "index.html"),
+    join(worktreePath, "dist", "client", clean, "index.html"),
+    join(worktreePath, "dist", `${clean}.html`),
+    join(worktreePath, "dist", "client", `${clean}.html`),
   ];
 
-  return candidates.find((candidate) => existsSync(candidate)) ?? null;
-};
+  return candidates.find((candidate) => existsSync(candidate));
+}
 
-const relativeToWorktree = (worktreePath: string, file: string): string =>
-  file.slice(worktreePath.length + 1).replace(/\\/g, "/");
+function lineOf(content: string, needle: string): number {
+  const index = content.indexOf(needle);
+  if (index < 0) return 1;
+  return content.slice(0, index).split("\n").length;
+}
 
-export async function scanSeo(worktreePath: string, pageSpec: PageSpec): Promise<ScanViolation[]> {
+export async function scanSeo(
+  worktreePath: string,
+  pageSpec: PageSpec | PageSpecV2,
+): Promise<ScanViolation[]> {
+  type SeoPage = {
+    path: string;
+    seo?: { title?: string; description?: string; canonical?: string };
+  };
+
+  const declaredPages = (pageSpec.content?.pages ?? []) as SeoPage[];
+  const pages: SeoPage[] = declaredPages.length > 0 ? declaredPages : [{ path: "/" }];
+  const project = pageSpec.project as
+    | { defaultLocale?: string; language?: string; locales?: string[] }
+    | undefined;
+  const defaultLocale = project?.defaultLocale ?? project?.language ?? "en";
+  const locales =
+    project?.locales && project.locales.length > 0 ? project.locales : [defaultLocale];
+  const hasFullSpec = Boolean(pageSpec.project && pageSpec.content);
+  const structuredData = pageSpec.seo?.structuredData ?? [];
   const violations: ScanViolation[] = [];
-
-  const pages =
-    pageSpec.content?.pages?.length > 0
-      ? pageSpec.content.pages.map((page) => ({
-          path: page.path,
-          seo: page.seo,
-        }))
-      : [{ path: "/", seo: undefined }];
 
   for (const page of pages) {
     const htmlPath = resolveHtmlPath(worktreePath, page.path);
-
     if (!htmlPath) {
       violations.push({
-        file: `dist${page.path === "/" ? "/index.html" : `${page.path.replace(/\/$/, "")}/index.html`}`,
+        file: page.path,
         rule: "seo-html-missing",
-        line: 0,
-        snippet: `HTML for page "${page.path}" not found. The build may have failed.`,
+        line: 1,
+        snippet: page.path,
       });
       continue;
     }
 
-    const html = await readFile(htmlPath, "utf-8");
-    const $ = cheerio.load(html);
+    const content = await readFile(htmlPath, "utf8");
     const file = relativeToWorktree(worktreePath, htmlPath);
+    const $ = load(content);
     const isHome = page.path === "/";
-    const expectedTitle =
-      page.seo?.title ?? (isHome ? pageSpec.seo.title : undefined);
-    const expectedDescription =
-      page.seo?.description ?? (isHome ? pageSpec.seo.description : undefined);
-    const expectedCanonical =
-      page.seo?.canonical ?? (isHome ? pageSpec.seo.canonical : undefined);
+    const expectedSeo = page.seo ?? (isHome ? pageSpec.seo : undefined);
+    const push = (rule: string, line: number, snippet: string): void => {
+      violations.push({ file, rule, line, snippet });
+    };
 
-    const title = $("title").text().trim();
+    const title = $("head title").first().text().trim();
     if (!title) {
-      violations.push({
-        file,
-        rule: "seo-title-missing",
-        line: 0,
-        snippet: "<title> is missing or empty",
-      });
-    } else if (expectedTitle && title !== expectedTitle) {
-      violations.push({
-        file,
-        rule: "seo-title-mismatch",
-        line: 0,
-        snippet: `Expected: "${expectedTitle}", found: "${title}"`,
-      });
+      push("seo-title-missing", 1, "<title>");
+    } else if (expectedSeo?.title && title !== expectedSeo.title) {
+      push("seo-title-mismatch", lineOf(content, "<title"), title);
     }
 
     const description = $('meta[name="description"]').attr("content")?.trim();
     if (!description) {
-      violations.push({
-        file,
-        rule: "seo-description-missing",
-        line: 0,
-        snippet: "Meta description is missing",
-      });
-    } else if (expectedDescription && description !== expectedDescription) {
-      violations.push({
-        file,
-        rule: "seo-description-mismatch",
-        line: 0,
-        snippet: `Expected: "${expectedDescription}", found: "${description}"`,
-      });
+      push("seo-description-missing", lineOf(content, "name=\"description\""), "meta description");
+    } else if (expectedSeo?.description && description !== expectedSeo.description) {
+      push("seo-description-mismatch", lineOf(content, "name=\"description\""), description);
     }
 
-    if (expectedCanonical) {
-      const canonical = $('link[rel="canonical"]').attr("href")?.trim();
-
+    if (expectedSeo?.canonical) {
+      const canonical = $('link[rel="canonical"]').attr("href");
       if (!canonical) {
-        violations.push({
-          file,
-          rule: "seo-canonical-missing",
-          line: 0,
-          snippet: "Canonical URL is missing",
-        });
-      } else if (canonical !== expectedCanonical) {
-        violations.push({
-          file,
-          rule: "seo-canonical-mismatch",
-          line: 0,
-          snippet: `Expected: "${expectedCanonical}", found: "${canonical}"`,
-        });
+        push("seo-canonical-missing", lineOf(content, "rel=\"canonical\""), expectedSeo.canonical);
+      } else if (canonical !== expectedSeo.canonical) {
+        push("seo-canonical-mismatch", lineOf(content, "rel=\"canonical\""), canonical);
       }
     }
 
     if (!$('meta[property="og:title"]').attr("content")) {
-      violations.push({
-        file,
-        rule: "seo-og-title-missing",
-        line: 0,
-        snippet: "og:title is missing",
-      });
+      push("seo-og-title-missing", lineOf(content, "og:title"), "og:title");
     }
-
     if (!$('meta[property="og:description"]').attr("content")) {
-      violations.push({
-        file,
-        rule: "seo-og-description-missing",
-        line: 0,
-        snippet: "og:description is missing",
-      });
+      push("seo-og-description-missing", lineOf(content, "og:description"), "og:description");
+    }
+    if (!$('meta[name="twitter:card"]').attr("content")) {
+      push("seo-twitter-card-missing", lineOf(content, "twitter:card"), "twitter:card");
     }
 
-    if (!$('meta[name="twitter:card"]').attr("content")) {
-      violations.push({
-        file,
-        rule: "seo-twitter-card-missing",
-        line: 0,
-        snippet: "twitter:card is missing",
-      });
+    if (hasFullSpec) {
+      const ogImage = $('meta[property="og:image"]').attr("content");
+      if (!ogImage) {
+        push("seo-og-image-missing", lineOf(content, "og:image"), "og:image");
+      } else if (!/^https?:\/\//.test(ogImage)) {
+        push("seo-og-image-relative", lineOf(content, "og:image"), ogImage);
+      }
     }
 
     const h1Count = $("h1").length;
     if (h1Count !== 1) {
-      violations.push({
-        file,
-        rule: "seo-h1-count",
-        line: 0,
-        snippet: `Expected 1 <h1>, found ${h1Count}`,
-      });
+      push("seo-h1-count", lineOf(content, "<h1"), String(h1Count));
     }
 
-    $("img").each((_, el) => {
-      const alt = $(el).attr("alt");
-      const src = $(el).attr("src") || "unknown";
-
-      if (alt === undefined) {
-        violations.push({
-          file,
-          rule: "seo-img-alt-missing",
-          line: 0,
-          snippet: `Image "${src}" has no alt attribute (use alt="" for decorative images)`,
-        });
+    $("img").each((_, element) => {
+      if (!$(element).attr("alt") && $(element).attr("alt") !== "") {
+        const src = $(element).attr("src") ?? "";
+        push(
+          "seo-img-alt-missing",
+          lineOf(content, "<img"),
+          `Image "${src}" has no alt attribute (use alt="" for decorative images)`,
+        );
       }
     });
+
+    const lang = $("html").attr("lang");
+    if (!lang) {
+      push("seo-lang-missing", 1, "<html>");
+    } else if (lang.split("-")[0]?.toLowerCase() !== defaultLocale.split("-")[0]?.toLowerCase()) {
+      push("seo-lang-mismatch", lineOf(content, "<html"), lang);
+    }
+
+    if (hasFullSpec) {
+      const alternates = $('link[rel="alternate"][hreflang]');
+      if (locales.length === 1 && alternates.length > 0) {
+        push("seo-hreflang-forbidden", lineOf(content, "hreflang"), "hreflang");
+      } else if (locales.length > 1) {
+        for (const locale of [...locales, "x-default"]) {
+          const found = alternates
+            .toArray()
+            .some((element) => $(element).attr("hreflang") === locale);
+          if (!found) {
+            push("seo-hreflang-missing", lineOf(content, "hreflang"), locale);
+          }
+        }
+      }
+
+      const jsonLd = $('script[type="application/ld+json"]');
+      if (structuredData.length > 0 && jsonLd.length === 0) {
+        push("seo-jsonld-missing", lineOf(content, "application/ld+json"), "JSON-LD");
+      }
+      jsonLd.each((_, element) => {
+        try {
+          JSON.parse($(element).text());
+        } catch {
+          push("seo-jsonld-invalid", lineOf(content, "application/ld+json"), "JSON-LD");
+        }
+      });
+    }
+  }
+
+  if (hasFullSpec) {
+    const sitemapPath = join(worktreePath, "dist", "sitemap.xml");
+  if (!existsSync(sitemapPath)) {
+    violations.push({ file: "dist/sitemap.xml", rule: "seo-sitemap-missing", line: 1, snippet: "" });
+  } else {
+    const sitemap = await readFile(sitemapPath, "utf8");
+    for (const route of new Set(pages.map((page) => page.path))) {
+      if (!sitemap.includes(route)) {
+        violations.push({
+          file: "dist/sitemap.xml",
+          rule: "seo-sitemap-route-missing",
+          line: 1,
+          snippet: route,
+        });
+      }
+    }
+  }
+
+  const robotsPath = join(worktreePath, "dist", "robots.txt");
+  if (!existsSync(robotsPath)) {
+    violations.push({ file: "dist/robots.txt", rule: "seo-robots-missing", line: 1, snippet: "" });
+  } else {
+    const robots = await readFile(robotsPath, "utf8");
+    if (!/^Sitemap:\s*https?:\/\//im.test(robots)) {
+      violations.push({ file: "dist/robots.txt", rule: "seo-robots-sitemap", line: 1, snippet: "" });
+    }
+  }
+
+  const notFoundPath = join(worktreePath, "dist", "404.html");
+  if (!existsSync(notFoundPath)) {
+    violations.push({ file: "dist/404.html", rule: "seo-404-missing", line: 1, snippet: "" });
+  } else {
+    const notFound = await readFile(notFoundPath, "utf8");
+    if (!/noindex/i.test(notFound)) {
+      violations.push({ file: "dist/404.html", rule: "seo-404-indexable", line: 1, snippet: "" });
+    }
+  }
+
+  const manifestPath = join(worktreePath, "dist", "site.webmanifest");
+  if (!existsSync(manifestPath)) {
+    violations.push({ file: "dist/site.webmanifest", rule: "seo-manifest-missing", line: 1, snippet: "" });
+  } else {
+    try {
+      JSON.parse(await readFile(manifestPath, "utf8"));
+    } catch {
+      violations.push({ file: "dist/site.webmanifest", rule: "seo-manifest-invalid", line: 1, snippet: "" });
+    }
+  }
   }
 
   return violations;
