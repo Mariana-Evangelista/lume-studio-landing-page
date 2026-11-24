@@ -1,6 +1,7 @@
 import { createWorkflow } from "@mastra/core/workflows";
 import { z } from "zod";
 import { validateSpecStep } from "./steps/validate-spec-step";
+import { designManifestStep } from "./steps/design-manifest-step";
 import { createChangeStep } from "./steps/create-change-step";
 import { parseTasksStep } from "./steps/parse-tasks-step";
 import { createWorktreeStep } from "./steps/create-worktree-step";
@@ -31,6 +32,7 @@ export const websitesWorkflow = createWorkflow({
   },
 })
   .then(validateSpecStep)
+  .then(designManifestStep)
   .then(createChangeStep)
   .then(parseTasksStep)
   .then(createWorktreeStep)

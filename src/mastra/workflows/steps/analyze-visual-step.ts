@@ -46,6 +46,27 @@ export const analyzeVisualStep = createStep({
   execute: async ({ inputData }) => {
     const pageSpec = inputData.pageSpec as PageSpec
 
+    if (
+      (pageSpec as unknown as { designReference?: { type?: string } }).designReference?.type ===
+      "prototype"
+    ) {
+      return {
+        ...inputData,
+        visualTree: {
+          viewport: { width: 1440, height: 1024 },
+          sections: [
+            {
+              id: "prototype",
+              layout: "single-column" as const,
+              elements: ["design-manifest"],
+              constraints: [],
+            },
+          ],
+          constraints: [],
+        },
+      };
+    }
+
     const targetPage = inputData.pageId
       ? (pageSpec.content.pages ?? []).find((page) => page.id === inputData.pageId)
       : undefined;

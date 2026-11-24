@@ -1,6 +1,6 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
-import { validatePageSpec } from "../../../engine/validators/page-spec";
+import { validatePageSpecV2 } from "../../../engine/validators/page-spec-v2";
 
 export const validateSpecStep = createStep({
   id: "validate-spec",
@@ -15,7 +15,7 @@ export const validateSpecStep = createStep({
   }),
   retries: 0,
   execute: async ({ inputData }) => {
-    const result = validatePageSpec(inputData.pageSpec);
+    const result = validatePageSpecV2(inputData.pageSpec);
     if (!result.success) {
       throw new Error(
         `PageSpec invalid: ${result.errors.map((e) => `[${e.path}] ${e.message}`).join("; ")}`,

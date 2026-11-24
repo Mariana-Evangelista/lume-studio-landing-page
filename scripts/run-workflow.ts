@@ -3,14 +3,22 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { mastra } from "../src/mastra";
-import { PageSpecSchema } from "../src/engine/schemas";
+import { normalizePageSpec } from "../src/engine/normalizers/page-spec-v2";
 
 async function main() {
   console.warn("🚀 Starting the Website Engine...\n");
 
   const specPath = resolve(process.cwd(), "page-spec.json");
   const rawSpec = await readFile(specPath, "utf-8");
-  const pageSpec = PageSpecSchema.parse(JSON.parse(rawSpec));
+  const normalized = normalizePageSpec(JSON.parse(rawSpec));
+  if (!normalized.success) {
+    console.error("PageSpec invalido:");
+    for (const error of normalized.errors) {
+      console.error(`- [${error.path}] ${error.message}`);
+    }
+    process.exit(1);
+  }
+  const pageSpec = normalized.data;
 
   const workflow = mastra.getWorkflow("websites-workflow");
   const run = await workflow.createRun();
