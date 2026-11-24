@@ -1,6 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { glob } from "fast-glob";
+import fg from "fast-glob";
 import { normalizePageSpec } from "../../src/engine/normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../../src/engine/schemas";
 
@@ -63,7 +63,7 @@ function routeErrors(spec: PageSpecV2): LocalizationError[] {
 }
 
 async function hreflangErrors(root: string): Promise<LocalizationError[]> {
-  const files = await glob("src/{components,layouts,pages,config,static-data}/**/*.{astro,ts,tsx,js,jsx}", {
+  const files = await fg("src/{components,layouts,pages,config,static-data}/**/*.{astro,ts,tsx,js,jsx}", {
     cwd: root,
     absolute: true,
   });

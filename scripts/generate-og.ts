@@ -1,171 +1,102 @@
-import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
-import { chromium } from "@playwright/test";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import sharp from "sharp";
+import { site } from "../src/config/site";
 
-import pageSpec from "../page-spec.json";
-
-interface SpecSection {
-  id: string;
-  copy?: Record<string, Record<string, unknown>>;
-}
-
+const FAVICON_PATH = resolve("public/favicon.svg");
 const OUTPUT_PATH = resolve("public/og.png");
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-const staticFiles = new Map<string, string>([
-  ["/logo.svg", resolve("src/assets/shared/logo.svg")],
-  ["/underline.webp", resolve("src/assets/shared/underline.webp")],
-  ["/fonts/bbh-bartle-400.woff2", resolve("public/fonts/bbh-bartle-400.woff2")],
-  ["/fonts/josefin-sans.woff2", resolve("public/fonts/josefin-sans.woff2")],
-  ["/fonts/roboto-mono.woff2", resolve("public/fonts/roboto-mono.woff2")],
-]);
-
-const contentTypes: Record<string, string> = {
-  ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2",
-};
-
-const hero = (pageSpec.content.sections as unknown as SpecSection[]).find(
-  (section) => section.id === "hero",
-);
-
-const asText = (value: unknown): string | undefined =>
-  typeof value === "string" && value.length > 0 ? value : undefined;
-
-const name = asText(hero?.copy?.en?.name) ?? pageSpec.project.name;
-const role = asText(hero?.copy?.en?.role) ?? "";
-const domain = new URL(
-  pageSpec.project.baseUrl ?? pageSpec.seo.canonical,
-).hostname;
-
-const html = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <style>
-      @font-face {
-        font-family: "BBH Bartle";
-        src: url("/fonts/bbh-bartle-400.woff2") format("woff2");
-      }
-      @font-face {
-        font-family: "Josefin Sans";
-        src: url("/fonts/josefin-sans.woff2") format("woff2");
-        font-weight: 300 700;
-      }
-      @font-face {
-        font-family: "Roboto Mono";
-        src: url("/fonts/roboto-mono.woff2") format("woff2");
-        font-weight: 400 500;
-      }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; width: ${WIDTH}px; height: ${HEIGHT}px; }
-      body {
-        background: #011526;
-        color: #dfeff8;
-        font-family: "Josefin Sans", sans-serif;
-      }
-      .card {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        width: ${WIDTH}px;
-        height: ${HEIGHT}px;
-        padding: 72px 80px;
-        overflow: hidden;
-      }
-      .logo { width: 84px; height: 84px; }
-      .name {
-        margin: 0;
-        font-family: "BBH Bartle", sans-serif;
-        font-size: 72px;
-        line-height: 1;
-        color: #cc9c33;
-      }
-      .role {
-        margin: 22px 0 0;
-        font-size: 34px;
-        line-height: 1.15;
-        color: #dfeff8;
-      }
-      .underline { width: 420px; margin-top: 18px; opacity: 0.9; }
-      .domain {
-        align-self: flex-end;
-        margin: 0;
-        font-family: "Roboto Mono", monospace;
-        font-size: 22px;
-        letter-spacing: 0.02em;
-        color: #28a2ad;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="card">
-      <img class="logo" src="/logo.svg" alt="" />
-      <div>
-        <h1 class="name">${name}</h1>
-        <p class="role">${role}</p>
-        <img class="underline" src="/underline.webp" alt="" />
-      </div>
-      <p class="domain">${domain}</p>
-    </div>
-  </body>
-</html>`;
-
-const server = createServer(async (request, response) => {
-  const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-
-  if (pathname === "/") {
-    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    response.end(html);
-    return;
-  }
-
-  const file = staticFiles.get(pathname);
-
-  if (!file) {
-    response.writeHead(404);
-    response.end();
-    return;
-  }
-
-  const body = await readFile(file);
-  response.writeHead(200, {
-    "Content-Type": contentTypes[extname(file)] ?? "application/octet-stream",
-  });
-  response.end(body);
-});
-
-await new Promise<void>((resolveListen) => {
-  server.listen(0, "127.0.0.1", resolveListen);
-});
-
-const address = server.address();
-const port = typeof address === "object" && address ? address.port : 0;
-
-const browser = await chromium.launch();
-
-try {
-  const page = await browser.newPage({
-    viewport: { width: WIDTH, height: HEIGHT },
-    deviceScaleFactor: 1,
-  });
-
-  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() =>
-    Promise.all(
-      Array.from(document.images).map((image) =>
-        image.decode().catch(() => undefined),
-      ),
-    ),
-  );
-  await page.screenshot({ path: OUTPUT_PATH, type: "png" });
-} finally {
-  await browser.close();
-  server.close();
+function escapeXml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
 }
 
-console.warn(`✅ Open Graph image generated at: ${OUTPUT_PATH}`);
+function wrapText(value: string, maxLength: number): string[] {
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of value.split(/\s+/).filter(Boolean)) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length > maxLength && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = candidate;
+    }
+  }
+
+  if (current) lines.push(current);
+  return lines;
+}
+
+function textLines(
+  lines: string[],
+  x: number,
+  y: number,
+  lineHeight: number,
+  attributes: string,
+): string {
+  return lines
+    .map(
+      (line, index) =>
+        `<text x="${x}" y="${y + index * lineHeight}" ${attributes}>${escapeXml(line)}</text>`,
+    )
+    .join("\n");
+}
+
+const title = site.title || site.name;
+const titleLines = wrapText(title, 22);
+const titleFontSize = titleLines.length > 1 ? 58 : 76;
+const titleLineHeight = titleFontSize + 10;
+const descriptionLines = wrapText(site.description, 54);
+const domain = new URL(site.url).hostname;
+const descriptionY = 250 + titleLines.length * titleLineHeight + 18;
+
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${site.themeColor}" />
+  <rect x="80" y="470" width="140" height="6" fill="#ffffff" opacity="0.9" />
+  ${textLines(titleLines, 80, 250, titleLineHeight, `font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="${titleFontSize}" font-weight="700" fill="#ffffff"`)}
+  ${textLines(descriptionLines, 80, descriptionY, 44, 'font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="30" fill="#ffffff" opacity="0.92"')}
+  <text x="80" y="560" font-family="Consolas, Menlo, monospace" font-size="24" fill="#ffffff" opacity="0.85">${escapeXml(domain)}</text>
+</svg>`;
+
+function normalizeFavicon(svgContent: string): Buffer {
+  const recolored = svgContent
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<svg\b([^>]*)>/i, (_match, attributes: string) => {
+      const withoutFill = attributes.replace(/\sfill\s*=\s*"[^"]*"/i, "");
+      return `<svg${withoutFill} fill="#ffffff">`;
+    });
+
+  return Buffer.from(recolored, "utf8");
+}
+
+async function main(): Promise<void> {
+  const icon = await sharp(normalizeFavicon(await readFile(FAVICON_PATH, "utf8")), {
+    density: 600,
+  })
+    .resize(84, 84, { fit: "contain" })
+    .png()
+    .toBuffer();
+
+  await sharp(Buffer.from(svg, "utf8"))
+    .composite([{ input: icon, left: 80, top: 64 }])
+    .png()
+    .toFile(OUTPUT_PATH);
+
+  console.warn(`✅ Open Graph image generated at: ${OUTPUT_PATH}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error: unknown) => {
+    console.error((error as Error).message);
+    process.exitCode = 1;
+  });
+}

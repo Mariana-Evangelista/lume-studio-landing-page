@@ -43,6 +43,7 @@ export const WORKFLOW_REMOVE_PATHS = [
   "scripts/design",
   "scripts/checks",
   "scripts/smokes",
+  "scripts/pilots",
   "scripts/cleanup-workflow.ts",
   "scripts/doctor.ts",
   "scripts/eject.ts",
@@ -157,6 +158,7 @@ export const WORKFLOW_PATH_ROOTS = [
   "scripts/design",
   "scripts/checks",
   "scripts/smokes",
+  "scripts/pilots",
 ] as const;
 
 export const WORKFLOW_SCRIPT_FILES = [
