@@ -13,8 +13,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "astro check",
-    "validate:skills": "npx tsx scripts/validate-skills.ts",
-    "check:imports": "npx tsx scripts/check-imports.ts",
+    "workflow:doctor": "npx tsx scripts/doctor.ts",
+    "validate:skills": "npx tsx scripts/smokes/validate-skills.ts",
+    "check:imports": "npx tsx scripts/smokes/check-imports.ts",
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:unit:watch": "vitest --config vitest.config.ts",
@@ -32,10 +33,12 @@
     "generate:schema": "npx tsx scripts/generate-spec-schema.ts",
     "generate:icons": "npx tsx scripts/generate-icons.ts",
     "generate:og": "npx tsx scripts/generate-og.ts",
-    "smoke:acp": "npx tsx scripts/smoke-acp.ts",
-    "smoke:vision": "npx tsx scripts/smoke-vision-acp.ts",
-    "smoke:worktree": "npx tsx scripts/smoke-worktree.ts",
-    "smoke:worktree:orca": "npx tsx scripts/smoke-worktree-orca.ts"
+    "smoke:acp": "npx tsx scripts/smokes/smoke-acp.ts",
+    "smoke:vision": "npx tsx scripts/smokes/smoke-vision-acp.ts",
+    "smoke:worktree": "npx tsx scripts/smokes/smoke-worktree.ts",
+    "smoke:worktree:orca": "npx tsx scripts/smokes/smoke-worktree-orca.ts",
+    "smoke:workflow": "npx tsx scripts/smokes/smoke-workflow.ts",
+    "smoke:resume-workflow": "npx tsx scripts/smokes/smoke-resume-workflow.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.9",
