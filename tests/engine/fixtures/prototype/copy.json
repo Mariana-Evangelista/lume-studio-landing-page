@@ -1,0 +1,23 @@
+{
+  "nav": {
+    "brand": "ACME",
+    "links": [
+      { "label": "Product", "href": "#product" },
+      { "label": "Pricing", "href": "#pricing" }
+    ]
+  },
+  "hero": {
+    "eyebrow": "Ship faster",
+    "headline": "Build faster with ACME",
+    "subheadline": "The platform for teams that want to deliver faster.",
+    "primaryCta": "Start free",
+    "secondaryCta": "See how it works"
+  },
+  "features": {
+    "title": "Everything you need",
+    "items": [
+      { "title": "Fast", "description": "Ship in minutes." },
+      { "title": "Reliable", "description": "Built for production." }
+    ]
+  }
+}

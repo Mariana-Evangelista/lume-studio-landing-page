@@ -1,0 +1,22 @@
+{
+  "chosenDirection": "Editorial SaaS with warm neutrals and a single blue accent.",
+  "humanDirectionNote": "Let the hero headline carry the weight.",
+  "effectiveTokens": {
+    "color.accent": "#2563eb",
+    "color.surface": "#ffffff",
+    "font.sans": "Inter, system-ui, sans-serif"
+  },
+  "structure": "Navigation, hero, features.",
+  "copySummary": "Direct, benefit-led, no hype.",
+  "assetUsage": [],
+  "references": [
+    { "role": "Hero composition", "directionFit": "high", "evidenceCount": 2 }
+  ],
+  "referenceBoard": "Minimal SaaS with generous whitespace.",
+  "researchCoverage": "Hero and feature grid patterns.",
+  "visualBriefDigest": "Quiet confidence, strong typography, one accent.",
+  "junctionResult": "Prototype and brief agree on hierarchy.",
+  "visualAudit": "Contrast and spacing pass.",
+  "elevationResult": "Hero hierarchy elevated.",
+  "qualityGateResult": "pass"
+}
