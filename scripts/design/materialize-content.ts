@@ -1,0 +1,320 @@
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { normalizePageSpec } from "../../src/engine/normalizers/page-spec-v2";
+import type { PageSpecV2, PageV2 } from "../../src/engine/schemas";
+import { validatePrototypePackage } from "./prototype-package";
+
+export type MaterializeError = { path: string; message: string; code: string };
+
+export type MaterializeOptions = {
+  root?: string;
+  spec: unknown;
+  prototypeRoot?: string;
+  force?: boolean;
+  dryRun?: boolean;
+};
+
+export type MaterializeResult =
+  | { success: true; files: string[]; warnings: string[] }
+  | { success: false; errors: MaterializeError[]; warnings: string[] };
+
+type GeneratedFile = { path: string; content: string };
+
+function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
+}
+
+function pageLocale(path: string, spec: PageSpecV2): string {
+  const locales = spec.project.locales;
+  const match = locales
+    .filter((locale) => locale !== spec.project.defaultLocale)
+    .find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
+
+  return match ?? spec.project.defaultLocale;
+}
+
+function pagesFor(spec: PageSpecV2): PageV2[] {
+  if (spec.content.pages.length > 0) return spec.content.pages;
+
+  return [
+    {
+      id: "home",
+      path: "/",
+      name: spec.project.name,
+      type: "landing",
+      sections: spec.content.sections,
+    },
+  ];
+}
+
+function legacyCopy(spec: PageSpecV2): Record<string, unknown> {
+  const copy: Record<string, unknown> = {};
+  const allSections = [
+    ...spec.content.sections,
+    ...spec.content.pages.flatMap((page) => page.sections),
+  ];
+
+  for (const section of allSections) {
+    if (section.copy) copy[section.copyKey ?? section.id] = section.copy;
+  }
+
+  return copy;
+}
+
+function tokenName(key: string): string {
+  if (key.startsWith("--")) return key;
+  const normalized = key.replace(/\./g, "-").replace(/[^a-zA-Z0-9-]/g, "-");
+  return `--${normalized}`;
+}
+
+function themeCss(tokens: Record<string, unknown>): string {
+  const lines = Object.entries(tokens)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    .map(([key, value]) => `  ${tokenName(key)}: ${value};`);
+
+  return `@theme {\n${lines.join("\n")}\n}\n`;
+}
+
+function siteModule(spec: PageSpecV2, report: Record<string, unknown>): string {
+  const tokens = (report.effectiveTokens ?? {}) as Record<string, unknown>;
+  const accent = typeof tokens["color.accent"] === "string" ? tokens["color.accent"] : "#2563eb";
+  const url = spec.project.baseUrl ?? spec.seo.canonical ?? "http://localhost:4321";
+  const site = {
+    name: spec.project.name,
+    title: spec.seo.title,
+    description: spec.seo.description,
+    url,
+    defaultLocale: spec.project.defaultLocale,
+    locales: spec.project.locales,
+    isMultilingual: spec.project.locales.length > 1,
+    locale: spec.project.defaultLocale.replace("-", "_"),
+    language: spec.project.defaultLocale,
+    robots: spec.seo.robots,
+    keywords: spec.seo.keywords,
+    themeColor: accent,
+    ogImage: {
+      path: "/og.png",
+      alt: spec.seo.title,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+    },
+    twitterCard: "summary_large_image",
+  };
+
+  return `export const site = ${JSON.stringify(site, null, 2)} as const;\n\nexport type SiteConfig = typeof site;\n\nexport function absoluteUrl(path: string): string {\n  return new URL(path, site.url).href;\n}\n`;
+}
+
+function contentModule(copy: Record<string, unknown>, importPrefix: string): string {
+  return `import type { SiteContent } from "${importPrefix}/types";\n\nexport const siteContent = ${JSON.stringify(copy, null, 2)} as const satisfies SiteContent;\n`;
+}
+
+function pagesModule(pages: PageV2[], spec: PageSpecV2): string {
+  const value = pages.map((page) => ({
+    id: page.id,
+    path: page.path,
+    name: page.name,
+    sections: page.sections.map((section) => section.id),
+    locale: pageLocale(page.path, spec),
+  }));
+
+  return `import type { PageDefinition } from "./types";\n\nexport const pages = ${JSON.stringify(value, null, 2)} as const satisfies readonly PageDefinition[];\n\nexport const defaultPage = pages[0];\n`;
+}
+
+function routingModule(): string {
+  return `import { site } from "../config/site";\n\nexport const locales = site.locales;\nexport const defaultLocale = site.defaultLocale;\nexport const isMultilingual = site.isMultilingual;\n\nexport type Locale = (typeof locales)[number];\n\nexport function isLocale(value: string): value is Locale {\n  return (locales as readonly string[]).includes(value);\n}\n\nexport function localeFromPath(path: string): Locale {\n  for (const locale of locales) {\n    if (locale === defaultLocale) continue;\n    if (path === \`/\${locale}\` || path.startsWith(\`/\${locale}/\`)) return locale;\n  }\n  return defaultLocale;\n}\n\nexport function localizePath(path: string, locale: Locale): string {\n  if (locale === defaultLocale) return path;\n  return path === "/" ? \`/\${locale}/\` : \`/\${locale}\${path}\`;\n}\n`;
+}
+
+function localeModule(): string {
+  return `export { defaultLocale, isLocale, localeFromPath, locales } from "./routing";\nexport type { Locale } from "./routing";\n`;
+}
+
+function i18nContentModule(locales: readonly string[]): string {
+  const imports = locales
+    .map((locale, index) => {
+      const identifier = `content${index}`;
+      return `import ${identifier} from "../static-data/${locale}/site-content";`;
+    })
+    .join("\n");
+  const entries = locales
+    .map((locale, index) => `  ${JSON.stringify(locale)}: content${index},`)
+    .join("\n");
+
+  return `${imports}\nimport type { SiteContent } from "../static-data/types";\nimport { defaultLocale, isLocale } from "./routing";\n\nconst contentByLocale: Record<string, SiteContent> = {\n${entries}\n};\n\nexport function getContent(locale: string): SiteContent {\n  return contentByLocale[isLocale(locale) ? locale : defaultLocale] ?? contentByLocale[defaultLocale]!;\n}\n\nexport type { SiteContent };\n`;
+}
+
+async function ensureThemeImport(root: string): Promise<string> {
+  const path = join(root, "src/styles/global.css");
+  const importLine = '@import "./theme.css";';
+
+  if (!(await exists(path))) {
+    return `@import "tailwindcss";\n${importLine}\n`;
+  }
+
+  const current = await readFile(path, "utf8");
+  if (current.includes(importLine)) return current;
+  return `${current.trimEnd()}\n${importLine}\n`;
+}
+
+export async function materializeContent(options: MaterializeOptions): Promise<MaterializeResult> {
+  const root = resolve(options.root ?? process.cwd());
+  const normalized = normalizePageSpec(options.spec);
+  const warnings: string[] = [];
+
+  if (!normalized.success) {
+    return {
+      success: false,
+      warnings,
+      errors: normalized.errors.map((error) => ({
+        path: error.path,
+        message: error.message,
+        code: error.code,
+      })),
+    };
+  }
+
+  const spec = normalized.data;
+  let copy: Record<string, unknown>;
+  let report: Record<string, unknown> = {};
+
+  if (spec.designReference.type === "prototype") {
+    const prototypeRoot = options.prototypeRoot
+      ? isAbsolute(options.prototypeRoot)
+        ? options.prototypeRoot
+        : join(root, options.prototypeRoot)
+      : join(root, spec.designReference.root);
+    const packageResult = validatePrototypePackage(prototypeRoot, {
+      entry: spec.designReference.entry,
+      requireScreenshots: false,
+    });
+
+    if (!packageResult.success) {
+      return { success: false, warnings: packageResult.warnings, errors: packageResult.errors };
+    }
+
+    warnings.push(...packageResult.warnings);
+    copy = packageResult.copy ?? {};
+    report = packageResult.report ?? {};
+  } else {
+    copy = legacyCopy(spec);
+    if (Object.keys(copy).length === 0) {
+      return {
+        success: false,
+        warnings,
+        errors: [{ path: "copy", message: "No copy source found.", code: "copy_missing" }],
+      };
+    }
+  }
+
+  if (Object.keys(copy).length === 0) {
+    return {
+      success: false,
+      warnings,
+      errors: [{ path: "copy", message: "copy.json is empty.", code: "copy_missing" }],
+    };
+  }
+
+  const pages = pagesFor(spec);
+  const files: GeneratedFile[] = [];
+  const effectiveTokens = (report.effectiveTokens as Record<string, unknown> | undefined) ?? {};
+
+  files.push({
+    path: "src/static-data/site-content.ts",
+    content: contentModule(copy, "."),
+  });
+  files.push({ path: "src/static-data/pages.ts", content: pagesModule(pages, spec) });
+  files.push({ path: "src/config/site.ts", content: siteModule(spec, report) });
+  files.push({ path: "src/styles/theme.css", content: themeCss(effectiveTokens) });
+
+  if (spec.project.locales.length > 1) {
+    for (const locale of spec.project.locales) {
+      files.push({
+        path: `src/static-data/${locale}/site-content.ts`,
+        content: contentModule(copy, ".."),
+      });
+    }
+    files.push({ path: "src/i18n/routing.ts", content: routingModule() });
+    files.push({ path: "src/i18n/locale.ts", content: localeModule() });
+    files.push({ path: "src/i18n/content.ts", content: i18nContentModule(spec.project.locales) });
+  }
+
+  const globalCss = await ensureThemeImport(root);
+  files.push({ path: "src/styles/global.css", content: globalCss });
+
+  if (options.dryRun) {
+    return { success: true, warnings, files: files.map((file) => file.path) };
+  }
+
+  const conflicts = options.force
+    ? []
+    : await Promise.all(
+        files
+          .filter((file) => file.path !== "src/styles/global.css")
+          .map(async (file) => ((await exists(join(root, file.path))) ? file.path : undefined)),
+      ).then((paths) => paths.filter((path): path is string => Boolean(path)));
+
+  if (conflicts.length > 0) {
+    return {
+      success: false,
+      warnings,
+      errors: conflicts.map((path) => ({
+        path,
+        message: "File exists; pass --force to overwrite.",
+        code: "file_exists",
+      })),
+    };
+  }
+
+  for (const file of files) {
+    const path = join(root, file.path);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, file.content, "utf8");
+  }
+
+  return { success: true, warnings, files: files.map((file) => file.path) };
+}
+
+function parseArgs(argv: string[]): MaterializeOptions & { specPath: string } {
+  const args = [...argv];
+  let specPath = "page-spec.v2.example.json";
+  let root = process.cwd();
+  let prototypeRoot: string | undefined;
+  let force = false;
+  let dryRun = false;
+
+  while (args.length > 0) {
+    const arg = args.shift();
+    if (arg === "--spec") specPath = args.shift() ?? specPath;
+    else if (arg === "--root") root = args.shift() ?? root;
+    else if (arg === "--prototype") prototypeRoot = args.shift();
+    else if (arg === "--force") force = true;
+    else if (arg === "--dry-run") dryRun = true;
+  }
+
+  return { specPath, root, prototypeRoot, force, dryRun, spec: {} };
+}
+
+async function main(): Promise<void> {
+  const { specPath, ...options } = parseArgs(process.argv.slice(2));
+  const absoluteSpec = isAbsolute(specPath) ? specPath : join(process.cwd(), specPath);
+  const spec = JSON.parse(await readFile(absoluteSpec, "utf8")) as unknown;
+  const result = await materializeContent({ ...options, spec });
+
+  for (const warning of result.warnings) console.warn(`warning: ${warning}`);
+
+  if (!result.success) {
+    for (const error of result.errors) console.error(`[${error.code}] ${error.path}: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  for (const file of result.files) console.warn(`wrote ${file}`);
+}
+
+const isCli = process.argv[1]?.endsWith("materialize-content.ts") ?? false;
+if (isCli) {
+  void main();
+}

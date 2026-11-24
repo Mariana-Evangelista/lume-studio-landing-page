@@ -19,6 +19,8 @@
     "design:verify": "npx tsx scripts/design/verify.ts",
     "design:manifest": "npx tsx scripts/design/manifest.ts",
     "design:capture": "npx tsx scripts/design/capture.ts",
+    "content:materialize": "npx tsx scripts/design/materialize-content.ts",
+    "check:localization": "npx tsx scripts/design/check-localization.ts",
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:unit:watch": "vitest --config vitest.config.ts",
