@@ -49,7 +49,22 @@ export const createWorktreeStep = createStep({
       console.warn(`⚠️ [create-worktree] Failed to fetch origin: ${(err as Error).message}`);
     }
 
-    const baseRef = "origin/master";
+    const baseRef = await (async () => {
+    if (process.env.BASE_REF) {
+      return process.env.BASE_REF;
+    }
+
+    try {
+      const { stdout } = await execFileAsync(
+        "git",
+        ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
+        { cwd: repoRoot },
+      );
+      return stdout.trim() || "origin/master";
+    } catch {
+      return "origin/master";
+    }
+  })();
     const branch = buildBranchName(inputData.projectId, inputData.changeId, inputData.taskId);
 
     console.warn(`🌿 [create-worktree] Creating branch ${branch} from ${baseRef}...`);
