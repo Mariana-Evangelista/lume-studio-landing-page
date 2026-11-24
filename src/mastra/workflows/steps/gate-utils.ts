@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { load } from "cheerio";
 import fg from "fast-glob";
 import ts from "typescript";
-import type { PageSpec, PageSpecV2 } from "../../../engine/schemas";
+import type { GateError, PageSpec, PageSpecV2 } from "../../../engine/schemas";
 
 export type ScanViolation = {
   file: string;
@@ -12,6 +12,67 @@ export type ScanViolation = {
   line: number;
   snippet: string;
 };
+
+const GATE_OUTPUT_LIMIT = 8000;
+
+export type GateErrorInput = {
+  gate: string;
+  command?: string;
+  error?: unknown;
+  summary?: string;
+  artifacts?: string[];
+};
+
+function truncate(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  return value.length > GATE_OUTPUT_LIMIT
+    ? `${value.slice(0, GATE_OUTPUT_LIMIT)}\n…output truncated`
+    : value;
+}
+
+/**
+ * Normalizes a child-process or step failure into the payload the repair loop
+ * reads from `.workflow/gate-error.json`.
+ */
+export function toGateError(input: GateErrorInput): GateError {
+  const value = input.error as
+    | {
+        message?: string;
+        stdout?: string;
+        stderr?: string;
+        code?: number | string;
+        status?: number;
+      }
+    | undefined;
+  const parts = (
+    typeof input.error === "string"
+      ? [input.error]
+      : [value?.message, value?.stdout, value?.stderr]
+  ).filter((part): part is string => Boolean(part));
+  const summary = truncate(input.summary ?? parts.join("\n")) || "Gate failed.";
+  const exitCode =
+    typeof value?.code === "number"
+      ? value.code
+      : typeof value?.status === "number"
+        ? value.status
+        : undefined;
+
+  return {
+    gate: input.gate,
+    command: input.command,
+    exitCode,
+    summary,
+    artifacts: input.artifacts ?? [],
+    stdout: truncate(value?.stdout),
+    stderr: truncate(value?.stderr),
+  };
+}
+
+export function existingArtifacts(worktreePath: string, candidates: string[]): string[] {
+  return candidates.filter((candidate) =>
+    existsSync(join(worktreePath, candidate)),
+  );
+}
 
 const STYLE_TAG_PATTERN = /<\s*style\b/i;
 const INLINE_STYLE_PATTERN = /\sstyle\s*=\s*["']/i;

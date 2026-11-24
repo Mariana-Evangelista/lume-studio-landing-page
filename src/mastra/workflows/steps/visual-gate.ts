@@ -1,0 +1,590 @@
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { constants, existsSync } from "node:fs";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { chromium, type Browser, type Page } from "playwright";
+import sharp from "sharp";
+import {
+  DesignManifestSchema,
+  type DesignManifest,
+  type GateError,
+  type PageSpecV2,
+} from "../../../engine/schemas";
+import { toGateError } from "./gate-utils";
+import { comparePngImages, isUsableReference } from "./visual-compare";
+import {
+  resolveExistingScreenshot,
+  resolveGateViewports,
+  resolveScreenshotCandidates,
+  resolveTargetPage,
+  resolveTargetSection,
+  resolveVisualReferenceMode,
+  type GateBox,
+} from "./visual-gate-plan";
+
+const execFileAsync = promisify(execFile);
+
+const DEFAULT_MANIFEST_PATH = ".workflow/design-manifest.json";
+const PREVIEW_TIMEOUT_MS = 30_000;
+
+export type VisualGateInput = {
+  worktreePath: string;
+  pageSpec: PageSpecV2;
+  pageId?: string;
+  sectionId: string;
+  manifestPath?: string;
+};
+
+export type VisualGateComparison = {
+  viewport: string;
+  reference: string;
+  actual: string;
+  diff: string;
+  diffRatio: number;
+};
+
+export type VisualGateResult =
+  | {
+      ok: true;
+      status: "passed" | "skipped";
+      summary: string;
+      warnings: string[];
+      comparisons: VisualGateComparison[];
+    }
+  | {
+      ok: false;
+      status: "failed";
+      summary: string;
+      warnings: string[];
+      comparisons: VisualGateComparison[];
+      gateError: GateError;
+    };
+
+type PreviewHandle = {
+  url: string;
+  close: () => Promise<void>;
+};
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function artifactKey(...parts: Array<string | undefined>): string {
+  return parts
+    .filter((part): part is string => Boolean(part))
+    .join("-")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-");
+}
+
+function toWorktreeRelative(worktreePath: string, path: string): string {
+  return path.slice(worktreePath.length + 1).replaceAll("\\", "/");
+}
+
+async function readDesignManifest(
+  worktreePath: string,
+  manifestPath: string,
+): Promise<{ manifest?: DesignManifest; warning?: string }> {
+  const path = join(worktreePath, manifestPath);
+  if (!existsSync(path)) {
+    return { warning: `${manifestPath} was not found.` };
+  }
+
+  try {
+    const parsed = DesignManifestSchema.safeParse(
+      JSON.parse(await readFile(path, "utf8")),
+    );
+    if (!parsed.success) {
+      return {
+        warning: `${manifestPath} is invalid: ${parsed.error.issues
+          .map((issue) => issue.message)
+          .join("; ")}`,
+      };
+    }
+    return { manifest: parsed.data };
+  } catch (error) {
+    return {
+      warning: `${manifestPath} is unreadable: ${errorMessage(error)}`,
+    };
+  }
+}
+
+async function ensureDist(worktreePath: string): Promise<void> {
+  try {
+    await access(join(worktreePath, "dist"), constants.F_OK);
+  } catch {
+    await execFileAsync("npm", ["run", "build"], {
+      cwd: worktreePath,
+      shell: true,
+      timeout: 300_000,
+      maxBuffer: 20 * 1024 * 1024,
+    });
+  }
+}
+
+async function getEphemeralPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close();
+        reject(new Error("Could not reserve an ephemeral preview port."));
+        return;
+      }
+      const { port } = address;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitForServer(
+  url: string,
+  timeoutMs: number,
+  getOutput: () => string,
+): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(2_000),
+      });
+      if (response.ok) return;
+    } catch {
+      void 0;
+    }
+    await delay(500);
+  }
+  throw new Error(
+    `Preview server did not respond at ${url} within ${timeoutMs}ms.\n${getOutput().slice(-2_000)}`,
+  );
+}
+
+async function stopPreview(child: ChildProcess): Promise<void> {
+  if (!child.pid || child.exitCode !== null) return;
+
+  const exited = new Promise<void>((resolve) => {
+    child.once("exit", () => resolve());
+  });
+
+  if (process.platform === "win32") {
+    await execFileAsync("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+      shell: true,
+    }).catch(() => undefined);
+  } else {
+    child.kill("SIGTERM");
+  }
+
+  await Promise.race([exited, delay(5_000)]);
+}
+
+async function startPreview(worktreePath: string): Promise<PreviewHandle> {
+  await ensureDist(worktreePath);
+  const port = await getEphemeralPort();
+  const url = `http://127.0.0.1:${port}`;
+  let output = "";
+  const child = spawn(
+    "npx",
+    ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)],
+    {
+      cwd: worktreePath,
+      shell: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  child.stdout?.on("data", (chunk: Buffer | string) => {
+    output += String(chunk);
+  });
+  child.stderr?.on("data", (chunk: Buffer | string) => {
+    output += String(chunk);
+  });
+
+  const getOutput = (): string => output;
+
+  try {
+    await waitForServer(url, PREVIEW_TIMEOUT_MS, getOutput);
+  } catch (error) {
+    await stopPreview(child);
+    throw new Error(`${errorMessage(error)}\n${getOutput().slice(-2_000)}`, {
+      cause: error,
+    });
+  }
+
+  return {
+    url,
+    close: () => stopPreview(child),
+  };
+}
+
+function sectionLocator(page: Page, sectionId: string) {
+  return page.locator(`#${sectionId}`).first();
+}
+
+async function captureSection(
+  browser: Browser,
+  input: {
+    url: string;
+    viewport: {
+      width: number;
+      height: number;
+      isMobile: boolean;
+      deviceScaleFactor?: number;
+    };
+    sectionId: string;
+    outputPath: string;
+  },
+): Promise<Buffer> {
+  const context = await browser.newContext({
+    viewport: {
+      width: input.viewport.width,
+      height: input.viewport.height,
+    },
+    deviceScaleFactor: input.viewport.deviceScaleFactor ?? 1,
+    isMobile: input.viewport.isMobile,
+  });
+
+  try {
+    const page = await context.newPage();
+    await page.goto(input.url, { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return true;
+    });
+
+    let element = sectionLocator(page, input.sectionId);
+    if ((await element.count()) === 0) {
+      element = page.locator(`[data-section="${input.sectionId}"]`).first();
+    }
+    if ((await element.count()) === 0) {
+      throw new Error(
+        `Element #${input.sectionId} or [data-section="${input.sectionId}"] was not found on the page.`,
+      );
+    }
+
+    await element.scrollIntoViewIfNeeded();
+    return await element.screenshot({
+      path: input.outputPath,
+      animations: "disabled",
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+async function cropReference(
+  reference: Buffer,
+  crop: GateBox,
+): Promise<Buffer | undefined> {
+  const metadata = await sharp(reference).metadata();
+  if (!isUsableReference(metadata.width, metadata.height)) return undefined;
+
+  const left = Math.max(
+    0,
+    Math.min(Math.round(crop.x), (metadata.width ?? 1) - 1),
+  );
+  const top = Math.max(
+    0,
+    Math.min(Math.round(crop.y), (metadata.height ?? 1) - 1),
+  );
+  const width = Math.min(Math.round(crop.width), (metadata.width ?? 1) - left);
+  const height = Math.min(
+    Math.round(crop.height),
+    (metadata.height ?? 1) - top,
+  );
+  if (!isUsableReference(width, height)) return undefined;
+
+  return sharp(reference).extract({ left, top, width, height }).png().toBuffer();
+}
+
+export async function runVisualGate(
+  input: VisualGateInput,
+): Promise<VisualGateResult> {
+  const warnings: string[] = [];
+  const { pageSpec } = input;
+  const section = resolveTargetSection(
+    pageSpec,
+    input.pageId,
+    input.sectionId,
+  );
+
+  if (input.sectionId === "global") {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: "Visual gate skipped: global tasks have no section screenshot.",
+      warnings,
+      comparisons: [],
+    };
+  }
+
+  if (input.pageId && !resolveTargetPage(pageSpec, input.pageId)) {
+    const summary = `Visual gate failed: page "${input.pageId}" was not found in content.pages.`;
+    return {
+      ok: false,
+      status: "failed",
+      summary,
+      warnings,
+      comparisons: [],
+      gateError: toGateError({
+        gate: "visual",
+        command: "prototype-section-compare",
+        summary,
+      }),
+    };
+  }
+
+  if (!section) {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: `Visual gate skipped: section "${input.sectionId}" is not declared in the PageSpec.`,
+      warnings,
+      comparisons: [],
+    };
+  }
+
+  const mode = resolveVisualReferenceMode(pageSpec);
+  const manifestPath = input.manifestPath ?? DEFAULT_MANIFEST_PATH;
+  let manifest: DesignManifest | undefined;
+
+  if (mode.mode === "prototype") {
+    const loaded = await readDesignManifest(input.worktreePath, manifestPath);
+    manifest = loaded.manifest;
+    if (loaded.warning) warnings.push(loaded.warning);
+  } else if (!section.boundingBox) {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: `Visual gate skipped: image reference has no boundingBox for section "${input.sectionId}".`,
+      warnings,
+      comparisons: [],
+    };
+  }
+
+  const viewports = resolveGateViewports(pageSpec, manifest);
+  const planned = viewports.map((viewport) => ({
+    viewport,
+    candidates: resolveScreenshotCandidates({
+      pageSpec,
+      manifest,
+      pageId: input.pageId,
+      sectionId: input.sectionId,
+      viewport,
+    }),
+  }));
+  const available = planned.flatMap((entry) => {
+    const screenshot = resolveExistingScreenshot(
+      input.worktreePath,
+      entry.candidates,
+    );
+    return screenshot ? [{ ...entry, screenshot }] : [];
+  });
+
+  if (available.length === 0) {
+    const checked = planned.flatMap((entry) =>
+      entry.candidates.map((candidate) => candidate.relativePath),
+    );
+    return {
+      ok: true,
+      status: "skipped",
+      summary: [
+        `Visual gate skipped: no reference screenshots were found for section "${input.sectionId}" (${mode.mode}).`,
+        checked.length > 0
+          ? `Checked: ${[...new Set(checked)].join(", ")}.`
+          : "The design package does not expose screenshot paths.",
+      ].join(" "),
+      warnings,
+      comparisons: [],
+    };
+  }
+
+  const availableNames = new Set(
+    available.map((entry) => entry.viewport.name),
+  );
+  const missingViewports = planned
+    .filter((entry) => !availableNames.has(entry.viewport.name))
+    .map((entry) => entry.viewport.name);
+  if (missingViewports.length > 0) {
+    warnings.push(
+      `No screenshot for ${missingViewports.join(", ")}; those viewports are skipped.`,
+    );
+  }
+
+  const prepared: Array<
+    (typeof available)[number] & { reference: Buffer }
+  > = [];
+  for (const entry of available) {
+    const { viewport, screenshot } = entry;
+    if (screenshot.source === "page-full" && !screenshot.crop) {
+      warnings.push(
+        `Full-page reference ${screenshot.relativePath} has no boundingBox for ${viewport.name}; viewport ${viewport.name} is skipped.`,
+      );
+      continue;
+    }
+
+    let reference: Buffer = await readFile(screenshot.absolutePath);
+    const metadata = await sharp(reference).metadata();
+    if (!isUsableReference(metadata.width, metadata.height)) {
+      warnings.push(
+        `Reference ${screenshot.relativePath} is a placeholder (${metadata.width ?? 0}x${metadata.height ?? 0}); viewport ${viewport.name} is skipped.`,
+      );
+      continue;
+    }
+
+    if (screenshot.crop) {
+      const cropped = await cropReference(reference, screenshot.crop);
+      if (!cropped) {
+        warnings.push(
+          `Reference ${screenshot.relativePath} cannot be cropped to the ${viewport.name} bounding box; viewport ${viewport.name} is skipped.`,
+        );
+        continue;
+      }
+      reference = cropped;
+    }
+
+    prepared.push({ ...entry, reference });
+  }
+
+  if (prepared.length === 0) {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: `Visual gate skipped: no usable reference screenshot for section "${input.sectionId}" (${mode.mode}).`,
+      warnings,
+      comparisons: [],
+    };
+  }
+
+  const targetPage = resolveTargetPage(pageSpec, input.pageId);
+  const pagePath = targetPage?.path ?? "/";
+  const tolerance = pageSpec.acceptance?.visualTolerance ?? 0.1;
+  const artifactsDir = join(input.worktreePath, "test-results", "visual");
+  const comparisons: VisualGateComparison[] = [];
+  const failures: string[] = [];
+  const writtenArtifacts: string[] = [];
+
+  let preview: PreviewHandle | undefined;
+  let browser: Browser | undefined;
+
+  try {
+    await mkdir(artifactsDir, { recursive: true });
+    preview = await startPreview(input.worktreePath);
+    const pageUrl = new URL(pagePath, `${preview.url}/`).href;
+    browser = await chromium.launch();
+
+    for (const entry of prepared) {
+      const { viewport, screenshot, reference } = entry;
+      const key = artifactKey(
+        input.pageId,
+        input.sectionId,
+        viewport.name,
+        screenshot.source,
+      );
+      const actualPath = join(artifactsDir, `actual-${key}.png`);
+      const referencePath = join(artifactsDir, `reference-${key}.png`);
+      const diffPath = join(artifactsDir, `diff-${key}.png`);
+      const relative = (path: string): string =>
+        toWorktreeRelative(input.worktreePath, path);
+
+      await writeFile(referencePath, reference);
+      writtenArtifacts.push(relative(referencePath));
+      const actual = await captureSection(browser, {
+        url: pageUrl,
+        viewport,
+        sectionId: input.sectionId,
+        outputPath: actualPath,
+      });
+      writtenArtifacts.push(relative(actualPath));
+      const comparison = await comparePngImages(reference, actual);
+
+      await writeFile(diffPath, comparison.diff);
+      writtenArtifacts.push(relative(diffPath));
+
+      comparisons.push({
+        viewport: viewport.name,
+        reference: relative(referencePath),
+        actual: relative(actualPath),
+        diff: relative(diffPath),
+        diffRatio: comparison.diffRatio,
+      });
+
+      console.warn(
+        `📊 [visual-gate] ${viewport.name}: ${(comparison.diffRatio * 100).toFixed(
+          2,
+        )}% difference${comparison.resized ? " (screenshot scaled proportionally)" : ""}`,
+      );
+
+      if (comparison.diffRatio > tolerance) {
+        failures.push(
+          `${viewport.name}: ${(comparison.diffRatio * 100).toFixed(2)}% > ${(
+            tolerance * 100
+          ).toFixed(2)}% (${relative(diffPath)})`,
+        );
+      }
+    }
+  } catch (error) {
+    const artifacts = [...new Set(writtenArtifacts)];
+    const summary = `Visual gate failed for section "${input.sectionId}": ${errorMessage(error)}`;
+    return {
+      ok: false,
+      status: "failed",
+      summary,
+      warnings,
+      comparisons,
+      gateError: toGateError({
+        gate: "visual",
+        command: "prototype-section-compare",
+        error,
+        summary,
+        artifacts,
+      }),
+    };
+  } finally {
+    await browser?.close().catch(() => undefined);
+    await preview?.close().catch(() => undefined);
+  }
+
+  if (comparisons.length === 0) {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: `Visual gate skipped: no usable prototype screenshot for section "${input.sectionId}".`,
+      warnings,
+      comparisons,
+    };
+  }
+
+  if (failures.length > 0) {
+    const summary = `Visual gate failed for section "${input.sectionId}" (${mode.mode}):\n${failures.join("\n")}`;
+    const artifacts = [...new Set(writtenArtifacts)];
+    return {
+      ok: false,
+      status: "failed",
+      summary,
+      warnings,
+      comparisons,
+      gateError: toGateError({
+        gate: "visual",
+        command: "prototype-section-compare",
+        summary,
+        artifacts,
+      }),
+    };
+  }
+
+  return {
+    ok: true,
+    status: "passed",
+    summary: `Visual gate passed for section "${input.sectionId}" at ${comparisons
+      .map((comparison) => comparison.viewport)
+      .join(", ")}.`,
+    warnings,
+    comparisons,
+  };
+}

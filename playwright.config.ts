@@ -43,6 +43,20 @@ export default defineConfig({
       },
     },
     {
+      name: "laptop",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        launchOptions: {
+          args: [
+            "--font-render-hinting=none",
+            "--disable-font-subpixel-positioning",
+            "--disable-lcd-text",
+          ],
+        },
+      },
+    },
+    {
       name: "tablet",
       use: {
         ...devices["Desktop Chrome"],

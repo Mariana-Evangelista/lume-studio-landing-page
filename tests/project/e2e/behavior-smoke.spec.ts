@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const viewports = [
   { name: "desktop", width: 1440, height: 1024 },
+  { name: "laptop", width: 1280, height: 800 },
   { name: "tablet", width: 768, height: 1024 },
   { name: "mobile", width: 375, height: 812 },
 ];

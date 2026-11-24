@@ -14,8 +14,11 @@ import {
   getHeadSha,
   revertAttemptChanges,
 } from "./attempt-changes";
-import { scanCode, scanSeo } from "./gate-utils";
+import { runBehaviorGate } from "./behavior-gate";
+import { scanCode, scanSeo, toGateError } from "./gate-utils";
+import { runVisualGate } from "./visual-gate";
 import {
+  clearGateError,
   copyDesignArtifacts,
   ensureAgentWorkspace,
   readHandoff,
@@ -73,23 +76,23 @@ async function recordFailure(
   command: string,
   error: unknown,
 ): Promise<{ gateError: string; gateErrorPath: string }> {
-  const summary = errorText(error) || "Task failed.";
-  const gateError: GateError = {
-    gate,
-    command,
-    summary,
-    artifacts: [],
-    stdout: (error as { stdout?: string }).stdout,
-    stderr: (error as { stderr?: string }).stderr,
-  };
+  const gateError = toGateError({ gate, command, error });
+  return recordGateError(input, attempt, gateError);
+}
+
+async function recordGateError(
+  input: Input,
+  attempt: number,
+  gateError: GateError,
+): Promise<{ gateError: string; gateErrorPath: string }> {
   const gateErrorPath = await writeGateError(input.worktreePath, gateError);
 
   getTaskRunRepository().update(input.runId, {
     attempts: attempt,
-    lastError: summary,
+    lastError: gateError.summary,
   });
 
-  return { gateError: summary, gateErrorPath };
+  return { gateError: gateError.summary, gateErrorPath };
 }
 
 export const implementAndGateStep = createStep({
@@ -257,6 +260,57 @@ export const implementAndGateStep = createStep({
         gateError: failure.gateError,
       };
     }
+
+    const behavior = await runBehaviorGate(inputData.worktreePath);
+    if (!behavior.ok) {
+      const failure = await recordGateError(
+        inputData,
+        attempt,
+        behavior.gateError ??
+          toGateError({
+            gate: "behavior",
+            command: behavior.command,
+            summary: behavior.summary,
+          }),
+      );
+      return {
+        ...inputData,
+        attempts: attempt,
+        commitSha,
+        gateError: failure.gateError,
+      };
+    }
+
+    const visual = await runVisualGate({
+      worktreePath: inputData.worktreePath,
+      pageSpec: normalized.data,
+      pageId: inputData.pageId,
+      sectionId: inputData.sectionId,
+    });
+    if (!visual.ok) {
+      const failure = await recordGateError(
+        inputData,
+        attempt,
+        visual.gateError ??
+          toGateError({
+            gate: "visual",
+            command: "prototype-section-compare",
+            summary: visual.summary,
+          }),
+      );
+      return {
+        ...inputData,
+        attempts: attempt,
+        commitSha,
+        gateError: failure.gateError,
+      };
+    }
+
+    for (const warning of visual.warnings) {
+      console.warn(`⚠️ [implement-and-gate] ${warning}`);
+    }
+
+    await clearGateError(inputData.worktreePath);
 
     getTaskRunRepository().update(inputData.runId, {
       attempts: attempt,

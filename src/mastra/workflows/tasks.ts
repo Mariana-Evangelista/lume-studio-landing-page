@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   HandoffSchema,
@@ -165,4 +165,9 @@ export async function writeGateError(worktreePath: string, error: GateError): Pr
   const path = join(dir, "gate-error.json");
   await writeFile(path, `${JSON.stringify(error, null, 2)}\n`, "utf8");
   return path;
+}
+
+/** Removes a stale gate report so the next task does not read a fixed failure. */
+export async function clearGateError(worktreePath: string): Promise<void> {
+  await rm(join(worktreePath, ".workflow", "gate-error.json"), { force: true });
 }
