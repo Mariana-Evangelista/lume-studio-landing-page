@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const viewports = [
-  { name: "desktop", width: 1440, height: 900 },
+  { name: "desktop", width: 1440, height: 1024 },
   { name: "tablet", width: 768, height: 1024 },
   { name: "mobile", width: 375, height: 812 },
 ];
@@ -14,7 +14,7 @@ for (const vp of viewports) {
     });
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.goto("http://localhost:4321", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "networkidle" });
   
     expect(consoleErrors, `Console errors em ${vp.name}: ${consoleErrors.join("; ")}`).toHaveLength(0);
 

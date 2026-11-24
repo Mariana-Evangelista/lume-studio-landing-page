@@ -45,8 +45,10 @@ export default defineConfig({
     {
       name: "tablet",
       use: {
-        ...devices["iPad (gen 7)"] ,
+        ...devices["Desktop Chrome"],
         viewport: { width: 768, height: 1024 },
+        isMobile: true,
+        hasTouch: true,
         launchOptions: {
           args: [
             "--font-render-hinting=none",

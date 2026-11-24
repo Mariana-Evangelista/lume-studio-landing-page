@@ -28,7 +28,6 @@ export default defineConfig({
         "default-src 'self'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-ancestors 'none'",
         "object-src 'none'",
         "img-src 'self' data:",
         "font-src 'self'",
