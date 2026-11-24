@@ -1,0 +1,60 @@
+---
+import "../styles/global.css";
+import Seo from "../components/seo/Seo.astro";
+import Default from "../layouts/Default.astro";
+import { absoluteUrl, site } from "../config/site";
+import { siteContent } from "../static-data/site-content";
+
+const notFound = siteContent.notFound;
+---
+
+<!doctype html>
+<html lang={site.language} class="scroll-smooth scroll-pt-7">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content={site.themeColor} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <Seo
+      title={`${notFound.title} — ${site.name}`}
+      description={notFound.description}
+      robots="noindex,follow"
+      ogImage={{
+        url: absoluteUrl(site.ogImage.path),
+        alt: site.ogImage.alt,
+        width: site.ogImage.width,
+        height: site.ogImage.height,
+        type: site.ogImage.type,
+      }}
+      ogSiteName={site.name}
+      locale={site.locale}
+      twitterCard={site.twitterCard}
+    />
+  </head>
+  <body
+    id="global"
+    class="min-h-screen bg-surface font-sans text-slate-900 antialiased"
+  >
+    <Default>
+      <section class="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-6 py-20">
+        <p class="text-sm font-semibold uppercase tracking-widest text-brand-primary">
+          404
+        </p>
+        <h1 class="mt-4 text-5xl font-semibold tracking-tight text-slate-900">
+          {notFound.title}
+        </h1>
+        <p class="mt-6 text-lg text-slate-600">{notFound.description}</p>
+        <a
+          href="/"
+          class="mt-8 inline-flex w-fit items-center rounded-full bg-brand-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+        >
+          {notFound.backHome}
+        </a>
+      </section>
+    </Default>
+  </body>
+</html>

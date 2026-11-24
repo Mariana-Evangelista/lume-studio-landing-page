@@ -3,7 +3,6 @@ import { defineConfig } from "astro/config";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
-import node from "@astrojs/node";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -15,9 +14,7 @@ const hoistedNodeModules = resolve(
 );
 
 export default defineConfig({
-  output: "server",
-
-  adapter: node({ mode: "standalone" }),
+  output: "static",
 
   integrations: [react()],
 

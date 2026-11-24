@@ -3,10 +3,10 @@ export type CopyValue =
   | number
   | boolean
   | null
-  | CopyValue[]
-  | { [key: string]: CopyValue };
+  | readonly CopyValue[]
+  | { readonly [key: string]: CopyValue };
 
-export type SiteContent = Record<string, CopyValue>;
+export type SiteContent = { readonly [key: string]: CopyValue };
 
 export type PageDefinition = {
   readonly id: string;

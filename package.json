@@ -16,6 +16,7 @@
     "workflow:doctor": "npx tsx scripts/doctor.ts",
     "validate:skills": "npx tsx scripts/smokes/validate-skills.ts",
     "check:imports": "npx tsx scripts/smokes/check-imports.ts",
+    "check:integrations": "npx tsx scripts/checks/check-integrations.ts",
     "design:verify": "npx tsx scripts/design/verify.ts",
     "design:manifest": "npx tsx scripts/design/manifest.ts",
     "design:capture": "npx tsx scripts/design/capture.ts",

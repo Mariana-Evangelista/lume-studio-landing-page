@@ -180,7 +180,7 @@ Load the `mastra` skill BEFORE any Mastra work. Never rely on cached knowledge â
 
 - Use the `dev` and `build` scripts from `package.json` instead of running `mastra dev` / `mastra build` directly
 
-- Shared agent requirements live in `src/mastra/agents/requirements.ts`; import them into workflow prompts instead of duplicating rules.
+- Agent behavior lives in `.opencode/agents` and `.opencode/skills`; keep workflow prompts short and step-local instead of maintaining a second rules module.
 
 ## Resources
 
