@@ -46,8 +46,20 @@ export class GitHeadlessAdapter implements WorktreeAdapter {
   }
 
   async remove(worktreePath: string): Promise<void> {
-    await execFileAsync("git", [
-      "worktree", "remove", "--force", worktreePath,
-    ], { cwd: this.repoRoot });
+    try {
+      await execFileAsync("git", [
+        "worktree", "remove", "--force", worktreePath,
+      ], { cwd: this.repoRoot });
+    } catch (error) {
+      const message = (error as Error).message;
+      if (
+        message.includes("is not a working tree") ||
+        message.includes("No such file") ||
+        message.includes("does not exist")
+      ) {
+        return;
+      }
+      throw error;
+    }
   }
 }

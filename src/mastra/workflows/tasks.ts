@@ -1,6 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { execFile } from "node:child_process";
 import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
+import { promisify } from "node:util";
 import {
   HandoffSchema,
   TasksFileSchema,
@@ -10,6 +12,8 @@ import {
   type TasksFile,
   type WorkflowTask,
 } from "../../engine/schemas";
+
+const execFileAsync = promisify(execFile);
 
 export type TaskBriefInput = {
   runId: string;
@@ -58,6 +62,62 @@ export function renderTasksMarkdown(tasks: TasksFile): string {
 export async function writeTasksMarkdown(changeDir: string, tasks: TasksFile): Promise<void> {
   await mkdir(changeDir, { recursive: true });
   await writeFile(join(changeDir, "tasks.md"), renderTasksMarkdown(tasks), "utf8");
+}
+
+export type TaskStateCommitResult = {
+  committed: boolean;
+  reason?: string;
+};
+
+/**
+ * Commits only the task state files so a clone can resume from tasks.json.
+ * The commit is scoped with a pathspec; unrelated staged work is left alone.
+ */
+export async function persistTaskState(
+  repoRoot: string,
+  changeDir: string,
+  message: string,
+): Promise<TaskStateCommitResult> {
+  if (process.env.WORKFLOW_COMMIT_STATE === "false") {
+    return { committed: false, reason: "disabled" };
+  }
+
+  const files = ["tasks.json", "tasks.md"]
+    .map((name) => join(changeDir, name))
+    .filter((path) => existsSync(path));
+
+  if (files.length === 0) {
+    return { committed: false, reason: "no task files" };
+  }
+
+  try {
+    const { stdout } = await execFileAsync("git", ["rev-parse", "--show-toplevel"], {
+      cwd: repoRoot,
+    });
+    const root = realpathSync.native(stdout.trim());
+    const paths = files
+      .map((path) => relative(root, realpathSync.native(path)).replaceAll("\\", "/"))
+      .filter((path) => path.length > 0 && !path.startsWith("..") && !isAbsolute(path));
+
+    if (paths.length === 0) {
+      return { committed: false, reason: "outside repository" };
+    }
+
+    const status = await execFileAsync("git", ["status", "--porcelain", "--", ...paths], {
+      cwd: root,
+    });
+    if (!status.stdout.trim()) {
+      return { committed: false, reason: "already committed" };
+    }
+
+    await execFileAsync("git", ["add", "--", ...paths], { cwd: root });
+    await execFileAsync("git", ["commit", "-m", message, "--", ...paths], { cwd: root });
+
+    return { committed: true };
+  } catch (error) {
+    console.warn(`⚠️ Could not persist task state: ${(error as Error).message}`);
+    return { committed: false, reason: (error as Error).message };
+  }
 }
 
 export function nextTask(tasks: TasksFile): { task: WorkflowTask; index: number } | undefined {

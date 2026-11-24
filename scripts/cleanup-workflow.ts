@@ -1,32 +1,25 @@
-import { execSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { cleanupWorkspace } from "../src/engine/lifecycles/cleanup-workspace";
 
-console.warn("🧹 Cleaning up leftovers from previous runs...");
+async function main(): Promise<void> {
+  const keepDatabase = process.argv.includes("--keep-db");
 
-try {
-  execSync("git worktree prune", { stdio: "inherit" });
-
-  const branchesOutput = execSync('git branch --list "lp/*" "Mariana-Evangelista/*"', { encoding: "utf-8" });
-  const branches = branchesOutput
-    .split("\n")
-    .map(b => b.replace(/^[*+]\s+/, "").trim())
-    .filter(Boolean);
-
-  for (const branch of branches) {
-    console.warn(`Deleting branch: ${branch}`);
-    try {
-        execSync(`git branch -D "${branch}"`, { stdio: "ignore" });
-    } catch {
-        console.warn(`⚠️ Could not delete branch ${branch} (it is probably in use by a worktree).`);
-    }
+  console.warn("🧹 Cleaning up leftovers from previous runs...");
+  if (keepDatabase) {
+    console.warn("   Keeping data/mastra.db and data/task-runs.db (--keep-db).");
   }
 
-  rmSync("worktrees", { recursive: true, force: true });
-  rmSync("data/mastra.db", { force: true });
-  rmSync("data/mastra.db-shm", { force: true });
-  rmSync("data/mastra.db-wal", { force: true });
+  const summary = await cleanupWorkspace({ keepDatabase });
 
-  console.warn("✅ Cleanup completed.");
-} catch (err) {
-  console.error("Cleanup failed:", err);
+  console.warn("");
+  console.warn(`Worktrees removed: ${summary.worktrees.length}`);
+  console.warn(`Branches removed: ${summary.branches.length}`);
+  console.warn(`Paths removed: ${summary.paths.length}`);
+
+  if (summary.worktrees.length === 0 && summary.branches.length === 0 && summary.paths.length === 0) {
+    console.warn("Nothing to clean. The workspace is already clean.");
+  } else {
+    console.warn("✅ Cleanup completed.");
+  }
 }
+
+void main();

@@ -37,6 +37,7 @@
     "engine:run": "npx tsx scripts/run-workflow.ts",
     "engine:resume": "npx tsx scripts/resume-workflow.ts",
     "engine:cleanup": "npx tsx scripts/cleanup-workflow.ts",
+    "engine:status": "npx tsx scripts/status-workflow.ts",
     "engine:list-runs": "npx tsx scripts/list-runs.ts",
     "generate:schema": "npx tsx scripts/generate-spec-schema.ts",
     "generate:icons": "npx tsx scripts/generate-icons.ts",

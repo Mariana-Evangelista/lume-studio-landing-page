@@ -1,7 +1,13 @@
 import { createStep } from "@mastra/core/workflows";
-import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import {
+  persistTaskState,
+  readTasksFile,
+  withTaskStatus,
+  writeTasksFile,
+  writeTasksMarkdown,
+} from "../tasks";
 
 export const markTaskDoneStep = createStep({
   id: "mark-task-done",
@@ -26,27 +32,25 @@ export const markTaskDoneStep = createStep({
       };
     }
 
-    const tasksPath = join(
+    const changeDir = join(process.cwd(), "openspec", "changes", inputData.changeId);
+    const tasks = await readTasksFile(changeDir);
+
+    if (!tasks.tasks.some((task) => task.id === inputData.taskId)) {
+      throw new Error(
+        `Task "${inputData.taskId}" was not found in ${join(changeDir, "tasks.json")}.`,
+      );
+    }
+
+    const updated = withTaskStatus(tasks, inputData.taskId, "done");
+    await writeTasksFile(changeDir, updated);
+    await writeTasksMarkdown(changeDir, updated);
+    await persistTaskState(
       process.cwd(),
-      "openspec",
-      "changes",
-      inputData.changeId,
-      "tasks.md"
+      changeDir,
+      `chore(workflow): mark ${inputData.taskId} done in ${inputData.changeId}`,
     );
 
-    const content = await readFile(tasksPath, "utf-8");
-    const originalId = inputData.taskId.replace(/^task-/, "").replace(/-/g, ".");
-    const escapedId = originalId.replace(/\./g, "\\.");
-
-    const regex = new RegExp(`^-\\s+\\[\\s*\\]\\s+${escapedId}`, "m");
-    const updatedContent = content.replace(regex, `- [x] ${originalId}`);
-
-    if (updatedContent === content) {
-      console.warn(`⚠️ [mark-task-done] Could not find "${inputData.taskId}" in tasks.md.`);
-    } else {
-      await writeFile(tasksPath, updatedContent, "utf-8");
-      console.warn(`✅ [mark-task-done] Task ${inputData.taskId} marked as [x].`);
-    }
+    console.warn(`✅ [mark-task-done] Task ${inputData.taskId} marked as done.`);
 
     return {
       runId: inputData.runId,

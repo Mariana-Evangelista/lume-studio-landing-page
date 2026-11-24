@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
+import { resolveBaseRef } from "../../../engine/git/base-ref";
 import { buildBranchName } from "../../../engine/git/branch-naming";
 import { getTaskRunRepository } from "../../../engine/registry";
 
@@ -49,31 +50,18 @@ export const createWorktreeStep = createStep({
       console.warn(`⚠️ [create-worktree] Failed to fetch origin: ${(err as Error).message}`);
     }
 
-    const baseRef = await (async () => {
-    if (process.env.BASE_REF) {
-      return process.env.BASE_REF;
-    }
-
-    try {
-      const { stdout } = await execFileAsync(
-        "git",
-        ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
-        { cwd: repoRoot },
-      );
-      return stdout.trim() || "origin/master";
-    } catch {
-      return "origin/master";
-    }
-  })();
+    const baseRef = await resolveBaseRef({ repoRoot });
     const branch = buildBranchName(inputData.projectId, inputData.changeId, inputData.taskId);
 
-    console.warn(`🌿 [create-worktree] Creating branch ${branch} from ${baseRef}...`);
+    console.warn(
+      `🌿 [create-worktree] Creating branch ${branch} from ${baseRef.ref} (${baseRef.source})...`,
+    );
 
     const { adapter } = await createWorktreeAdapter();
     const worktree = await adapter.create({
       repoId: process.env.ORCA_REPO_ID ?? "local",
       name: `${inputData.changeId}-${inputData.taskId}`,
-      baseRef,
+      baseRef: baseRef.ref,
       branch,
     });
 

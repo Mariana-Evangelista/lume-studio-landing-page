@@ -152,15 +152,26 @@ export class TaskRunRepository {
     const row = this.db
       .prepare("SELECT * FROM task_runs WHERE run_id = ?")
       .get(runId) as TaskRunRow | undefined;
-    if (!row) return undefined;
+    return row ? this.mapRow(row) : undefined;
+  }
+
+  /** Returns the most recently updated runs first. */
+  list(limit = 20): TaskRun[] {
+    const rows = this.db
+      .prepare("SELECT * FROM task_runs ORDER BY updated_at DESC LIMIT ?")
+      .all(limit) as TaskRunRow[];
+    return rows.map((row) => this.mapRow(row));
+  }
+
+  private mapRow(row: TaskRunRow): TaskRun {
     return {
       runId: row.run_id,
       projectId: row.project_id,
       changeId: row.change_id,
       taskId: row.task_id,
-      taskTitle: row.task_title,             
-      taskDescription: row.task_description, 
-      sectionId: row.section_id,  
+      taskTitle: row.task_title,
+      taskDescription: row.task_description,
+      sectionId: row.section_id,
       branch: row.branch,
       worktreePath: row.worktree_path,
       baseRef: row.base_ref,

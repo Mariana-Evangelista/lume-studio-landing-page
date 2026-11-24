@@ -4,13 +4,14 @@ import type { TaskRunRepository } from "../../../src/engine/persistence/task-run
 import type { PullRequestAdapter } from "../../../src/engine/adapters/pr-adapter";
 import { verifyMergeLogic } from "../../../src/mastra/workflows/steps/verify-merge-step";
 
-
 function makeDeps(overrides: {
   state?: "OPEN" | "MERGED" | "CLOSED";
   mergeSha?: string | null;
   run?: { runId: string; worktreePath: string; status: string } | null;
+  cleanup?: (runId: string) => Promise<void>;
 }) {
   const updateStatus = vi.fn();
+  const update = vi.fn();
 
   const prAdapter: Partial<PullRequestAdapter> = {
     getState: vi.fn().mockResolvedValue({
@@ -27,6 +28,7 @@ function makeDeps(overrides: {
       status: "approved",
     }),
     updateStatus,
+    update,
   };
 
   const getMergeSha = vi.fn().mockResolvedValue(overrides.mergeSha ?? null);
@@ -36,8 +38,10 @@ function makeDeps(overrides: {
       prAdapter: prAdapter as PullRequestAdapter,
       repo: repo as TaskRunRepository,
       getMergeSha,
+      cleanup: overrides.cleanup,
     },
     updateStatus,
+    update,
   };
 }
 
@@ -50,7 +54,7 @@ const input = {
 };
 
 describe("verifyMergeLogic", () => {
-  it("returns not-merged when PR is OPEN", async () => {
+  it("returns not-merged when PR is OPEN so the step can suspend again", async () => {
     const { deps, updateStatus } = makeDeps({ state: "OPEN" });
 
     const result = await verifyMergeLogic(input, deps);
@@ -58,6 +62,7 @@ describe("verifyMergeLogic", () => {
     expect(result).toEqual({
       runId: "r1",
       status: "not-merged",
+      prState: "OPEN",
       changeId: input.changeId,
       taskId: input.taskId,
     });
@@ -65,15 +70,17 @@ describe("verifyMergeLogic", () => {
       "r1",
       "awaiting-review",
       expect.objectContaining({
-        lastError: expect.stringContaining("approved-but-not-merged"),
+        lastError: expect.stringContaining("awaiting-merge"),
       }),
     );
   });
 
   it("returns merged with commit Sha when the PR is MERGED", async () => {
+    const cleanup = vi.fn().mockResolvedValue(undefined);
     const { deps, updateStatus } = makeDeps({
       state: "MERGED",
       mergeSha: "abc123",
+      cleanup,
     });
 
     const result = await verifyMergeLogic(input, deps);
@@ -85,10 +92,14 @@ describe("verifyMergeLogic", () => {
       changeId: input.changeId,
       taskId: input.taskId,
     });
-    expect(updateStatus).toHaveBeenCalledWith("r1", "merged", { commitSha: "abc123" });
+    expect(updateStatus).toHaveBeenCalledWith("r1", "merged", {
+      commitSha: "abc123",
+      lastError: null,
+    });
+    expect(cleanup).toHaveBeenCalledWith("r1");
   });
 
-  it("returns not-merged when merged without a SHA (edge ​​case)", async () => {
+  it("suspends again when merged without a SHA", async () => {
     const { deps } = makeDeps({ state: "MERGED", mergeSha: null });
 
     const result = await verifyMergeLogic(input, deps);
@@ -96,8 +107,20 @@ describe("verifyMergeLogic", () => {
     expect(result).toEqual({
       runId: "r1",
       status: "not-merged",
+      prState: "MERGED",
       changeId: input.changeId,
       taskId: input.taskId,
+    });
+  });
+
+  it("fails clearly when the PR was closed without merging", async () => {
+    const { deps, updateStatus } = makeDeps({ state: "CLOSED" });
+
+    await expect(verifyMergeLogic(input, deps)).rejects.toThrow(
+      /closed without merging/i,
+    );
+    expect(updateStatus).toHaveBeenCalledWith("r1", "failed", {
+      lastError: "pr-closed-without-merge",
     });
   });
 });

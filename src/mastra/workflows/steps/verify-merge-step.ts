@@ -1,7 +1,9 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { getMergeCommitSha } from "../../../engine/git/get-merge-commit-sha";
+import { cleanupWorktree } from "../../../engine/lifecycles/cleanup-worktree";
 import type { PullRequestAdapter } from "../../../engine/adapters/pr-adapter";
 import type { TaskRunRepository } from "../../../engine/persistence/task-run-repository";
 
@@ -17,11 +19,20 @@ type VerifyMergeDeps = {
   prAdapter: PullRequestAdapter;
   repo: TaskRunRepository;
   getMergeSha: (prNumber: number, cwd: string) => Promise<string | null>;
+  /** Removes the task worktree after a merge. Optional so it can be mocked. */
+  cleanup?: (runId: string) => Promise<void>;
 };
 
 export type VerifyMergeResult =
   | { runId: string; status: "merged"; commitSha: string; changeId: string; taskId: string }
-  | { runId: string; status: "not-merged"; changeId: string; taskId: string; commitSha?: undefined };
+  | {
+      runId: string;
+      status: "not-merged";
+      prState: "OPEN" | "MERGED";
+      changeId: string;
+      taskId: string;
+      commitSha?: undefined;
+    };
 
 export async function verifyMergeLogic(
   input: VerifyMergeInput,
@@ -37,15 +48,27 @@ export async function verifyMergeLogic(
     number: input.prNumber,
   });
 
-  if (state.state !== "MERGED") {
+  if (state.state === "CLOSED") {
+    deps.repo.updateStatus(input.runId, "failed", {
+      lastError: "pr-closed-without-merge",
+    });
+    throw new Error(
+      `PR #${input.prNumber} (${input.prUrl}) was closed without merging. ` +
+        `The task cannot be completed from branch "${run.branch}". ` +
+        "Reopen the PR or open a new PR from the same branch, then resume.",
+    );
+  }
+
+  if (state.state === "OPEN") {
     deps.repo.updateStatus(input.runId, "awaiting-review", {
-      lastError: `approved-but-not-merged (state=${state.state})`,
+      lastError: "awaiting-merge (PR is still open)",
     });
     return {
       runId: input.runId,
       status: "not-merged",
+      prState: "OPEN",
       changeId: input.changeId,
-      taskId: input.taskId
+      taskId: input.taskId,
     };
   }
 
@@ -57,18 +80,36 @@ export async function verifyMergeLogic(
     return {
       runId: input.runId,
       status: "not-merged",
+      prState: "MERGED",
       changeId: input.changeId,
-      taskId: input.taskId
+      taskId: input.taskId,
     };
   }
 
-  deps.repo.updateStatus(input.runId, "merged", { commitSha });
+  deps.repo.updateStatus(input.runId, "merged", {
+    commitSha,
+    lastError: null,
+  });
+
+  if (deps.cleanup) {
+    try {
+      await deps.cleanup(input.runId);
+    } catch (error) {
+      console.warn(
+        `⚠️ [verify-merge] Could not remove the worktree after merge: ${(error as Error).message}`,
+      );
+      deps.repo.update(input.runId, {
+        lastError: `worktree-cleanup-failed: ${(error as Error).message}`,
+      });
+    }
+  }
+
   return {
     runId: input.runId,
     status: "merged",
     commitSha,
     changeId: input.changeId,
-    taskId: input.taskId
+    taskId: input.taskId,
   };
 }
 
@@ -88,11 +129,46 @@ export const verifyMergeStep = createStep({
     changeId: z.string(),
     taskId: z.string(),
   }),
+  suspendSchema: z.object({
+    reason: z.string(),
+    prNumber: z.number(),
+    prUrl: z.string(),
+    prState: z.enum(["OPEN", "MERGED"]),
+    instructions: z.string(),
+  }),
   retries: 3,
-  execute: async ({ inputData }) =>
-    verifyMergeLogic(inputData, {
+  execute: async ({ inputData, suspend }) => {
+    const repo = getTaskRunRepository();
+    const result = await verifyMergeLogic(inputData, {
       prAdapter: getPrAdapter(),
-      repo: getTaskRunRepository(),
+      repo,
       getMergeSha: getMergeCommitSha,
-    }),
+      cleanup: async (runId) => {
+        const { adapter } = await createWorktreeAdapter();
+        await cleanupWorktree(runId, adapter, repo, {
+          preserveLogs: process.env.WORKFLOW_PRESERVE_ARTIFACTS !== "false",
+          artifactsDir: process.env.WORKFLOW_ARTIFACTS_DIR ?? "data/artifacts",
+        });
+      },
+    });
+
+    if (result.status === "not-merged") {
+      const message =
+        result.prState === "OPEN"
+          ? `PR #${inputData.prNumber} is still open. Merge it on GitHub and resume this run; verify-merge will recheck the PR state.`
+          : `PR #${inputData.prNumber} is merged but the merge commit is not available yet. Resume this run to recheck.`;
+
+      console.warn(`⏸️ [verify-merge] ${message}`);
+
+      return await suspend({
+        reason: "awaiting-merge",
+        prNumber: inputData.prNumber,
+        prUrl: inputData.prUrl,
+        prState: result.prState,
+        instructions: message,
+      });
+    }
+
+    return result;
+  },
 });

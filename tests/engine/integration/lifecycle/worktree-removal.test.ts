@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { GitHeadlessAdapter } from "../../../../src/engine/adapters/git-headless-adapter";
+import type { PullRequestAdapter } from "../../../../src/engine/adapters/pr-adapter";
+import { cleanupWorktree } from "../../../../src/engine/lifecycles/cleanup-worktree";
+import { TaskRunRepository } from "../../../../src/engine/persistence/task-run-repository";
+import { verifyMergeLogic } from "../../../../src/mastra/workflows/steps/verify-merge-step";
+import { createTempRepo, git, type TempRepo } from "./helpers";
+
+const repos: TempRepo[] = [];
+const opened: TaskRunRepository[] = [];
+
+afterEach(async () => {
+  for (const repo of opened.splice(0)) {
+    repo.close();
+  }
+  await Promise.all(repos.splice(0).map((repo) => repo.cleanup()));
+});
+
+describe("worktree removal after merge", () => {
+  it("removes the worktree, keeps the branch and preserves logs", async () => {
+    const temp = await createTempRepo("main");
+    repos.push(temp);
+
+    const branch = "lp/demo/add-demo-landing/task-1";
+    const worktreesRoot = join(temp.root, "worktrees");
+    const adapter = new GitHeadlessAdapter(temp.root, worktreesRoot);
+    const worktree = await adapter.create({
+      repoId: "local",
+      name: "demo-task-1",
+      baseRef: "main",
+      branch,
+    });
+
+    await mkdir(join(worktree.worktreePath, "playwright-report"), { recursive: true });
+    await writeFile(
+      join(worktree.worktreePath, "playwright-report", "index.html"),
+      "report\n",
+      "utf8",
+    );
+
+    const repo = new TaskRunRepository(join(temp.root, "data", "task-runs.db"));
+    opened.push(repo);
+
+    const now = new Date().toISOString();
+    repo.create({
+      runId: "run-1",
+      projectId: "demo",
+      changeId: "add-demo-landing",
+      taskId: "task-1",
+      taskTitle: "Demo task",
+      taskDescription: "Demo task",
+      sectionId: "hero",
+      branch,
+      worktreePath: worktree.worktreePath,
+      baseRef: "main",
+      status: "approved",
+      attempts: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const prAdapter: PullRequestAdapter = {
+      create: async () => ({
+        number: 7,
+        url: "https://github.com/x/y/pull/7",
+        state: "OPEN",
+      }),
+      getState: async () => ({
+        number: 7,
+        url: "https://github.com/x/y/pull/7",
+        state: "MERGED",
+      }),
+    };
+
+    const result = await verifyMergeLogic(
+      {
+        runId: "run-1",
+        prNumber: 7,
+        prUrl: "https://github.com/x/y/pull/7",
+        changeId: "add-demo-landing",
+        taskId: "task-1",
+      },
+      {
+        prAdapter,
+        repo,
+        getMergeSha: async () => "merge-sha",
+        cleanup: (runId) =>
+          cleanupWorktree(runId, adapter, repo, {
+            preserveLogs: true,
+            artifactsDir: join(temp.root, "artifacts"),
+          }),
+      },
+    );
+
+    expect(result.status).toBe("merged");
+    expect(existsSync(worktree.worktreePath)).toBe(false);
+    expect(
+      existsSync(join(temp.root, "artifacts", "run-1", "playwright-report", "index.html")),
+    ).toBe(true);
+
+    const branches = await git(temp.root, ["branch", "--list", branch]);
+    expect(branches).toContain(branch);
+    expect(repo.findById("run-1")?.status).toBe("merged");
+  });
+});

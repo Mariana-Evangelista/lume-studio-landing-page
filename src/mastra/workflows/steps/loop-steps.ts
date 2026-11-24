@@ -1,5 +1,6 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { normalizeBranchName } from "../../../engine/git/base-ref";
 import { visualTreeSchema } from "../../agents/visual-analyzer";
 
 export const initLoopStep = createStep({
@@ -99,7 +100,7 @@ export const finalCheckStep = createStep({
       runId: inputData.runId,
       worktreePath: inputData.worktreePath,
       branch: inputData.branch,
-      baseBranch: inputData.baseRef.replace(/^origin\//, ""),
+      baseBranch: normalizeBranchName(inputData.baseRef),
       title,
       body,
       pageSpec: inputData.pageSpec,

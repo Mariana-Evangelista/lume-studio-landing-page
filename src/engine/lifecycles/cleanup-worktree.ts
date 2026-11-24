@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, cp } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorktreeAdapter } from "../adapters/worktree-adapter";
@@ -7,6 +8,9 @@ export type CleanupOptions = {
   preserveLogs?: boolean;
   artifactsDir?: string;
 };
+
+/** Statuses that are safe to clean: the PR has merged or the task completed. */
+const CLEANUP_READY_STATUSES = new Set(["merged", "completed"]);
 
 export async function cleanupWorktree(
   runId: string,
@@ -21,10 +25,15 @@ export async function cleanupWorktree(
     throw new Error(`TaskRun not found: ${runId}`);
   }
 
-  if (run.status !== "completed") {
+  if (!CLEANUP_READY_STATUSES.has(run.status)) {
     throw new Error(
-      `Cleanup is only permitted after completion. Current status: "${run.status}".`,
+      `Cleanup is only permitted after merge or completion. Current status: "${run.status}".`,
     );
+  }
+
+  if (!existsSync(run.worktreePath)) {
+    console.warn(`ℹ️ Worktree already removed: ${run.worktreePath}`);
+    return;
   }
 
   if (preserveLogs) {
@@ -43,7 +52,6 @@ export async function cleanupWorktree(
       try {
         await cp(source, target, { recursive: true });
       } catch (err: unknown) {
-     
         if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
           console.warn(`⚠️ Failed to preserve ${relativePath}: ${(err as Error).message}`);
         }

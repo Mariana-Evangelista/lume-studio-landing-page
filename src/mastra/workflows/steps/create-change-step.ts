@@ -1,13 +1,14 @@
-import { exec } from "node:child_process";
-import { mkdir, readdir } from "node:fs/promises";
+﻿import { exec } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { restoreArchivedChange } from "../../../engine/lifecycles/openspec-change";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import { TasksFileSchema } from "../../../engine/schemas";
 import { createSpecPlanner } from "../../agents/spec-planner";
-import { readTasksFile, writeTasksFile, writeTasksMarkdown } from "../tasks";
+import { persistTaskState, readTasksFile, writeTasksFile, writeTasksMarkdown } from "../tasks";
 
 const execAsync = promisify(exec);
 
@@ -79,20 +80,17 @@ export const createChangeStep = createStep({
     const changeDir = join(process.cwd(), "openspec", "changes", changeId);
     const tasksPath = join(changeDir, "tasks.json");
 
+    if (!(await fileExists(tasksPath))) {
+      await restoreArchivedChange(
+        changeId,
+        changeDir,
+        join(process.cwd(), "openspec", "changes"),
+      );
+    }
+
     if (await fileExists(tasksPath)) {
       const tasks = await readTasksFile(changeDir);
       return { ...inputData, changeId, taskId: tasks.tasks[0]?.id ?? "pending" };
-    }
-
-    try {
-      const archived = await readdir(join(process.cwd(), "openspec", "changes", "archive"));
-      if (archived.some((entry) => entry.includes(changeId))) {
-        throw new Error(`Change "${changeId}" has already been archived. Remove the archive entry before reusing this project.`);
-      }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw error;
-      }
     }
 
     try {
@@ -133,6 +131,11 @@ Return JSON with shape {"changeId":"${changeId}","tasks":[...]}.`;
     await mkdir(changeDir, { recursive: true });
     await writeTasksFile(changeDir, tasks);
     await writeTasksMarkdown(changeDir, tasks);
+    await persistTaskState(
+      process.cwd(),
+      changeDir,
+      `chore(workflow): plan ${changeId}`,
+    );
 
     return { ...inputData, changeId, taskId: tasks.tasks[0]?.id ?? "pending" };
   },

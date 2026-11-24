@@ -3,7 +3,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolve } from "node:path";
 import { OrcaAdapter } from "../../src/engine/adapters/orca-adapter";
-import { PHASE_2_IDENTITY } from "../../tests/engine/fixtures/phase-2/identity";
+import { resolveBaseRef } from "../../src/engine/git/base-ref";
+import { PHASE_2_BRANCH, PHASE_2_IDENTITY } from "../../tests/engine/fixtures/phase-2/identity";
 
 const execFileAsync = promisify(execFile);
 
@@ -49,12 +50,13 @@ if (!repoId) {
 }
 
 const adapter = new OrcaAdapter();
+const base = await resolveBaseRef({ repoRoot: process.cwd() });
 
 const result = await adapter.create({
   repoId,
   name: `${PHASE_2_IDENTITY.changeId}-${PHASE_2_IDENTITY.taskId}`,
-  baseRef: process.env.PHASE_2_BASE_REF ?? "master",
-  branch: "",
+  baseRef: base.ref,
+  branch: PHASE_2_BRANCH,
 });
 
 console.warn("✅ Worktree created:");
@@ -62,10 +64,8 @@ console.warn("   path  :", result.worktreePath);
 console.warn("   branch:", result.branch);
 console.warn("   base  :", result.baseRef);
 
-console.warn("\n⚠️  Note: Orca prefixes the branch name with the GitHub user.");
-console.warn(
-  "   Engine convention (lp/<project>/<change>/<task>) is NOT preserved in Orca mode.",
-);
+console.warn("\n✅ Note: Orca must honor the requested branch and base ref.");
+console.warn("   Engine convention (lp/<project>/<change>/<task>) must be honored in Orca mode.");
 
 await adapter.remove(result.worktreePath);
 

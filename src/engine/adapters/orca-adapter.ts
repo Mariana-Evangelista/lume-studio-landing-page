@@ -41,15 +41,24 @@ export class OrcaAdapter implements WorktreeAdapter {
     }
 
     try {
-      const { stdout } = await execFileAsync("orca", [
+      const args = [
         "worktree",
         "create",
         "--repo",
         `id:${input.repoId}`,
         "--name",
         input.name,
-        "--json",
-      ]);
+        "--base",
+        input.baseRef,
+      ];
+
+      if (input.branch.trim()) {
+        args.push("--branch", input.branch.trim());
+      }
+
+      args.push("--json");
+
+      const { stdout } = await execFileAsync("orca", args);
 
       const parsed = JSON.parse(stdout) as OrcaWorktreeCreateJson;
 
@@ -66,10 +75,29 @@ export class OrcaAdapter implements WorktreeAdapter {
         );
       }
 
+      const requestedBranch = normalizeRef(input.branch);
+      const requestedBase = normalizeRef(input.baseRef);
+      const actualBranch = normalizeRef(worktree.branch);
+      const actualBase = normalizeRef(worktree.baseRef);
+
+      if (requestedBranch && actualBranch !== requestedBranch) {
+        throw new Error(
+          `Orca created branch "${actualBranch}" but the workflow requires "${requestedBranch}". ` +
+            "Orca must honor --branch/--base for the engine to track the task branch.",
+        );
+      }
+
+      if (requestedBase && actualBase && actualBase !== requestedBase) {
+        throw new Error(
+          `Orca created the worktree from "${actualBase}" but the workflow requires "${requestedBase}". ` +
+            "Orca must honor --branch/--base for the engine to track the base ref.",
+        );
+      }
+
       return {
         worktreePath: worktree.path,
-        branch: normalizeRef(worktree.branch),
-        baseRef: normalizeRef(worktree.baseRef) || input.baseRef,
+        branch: actualBranch,
+        baseRef: requestedBase || actualBase || input.baseRef,
       };
     } catch (err) {
       throw new Error(

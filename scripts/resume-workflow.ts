@@ -7,12 +7,20 @@ import Database from "better-sqlite3";
 import { mastra } from "../src/mastra";
 import { join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
+import { normalizeBranchName, resolveBaseRef } from "../src/engine/git/base-ref";
 
 const execFileAsync = promisify(execFile);
 
 interface AwaitingReviewPR {
   number: number;
   url: string;
+}
+
+type PrState = "OPEN" | "MERGED" | "CLOSED";
+
+interface SuspendedState {
+  payload?: { runId?: string };
+  suspendedPaths?: Record<string, number[]>;
 }
 
 async function hasPendingTasks(): Promise<boolean> {
@@ -28,7 +36,7 @@ async function hasPendingTasks(): Promise<boolean> {
           return true;
         }
       } catch {
-        void 0
+        void 0;
       }
     }
   } catch {
@@ -38,7 +46,7 @@ async function hasPendingTasks(): Promise<boolean> {
 }
 
 async function getAwaitingReviewPR(
-  domainRunId?: string
+  domainRunId?: string,
 ): Promise<AwaitingReviewPR | null> {
   const db = new Database("data/task-runs.db");
   try {
@@ -49,7 +57,7 @@ async function getAwaitingReviewPR(
         .prepare(
           `${select}
            WHERE run_id = ? AND pr_number IS NOT NULL
-             AND status IN ('awaiting-review', 'approved')`
+             AND status IN ('awaiting-review', 'approved', 'merged')`,
         )
         .get(domainRunId) as AwaitingReviewPR | undefined;
       if (scoped) return scoped;
@@ -60,7 +68,7 @@ async function getAwaitingReviewPR(
         `${select}
          WHERE status = 'awaiting-review' AND pr_number IS NOT NULL
          ORDER BY updated_at DESC
-         LIMIT 1`
+         LIMIT 1`,
       )
       .get() as AwaitingReviewPR | undefined;
     return row ?? null;
@@ -71,25 +79,83 @@ async function getAwaitingReviewPR(
   }
 }
 
-async function getPRState(
-  prNumber: number,
-  cwd: string
-): Promise<"OPEN" | "MERGED" | "CLOSED"> {
+async function getPRState(prNumber: number, cwd: string): Promise<PrState> {
   const { stdout } = await execFileAsync(
     "gh",
     ["pr", "view", String(prNumber), "--json", "state"],
-    { cwd, shell: true }
+    { cwd, shell: true },
   );
-  const parsed = JSON.parse(stdout) as { state: "OPEN" | "MERGED" | "CLOSED" };
+  const parsed = JSON.parse(stdout) as { state: PrState };
   return parsed.state;
 }
 
 async function mergePR(prNumber: number, cwd: string): Promise<void> {
-  await execFileAsync(
-    "gh",
-    ["pr", "merge", String(prNumber), "--squash"],
-    { cwd, shell: true }
+  await execFileAsync("gh", ["pr", "merge", String(prNumber), "--squash"], {
+    cwd,
+    shell: true,
+  });
+}
+
+/**
+ * Finds the step that actually suspended the run. Older runs only know
+ * `open-pr`; newer runs suspend again at `verify-merge` while the PR is open.
+ */
+function resolveSuspendedStep(state: SuspendedState): string | null {
+  const paths = state.suspendedPaths ?? {};
+  const steps = Object.entries(paths)
+    .filter(([, indexes]) => Array.isArray(indexes) && indexes.length > 0)
+    .map(([step]) => step);
+
+  const isStep = (step: string, id: string): boolean =>
+    step === id || step.endsWith(`.${id}`) || step.includes(id);
+
+  return (
+    steps.find((step) => isStep(step, "verify-merge")) ??
+    steps.find((step) => isStep(step, "open-pr")) ??
+    steps[0] ??
+    null
   );
+}
+
+async function syncBaseBranch(): Promise<void> {
+  const projectRoot = process.cwd();
+
+  let base: Awaited<ReturnType<typeof resolveBaseRef>>;
+  try {
+    base = await resolveBaseRef({ repoRoot: projectRoot });
+  } catch (error) {
+    console.warn(`⚠️ Could not resolve the base ref: ${(error as Error).message}`);
+    return;
+  }
+
+  const branch = normalizeBranchName(base.branch);
+  console.warn(`🔄 Syncing local repository with ${base.ref} (${branch})...`);
+
+  try {
+    await execFileAsync("git", ["checkout", branch], { cwd: projectRoot });
+  } catch (error) {
+    console.warn(`⚠️ Could not checkout ${branch}: ${(error as Error).message}`);
+    console.warn("   Continuing; worktrees are created from the fetched base ref.");
+    return;
+  }
+
+  try {
+    await execFileAsync("git", ["fetch", "origin", branch], { cwd: projectRoot });
+  } catch (error) {
+    console.warn(`⚠️ Could not fetch origin/${branch}: ${(error as Error).message}`);
+  }
+
+  try {
+    await execFileAsync("git", ["pull", "--ff-only", "origin", branch], {
+      cwd: projectRoot,
+    });
+    console.warn(`✅ Local repository is up to date with ${base.ref}.`);
+  } catch (error) {
+    console.warn(
+      `⚠️ Could not fast-forward ${branch}: ${(error as Error).message}. ` +
+        "Continuing with the current checkout.",
+    );
+  }
 }
 
 async function main() {
@@ -97,7 +163,9 @@ async function main() {
 
   if (!runId) {
     console.error("❌ Usage: npx tsx scripts/resume-workflow.ts <runId>");
-    console.error("Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285");
+    console.error(
+      "Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285",
+    );
     exit(1);
   }
 
@@ -123,17 +191,25 @@ async function main() {
   }
 
   const projectRoot = process.cwd();
+  const domainRunId = state.payload?.runId;
+  const suspendedStep = resolveSuspendedStep(state);
 
-  const domainRunId = (state.payload as { runId?: string } | undefined)?.runId;
+  if (!suspendedStep) {
+    console.error("❌ Could not determine which step suspended this run.");
+    console.error("   Inspect the run with `npm run engine:list-runs`.");
+    exit(1);
+  }
+
+  console.warn(`🛑 Suspended at step: ${suspendedStep}`);
+
   const pr = await getAwaitingReviewPR(domainRunId);
 
   if (!pr) {
-    console.error("❌ No PR found in task_runs with status 'awaiting-review'.");
+    console.error("❌ No PR found in task_runs for this run.");
     if (domainRunId) {
-      console.error(`   Looked for run_id '${domainRunId}' and any awaiting-review task.`);
+      console.error(`   Looked for run_id '${domainRunId}'.`);
     }
-    console.error("   This is unexpected - every task should open a PR before suspending.");
-    console.error("   Please check the database manually: data/task-runs.db");
+    console.error("   Every task should open a PR before suspending. Check data/task-runs.db.");
     exit(1);
   }
 
@@ -142,40 +218,9 @@ async function main() {
   const prState = await getPRState(pr.number, projectRoot);
   console.warn(`📊 Current PR state: ${prState}`);
 
-  if (prState === "MERGED") {
-    console.warn("✅ PR already merged. Proceeding to resume...");
-  } else if (prState === "OPEN") {
-    if (!input.isTTY) {
-      console.error("❌ PR is still open, but we are in a non-interactive environment.");
-      console.error("   Please merge the PR manually on GitHub and run this script again.");
-      exit(1);
-    }
+  let merged = prState === "MERGED";
 
-    const rl = readline.createInterface({ input, output });
-    const answer = await rl.question(
-      `\n🤔 PR #${pr.number} is still OPEN. Do you want to merge it now? (y/N) `
-    );
-    rl.close();
-
-    if (answer.trim().toLowerCase() === "y") {
-      console.warn(`🔀 Merging PR #${pr.number} (squash)...`);
-      try {
-        await mergePR(pr.number, projectRoot);
-        console.warn(`✅ PR #${pr.number} merged.`);
-        console.warn("   Waiting 2s for GitHub to update the PR state...");
-        await new Promise((r) => setTimeout(r, 2000));
-      } catch (err) {
-        console.error(`❌ Failed to merge PR: ${(err as Error).message}`);
-        console.error("   Please merge manually on GitHub and run this script again.");
-        exit(1);
-      }
-    } else {
-      console.warn("\n⏭️ Skipping merge.");
-      console.warn("   Please merge the PR manually on GitHub and run this script again.");
-      console.warn("   Or close the PR without merging to reject it.");
-      exit(0);
-    }
-  } else if (prState === "CLOSED") {
+  if (prState === "CLOSED") {
     console.error(`❌ PR #${pr.number} was closed without merging.`);
     console.error("   The task cannot be completed. Options:");
     console.error("   - Reopen the PR on GitHub and merge it, then run this script again.");
@@ -183,54 +228,83 @@ async function main() {
     exit(1);
   }
 
-  console.warn(`\n🔄 Syncing local repository with origin/master...`);
+  if (prState === "OPEN") {
+    if (input.isTTY) {
+      const rl = readline.createInterface({ input, output });
+      const answer = await rl.question(
+        `\n🤔 PR #${pr.number} is still OPEN. Do you want to merge it now? (y/N) `,
+      );
+      rl.close();
 
-  try {
-    await execFileAsync("git", ["checkout", "master"], { cwd: projectRoot, shell: true });
+      if (answer.trim().toLowerCase() === "y") {
+        console.warn(`🔀 Merging PR #${pr.number} (squash)...`);
+        try {
+          await mergePR(pr.number, projectRoot);
+          merged = true;
+          console.warn(`✅ PR #${pr.number} merged.`);
+          console.warn("   Waiting 2s for GitHub to update the PR state...");
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        } catch (error) {
+          console.error(`❌ Failed to merge PR: ${(error as Error).message}`);
+          console.error("   Merge manually on GitHub and run this script again.");
+          exit(1);
+        }
+      }
+    }
 
-    await execFileAsync("git", ["pull", "origin", "master"], { cwd: projectRoot, shell: true });
+    if (!merged && suspendedStep === "open-pr") {
+      console.warn("\n⏭️ Skipping merge.");
+      console.warn("   Merge the PR on GitHub and run this script again.");
+      console.warn("   Or close the PR without merging to reject it.");
+      exit(0);
+    }
 
-    console.warn("✅ Local repository is up to date with origin/master.");
-  } catch (err) {
-    console.error(`❌ Failed to sync local repository: ${(err as Error).message}`);
-    console.error("   Please resolve any local conflicts manually and try again.");
-    exit(1);
+    if (!merged) {
+      console.warn("\n⏸️ PR is still open. verify-merge will recheck and suspend again.");
+    }
   }
 
-  console.warn(`\n🔄 Resuming workflow ${runId}...`);
+  if (merged) {
+    await syncBaseBranch();
+  }
+
+  console.warn(`\n🔄 Resuming workflow ${runId} at ${suspendedStep}...`);
   const run = await workflow.createRun({ runId });
 
   try {
-    const result = await run.resume({
-      step: "open-pr",
-      resumeData: { decision: "approve", comment: "LGTM! Merged." },
-    });
+    const result =
+      suspendedStep === "open-pr"
+        ? await run.resume({
+            step: suspendedStep,
+            resumeData: { decision: "approve", comment: "LGTM! Merged." },
+          })
+        : await run.resume({ step: suspendedStep });
 
     console.warn("\n✅ Workflow resumed!");
     console.warn("Final status:", result.status);
 
     if (result.status === "suspended") {
-      console.warn("\n🛑 Workflow suspended again, waiting for the next task.");
-      console.warn("💡 To resume again, run:");
-      console.warn(`   npx tsx scripts/resume-workflow.ts ${runId}`);
+      console.warn("\n🛑 Workflow suspended again.");
+      console.warn("   Merge the PR, then recheck:");
+      console.warn(`   npm run engine:resume ${runId}`);
     } else if (result.status === "success") {
       console.warn("🎉 All tasks completed successfully!");
 
-       const pending = await hasPendingTasks();
+      const pending = await hasPendingTasks();
 
-       if (pending) {
+      if (pending) {
         console.warn("\n🚀 Starting the next task automatically...");
         try {
           execSync("npm run engine:run", { stdio: "inherit" });
-        } catch (e) {
-          console.error("❌ Failed to auto-run engine:run:", (e as Error).message);
+        } catch (error) {
+          console.error("❌ Failed to auto-run engine:run:", (error as Error).message);
         }
       } else {
         console.warn("\n🏁 No pending tasks left. The project is complete!");
       }
     }
-  } catch (err) {
-    console.error("\n❌ Failed to resume workflow:", (err as Error).message);
+  } catch (error) {
+    console.error("\n❌ Failed to resume workflow:", (error as Error).message);
   }
 }
 
