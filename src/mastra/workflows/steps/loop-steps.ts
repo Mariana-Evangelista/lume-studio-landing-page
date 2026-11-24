@@ -67,6 +67,8 @@ export const FinalCheckInputSchema = z.object({
   projectId: z.string(),
   changeId: z.string(),
   taskId: z.string(),
+  taskTitle: z.string().default(""),
+  taskDescription: z.string().default(""),
   pageId: z.string().optional(),
   sectionId: z.string(),
   worktreePath: z.string(),
