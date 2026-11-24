@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 2,
+  "project": {
+    "id": "acme-institutional",
+    "name": "ACME Institutional",
+    "siteType": "institutional",
+    "baseUrl": "https://acme.com",
+    "defaultLocale": "en",
+    "locales": ["en", "pt-br"]
+  },
+  "designReference": {
+    "type": "prototype",
+    "root": "prototype",
+    "entry": "artefacts/index.html",
+    "report": "design-report.json",
+    "copy": "copy.json",
+    "screenshots": "screenshots",
+    "viewports": [
+      { "name": "desktop", "width": 1440, "height": 1024 },
+      { "name": "laptop", "width": 1280, "height": 800 },
+      { "name": "tablet", "width": 768, "height": 1024 },
+      { "name": "mobile", "width": 375, "height": 812 }
+    ]
+  },
+  "content": {
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "name": "Home",
+        "type": "landing",
+        "source": "index.html",
+        "sections": [
+          { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
+        ]
+      },
+      {
+        "id": "home-pt",
+        "path": "/pt-br/",
+        "name": "Inicio",
+        "type": "landing",
+        "source": "pt-br/index.html",
+        "sections": [
+          { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
+        ]
+      }
+    ]
+  },
+  "libraries": {
+    "allowed": ["astro", "react", "react-dom", "react-icons"],
+    "forbidden": ["jquery"]
+  },
+  "seo": {
+    "title": "ACME Institutional",
+    "description": "ACME institutional website.",
+    "canonical": "https://acme.com"
+  },
+  "deployment": {
+    "mode": "static",
+    "prerender": []
+  },
+  "acceptance": {
+    "routes": ["/", "/pt-br/"],
+    "maxRepairAttempts": 3
+  }
+}

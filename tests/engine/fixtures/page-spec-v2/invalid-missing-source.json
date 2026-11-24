@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "project": {
+    "id": "acme-institutional",
+    "name": "ACME Institutional",
+    "siteType": "institutional",
+    "defaultLocale": "en",
+    "locales": ["en"]
+  },
+  "designReference": {
+    "type": "prototype",
+    "entry": "artefacts/index.html"
+  },
+  "content": {
+    "pages": [
+      {
+        "id": "home",
+        "path": "/",
+        "name": "Home",
+        "type": "landing",
+        "sections": [
+          { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
+        ]
+      }
+    ]
+  },
+  "libraries": {
+    "allowed": ["astro"],
+    "forbidden": []
+  },
+  "seo": {
+    "title": "ACME Institutional",
+    "description": "ACME institutional website."
+  },
+  "deployment": {
+    "mode": "static"
+  },
+  "acceptance": {
+    "routes": ["/"]
+  }
+}

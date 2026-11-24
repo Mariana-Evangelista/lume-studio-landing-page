@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-24T00:00:00.000Z",
+  "prototypeHash": "sha256:5f2b4c1d",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 1024, "deviceScaleFactor": 1, "isMobile": false },
+    { "name": "laptop", "width": 1280, "height": 800, "deviceScaleFactor": 1, "isMobile": false },
+    { "name": "tablet", "width": 768, "height": 1024, "deviceScaleFactor": 1, "isMobile": false },
+    { "name": "mobile", "width": 375, "height": 812, "deviceScaleFactor": 1, "isMobile": true }
+  ],
+  "globalTokens": {
+    "color.accent": "#2563eb",
+    "color.surface": "#ffffff",
+    "font.sans": "Inter, sans-serif"
+  },
+  "sections": [
+    {
+      "id": "hero",
+      "selector": "[data-section='hero']",
+      "boundingBoxes": {
+        "desktop": { "x": 0, "y": 0, "width": 1440, "height": 800 },
+        "mobile": { "x": 0, "y": 0, "width": 375, "height": 640 }
+      },
+      "tokens": {
+        "background": "#ffffff",
+        "heading.fontSize": "64px"
+      },
+      "aria": {
+        "role": "region",
+        "label": "Hero"
+      },
+      "animations": [
+        {
+          "name": "fade-up",
+          "target": "[data-section='hero'] h1",
+          "durationMs": 600,
+          "delayMs": 0,
+          "easing": "ease-out",
+          "keyframes": [
+            { "offset": "0%", "opacity": 0, "transform": "translateY(16px)" },
+            { "offset": "100%", "opacity": 1, "transform": "translateY(0)" }
+          ]
+        }
+      ],
+      "interactions": [
+        {
+          "trigger": "click",
+          "target": "[data-testid='menu-button']",
+          "action": "Open the mobile menu",
+          "expectedResult": "The menu becomes visible",
+          "accessibilityAssertion": "The button has aria-expanded='true'"
+        }
+      ],
+      "screenshots": {
+        "desktop": "prototype/screenshots/home--desktop.png",
+        "laptop": "prototype/screenshots/home--laptop.png",
+        "tablet": "prototype/screenshots/home--tablet.png",
+        "mobile": "prototype/screenshots/home--mobile.png"
+      },
+      "copyKeys": ["hero.eyebrow", "hero.headline", "hero.subheadline"]
+    }
+  ],
+  "notes": []
+}

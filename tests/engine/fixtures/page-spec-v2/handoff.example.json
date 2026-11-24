@@ -1,0 +1,16 @@
+{
+  "taskId": "T2",
+  "status": "done",
+  "filesChanged": [
+    "src/components/home/hero/index.astro",
+    "src/components/home/hero/hero-behavior.ts"
+  ],
+  "verification": [
+    { "command": "npm run lint", "exitCode": 0, "output": "ok" },
+    { "command": "npm run typecheck", "exitCode": 0 },
+    { "command": "npm run build", "exitCode": 0 }
+  ],
+  "deviations": [],
+  "missingSpec": [],
+  "notes": "Used the prototype manifest for spacing and motion."
+}

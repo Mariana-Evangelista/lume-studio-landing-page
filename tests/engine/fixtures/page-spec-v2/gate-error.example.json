@@ -1,0 +1,12 @@
+{
+  "gate": "visual",
+  "command": "npm run test:e2e:visual",
+  "exitCode": 1,
+  "summary": "Hero desktop screenshot differs from the prototype baseline.",
+  "artifacts": [
+    "test-results/hero-desktop-actual.png",
+    "test-results/hero-desktop-diff.png"
+  ],
+  "stdout": "1 failed",
+  "stderr": "pixel diff above tolerance"
+}

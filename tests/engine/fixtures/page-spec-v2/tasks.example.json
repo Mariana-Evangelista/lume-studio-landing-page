@@ -1,0 +1,37 @@
+{
+  "changeId": "add-acme-saas-landing",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Scaffold static data and layout",
+      "description": "Create the static-data modules and the shared page layout.",
+      "agent": "astro-builder",
+      "files": {
+        "owned": ["src/static-data/site-content.ts", "src/layouts/Default.astro"],
+        "readOnly": ["prototype/copy.json"]
+      },
+      "acceptance": ["Static data builds", "Layout renders one h1"],
+      "behaviors": [],
+      "skills": ["building-components"],
+      "dependsOn": [],
+      "status": "pending"
+    },
+    {
+      "id": "T2",
+      "title": "Build hero section",
+      "description": "Implement the hero section from the design manifest.",
+      "agent": "astro-builder",
+      "pageId": "home",
+      "sectionId": "hero",
+      "files": {
+        "owned": ["src/components/home/hero/**"],
+        "readOnly": ["src/static-data/site-content.ts"]
+      },
+      "acceptance": ["Hero matches the prototype", "Behavior test passes"],
+      "behaviors": ["open-mobile-menu"],
+      "skills": ["building-components", "prototype-to-astro"],
+      "dependsOn": ["T1"],
+      "status": "pending"
+    }
+  ]
+}

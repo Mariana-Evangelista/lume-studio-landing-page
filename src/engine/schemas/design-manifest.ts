@@ -1,0 +1,55 @@
+import { z } from "zod";
+import { NamedViewportSchema } from "./design-reference";
+
+export const ManifestBoundingBoxSchema = z.object({
+  x: z.number().nonnegative(),
+  y: z.number().nonnegative(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+});
+
+export const ManifestAnimationSchema = z.object({
+  name: z.string().min(1),
+  target: z.string().min(1),
+  durationMs: z.number().nonnegative().optional(),
+  delayMs: z.number().nonnegative().optional(),
+  easing: z.string().optional(),
+  keyframes: z.array(z.record(z.string(), z.unknown())).default([]),
+  description: z.string().optional(),
+});
+
+export const ManifestInteractionSchema = z.object({
+  trigger: z.string().min(1),
+  target: z.string().min(1),
+  action: z.string().min(1),
+  expectedResult: z.string().min(1),
+  accessibilityAssertion: z.string().optional(),
+});
+
+export const ManifestSectionSchema = z.object({
+  id: z.string().min(1),
+  selector: z.string().min(1),
+  boundingBoxes: z.record(z.string(), ManifestBoundingBoxSchema).default({}),
+  tokens: z.record(z.string(), z.string()).default({}),
+  aria: z.record(z.string(), z.unknown()).default({}),
+  animations: z.array(ManifestAnimationSchema).default([]),
+  interactions: z.array(ManifestInteractionSchema).default([]),
+  screenshots: z.record(z.string(), z.string()).default({}),
+  copyKeys: z.array(z.string().min(1)).default([]),
+});
+
+export const DesignManifestSchema = z.object({
+  version: z.literal(1).default(1),
+  generatedAt: z.string().min(1),
+  prototypeHash: z.string().min(1),
+  viewports: z.array(NamedViewportSchema).min(1),
+  sections: z.array(ManifestSectionSchema).min(1),
+  globalTokens: z.record(z.string(), z.string()).default({}),
+  notes: z.array(z.string()).default([]),
+});
+
+export type ManifestBoundingBox = z.infer<typeof ManifestBoundingBoxSchema>;
+export type ManifestAnimation = z.infer<typeof ManifestAnimationSchema>;
+export type ManifestInteraction = z.infer<typeof ManifestInteractionSchema>;
+export type ManifestSection = z.infer<typeof ManifestSectionSchema>;
+export type DesignManifest = z.infer<typeof DesignManifestSchema>;
