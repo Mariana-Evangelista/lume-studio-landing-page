@@ -96,8 +96,6 @@ const WORKFLOW_FILES = [
   "vitest.integration.config.ts",
   ".opencode/agents/spec-planner.md",
   ".opencode/skills/thing/SKILL.md",
-  "skills-lock.json",
-  "docs/workflow-v2-baseline.md",
   "docs/eject.md",
 ];
 
@@ -117,7 +115,6 @@ const PRODUCT_FILES = [
   "scripts/generate-icons.ts",
   "astro.config.mjs",
   "playwright.config.ts",
-  "tailwind.config.mjs",
   "tsconfig.json",
 ];
 
@@ -157,7 +154,6 @@ async function createFixture(
       'import { defineConfig } from "@playwright/test";\nexport default defineConfig({ testDir: "./tests/project" });\n',
     "astro.config.mjs":
       'import { defineConfig } from "astro/config";\nexport default defineConfig({});\n',
-    "tailwind.config.mjs": "export default { content: ['./src/**/*.astro'] };\n",
     "tsconfig.json": '{ "extends": "astro/tsconfigs/strict" }\n',
     "src/pages/index.astro": "---\n---\n<html></html>\n",
     "src/components/Hero.astro": "---\n---\n<section>Hero</section>\n",
@@ -296,7 +292,6 @@ describe("engine eject", () => {
       "scripts/generate-icons.ts",
       "astro.config.mjs",
       "playwright.config.ts",
-      "tailwind.config.mjs",
       "tsconfig.json",
     ]) {
       expect(exists(root, path), path).toBe(true);

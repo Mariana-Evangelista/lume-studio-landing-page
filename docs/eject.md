@@ -29,7 +29,7 @@ The gate scans:
 
 - `src/**` except `src/engine` and `src/mastra`
 - `tests/project/**` and `tests/utils/**`
-- `astro.config.mjs`, `playwright.config.ts`, `tailwind.config.mjs`, `eslint.config.mjs`, `sanity.config.*`
+- `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `sanity.config.*`
 - product scripts in `package.json`
 
 It fails when product code:
@@ -87,8 +87,7 @@ npm run test:e2e
 | `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts | Workflow tooling |
 | `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests |
 | `.opencode/` | Workflow agents, skills, and their config |
-| `skills-lock.json` | Workflow skill lockfile |
-| `docs/page-spec-v2-migration.md`, `docs/prototype-contract.md`, `docs/workflow-v2-baseline.md`, `docs/eject.md` | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
+| `docs/page-spec-v2-migration.md`, `docs/prototype-contract.md`, `docs/eject.md` | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
 
 ## What is rewritten
 
@@ -111,7 +110,7 @@ npm run test:e2e
 - Sanity product integration (`src/sanity`, `sanity.config.*`, `@sanity/client`) when present
 - `public/` assets and `_headers`
 - Product tests and snapshots: `tests/project/**`, `tests/utils/**`
-- `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `tailwind.config.mjs`, `tsconfig.json`
+- `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json`
 - `scripts/generate-icons.ts`
 - `package.json`, `package-lock.json`, `README.md`, `AGENTS.md`, `opencode.json`, `.env.example`, `.gitignore`, `.nvmrc`
 

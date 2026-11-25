@@ -1,6 +1,6 @@
 ---
 name: astro-production
-description: Production checklist for Astro sites: SEO, structured data, sitemap, robots, 404, manifest, icons, security headers and caching.
+description: "Production checklist for Astro sites: SEO, structured data, sitemap, robots, 404, manifest, icons, security headers and caching."
 metadata:
   version: 1
 ---

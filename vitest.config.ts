@@ -8,7 +8,6 @@ export default defineConfig({
       "dist/**",
       ".astro/**",
       "tests/integration/**/*.test.ts",
-      "tests/example.spec.ts",
       "tests/visual/**",
     ],
     setupFiles: ["./tests/setup.ts"],

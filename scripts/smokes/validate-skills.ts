@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { join } from "node:path";
 import { validateSkillContent } from "@mastra/core/skills";
 
-const SKILLS_DIR = join(process.cwd(), "skills");
+const SKILLS_DIR = join(process.cwd(), ".opencode", "skills");
 
 async function directoryExists(path: string): Promise<boolean> {
   try {

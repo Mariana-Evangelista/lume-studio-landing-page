@@ -7,7 +7,7 @@ import {
 import z from "zod";
 import sharp from "sharp";
 
-const imgBuffer = await readFile("tests/fixtures/reference.png");
+const imgBuffer = await readFile("tests/engine/fixtures/reference.png");
 
 const resizedBuffer = await sharp(imgBuffer)
   .resize({ width: 1440, withoutEnlargement: true })

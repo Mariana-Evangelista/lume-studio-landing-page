@@ -30,7 +30,6 @@ const CLEAN_FILES: Record<string, string> = {
     'import { defineConfig } from "astro/config";\nexport default defineConfig({});\n',
   "playwright.config.ts":
     'import { defineConfig } from "@playwright/test";\nexport default defineConfig({ testDir: "./tests/project" });\n',
-  "tailwind.config.mjs": "export default { content: ['./src/**/*.astro'] };\n",
   "eslint.config.mjs": 'export default [{ ignores: ["dist/**"] }];\n',
   "src/pages/index.astro":
     '---\nimport { site } from "../config/site";\n---\n<html lang={site.language}></html>\n',

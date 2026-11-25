@@ -27,7 +27,6 @@ export type SiteFeatures = {
 export const WORKFLOW_REMOVE_PATHS = [
   "page-spec.json",
   "page-spec.schema.json",
-  "page-spec.v2.example.json",
   "prototype",
   "src/engine",
   "src/mastra",
@@ -60,10 +59,8 @@ export const WORKFLOW_REMOVE_PATHS = [
   "vitest.integration.config.ts",
   ".opencode",
   ".agents",
-  "skills-lock.json",
   "docs/page-spec-v2-migration.md",
   "docs/prototype-contract.md",
-  "docs/workflow-v2-baseline.md",
   "docs/eject.md",
 ] as const;
 
@@ -90,7 +87,6 @@ export const PRODUCT_KEEP_PATHS = [
   "astro.config.mjs",
   "playwright.config.ts",
   "eslint.config.mjs",
-  "tailwind.config.mjs",
   "tsconfig.json",
   "package.json",
   "package-lock.json",

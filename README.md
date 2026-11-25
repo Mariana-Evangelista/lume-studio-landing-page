@@ -45,7 +45,7 @@ The engine orchestrates a complete software engineering workflow: it receives a 
 
 Before getting started, make sure you have installed:
 
-- **Node.js** `v22.13.0` or later.
+- **Node.js** `v22.23.4` or later (the pinned development version is in `.nvmrc`).
 - **Git** and the **GitHub CLI** (`gh`) authenticated (`gh auth login`).
 - **OpenCode CLI** installed and authenticated on your system.
 - **C++ Build Tools & Python** (Required for Windows users to compile native dependencies).
@@ -187,6 +187,8 @@ Use the scripts below for local development and testing of engine internals.
 
 Copy lives in `prototype/copy.json` and is materialized into `src/static-data`. Single-locale projects have no `src/i18n`; multi-locale projects use `src/i18n/{routing,locale,content}.ts` for routing only and `src/static-data/<locale>/site-content.ts` for copy.
 
+> **The template does not ship a `prototype/` folder.** `page-spec.json` points at `prototype/` through `designReference`, so add your own prototype package (entry HTML, `copy.json`, screenshots) as described in [`docs/prototype-contract.md`](docs/prototype-contract.md) before running `engine:run`.
+
 ### Multi-page institutional sites
 
 Landing pages keep using `content.sections`. For a simple institutional site, set `project.siteType` to `"institutional"` and describe each page in `content.pages`. Every page must have a unique `id`, a `path`, a `name`, its own `sections`, and an optional page-level `seo`. Every page path must also appear in `acceptance.routes`.
@@ -324,7 +326,7 @@ npm run engine:run
 
 1. The `spec-planner` reads `page-spec.json` and creates tasks in OpenSpec.
 2. The engine creates an isolated Git Worktree for the first task.
-3. The `visual-analyzer` uses multimodal AI to interpret the reference image stored in `src/assets`.
+3. The `visual-analyzer` interprets the design reference declared in `page-spec.json` (prototype screenshots or a reference image).
 4. The `astro-builder` generates the code.
 5. The engine validates the implementation (Self-Healing up to three attempts) and runs the SEO, Behavior, and Visual Gates.
 6. The engine pushes the branch, opens a **Pull Request**, and **SUSPENDS**.

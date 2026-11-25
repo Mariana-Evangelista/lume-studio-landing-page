@@ -28,7 +28,6 @@ export type EjectReadyResult =
 const PRODUCT_CONFIG_FILES = [
   "astro.config.mjs",
   "playwright.config.ts",
-  "tailwind.config.mjs",
   "eslint.config.mjs",
   "sanity.config.ts",
   "sanity.config.js",
