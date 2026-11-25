@@ -17,7 +17,7 @@ describe("deterministic pilot: single-locale", () => {
     expect(passed).toContain("generated src/static-data/site-content.ts");
     expect(passed).toContain("generated src/static-data/pages.ts");
     expect(passed).toContain("generated src/config/site.ts");
-    expect(passed).toContain("generated src/styles/theme.css");
+    expect(passed).toContain("generated src/styles/global.css");
     expect(passed).toContain("single-locale does not create src/i18n");
     expect(passed).toContain("localization check passes");
   }, 120_000);

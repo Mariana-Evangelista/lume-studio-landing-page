@@ -55,6 +55,15 @@ function legacyCopy(spec: PageSpecV2): Record<string, unknown> {
   return copy;
 }
 
+const BASE_THEME_TOKENS: Record<string, string> = {
+  "color.brand-primary": "#2563eb",
+  "color.surface": "#ffffff",
+  "color.surface-canvas": "#f8fafc",
+  "color.content-primary": "#111827",
+  "font.sans": "Inter, sans-serif",
+  "font.body": "Inter, sans-serif",
+};
+
 function tokenName(key: string): string {
   if (key.startsWith("--")) return key;
   const normalized = key.replace(/\./g, "-").replace(/[^a-zA-Z0-9-]/g, "-");
@@ -62,7 +71,7 @@ function tokenName(key: string): string {
 }
 
 function themeCss(tokens: Record<string, unknown>): string {
-  const lines = Object.entries(tokens)
+  const lines = Object.entries({ ...BASE_THEME_TOKENS, ...tokens })
     .filter((entry): entry is [string, string] => typeof entry[1] === "string")
     .map(([key, value]) => `  ${tokenName(key)}: ${value};`);
 
@@ -137,17 +146,19 @@ function i18nContentModule(locales: readonly string[]): string {
   return `${imports}\nimport type { SiteContent } from "../static-data/types";\nimport { defaultLocale, isLocale } from "./routing";\n\nconst contentByLocale: Record<string, SiteContent> = {\n${entries}\n};\n\nexport function getContent(locale: string): SiteContent {\n  return contentByLocale[isLocale(locale) ? locale : defaultLocale] ?? contentByLocale[defaultLocale]!;\n}\n\nexport type { SiteContent };\n`;
 }
 
-async function ensureThemeImport(root: string): Promise<string> {
+async function ensureGlobalTheme(root: string, tokens: Record<string, unknown>): Promise<string> {
   const path = join(root, "src/styles/global.css");
-  const importLine = '@import "./theme.css";';
+  const tailwindImport = '@import "tailwindcss";';
+  let current = (await exists(path)) ? await readFile(path, "utf8") : `${tailwindImport}\n`;
 
-  if (!(await exists(path))) {
-    return `@import "tailwindcss";\n${importLine}\n`;
+  current = current.replace(/@import\s+["']\.\/theme\.css["'];?\s*\n?/g, "");
+  current = current.replace(/@theme\s*\{[\s\S]*?\}\s*/g, "").trimEnd();
+
+  if (!current.includes(tailwindImport)) {
+    current = `${tailwindImport}\n${current}`;
   }
 
-  const current = await readFile(path, "utf8");
-  if (current.includes(importLine)) return current;
-  return `${current.trimEnd()}\n${importLine}\n`;
+  return `${current}\n\n${themeCss(tokens)}\n`;
 }
 
 export async function materializeContent(options: MaterializeOptions): Promise<MaterializeResult> {
@@ -238,7 +249,6 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
   });
   files.push({ path: "src/static-data/pages.ts", content: pagesModule(pages, spec) });
   files.push({ path: "src/config/site.ts", content: siteModule(spec, report) });
-  files.push({ path: "src/styles/theme.css", content: themeCss(effectiveTokens) });
 
   if (locales.length > 1) {
     for (const locale of locales) {
@@ -252,7 +262,7 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
     files.push({ path: "src/i18n/content.ts", content: i18nContentModule(locales) });
   }
 
-  const globalCss = await ensureThemeImport(root);
+  const globalCss = await ensureGlobalTheme(root, effectiveTokens);
   files.push({ path: "src/styles/global.css", content: globalCss });
 
   if (options.dryRun) {

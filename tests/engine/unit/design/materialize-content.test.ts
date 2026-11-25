@@ -34,8 +34,7 @@ describe("materializeContent", () => {
           "src/static-data/site-content.ts",
           "src/static-data/pages.ts",
           "src/config/site.ts",
-          "src/styles/theme.css",
-        ]),
+            ]),
       );
       expect(result.files).not.toContain("src/i18n/routing.ts");
 
@@ -46,11 +45,10 @@ describe("materializeContent", () => {
       expect(site).toContain('"ACME SaaS"');
       expect(site).toContain('"defaultLocale": "en"');
 
-      const theme = await readFile(join(root, "src/styles/theme.css"), "utf8");
-      expect(theme).toContain("--color-accent: #2563eb;");
-
       const globalCss = await readFile(join(root, "src/styles/global.css"), "utf8");
-      expect(globalCss).toContain('@import "./theme.css";');
+      expect(globalCss).toContain("@theme");
+      expect(globalCss).toContain("--color-accent: #2563eb;");
+      expect(globalCss).not.toContain('@import "./theme.css";');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

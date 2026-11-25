@@ -129,7 +129,6 @@ export async function runSingleLocalePilot(
       "src/static-data/site-content.ts",
       "src/static-data/pages.ts",
       "src/config/site.ts",
-      "src/styles/theme.css",
       "src/styles/global.css",
     ]) {
       recorder.check(`generated ${file}`, await exists(join(tempRoot, file)));
@@ -161,7 +160,8 @@ export async function runSingleLocalePilot(
       site.includes('"themeColor": "#2563eb"'),
     );
 
-    const theme = await readFile(join(tempRoot, "src/styles/theme.css"), "utf8");
+    const theme = await readFile(join(tempRoot, "src/styles/global.css"), "utf8");
+    recorder.check("theme contains @theme", theme.includes("@theme"));
     recorder.check("theme contains the accent token", theme.includes("--color-accent: #2563eb;"));
     recorder.check("theme contains the sans token", theme.includes("--font-sans:"));
 
