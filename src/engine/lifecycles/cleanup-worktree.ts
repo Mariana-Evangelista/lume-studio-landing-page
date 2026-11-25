@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, cp } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorktreeAdapter } from "../adapters/worktree-adapter";
 import type { TaskRunRepository } from "../persistence/task-run-repository";
@@ -59,7 +59,15 @@ export async function cleanupWorktree(
     }
   }
 
-  await adapter.remove(run.worktreePath);
+  try {
+    await adapter.remove(run.worktreePath);
+  } catch (error: unknown) {
+    console.warn(`⚠️ Failed to remove worktree: ${(error as Error).message}`);
+  }
+
+  if (existsSync(run.worktreePath)) {
+    await rm(run.worktreePath, { recursive: true, force: true });
+  }
 
   console.warn(`✅ Removed Worktree: ${run.worktreePath}`);
   if (preserveLogs) {
