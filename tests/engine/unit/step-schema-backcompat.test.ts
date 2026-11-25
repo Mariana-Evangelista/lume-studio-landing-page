@@ -29,10 +29,6 @@ const finalCheckPayload = {
   worktreePath: "/repo/worktrees/task-1-1",
   branch: "lp/project/change/task-1-1",
   baseRef: "origin/master",
-  visualTree: {
-    viewport: { width: 1440, height: 900 },
-    sections: [{ id: "hero", layout: "single-column", elements: ["h1"] }],
-  },
   gateError: "No files were modified on disk.",
 };
 

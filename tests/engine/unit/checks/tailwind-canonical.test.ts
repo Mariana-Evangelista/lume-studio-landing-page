@@ -79,7 +79,7 @@ describe("resolveClassToken", () => {
       "w-[50%]",
       "w-[var(--hero-width)]",
       "w-[calc(100%-2rem)]",
-      "bg-[url('/hero.png')]",
+      "bg-[url('/og.png')]",
       "[mask-type:luminance]",
       "p-8",
       "text-white",

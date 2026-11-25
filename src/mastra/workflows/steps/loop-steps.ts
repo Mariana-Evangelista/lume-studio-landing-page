@@ -1,7 +1,6 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
 import { normalizeBranchName } from "../../../engine/git/base-ref";
-import { visualTreeSchema } from "../../agents/visual-analyzer";
 
 export const initLoopStep = createStep({
   id: "init-loop",
@@ -18,7 +17,6 @@ export const initLoopStep = createStep({
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
-    visualTree: visualTreeSchema,
   }),
   outputSchema: z.object({
     runId: z.string(),
@@ -33,7 +31,6 @@ export const initLoopStep = createStep({
     worktreePath: z.string(),
     branch: z.string(),
     baseRef: z.string(),
-    visualTree: visualTreeSchema,
     attempts: z.number(),
     gateError: z.string().optional(),
   }),
@@ -75,7 +72,6 @@ export const FinalCheckInputSchema = z.object({
   worktreePath: z.string(),
   branch: z.string(),
   baseRef: z.string(),
-  visualTree: visualTreeSchema,
   // Default keeps runs suspended by older builds resumable.
   attempts: z.number().default(0),
   gateError: z.string().optional(),

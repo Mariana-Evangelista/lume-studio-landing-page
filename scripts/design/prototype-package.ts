@@ -13,6 +13,9 @@ export type PrototypeDesignReport = Record<string, unknown>;
 
 export type ValidatePrototypePackageOptions = {
   entry?: string;
+  copy?: string;
+  report?: string;
+  screenshots?: string;
   allowMissingRoot?: boolean;
   requireScreenshots?: boolean;
   /** Project locales; enables per-locale `copy.json` validation. */
@@ -120,13 +123,17 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function validateCopy(root: string, errors: PrototypePackageError[]): PrototypeCopy | undefined {
-  const copyPath = join(root, "copy.json");
+function validateCopy(
+  root: string,
+  errors: PrototypePackageError[],
+  fileName = "copy.json",
+): PrototypeCopy | undefined {
+  const copyPath = join(root, fileName);
 
   if (!existsSync(copyPath)) {
     errors.push({
-      path: "copy.json",
-      message: "copy.json is required",
+      path: fileName,
+      message: `${fileName} is required`,
       code: "copy_missing",
     });
     return undefined;
@@ -137,7 +144,7 @@ function validateCopy(root: string, errors: PrototypePackageError[]): PrototypeC
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         errors.push({
-          path: ["copy.json", ...issue.path.map(String)].join("."),
+          path: [fileName, ...issue.path.map(String)].join("."),
           message: issue.message,
           code: "copy_invalid",
         });
@@ -147,7 +154,7 @@ function validateCopy(root: string, errors: PrototypePackageError[]): PrototypeC
     return parsed.data;
   } catch (error) {
     errors.push({
-      path: "copy.json",
+      path: fileName,
       message: (error as Error).message,
       code: "copy_invalid_json",
     });
@@ -155,11 +162,16 @@ function validateCopy(root: string, errors: PrototypePackageError[]): PrototypeC
   }
 }
 
-function validateReport(root: string, errors: PrototypePackageError[], warnings: string[]): PrototypeDesignReport | undefined {
-  const reportPath = join(root, "design-report.json");
+function validateReport(
+  root: string,
+  errors: PrototypePackageError[],
+  warnings: string[],
+  fileName = "design-report.json",
+): PrototypeDesignReport | undefined {
+  const reportPath = join(root, fileName);
 
   if (!existsSync(reportPath)) {
-    warnings.push("design-report.json is optional; continuing without a design summary.");
+    warnings.push(`${fileName} is optional; continuing without a design summary.`);
     return undefined;
   }
 
@@ -168,7 +180,7 @@ function validateReport(root: string, errors: PrototypePackageError[], warnings:
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         errors.push({
-          path: ["design-report.json", ...issue.path.map(String)].join("."),
+          path: [fileName, ...issue.path.map(String)].join("."),
           message: issue.message,
           code: "design_report_invalid",
         });
@@ -177,7 +189,7 @@ function validateReport(root: string, errors: PrototypePackageError[], warnings:
     }
     if (parsed.data.qualityGateResult === "fail") {
       errors.push({
-        path: "design-report.json.qualityGateResult",
+        path: `${fileName}.qualityGateResult`,
         message: "design quality gate failed; fix the prototype before building",
         code: "design_quality_gate_failed",
       });
@@ -185,7 +197,7 @@ function validateReport(root: string, errors: PrototypePackageError[], warnings:
     return parsed.data as PrototypeDesignReport;
   } catch (error) {
     errors.push({
-      path: "design-report.json",
+      path: fileName,
       message: (error as Error).message,
       code: "design_report_invalid_json",
     });
@@ -198,13 +210,14 @@ function validateScreenshots(
   errors: PrototypePackageError[],
   warnings: string[],
   requireScreenshots: boolean,
+  directoryName = "screenshots",
 ): void {
-  const screenshotsPath = join(root, "screenshots");
+  const screenshotsPath = join(root, directoryName);
 
   if (!existsSync(screenshotsPath) || !statSync(screenshotsPath).isDirectory()) {
-    const message = "screenshots/ is required";
+    const message = `${directoryName}/ is required`;
     if (requireScreenshots) {
-      errors.push({ path: "screenshots", message, code: "screenshots_missing" });
+      errors.push({ path: directoryName, message, code: "screenshots_missing" });
     } else {
       warnings.push(message);
     }
@@ -213,9 +226,9 @@ function validateScreenshots(
 
   const files = readdirSync(screenshotsPath).filter((file) => IMAGE_EXTENSIONS.test(file));
   if (files.length === 0) {
-    const message = "screenshots/ has no image files";
+    const message = `${directoryName}/ has no image files`;
     if (requireScreenshots) {
-      errors.push({ path: "screenshots", message, code: "screenshots_empty" });
+      errors.push({ path: directoryName, message, code: "screenshots_empty" });
     } else {
       warnings.push(message);
     }
@@ -254,23 +267,27 @@ export function validatePrototypePackage(
     });
   }
 
-  const entry = join(root, options.entry ?? "artefacts/index.html");
+  const entryName = options.entry ?? "artefacts/index.html";
+  const entry = join(root, entryName);
   if (!existsSync(entry) || !statSync(entry).isFile()) {
     errors.push({
-      path: "artefacts/index.html",
+      path: entryName,
       message: "prototype entry HTML is required",
       code: "entry_missing",
     });
   }
 
-  const copy = validateCopy(root, errors);
+  const copyName = options.copy ?? "copy.json";
+  const reportName = options.report ?? "design-report.json";
+  const screenshotsName = options.screenshots ?? "screenshots";
+  const copy = validateCopy(root, errors, copyName);
   if (copy && options.locales && options.locales.length > 0) {
     const resolution = resolvePrototypeCopy(copy, options);
     warnings.push(...resolution.warnings);
     errors.push(...resolution.errors);
   }
-  const report = validateReport(root, errors, warnings);
-  validateScreenshots(root, errors, warnings, requireScreenshots);
+  const report = validateReport(root, errors, warnings, reportName);
+  validateScreenshots(root, errors, warnings, requireScreenshots, screenshotsName);
 
   if (errors.length > 0) {
     return { success: false, root, errors, warnings };

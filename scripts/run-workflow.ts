@@ -1,25 +1,33 @@
 import "dotenv/config";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { mastra } from "../src/mastra";
-import { normalizePageSpec } from "../src/engine/normalizers/page-spec-v2";
+import { runEnginePreflight } from "../src/engine/preflight/run-preflight";
 
 async function main() {
   console.warn("🚀 Starting the Website Engine...\n");
 
-  const specPath = resolve(process.cwd(), "page-spec.json");
-  const rawSpec = await readFile(specPath, "utf-8");
-  const normalized = normalizePageSpec(JSON.parse(rawSpec));
-  if (!normalized.success) {
-    console.error("PageSpec invalido:");
-    for (const error of normalized.errors) {
-      console.error(`- [${error.path}] ${error.message}`);
+  const preflight = await runEnginePreflight();
+  if (!preflight.success) {
+    console.error("❌ Preflight failed:");
+    for (const error of preflight.errors) {
+      console.error(`- ${error.message}`);
+      if (error.detail) {
+        for (const line of error.detail.split(/\r?\n/)) {
+          console.error(`  ${line}`);
+        }
+      }
     }
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
-  const pageSpec = normalized.data;
 
+  for (const warning of preflight.warnings) {
+    console.warn(`⚠️ ${warning.message}`);
+  }
+
+  const pageSpec = preflight.pageSpec;
+  console.warn(`Base ref: ${preflight.baseRef.ref} (${preflight.baseRef.source})\n`);
+
+  const { mastra } = await import("../src/mastra");
   const workflow = mastra.getWorkflow("websites-workflow");
   const run = await workflow.createRun();
 

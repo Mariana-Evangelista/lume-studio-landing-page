@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
-import { visualTreeSchema } from "../../agents/visual-analyzer";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError, PageSpec } from "../../../engine/schemas";
@@ -44,7 +43,6 @@ const inputSchema = z.object({
   worktreePath: z.string(),
   branch: z.string(),
   baseRef: z.string(),
-  visualTree: visualTreeSchema,
   attempts: z.number().default(0),
   gateError: z.string().optional(),
 });

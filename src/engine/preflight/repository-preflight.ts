@@ -1,0 +1,176 @@
+import { execFile } from "node:child_process";
+import { posix } from "node:path";
+import { promisify } from "node:util";
+import { resolveBaseRef, type BaseRef, type GitExecutor } from "../git/base-ref";
+import type { PageSpecV2 } from "../schemas";
+import type { GhAuthCheck, PreflightError, PreflightWarning } from "./types";
+
+const execFileAsync = promisify(execFile);
+
+const defaultGit: GitExecutor = async (args, cwd) => {
+  const { stdout } = await execFileAsync("git", args, { cwd });
+  return stdout.trim();
+};
+
+function firstLine(value: string): string {
+  return (
+    value
+      .split(/\r?\n/)
+      .find((line) => line.trim().length > 0)
+      ?.trim() ?? value.trim()
+  );
+}
+
+async function defaultCheckGhAuth(cwd: string) {
+  try {
+    const { stdout, stderr } = await execFileAsync("gh", ["auth", "status"], { cwd });
+    return {
+      ok: true,
+      detail: firstLine(stdout) || firstLine(stderr) || "authenticated",
+    };
+  } catch (error) {
+    const value = error as { stdout?: string; stderr?: string; message?: string };
+    return {
+      ok: false,
+      detail: firstLine(value.stderr || value.stdout || value.message || "not authenticated"),
+    };
+  }
+}
+
+function normalizeGitPath(value: string): string {
+  return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
+}
+
+export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
+  const paths = new Set<string>(["page-spec.json"]);
+  const reference = pageSpec.designReference;
+
+  if (reference.type === "image") {
+    paths.add(normalizeGitPath(reference.imagePath));
+    return [...paths];
+  }
+
+  const root = normalizeGitPath(reference.root);
+  paths.add(root);
+  paths.add(posix.join(root, normalizeGitPath(reference.entry)));
+  paths.add(posix.join(root, normalizeGitPath(reference.copy)));
+  paths.add(posix.join(root, normalizeGitPath(reference.screenshots)));
+
+  for (const page of pageSpec.content.pages) {
+    if (page.source) {
+      paths.add(posix.join(root, "artefacts", normalizeGitPath(page.source)));
+    }
+  }
+
+  return [...paths];
+}
+
+async function tryGit(git: GitExecutor, args: string[], cwd: string): Promise<string | null> {
+  try {
+    return await git(args, cwd);
+  } catch {
+    return null;
+  }
+}
+
+export type RepositoryPreflightOptions = {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  git?: GitExecutor;
+  checkGhAuth?: GhAuthCheck;
+};
+
+export async function checkRepositoryPreflight(
+  pageSpec: PageSpecV2,
+  options: RepositoryPreflightOptions,
+): Promise<{
+  baseRef?: BaseRef;
+  errors: PreflightError[];
+  warnings: PreflightWarning[];
+}> {
+  const { cwd, env } = options;
+  const git = options.git ?? defaultGit;
+  const checkGhAuth = options.checkGhAuth ?? (() => defaultCheckGhAuth(cwd));
+  const errors: PreflightError[] = [];
+  const warnings: PreflightWarning[] = [];
+
+  try {
+    const status = await git(["status", "--porcelain", "--untracked-files=normal"], cwd);
+    if (status.trim().length > 0) {
+      errors.push({
+        code: "worktree_dirty",
+        message: "The working tree is not clean. Commit or stash changes before engine:run.",
+        detail: status.split(/\r?\n/).filter(Boolean).slice(0, 10).join("\n"),
+      });
+    }
+  } catch (error) {
+    errors.push({
+      code: "git_unavailable",
+      message: "Could not inspect the working tree with git.",
+      detail: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  try {
+    const url = (await git(["remote", "get-url", "origin"], cwd)).trim();
+    if (!url) {
+      throw new Error("origin has no URL");
+    }
+  } catch {
+    errors.push({
+      code: "git_remote_missing",
+      message: "No origin remote is configured for this repository.",
+      detail: "Add one with `git remote add origin <url>` before engine:run.",
+    });
+  }
+
+  const auth = await checkGhAuth();
+  if (!auth.ok) {
+    errors.push({
+      code: "gh_auth_missing",
+      message: "GitHub CLI is not authenticated.",
+      detail: `${auth.detail}\nRun \`gh auth login\` before engine:run.`,
+    });
+  }
+
+  let baseRef: BaseRef | undefined;
+  try {
+    baseRef = await resolveBaseRef({ repoRoot: cwd, env, git });
+  } catch (error) {
+    errors.push({
+      code: "base_ref_unresolved",
+      message: "Could not resolve the base ref for the new worktree.",
+      detail: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  if (!baseRef) {
+    return { errors, warnings };
+  }
+
+  const commit = await tryGit(git, ["rev-parse", "--verify", `${baseRef.ref}^{commit}`], cwd);
+  if (commit === null) {
+    errors.push({
+      code: "base_ref_missing",
+      message: `Base ref "${baseRef.ref}" does not point to a commit.`,
+      detail: "Fetch the base branch or set BASE_REF to an existing ref.",
+    });
+    return { baseRef, errors, warnings };
+  }
+
+  for (const path of collectBaseRefPaths(pageSpec)) {
+    const present = await tryGit(git, ["cat-file", "-e", `${baseRef.ref}:${path}`], cwd);
+    if (present === null) {
+      errors.push({
+        code: "base_ref_path_missing",
+        message: `Base ref "${baseRef.ref}" does not contain "${path}".`,
+        detail:
+          path === "page-spec.json"
+            ? "Commit page-spec.json to the base branch before running the engine."
+            : "Commit the prototype package and its referenced assets to the base branch before running the engine.",
+      });
+    }
+  }
+
+  return { baseRef, errors, warnings };
+}

@@ -3,13 +3,16 @@ import { join } from "node:path";
 import fg from "fast-glob";
 import { describe, expect, it } from "vitest";
 
+const SCANNED_ROOTS = ["src/**/*", "scripts/**/*", "tests/**/*"] as const;
+
 describe("repository hygiene", () => {
-  it("keeps the test tree free of empty files", async () => {
+  it("keeps source, scripts and tests free of empty files", async () => {
     const root = process.cwd();
-    const files = await fg("tests/**/*", {
+    const files = await fg([...SCANNED_ROOTS], {
       cwd: root,
       onlyFiles: true,
       dot: true,
+      ignore: ["**/node_modules/**", "**/dist/**", "**/.astro/**", "**/.mastra/**"],
     });
     const empty: string[] = [];
 

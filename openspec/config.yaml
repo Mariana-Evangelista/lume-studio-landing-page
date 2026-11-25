@@ -2,7 +2,7 @@
 # OpenSpec — AI Landing Page Engine Configuration
 # This file defines the context, conventions, and inviolable rules of the
 # project. OpenSpec uses this file when generating proposals, specs, and tasks.
-# Version: 1.0
+# Version: 2.0
 # =============================================================================
 
 project:
@@ -10,10 +10,11 @@ project:
 
   description: >
     Generic and reusable AI-powered landing page generation engine.
-    Each execution receives a PageSpec, assets, visual references,
-    allowed libraries, applicable skills, and behaviors, and produces
-    a traceable Git change (branch + worktree + PR) validated through
-    automated gates and completed only after manual review and merge.
+    Each execution receives a PageSpec v2 prototype contract, a prototype
+    package (artefacts, copy, screenshots), allowed libraries, applicable
+    skills, and behaviors, and produces a traceable Git change
+    (branch + worktree + PR) validated through automated gates and
+    completed only after manual review and merge.
 
   language: "en"
   repository_type: "monorepo-template"
@@ -26,7 +27,7 @@ project:
 tech_stack:
   framework: "Astro"
   language: "TypeScript"
-  styling: "Tailwind CSS" # v3 or v4 — version pinned in the template
+  styling: "Tailwind CSS v4 with @theme tokens in src/styles/global.css"
   ui_islands: "React via @astrojs/react"
   icons: "react-icons" # Required icon library
   testing: "Playwright"
@@ -51,7 +52,7 @@ prohibitions:
   - id: no-inline-style
     rule: 'Using the style="..." attribute on any element is prohibited.'
     detection: "Regex scanner: style\\s*="
-    remediation: "Replace with Tailwind classes or theme tokens."
+    remediation: "Replace with Tailwind classes or @theme tokens in src/styles/global.css."
 
   - id: no-unapproved-libraries
     rule: "Importing libraries outside libraries.allowed declared in the PageSpec is prohibited."
@@ -99,10 +100,11 @@ acceptance_gates:
     required: true
 
     checks:
-      - "Valid PageSpec according to the Zod schema"
-      - "Assets exist and SHA-256 hashes verified"
+      - "Valid PageSpec v2 according to the Zod schema"
+      - "Prototype package has artefacts, entry HTML, copy and screenshots"
+      - "Per-locale copy resolves for every project locale"
       - "Libraries and skills resolved"
-      - "Viewports and routes defined"
+      - "Design reference viewports and acceptance routes defined"
       - "content.sections for landing pages or content.pages for institutional sites"
       - "Every content.pages path listed in acceptance.routes, with a '/' page"
       - "Minimum SEO completed"
@@ -117,6 +119,10 @@ acceptance_gates:
       - "npm run build"
       - "npm run test:unit"
       - "npm run test:integration"
+      - "npm run check:security"
+      - "npm run check:code-quality"
+      - "npm run check:eject-ready"
+      - "npm run format:check"
 
     scanners:
       - "<style"
@@ -124,6 +130,9 @@ acceptance_gates:
       - "Imports outside libraries.allowed"
       - "Secrets and forbidden URLs"
       - "Icons outside react-icons"
+      - "Comments, non-English identifiers and px units in product code"
+      - "Arbitrary values that duplicate a canonical utility or @theme token"
+      - "Extra CSS files, inline scripts, set:html and client:only"
       - "Dead code, unused exports, and commented-out code in new changes"
 
   behavior:
@@ -148,7 +157,7 @@ acceptance_gates:
       - "Title and meta description from the PageSpec"
       - "Correct lang attribute and Content-Language per route"
       - "Canonical when applicable, absolute and with the project's trailing-slash policy"
-      - "Reciprocal hreflang alternates (en, pt-BR, x-default) for every indexable locale route"
+      - "Reciprocal hreflang alternates, including x-default, for every indexable locale route"
       - "Open Graph and Twitter Cards with an absolute 1200x630 image"
       - "Structured data when applicable (Person, WebSite, ProfilePage)"
       - "Consistent heading hierarchy with a single h1 per page"
@@ -172,10 +181,13 @@ acceptance_gates:
     tolerance_default: 0.1
 
     checks:
+      - "Compare Astro screenshots with prototype screenshots from the design manifest"
+      - "Compare at desktop, laptop, tablet and mobile viewports from designReference.viewports"
       - "Disable animations during screenshots"
       - "Lock viewport and fonts"
       - "Wait for fonts and images to load"
       - "Compare critical regions in addition to the global score"
+      - "Skip sections without boundingBox and report missing prototype screenshots"
       - "Every section has a committed Playwright snapshot at desktop, tablet, and mobile"
       - "Use page.goto (domcontentloaded) and waitForVisualStability; update baselines only for intentional UI changes"
       - "Intermediate scores require human review"
@@ -201,14 +213,32 @@ production:
     institutional:
       site_type: "institutional"
       source: "content.pages"
-      page_fields: ["id", "path", "name", "type", "sections", "seo"]
+      page_fields: ["id", "path", "name", "type", "source", "sections", "seo"]
       rules:
         - "Unique page id and path"
         - "Every page path listed in acceptance.routes"
         - "At least one page with path '/'"
         - "One task per page section, tagged [page:<pageId>] [section:<sectionId>]"
         - "Every acceptance.routes path covered by a Playwright e2e test"
-    copy_modules: "Page-scoped copy modules live under src/i18n/sections/<pageId>/<sectionId>.ts for multi-page sites."
+    copy_modules: >
+      Visible copy lives in prototype/copy.json and is materialized into
+      src/static-data/site-content.ts for single-locale projects or
+      src/static-data/<locale>/site-content.ts for multi-locale projects.
+      There is no parallel copy registry.
+
+    design:
+      prototype_evidence: >
+        Prototypes are evidence, not source. The builder must not read
+        prototype/**; it rewrites the design from .workflow/task.json, the
+        design manifest/report, src/static-data and repository source.
+      design_reference: >
+        page-spec.json designReference declares root, entry, report, copy and
+        screenshots. One design manifest and screenshot tree is generated per
+        page from the prototype package.
+      locale_routing: >
+        Single-locale projects have no src/i18n. Multi-locale projects use
+        src/i18n/{routing,locale,content}.ts for routing only, with copy under
+        src/static-data/<locale>.
 
   integrations:
     sanity:
@@ -236,7 +266,7 @@ production:
       dimensions: "1200x630"
       twitter_card: "summary_large_image"
     structured_data: ["Person", "WebSite", "ProfilePage"]
-    sitemap: "Both locale URLs with reciprocal xhtml:link alternates."
+    sitemap: "Every indexable locale URL with reciprocal xhtml:link alternates."
     robots: "Allow crawling and point to the absolute sitemap URL."
     not_found:
       status: 404
@@ -280,6 +310,10 @@ production:
     - "npm run test:integration"
     - "npm run test:e2e"
     - "npm run check:imports"
+    - "npm run check:security"
+    - "npm run check:code-quality"
+    - "npm run check:eject-ready"
+    - "npm run format:check"
 
 # -----------------------------------------------------------------------------
 # SELF-HEALING
@@ -388,22 +422,23 @@ conventions:
     - "Use native Astro client-side scripts for simple behaviors"
 
   tailwind:
-    - "Priority 1: canonical Tailwind utilities and theme tokens (@theme in v4 or tailwind.config.ts in v3)."
+    - "Priority 1: canonical Tailwind utilities and @theme tokens in src/styles/global.css."
     - "Priority 2: relative units (rem, em, %, vw, vh, clamp) when no canonical utility/token exists."
-    - "Priority 3: px only when technically necessary and justified in the task/PR. Never introduce ad-hoc pixel scales."
+    - "Never use px in layout, spacing, typography or radius."
     - "Do not use arbitrary values when a canonical utility or token already exists."
-    - "No arbitrary CSS inside components; use utility classes and tokens"
+    - "No arbitrary Tailwind px values inside components; use utility classes and tokens"
+    - "src/styles/global.css is the only product CSS file"
     - "Tailwind version pinned in the template"
 
   clean_code:
     - "One responsibility per module or component; keep templates focused on rendering."
-    - "Separate rendering, copy/i18n, routing, SEO, assets, and tests."
-    - "Extract shared behavior into src/components/ui, src/components/social, src/config, src/i18n, or src/types; keep section-specific helpers inside the section folder."
+    - "Separate rendering, copy, routing, SEO, assets, and tests."
+    - "Extract shared behavior into src/components/ui, src/components/social, src/config, src/i18n (multi-locale routing only), or src/types; keep section-specific helpers inside the section folder."
     - "No dead code, unused exports, commented-out code, or duplicated markup."
     - "Keep files focused and readable; prefer early returns, explicit names, and small helpers over deep nesting."
-    - "Comments explain why, not what. Prefer self-explanatory names."
+    - "Product code has no comments; use self-explanatory English names instead."
     - "Use explicit types at boundaries; avoid any when a precise type exists."
-    - "Tests use shared helpers and derive expected copy from page-spec.json."
+    - "Tests use shared helpers and derive expected copy from src/static-data or fixtures, never literal strings."
 
   react:
     - "React components imported as Astro islands"
@@ -414,9 +449,10 @@ conventions:
     - "PageSpec-approved SVGs only when they are part of the design"
 
   assets:
-    - "Materialize into an immutable runtime directory"
-    - "Calculate SHA-256 and record it in the manifest"
-    - "The agent receives normalized paths and metadata"
+    - "Local product images use astro:assets Image"
+    - "Prototype artefacts are evidence; never copy them into src"
+    - "Keep favicon.ico, favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest and og.png"
+    - "Regenerate icons with npm run generate:icons and og.png with npm run generate:og"
 
   security:
     - "Treat copy, HTML, SVG, and metadata as untrusted"
@@ -435,7 +471,11 @@ commands:
   test_integration: "npm run test:integration"
   test_e2e: "npm run test:e2e"
   check_imports: "npm run check:imports"
-  full_gate: "npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:e2e && npm run check:imports"
+  check_security: "npm run check:security"
+  check_code_quality: "npm run check:code-quality"
+  check_eject_ready: "npm run check:eject-ready"
+  format_check: "npm run format:check"
+  full_gate: "npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:integration && npm run test:e2e && npm run check:imports && npm run check:security && npm run check:code-quality && npm run check:eject-ready && npm run format:check"
 
 # -----------------------------------------------------------------------------
 # ENVIRONMENT
@@ -488,9 +528,6 @@ skills:
 # -----------------------------------------------------------------------------
 
 agents:
-  - id: "visual-analyzer"
-    role: "Interprets screenshots, assets, and constraints (read-only)"
-
   - id: "spec-planner"
     role: "Converts intent into change/spec/tasks"
 

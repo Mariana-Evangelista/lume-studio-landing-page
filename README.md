@@ -317,10 +317,10 @@ npm run engine:run
 
 ### What happens during execution?
 
-1. The `spec-planner` reads `page-spec.json` and creates tasks in OpenSpec.
-2. The engine creates an isolated Git Worktree for the first task.
-3. The `visual-analyzer` interprets the design reference declared in `page-spec.json` (prototype screenshots or a reference image).
-4. The `astro-builder` generates the code.
+1. Preflight validates `page-spec.json`, the prototype package and per-locale copy, the design inputs, the Git base ref, the `origin` remote, and `gh` authentication before any workflow step runs.
+2. The `spec-planner` reads `page-spec.json` and creates tasks in OpenSpec.
+3. The engine creates an isolated Git Worktree for the first task and generates the design manifests and prototype screenshots for each page.
+4. The `astro-builder` generates the code from the task brief, design manifest, `src/static-data` and repository source.
 5. The engine validates the implementation (Self-Healing up to three attempts) and runs the SEO, Behavior, and Visual Gates.
 6. The engine pushes the branch, opens a **Pull Request**, and **SUSPENDS**.
 
@@ -372,7 +372,6 @@ The `0` represents the task index within the task array. If the engine advances 
 | `npm run check:eject-ready`  | Verifies product code has no workflow dependencies.                                                           |
 | `npm run format`             | Formats product code, tests, docs and configs with Prettier.                                                  |
 | `npm run format:check`       | Verifies Prettier formatting and Tailwind class order.                                                        |
-| `npm run smoke:vision`       | Tests the AI vision pipeline in isolation.                                                                    |
 | `npm run lint`               | Runs ESLint across the project.                                                                               |
 | `npm run typecheck`          | Runs TypeScript and Astro type checking.                                                                      |
 
@@ -412,7 +411,7 @@ If the agent introduces a TypeScript error or violates a project rule (such as u
    - Even if the code compiles successfully, the engine validates:
      - **SEO:** Meta tags, headings (`<h1>`), and image `alt` attributes.
      - **Behavior:** Playwright verifies browser console errors and layout stability.
-     - **Visual:** The engine captures a screenshot of the generated page and performs a pixel-by-pixel comparison against `reference.png`. If the difference exceeds `visualTolerance`, the Visual Gate fails.
+     - **Visual:** The engine captures the generated Astro page and compares each section against the prototype screenshots from the design manifest at desktop, laptop, tablet and mobile. If the difference exceeds `visualTolerance`, the Visual Gate fails.
 
 3. **Cleanup**
    - If the agent still fails after three attempts, the engine aborts the workflow, deletes the worktree and branch, and restores the environment so the issue can be investigated.
