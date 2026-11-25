@@ -6,13 +6,19 @@ The prototype is the design contract for a website build. It is a runnable HTML/
 
 ```text
 prototype/
-|-- artefacts/          # HTML/CSS/JS + assets; served as a static site
-|   |-- index.html      # home entry; extra pages use their own file
-|   `-- about.html
+|-- index.html          # home entry; extra pages use their own file
+|-- about.html          # extra page example; nested pages use paths such as pt-br/index.html
+|-- styles.css          # optional shared stylesheet
+|-- app.js              # optional shared behavior script
+|-- assets/             # optional images, fonts and other static files
 |-- screenshots/        # fullPage desktop/laptop/tablet/mobile PNGs
 |-- copy.json           # the only copy source
 `-- design-report.json  # optional summary of the final design
 ```
+
+The prototype root is served as a static site, so `index.html` and every page file sit at the root with their relative `styles.css`, `app.js` and `assets/` references.
+
+`index.html`, `copy.json` and `screenshots/` are required. `styles.css`, `app.js` and `assets/` are optional: when present they must be a file, a file and a directory respectively; when absent the package still validates with a warning.
 
 `design-report.json` is optional context. It is not a contract and it does not replace `copy.json`. If present, `qualityGateResult: "fail"` blocks the build; a missing report is a warning.
 
@@ -82,7 +88,7 @@ Screenshots are named `<page-id>--<viewport>.png`; section screenshots are `<pag
 
 ## Multi-page manifests
 
-Every page in `content.pages` with a `source` gets its own manifest. `source` is relative to `artefacts/`, so `"source": "about.html"` reads `artefacts/about.html`. A spec without `content.pages` is treated as one `home` page that uses `designReference.entry`.
+Every page in `content.pages` with a `source` gets its own manifest. `source` is relative to the prototype root, so `"source": "about.html"` reads `prototype/about.html` and `"source": "pt-br/index.html"` reads `prototype/pt-br/index.html`. A spec without `content.pages` is treated as one `home` page that uses `designReference.entry`.
 
 ```text
 .workflow/

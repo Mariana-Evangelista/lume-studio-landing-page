@@ -95,16 +95,16 @@ export function checkPrototypeInputs(
     viewportNames.add(viewport.name);
   }
 
-  const artefactsRoot = resolve(root, "artefacts");
+  const prototypeRoot = resolve(root);
   for (const page of pageSpec.content.pages) {
     if (!page.source) continue;
 
-    const sourcePath = resolve(artefactsRoot, page.source);
-    if (!isInside(artefactsRoot, sourcePath)) {
+    const sourcePath = resolve(prototypeRoot, page.source);
+    if (!isInside(prototypeRoot, sourcePath)) {
       errors.push({
         code: "prototype_page_source_outside_root",
-        message: `Prototype source "${page.source}" for page "${page.id}" escapes the artefacts directory.`,
-        detail: "Use a source path relative to the prototype artefacts root.",
+        message: `Prototype source "${page.source}" for page "${page.id}" escapes the prototype root.`,
+        detail: "Use a source path relative to the prototype root.",
       });
       continue;
     }
@@ -113,7 +113,7 @@ export function checkPrototypeInputs(
       errors.push({
         code: "prototype_page_source_missing",
         message: `Prototype source "${page.source}" for page "${page.id}" does not exist.`,
-        detail: `Expected ${toPosix(join(reference.root, "artefacts", page.source))}.`,
+        detail: `Expected ${toPosix(join(reference.root, page.source))}.`,
       });
     }
   }

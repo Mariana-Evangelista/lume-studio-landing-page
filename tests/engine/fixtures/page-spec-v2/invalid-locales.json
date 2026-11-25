@@ -9,7 +9,7 @@
   },
   "designReference": {
     "type": "prototype",
-    "entry": "artefacts/index.html"
+    "entry": "index.html"
   },
   "content": {
     "sections": [

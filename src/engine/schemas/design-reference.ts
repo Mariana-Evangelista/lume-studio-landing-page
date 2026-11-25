@@ -14,7 +14,7 @@ export const NamedViewportSchema = ViewportSizeSchema.extend({
 const PrototypeDesignReferenceSchema = z.object({
   type: z.literal("prototype"),
   root: z.string().min(1).default("prototype"),
-  entry: z.string().min(1).default("artefacts/index.html"),
+  entry: z.string().min(1).default("index.html"),
   report: z.string().min(1).default("design-report.json"),
   copy: z.string().min(1).default("copy.json"),
   screenshots: z.string().min(1).default("screenshots"),

@@ -5,21 +5,19 @@ import { afterEach, describe, expect, it } from "vitest";
 import { scanCodeQuality } from "../../../../src/engine/checks/code-quality";
 
 const roots: string[] = [];
-const CLEAN_ARTEFACTS = join(
+const CLEAN_PROTOTYPE = join(
   process.cwd(),
   "tests",
   "engine",
   "fixtures",
   "prototype",
-  "artefacts",
 );
-const DIRTY_ARTEFACTS = join(
+const DIRTY_PROTOTYPE = join(
   process.cwd(),
   "tests",
   "engine",
   "fixtures",
   "prototype-dirty",
-  "artefacts",
 );
 
 afterEach(async () => {
@@ -46,14 +44,14 @@ function rules(violations: Array<{ rule: string }>): string[] {
 }
 
 describe("scanCodeQuality", () => {
-  it("passes for the clean prototype artefacts", async () => {
+  it("passes for the clean prototype package", async () => {
     const root = join(process.cwd(), "tests", "engine", "fixtures", "prototype");
     const result = await scanCodeQuality({
       root,
       files: [
-        join(CLEAN_ARTEFACTS, "index.html"),
-        join(CLEAN_ARTEFACTS, "styles.css"),
-        join(CLEAN_ARTEFACTS, "script.js"),
+        join(CLEAN_PROTOTYPE, "index.html"),
+        join(CLEAN_PROTOTYPE, "styles.css"),
+        join(CLEAN_PROTOTYPE, "app.js"),
       ],
     });
 
@@ -61,14 +59,14 @@ describe("scanCodeQuality", () => {
     expect(result.violations).toEqual([]);
   });
 
-  it("fails for dirty prototype artefacts", async () => {
+  it("fails for the dirty prototype package", async () => {
     const root = join(process.cwd(), "tests", "engine", "fixtures", "prototype-dirty");
     const result = await scanCodeQuality({
       root,
       files: [
-        join(DIRTY_ARTEFACTS, "index.html"),
-        join(DIRTY_ARTEFACTS, "styles.css"),
-        join(DIRTY_ARTEFACTS, "script.js"),
+        join(DIRTY_PROTOTYPE, "index.html"),
+        join(DIRTY_PROTOTYPE, "styles.css"),
+        join(DIRTY_PROTOTYPE, "app.js"),
       ],
     });
     const found = rules(result.violations);

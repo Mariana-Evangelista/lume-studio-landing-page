@@ -205,6 +205,37 @@ function validateReport(
   }
 }
 
+type OptionalEntryKind = "file" | "directory";
+
+function validateOptionalEntry(
+  root: string,
+  name: string,
+  kind: OptionalEntryKind,
+  errors: PrototypePackageError[],
+  warnings: string[],
+): void {
+  const path = join(root, name);
+  const label = kind === "directory" ? `${name}/` : name;
+
+  if (!existsSync(path)) {
+    warnings.push(`${label} is optional; continuing without it.`);
+    return;
+  }
+
+  const stats = statSync(path);
+  const valid = kind === "file" ? stats.isFile() : stats.isDirectory();
+  if (valid) return;
+
+  errors.push({
+    path: name,
+    message:
+      kind === "file"
+        ? `${label} must be a file when present`
+        : `${label} must be a directory when present`,
+    code: kind === "file" ? "optional_file_invalid" : "assets_invalid",
+  });
+}
+
 function validateScreenshots(
   root: string,
   errors: PrototypePackageError[],
@@ -258,24 +289,23 @@ export function validatePrototypePackage(
     return { success: false, root, errors, warnings };
   }
 
-  const artefactsPath = join(root, "artefacts");
-  if (!existsSync(artefactsPath) || !statSync(artefactsPath).isDirectory()) {
-    errors.push({
-      path: "artefacts",
-      message: "artefacts/ is required",
-      code: "artefacts_missing",
-    });
+  const entryNames = new Set(["index.html"]);
+  if (options.entry) entryNames.add(options.entry);
+
+  for (const entryName of entryNames) {
+    const entry = join(root, entryName);
+    if (!existsSync(entry) || !statSync(entry).isFile()) {
+      errors.push({
+        path: entryName,
+        message: "prototype entry HTML is required",
+        code: "entry_missing",
+      });
+    }
   }
 
-  const entryName = options.entry ?? "artefacts/index.html";
-  const entry = join(root, entryName);
-  if (!existsSync(entry) || !statSync(entry).isFile()) {
-    errors.push({
-      path: entryName,
-      message: "prototype entry HTML is required",
-      code: "entry_missing",
-    });
-  }
+  validateOptionalEntry(root, "styles.css", "file", errors, warnings);
+  validateOptionalEntry(root, "app.js", "file", errors, warnings);
+  validateOptionalEntry(root, "assets", "directory", errors, warnings);
 
   const copyName = options.copy ?? "copy.json";
   const reportName = options.report ?? "design-report.json";

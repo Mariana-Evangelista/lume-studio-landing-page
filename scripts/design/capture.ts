@@ -12,7 +12,7 @@ type CaptureCliOptions = {
 function parseArgs(argv: string[]): CaptureCliOptions {
   const options: CaptureCliOptions = {
     root: "prototype",
-    entry: "artefacts/index.html",
+    entry: "index.html",
     pageId: "home",
     outputDir: ".workflow/prototype-screenshots",
     outputPath: ".workflow/design-manifest.json",

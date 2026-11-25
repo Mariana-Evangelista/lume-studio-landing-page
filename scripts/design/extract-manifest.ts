@@ -271,7 +271,7 @@ export async function extractDesignManifest(
   options: ExtractDesignManifestOptions = {},
 ): Promise<ExtractDesignManifestResult> {
   const root = resolve(options.root ?? "prototype");
-  const entry = options.entry ?? "artefacts/index.html";
+  const entry = options.entry ?? "index.html";
   const pageId = options.pageId ?? "home";
   const viewports = normalizeViewports(options.viewports);
   const captureScreenshots = options.captureScreenshots ?? false;

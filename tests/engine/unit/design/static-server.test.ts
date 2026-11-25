@@ -2,11 +2,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { startStaticServer } from "../../../../scripts/design/static-server";
 
-const ARTEFACTS = join(__dirname, "../../fixtures/prototype/artefacts");
+const PROTOTYPE = join(__dirname, "../../fixtures/prototype");
 
 describe("startStaticServer", () => {
   it("serves HTML, CSS and JSON with the right content types", async () => {
-    const server = await startStaticServer({ root: ARTEFACTS });
+    const server = await startStaticServer({ root: PROTOTYPE });
     try {
       const html = await fetch(`${server.url}/`);
       expect(html.status).toBe(200);
@@ -17,7 +17,7 @@ describe("startStaticServer", () => {
       expect(css.status).toBe(200);
       expect(css.headers.get("content-type")).toContain("text/css");
 
-      const script = await fetch(`${server.url}/script.js`);
+      const script = await fetch(`${server.url}/app.js`);
       expect(script.status).toBe(200);
       expect(script.headers.get("content-type")).toContain("javascript");
     } finally {
@@ -26,7 +26,7 @@ describe("startStaticServer", () => {
   });
 
   it("returns 404 for missing files and path traversal", async () => {
-    const server = await startStaticServer({ root: ARTEFACTS });
+    const server = await startStaticServer({ root: PROTOTYPE });
     try {
       const missing = await fetch(`${server.url}/does-not-exist`);
       expect(missing.status).toBe(404);
@@ -39,7 +39,7 @@ describe("startStaticServer", () => {
   });
 
   it("supports HEAD without a body", async () => {
-    const server = await startStaticServer({ root: ARTEFACTS });
+    const server = await startStaticServer({ root: PROTOTYPE });
     try {
       const response = await fetch(`${server.url}/`, { method: "HEAD" });
       expect(response.status).toBe(200);
@@ -50,7 +50,7 @@ describe("startStaticServer", () => {
   });
 
   it("rejects unsupported methods", async () => {
-    const server = await startStaticServer({ root: ARTEFACTS });
+    const server = await startStaticServer({ root: PROTOTYPE });
     try {
       const response = await fetch(`${server.url}/`, { method: "POST" });
       expect(response.status).toBe(405);
@@ -60,7 +60,7 @@ describe("startStaticServer", () => {
   });
 
   it("closes the listener", async () => {
-    const server = await startStaticServer({ root: ARTEFACTS });
+    const server = await startStaticServer({ root: PROTOTYPE });
     await server.close();
 
     await expect(fetch(`${server.url}/`)).rejects.toThrow();

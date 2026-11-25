@@ -64,7 +64,7 @@
               "minLength": 1
             },
             "entry": {
-              "default": "artefacts/index.html",
+              "default": "index.html",
               "type": "string",
               "minLength": 1
             },

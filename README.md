@@ -157,7 +157,7 @@ Use the scripts below for local development and testing of engine internals.
   "designReference": {
     "type": "prototype",
     "root": "prototype",
-    "entry": "artefacts/index.html",
+    "entry": "index.html",
     "report": "design-report.json",
     "copy": "copy.json",
     "screenshots": "screenshots",
@@ -187,7 +187,7 @@ Use the scripts below for local development and testing of engine internals.
 
 Copy lives in `prototype/copy.json` and is materialized into `src/static-data`. Single-locale projects have no `src/i18n`; multi-locale projects use `src/i18n/{routing,locale,content}.ts` for routing only and `src/static-data/<locale>/site-content.ts` for copy.
 
-> **The template does not ship a `prototype/` folder.** `page-spec.json` points at `prototype/` through `designReference`, so add your own prototype package (entry HTML, `copy.json`, screenshots) as described in [`docs/prototype-contract.md`](docs/prototype-contract.md) before running `engine:run`.
+> **The template does not ship a `prototype/` folder.** `page-spec.json` points at `prototype/` through `designReference`, so add your own prototype package (root `index.html`, `styles.css`, `app.js`, `assets/`, `copy.json`, and `screenshots/`) as described in [`docs/prototype-contract.md`](docs/prototype-contract.md) before running `engine:run`. `designReference.entry` and every `content.pages[].source` are relative to the prototype root.
 
 ### Multi-page institutional sites
 

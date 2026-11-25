@@ -12,7 +12,7 @@ export const PROTOTYPE_SCREENSHOTS_DIR = ".workflow/prototype-screenshots";
 
 export type DesignManifestTarget = {
   pageId: string;
-  /** Entry path relative to the prototype root, for example `artefacts/about.html`. */
+  /** Entry path relative to the prototype root, for example `about.html`. */
   entry: string;
   manifestPath: string;
   screenshotDir: string;
@@ -28,10 +28,6 @@ function cleanRelative(value: string): string {
   return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
 }
 
-function artefactEntry(source: string): string {
-  return `artefacts/${cleanRelative(source)}`;
-}
-
 /**
  * Builds one manifest target per prototype page. A spec without `content.pages`
  * keeps the legacy single-page behavior.
@@ -42,7 +38,7 @@ export function planDesignManifests(spec: PageSpecV2): DesignManifestTarget[] {
   const pages = spec.content.pages.filter((page) => Boolean(page.source));
   const entries =
     pages.length > 0
-      ? pages.map((page) => ({ pageId: page.id, entry: artefactEntry(page.source!) }))
+      ? pages.map((page) => ({ pageId: page.id, entry: cleanRelative(page.source!) }))
       : [{ pageId: "home", entry: spec.designReference.entry }];
 
   return entries.map((entry) => ({

@@ -111,7 +111,7 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
     if (data.designReference.type === "prototype" && !page.source) {
       errors.push({
         path: `content.pages[${index}].source`,
-        message: `Prototype page "${page.id}" must define source relative to the prototype artefacts root.`,
+        message: `Prototype page "${page.id}" must define source relative to the prototype root.`,
         code: "prototype_source_missing",
       });
     }

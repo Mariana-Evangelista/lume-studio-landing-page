@@ -19,7 +19,7 @@ export const PageV2Schema = z.object({
   path: z.string().regex(/^\//, "page.path must start with '/'"),
   name: z.string().min(1),
   type: z.enum(["landing", "institutional", "content"]).default("institutional"),
-  /** Prototype source path relative to designReference.root/artefacts. */
+  /** Prototype source path relative to designReference.root. */
   source: z.string().min(1).optional(),
   sections: z
     .array(ContentSectionV2Schema)

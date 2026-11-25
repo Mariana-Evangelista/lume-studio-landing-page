@@ -12,7 +12,7 @@ type ManifestCliOptions = {
 function parseArgs(argv: string[]): ManifestCliOptions {
   const options: ManifestCliOptions = {
     root: "prototype",
-    entry: "artefacts/index.html",
+    entry: "index.html",
     pageId: "home",
     outputPath: ".workflow/design-manifest.json",
     captureScreenshots: false,

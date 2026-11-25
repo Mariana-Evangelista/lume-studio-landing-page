@@ -11,7 +11,7 @@
   "designReference": {
     "type": "prototype",
     "root": "prototype",
-    "entry": "artefacts/index.html",
+    "entry": "index.html",
     "report": "design-report.json",
     "copy": "copy.json",
     "screenshots": "screenshots",

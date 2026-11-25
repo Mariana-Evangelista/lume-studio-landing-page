@@ -74,7 +74,7 @@ const PACKAGE_LOCK = {
 const WORKFLOW_FILES = [
   "page-spec.json",
   "page-spec.schema.json",
-  "prototype/artefacts/index.html",
+  "prototype/index.html",
   "src/engine/registry.ts",
   "src/mastra/index.ts",
   "openspec/config.yaml",

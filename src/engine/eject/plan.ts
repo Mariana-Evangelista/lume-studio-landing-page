@@ -742,7 +742,7 @@ export function productReadme(options: {
     "",
     "## Quality",
     "",
-    "- Product code is rewritten from the design manifest, never transcribed from source artefacts.",
+    "- Product code is rewritten from the design manifest, never transcribed from source design files.",
     "- No comments in product code; identifiers are English and semantic.",
     "- No `px` and no arbitrary `px` Tailwind values. Use relative units or canonical utilities.",
     "- Replace arbitrary values that match a canonical utility: `w-[32rem]` -> `w-lg`, `max-w-[32rem]` -> `max-w-lg`, `p-[2rem]` -> `p-8`, `text-[0.875rem]` -> `text-sm`, `rounded-[0.5rem]` -> `rounded-lg`.",

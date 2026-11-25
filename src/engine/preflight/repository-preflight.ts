@@ -58,7 +58,7 @@ export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
 
   for (const page of pageSpec.content.pages) {
     if (page.source) {
-      paths.add(posix.join(root, "artefacts", normalizeGitPath(page.source)));
+      paths.add(posix.join(root, normalizeGitPath(page.source)));
     }
   }
 

@@ -14,7 +14,7 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 | `assets`                  | `legacy.assets`                             | Assets move to `public` or `src/assets`.                                             |
 | `skills`                  | `legacy.skills`                             | Agent skills move to `.opencode/skills` and task briefs.                             |
 | `content.sections[].copy` | `content.sections[].copyKey`                | Copy comes from `prototype/copy.json` and `src/static-data`.                         |
-| `content.pages`           | `content.pages` with `source`               | `source` is relative to `prototype/artefacts/`.                                      |
+| `content.pages`           | `content.pages` with `source`               | `source` is relative to the prototype root.                                          |
 | no deployment field       | `deployment`                                | v1 normalizes to `{ mode: "server", adapter: "node" }`; new specs default to static. |
 
 ## Minimal v2 shape
@@ -33,7 +33,7 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
   "designReference": {
     "type": "prototype",
     "root": "prototype",
-    "entry": "artefacts/index.html",
+    "entry": "index.html",
     "report": "design-report.json",
     "copy": "copy.json",
     "screenshots": "screenshots",
@@ -70,7 +70,7 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 
 ## Multi-page expectations
 
-- `content.pages` is the page inventory. Each page needs a unique `id`, a `path` listed in `acceptance.routes`, and (for prototypes) a `source` relative to `prototype/artefacts/`.
+- `content.pages` is the page inventory. Each page needs a unique `id`, a `path` listed in `acceptance.routes`, and (for prototypes) a `source` relative to the prototype root.
 - Page-scoped tasks must set `pageId`. The task brief records the page path and resolved locale, and points at `.workflow/design-manifests/<pageId>.json`.
 - The workflow writes one manifest and one screenshot directory per page. See `docs/prototype-contract.md` for the layout. A single-page spec also writes the legacy `.workflow/design-manifest.json`.
 - `prototype/copy.json` may be shared or keyed by locale. A per-locale file must define every `project.locales` entry as an object; missing entries fail before materialization.

@@ -8,8 +8,7 @@ const FIXTURE = join(__dirname, "../../fixtures/prototype");
 
 async function makePackage(options: { copy?: boolean; report?: boolean; screenshots?: boolean }): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "prototype-package-"));
-  await mkdir(join(root, "artefacts"), { recursive: true });
-  await writeFile(join(root, "artefacts", "index.html"), "<!doctype html><h1>Prototype</h1>");
+  await writeFile(join(root, "index.html"), "<!doctype html><h1>Prototype</h1>");
   if (options.copy !== false) {
     await writeFile(join(root, "copy.json"), JSON.stringify({ hero: { headline: "Hello" } }));
   }
@@ -33,6 +32,40 @@ describe("validatePrototypePackage", () => {
     if (!result.success) return;
     expect(result.copy?.nav).toBeDefined();
     expect(result.report?.qualityGateResult).toBe("pass");
+  });
+
+  it("requires the root index.html entry", async () => {
+    const root = await makePackage({ screenshots: true });
+    try {
+      await rm(join(root, "index.html"));
+
+      const result = validatePrototypePackage(root);
+
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "entry_missing")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a package that nests the entry in a subdirectory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "prototype-package-nested-"));
+    try {
+      await mkdir(join(root, "nested"), { recursive: true });
+      await writeFile(join(root, "nested", "index.html"), "<!doctype html><h1>Prototype</h1>");
+      await writeFile(join(root, "copy.json"), JSON.stringify({ hero: { headline: "Hello" } }));
+      await mkdir(join(root, "screenshots"), { recursive: true });
+      await writeFile(join(root, "screenshots", "home--desktop.png"), "");
+
+      const result = validatePrototypePackage(root);
+
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "entry_missing")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   it("reports a missing copy file", async () => {

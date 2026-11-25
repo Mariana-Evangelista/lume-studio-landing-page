@@ -157,14 +157,14 @@ export async function runDoctor(cwd = process.cwd()): Promise<DoctorCheck[]> {
       detail: "prototype/ not present yet (expected after design handoff)",
     });
   } else {
-    const required = ["artefacts", "screenshots", "copy.json"];
+    const required = ["index.html", "screenshots", "copy.json"];
     const missing = required.filter((entry) => !existsSync(join(prototypeDir, entry)));
     checks.push({
       name: "prototype package",
       status: missing.length === 0 ? "ok" : "error",
       detail:
         missing.length === 0
-          ? "artefacts, screenshots and copy.json present"
+          ? "index.html, screenshots and copy.json present"
           : `missing: ${missing.join(", ")}`,
     });
   }

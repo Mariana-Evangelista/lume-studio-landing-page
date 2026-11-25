@@ -33,13 +33,13 @@ describe("planDesignManifests", () => {
     expect(targets).toEqual([
       {
         pageId: "home",
-        entry: "artefacts/index.html",
+        entry: "index.html",
         manifestPath: ".workflow/design-manifests/home.json",
         screenshotDir: ".workflow/prototype-screenshots/home",
       },
       {
         pageId: "about",
-        entry: "artefacts/about.html",
+        entry: "about.html",
         manifestPath: ".workflow/design-manifests/about.json",
         screenshotDir: ".workflow/prototype-screenshots/about",
       },
@@ -53,7 +53,7 @@ describe("planDesignManifests", () => {
     expect(targets).toHaveLength(1);
     expect(targets[0]).toMatchObject({
       pageId: "home",
-      entry: "artefacts/index.html",
+      entry: "index.html",
       manifestPath: ".workflow/design-manifests/home.json",
     });
     expect(shouldWriteLegacyManifest(targets)).toBe(true);

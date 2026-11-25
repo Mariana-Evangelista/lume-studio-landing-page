@@ -11,7 +11,7 @@ project:
   description: >
     Generic and reusable AI-powered landing page generation engine.
     Each execution receives a PageSpec v2 prototype contract, a prototype
-    package (artefacts, copy, screenshots), allowed libraries, applicable
+    package (root pages, copy, screenshots), allowed libraries, applicable
     skills, and behaviors, and produces a traceable Git change
     (branch + worktree + PR) validated through automated gates and
     completed only after manual review and merge.
@@ -101,7 +101,7 @@ acceptance_gates:
 
     checks:
       - "Valid PageSpec v2 according to the Zod schema"
-      - "Prototype package has artefacts, entry HTML, copy and screenshots"
+      - "Prototype package has index.html, copy and screenshots"
       - "Per-locale copy resolves for every project locale"
       - "Libraries and skills resolved"
       - "Design reference viewports and acceptance routes defined"
@@ -233,8 +233,10 @@ production:
         design manifest/report, src/static-data and repository source.
       design_reference: >
         page-spec.json designReference declares root, entry, report, copy and
-        screenshots. One design manifest and screenshot tree is generated per
-        page from the prototype package.
+        screenshots. entry and every content.pages[].source are relative to the
+        prototype root, where index.html, styles.css, app.js, assets/, copy and
+        screenshots live together. One design manifest and screenshot tree is
+        generated per page from the prototype package.
       locale_routing: >
         Single-locale projects have no src/i18n. Multi-locale projects use
         src/i18n/{routing,locale,content}.ts for routing only, with copy under
@@ -450,7 +452,7 @@ conventions:
 
   assets:
     - "Local product images use astro:assets Image"
-    - "Prototype artefacts are evidence; never copy them into src"
+    - "Prototype files are evidence; never copy them into src"
     - "Keep favicon.ico, favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest and og.png"
     - "Regenerate icons with npm run generate:icons and og.png with npm run generate:og"
 
