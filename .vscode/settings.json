@@ -1,0 +1,6 @@
+{
+  "tailwindCSS.files.exclude": [
+    "**/tests/engine/fixtures/**",
+    "**/prototype/**"
+  ]
+}
