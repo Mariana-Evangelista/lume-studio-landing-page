@@ -7,7 +7,7 @@
 - When a JSON schema or example is provided, follow it exactly.
 
 - Do NOT invent new shapes (e.g. DOM trees with "type" / "children").
-Use only the fields specified in the schema/example.
+  Use only the fields specified in the schema/example.
 
 ## Code style
 
@@ -16,12 +16,18 @@ Use only the fields specified in the schema/example.
 - Use Tailwind classes only. Never `<style>` tags or `style=""` attributes.
 
 - Styling priority:
-    1. Canonical Tailwind utilities and theme tokens (`@theme`) in `src/styles/global.css`.
-    1. Relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) when no canonical utility/token exists.
+  1. Canonical Tailwind utilities and theme tokens (`@theme`) in `src/styles/global.css`.
+  1. Relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) when no canonical utility/token exists.
 
 - Never use `px` in layout, spacing, typography or radius. Never use arbitrary Tailwind values that contain `px`.
 
 - Do not use arbitrary values when a canonical Tailwind utility or token already exists.
+
+- Canonical replacements: `w-[32rem]` → `w-lg`, `max-w-[32rem]` → `max-w-lg`, `min-w-[24rem]` → `min-w-sm`, `p-[2rem]` → `p-8`, `m-[0.5rem]` → `m-2`, `gap-[0.75rem]` → `gap-3`, `text-[0.875rem]` → `text-sm`, `rounded-[0.5rem]` → `rounded-lg`. Variants and negatives keep their prefix: `md:w-[36rem]` → `md:w-xl`, `-mt-[2rem]` → `-mt-8`.
+
+- Run `npm run check:code-quality` for canonical suggestions. `npm run suggest:tailwind -- "w-[32rem] md:p-[2rem]"` resolves one-off class strings. Custom `@theme` tokens take priority over the default Tailwind scales.
+
+- Run `npm run format` after large edits and `npm run format:check` before handoff. Prettier formats code and sorts Tailwind classes; it does not replace type, code-quality or test gates.
 
 - `src/styles/global.css` is the only product CSS file. Do not add another `.css` file under `src`.
 
@@ -70,6 +76,8 @@ Use only the fields specified in the schema/example.
 - Tests in `tests/project/` derive expected copy from `src/static-data` or test fixtures, never from literal strings or `page-spec.json`.
 
 - If a required copy key or field is missing, report it instead of inventing copy. Copy changes belong in `prototype/copy.json` and `src/static-data`; structure, routes, and SEO changes belong in `page-spec.json`. Sanity overrides only allowlisted fields when `integrations.sanity` is present.
+
+- `check:code-quality` excludes `src/static-data/site-content.ts` and `src/static-data/<locale>/site-content.ts` from copy-text rules (`px`, English identifiers, comment markers inside copy strings). Real code in `src/static-data/types.ts`, `pages.ts` and other product modules is still scanned.
 
 ## Multi-page and integrations
 
@@ -163,6 +171,8 @@ Use only the fields specified in the schema/example.
 
 - `npm run check:eject-ready`
 
+- `npm run format:check`
+
 ### Clean Astro output
 
 - Static Astro is the default. React is only for interactive islands; never hydrate display-only content and never use `client:only` for SEO-relevant content.
@@ -171,13 +181,11 @@ Use only the fields specified in the schema/example.
 
 - Local images use `astro:assets` `Image`. Keep semantic landmarks, labels and typed component props.
 
-- `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and non-canonical arbitrary values.
+- `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and arbitrary values that duplicate a canonical utility or `@theme` token. It resolves class strings in `class`, `className`, `class:list`, `cn`, `clsx` and equivalent helpers, keeps variants and negatives, and reports non-canonical arbitrary values as warnings. Copy files (`src/static-data/site-content.ts` and localized equivalents) are excluded from these text checks.
 
 ## Test reliability
 
-- Use the shared `gotoPage` helper (`tests/utils/navigation.ts`) for navigation. It waits for `domcontentloaded` and applies a bounded font wait.
-
-- Use `waitForFonts` or `waitForVisualStability` when typography or screenshots depend on fonts.
+- Navigate with Playwright `page.goto` and wait for `domcontentloaded`. Use `waitForFonts` or `waitForVisualStability` when typography or screenshots depend on fonts.
 
 - Do not change the UI to make a test pass. Fix the test or the implementation instead.
 
@@ -191,7 +199,7 @@ Use only the fields specified in the schema/example.
 
 - Capture against the production preview, never the Astro dev server.
 
-- Use the shared `gotoPage` helper for navigation and `waitForVisualStability` before screenshots.
+- Use Playwright `page.goto` with a `domcontentloaded` wait and `waitForVisualStability` before screenshots.
 
 - Never change the UI to make a snapshot or an assertion pass. Update the baseline only when the UI change is intentional.
 

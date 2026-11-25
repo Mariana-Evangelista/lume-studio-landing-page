@@ -1,10 +1,5 @@
 export type CopyValue =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly CopyValue[]
-  | { readonly [key: string]: CopyValue };
+  string | number | boolean | null | readonly CopyValue[] | { readonly [key: string]: CopyValue };
 
 export type SiteContent = { readonly [key: string]: CopyValue };
 

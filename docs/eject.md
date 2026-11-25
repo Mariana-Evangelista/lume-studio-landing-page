@@ -2,11 +2,11 @@
 
 Phase 9 turns a workflow-generated site into a plain Astro product. There are three entry points:
 
-| Command | Purpose |
-| --- | --- |
-| `npm run engine:finalize` | Runs every product gate, freezes the final Astro baselines, and validates eject readiness. Never deletes workflow files. |
-| `npm run check:eject-ready` | Scans product code and product configs for workflow dependencies. |
-| `npm run engine:eject` | Removes workflow tooling and rewrites product files. Supports `--dry-run` and requires `--confirm`. |
+| Command                     | Purpose                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run engine:finalize`   | Runs every product gate, freezes the final Astro baselines, and validates eject readiness. Never deletes workflow files. |
+| `npm run check:eject-ready` | Scans product code and product configs for workflow dependencies.                                                        |
+| `npm run engine:eject`      | Removes workflow tooling and rewrites product files. Supports `--dry-run` and requires `--confirm`.                      |
 
 `engine:finalize` runs, in order:
 
@@ -20,7 +20,8 @@ Phase 9 turns a workflow-generated site into a plain Astro product. There are th
 8. `npm run check:imports`
 9. `npm run check:security`
 10. `npm run check:code-quality`
-11. `npm run check:eject-ready`
+11. `npm run format:check`
+12. `npm run check:eject-ready`
 
 It then asserts that `page-spec.json`, `src/engine`, `src/mastra`, and `openspec` still exist. Useful flags: `--skip-gates`, `--no-baselines`, `--json`, `--root <path>`. The `engine:finalize:skip-gates` npm script is a shortcut for checking readiness without rerunning the gates.
 
@@ -39,7 +40,7 @@ It fails when product code:
 - imports `src/engine`, `src/mastra`, `openspec`, `prototype`, `.workflow`, `data`, `worktrees`, `tests/engine`, or workflow scripts
 - imports workflow packages (`@mastra/*`, `mastra`, `better-sqlite3`, `vitest`, `zod`, and the workflow-only list in `src/engine/eject/plan.ts`)
 - references workflow engine tests from Playwright
-- has a product script (`dev`, `build`, `test:e2e*`, `lint`, `typecheck`, `generate:icons`) that calls a workflow path
+- has a product script (`dev`, `build`, `test:e2e*`, `lint`, `format`, `format:check`, `typecheck`, `generate:icons`) that calls a workflow path
 
 The gate intentionally ignores workflow scripts and dependencies at the repository root: they are expected before the eject and are rewritten by it.
 
@@ -77,31 +78,31 @@ npm run test:e2e
 
 ## What is removed
 
-| Path | Reason |
-| --- | --- |
-| `page-spec.json`, `page-spec.schema.json` | PageSpec orchestration |
-| `prototype/` | Design contract, not runtime code |
-| `src/engine/`, `src/mastra/` | Workflow engine and agents |
-| `openspec/` | Planning directory |
-| `.workflow/`, `data/`, `worktrees/`, `.mastra/`, `.agents/` | Run state, databases, worktrees, agent state |
-| `.astro/`, `dist/`, `playwright-report/`, `test-results/` | Generated output |
-| `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts | Workflow tooling |
-| `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests |
-| `.opencode/` | Workflow agents, skills, and their config |
-| `docs/page-spec-v2-migration.md`, `docs/prototype-contract.md`, `docs/eject.md` | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
+| Path                                                                                  | Reason                                                                           |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `page-spec.json`, `page-spec.schema.json`                                             | PageSpec orchestration                                                           |
+| `prototype/`                                                                          | Design contract, not runtime code                                                |
+| `src/engine/`, `src/mastra/`                                                          | Workflow engine and agents                                                       |
+| `openspec/`                                                                           | Planning directory                                                               |
+| `.workflow/`, `data/`, `worktrees/`, `.mastra/`, `.agents/`                           | Run state, databases, worktrees, agent state                                     |
+| `.astro/`, `dist/`, `playwright-report/`, `test-results/`                             | Generated output                                                                 |
+| `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts             | Workflow tooling                                                                 |
+| `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests                                                    |
+| `.opencode/`                                                                          | Workflow agents, skills, and their config                                        |
+| `docs/page-spec-v2-migration.md`, `docs/prototype-contract.md`, `docs/eject.md`       | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
 
 ## What is rewritten
 
-| File | Change |
-| --- | --- |
-| `package.json` | Keeps product scripts only (`dev`, `build`, `preview`, `lint`, `typecheck`, `test:e2e*`, `generate:icons`). Drops workflow scripts and packages (`@mastra/*`, `mastra`, `better-sqlite3`, `vitest`, `zod`, `cheerio`, `pixelmatch`, `pngjs`, `fast-glob`, `dotenv`, `esbuild`, matching types). |
-| `package-lock.json` | Prunes unreachable workflow entries by name; no network required. Run `npm install` afterwards to normalize it. |
-| `opencode.json` | Drops `default_agent`, workflow plugins, and workflow watcher paths. Keeps the model, permissions, compaction, and ACP settings. |
-| `AGENTS.md` | Replaces workflow rules with product site rules (Tailwind, copy, SEO, security, tests). |
-| `README.md` | Replaces the engine README with product stack, structure, scripts, and deployment notes. |
-| `.gitignore` | Removes workflow entries such as `.mastra/`, `data/`, `worktrees/`, `.agents/`, `.opencode/*`. |
-| `.env.example` | Keeps product variables; Sanity keys only when the site uses Sanity. |
-| `eslint.config.mjs` | Removes workflow-only ignore entries. |
+| File                | Change                                                                                                                                                                                                                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`      | Keeps product scripts only (`dev`, `build`, `preview`, `lint`, `format`, `typecheck`, `test:e2e*`, `generate:icons`). Drops workflow scripts and packages (`@mastra/*`, `mastra`, `better-sqlite3`, `vitest`, `zod`, `cheerio`, `pixelmatch`, `pngjs`, `fast-glob`, `dotenv`, `esbuild`, matching types). |
+| `package-lock.json` | Prunes unreachable workflow entries by name; no network required. Run `npm install` afterwards to normalize it.                                                                                                                                                                                           |
+| `opencode.json`     | Drops `default_agent`, workflow plugins, and workflow watcher paths. Keeps the model, permissions, compaction, and ACP settings.                                                                                                                                                                          |
+| `AGENTS.md`         | Replaces workflow rules with product site rules (Tailwind, copy, SEO, security, tests).                                                                                                                                                                                                                   |
+| `README.md`         | Replaces the engine README with product stack, structure, scripts, and deployment notes.                                                                                                                                                                                                                  |
+| `.gitignore`        | Removes workflow entries such as `.mastra/`, `data/`, `worktrees/`, `.agents/`, `.opencode/*`.                                                                                                                                                                                                            |
+| `.env.example`      | Keeps product variables; Sanity keys only when the site uses Sanity.                                                                                                                                                                                                                                      |
+| `eslint.config.mjs` | Removes workflow-only ignore entries.                                                                                                                                                                                                                                                                     |
 
 ## What is kept
 
@@ -111,7 +112,7 @@ npm run test:e2e
 - Sanity product integration (`src/sanity`, `sanity.config.*`, `@sanity/client`) when present
 - `public/` assets and `_headers`
 - Product tests and snapshots: `tests/project/**`, `tests/utils/**`
-- `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `tsconfig.json`
+- `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `tsconfig.json`
 - `scripts/generate-icons.ts`
 - `package.json`, `package-lock.json`, `README.md`, `AGENTS.md`, `opencode.json`, `.env.example`, `.gitignore`, `.nvmrc`
 
@@ -124,6 +125,7 @@ npm install
 npm run lint
 npm run typecheck
 npm run build
+npm run format:check
 npm run test:e2e
 npm run test:e2e:visual
 ```

@@ -46,10 +46,7 @@ const structuredData = [
       jsonLd={structuredData}
     />
   </head>
-  <body
-    id="global"
-    class="min-h-screen bg-surface font-sans text-slate-900 antialiased"
-  >
+  <body id="global" class="min-h-screen bg-surface font-sans text-slate-900 antialiased">
     <Default>
       <section class="mx-auto max-w-5xl px-6 py-20 sm:py-28">
         <p class="text-sm font-semibold uppercase tracking-widest text-brand-primary">
@@ -75,23 +72,16 @@ const structuredData = [
         aria-labelledby="features-heading"
       >
         <div class="mx-auto max-w-5xl">
-          <h2
-            id="features-heading"
-            class="text-3xl font-semibold tracking-tight text-slate-900"
-          >
+          <h2 id="features-heading" class="text-3xl font-semibold tracking-tight text-slate-900">
             {siteContent.features.heading}
           </h2>
           <ul class="mt-8 grid gap-6 sm:grid-cols-2">
-            {
-              siteContent.features.items.map((item) => (
-                <li class="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
-                  <h3 class="text-lg font-semibold text-slate-900">
-                    {item.title}
-                  </h3>
-                  <p class="mt-2 text-slate-600">{item.description}</p>
-                </li>
-              ))
-            }
+            {siteContent.features.items.map((item) => (
+              <li class="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
+                <h3 class="text-lg font-semibold text-slate-900">{item.title}</h3>
+                <p class="mt-2 text-slate-600">{item.description}</p>
+              </li>
+            ))}
           </ul>
         </div>
       </section>

@@ -24,9 +24,7 @@ const DIRTY_ARTEFACTS = join(
 
 afterEach(async () => {
   await Promise.all(
-    roots.splice(0).map((root) =>
-      rm(root, { recursive: true, force: true, maxRetries: 3 }),
-    ),
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 3 })),
   );
 });
 
@@ -154,7 +152,8 @@ export const label = "texto";
 
   it("allows only src/styles/global.css under src", async () => {
     const root = await fixture({
-      "src/styles/global.css": '@import "tailwindcss";\n@theme {\n  --color-brand-primary: #2563eb;\n}\n',
+      "src/styles/global.css":
+        '@import "tailwindcss";\n@theme {\n  --color-brand-primary: #2563eb;\n}\n',
       "src/styles/extra.css": ".hero { padding: 2rem; }\n",
     });
 
@@ -179,5 +178,136 @@ const payload = { name: "ACME" };
 
     expect(files).toContain("src/components/RawHtml.astro");
     expect(files).not.toContain("src/components/JsonLd.astro");
+  });
+
+  it("suggests canonical utilities for arbitrary class values and variants", async () => {
+    const root = await fixture({
+      "src/components/Hero.astro": `<section class="w-[32rem] max-w-[32rem] min-w-[24rem] p-[2rem] m-[0.5rem] gap-[0.75rem] text-[0.875rem] text-[1rem] rounded-[0.5rem] md:w-[36rem] hover:p-[2rem] dark:text-[1rem] -mt-[2rem]"></section>\n`,
+    });
+
+    const result = await scanCodeQuality({ root });
+    const messages = result.violations.map((violation) => violation.message).join("\n");
+
+    expect(result.success).toBe(false);
+    expect(result.warnings).toEqual([]);
+    for (const suggestion of [
+      "w-lg",
+      "max-w-lg",
+      "min-w-sm",
+      "p-8",
+      "m-2",
+      "gap-3",
+      "text-sm",
+      "text-base",
+      "rounded-lg",
+      "md:w-xl",
+      "hover:p-8",
+      "dark:text-base",
+      "-mt-8",
+    ]) {
+      expect(messages).toContain(`"${suggestion}"`);
+    }
+  });
+
+  it("resolves classes inside cn, clsx, className and class:list", async () => {
+    const root = await fixture({
+      "src/components/Button.tsx": `export const Button = () => <button className="w-[32rem]" />;
+export const styles = cn("m-[0.5rem]", active && "gap-[0.75rem]");
+export const other = clsx({ "text-[1rem]": active });
+`,
+      "src/components/List.astro": `<ul class:list={["p-[2rem]", active && "rounded-[0.5rem]"]}></ul>\n`,
+    });
+
+    const result = await scanCodeQuality({ root });
+    const messages = result.violations.map((violation) => violation.message).join("\n");
+
+    expect(result.success).toBe(false);
+    for (const suggestion of ["w-lg", "m-2", "gap-3", "text-base", "p-8", "rounded-lg"]) {
+      expect(messages).toContain(`"${suggestion}"`);
+    }
+  });
+
+  it("prefers custom @theme tokens over default scales", async () => {
+    const root = await fixture({
+      "src/styles/global.css":
+        '@import "tailwindcss";\n@theme {\n  --container-huge: 32rem;\n  --radius-brand: 0.5rem;\n  --text-brand: 0.875rem;\n}\n',
+      "src/components/Hero.astro":
+        '<section class="w-[32rem] rounded-[0.5rem] text-[0.875rem]"></section>\n',
+    });
+
+    const result = await scanCodeQuality({ root });
+    const messages = result.violations.map((violation) => violation.message).join("\n");
+
+    expect(messages).toContain('"w-huge"');
+    expect(messages).toContain('"rounded-brand"');
+    expect(messages).toContain('"text-brand"');
+  });
+
+  it("drops a default scale value when @theme overrides that token", async () => {
+    const root = await fixture({
+      "src/styles/global.css": '@import "tailwindcss";\n@theme {\n  --container-lg: 30rem;\n}\n',
+      "src/components/Hero.astro": '<section class="w-[32rem]"></section>\n',
+    });
+
+    const result = await scanCodeQuality({ root });
+
+    expect(result.success).toBe(true);
+    expect(result.violations).toEqual([]);
+    expect(result.warnings.map((warning) => warning.message).join("\n")).not.toContain('"w-lg"');
+  });
+
+  it("allows arbitrary values without a canonical utility and reports a warning", async () => {
+    const root = await fixture({
+      "src/components/Hero.astro": '<section class="w-[33.5rem] max-w-[50%]"></section>\n',
+    });
+
+    const result = await scanCodeQuality({ root });
+
+    expect(result.success).toBe(true);
+    expect(result.violations).toEqual([]);
+    expect(result.warnings.map((warning) => warning.rule)).toContain("non-canonical-arbitrary");
+    expect(result.warnings.some((warning) => warning.message.includes('"w-[33.5rem]"'))).toBe(true);
+    expect(result.warnings.some((warning) => warning.message.includes('"max-w-[50%]"'))).toBe(
+      false,
+    );
+  });
+
+  it("excludes copy files from code text checks but keeps static-data modules", async () => {
+    const root = await fixture({
+      "src/static-data/site-content.ts":
+        'export const siteContent = { hero: { headline: "Entrega em 24px" } };\n',
+      "src/static-data/pt-br/site-content.ts":
+        'export const siteContent = { hero: { headline: "Conteudo em 2px" } };\n',
+      "src/static-data/types.ts":
+        'export type Copy = { width: string };\nexport const width = "24px";\n',
+      "src/static-data/pages.ts": 'export const pages = [{ path: "/" }];\n',
+    });
+
+    const result = await scanCodeQuality({ root });
+    const files = result.violations.map((violation) => violation.file);
+
+    expect(result.excluded).toEqual([
+      "src/static-data/pt-br/site-content.ts",
+      "src/static-data/site-content.ts",
+    ]);
+    expect(files).toContain("src/static-data/types.ts");
+    expect(files).not.toContain("src/static-data/site-content.ts");
+    expect(files).not.toContain("src/static-data/pt-br/site-content.ts");
+    expect(files).not.toContain("src/static-data/pages.ts");
+  });
+
+  it("does not treat URLs or plain strings as class values", async () => {
+    const root = await fixture({
+      "src/components/Probe.ts": `export const url = "https://example.com/w-[32rem]";
+export const label = "p-[2rem]";
+export const query = "https://example.com/a/*not-a-comment*/c";
+`,
+    });
+
+    const result = await scanCodeQuality({ root });
+
+    expect(result.success).toBe(true);
+    expect(result.violations).toEqual([]);
+    expect(result.warnings).toEqual([]);
   });
 });

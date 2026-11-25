@@ -35,19 +35,14 @@ const {
   jsonLd = [],
 } = Astro.props;
 
-const serializeJsonLd = (value: unknown): string =>
-  JSON.stringify(value).replace(/</g, "\\u003c");
+const serializeJsonLd = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 ---
 
 <title>{title}</title>
 <meta name="description" content={description} />
 <meta name="robots" content={robots} />
 {canonical && <link rel="canonical" href={canonical} />}
-{
-  keywords.length > 0 && (
-    <meta name="keywords" content={keywords.join(", ")} />
-  )
-}
+{keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
 
 <meta property="og:type" content={ogType} />
 <meta property="og:title" content={title} />
@@ -67,11 +62,6 @@ const serializeJsonLd = (value: unknown): string =>
 <meta name="twitter:image" content={ogImage.url} />
 <meta name="twitter:image:alt" content={ogImage.alt} />
 
-{
-  jsonLd.map((data: Record<string, unknown>) => (
-    <script
-      type="application/ld+json"
-      set:html={serializeJsonLd(data)}
-    />
-  ))
-}
+{jsonLd.map((data: Record<string, unknown>) => (
+  <script type="application/ld+json" set:html={serializeJsonLd(data)} />
+))}

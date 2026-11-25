@@ -16,8 +16,10 @@ for (const vp of viewports) {
 
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto("/", { waitUntil: "networkidle" });
-  
-    expect(consoleErrors, `Console errors em ${vp.name}: ${consoleErrors.join("; ")}`).toHaveLength(0);
+
+    expect(consoleErrors, `Console errors em ${vp.name}: ${consoleErrors.join("; ")}`).toHaveLength(
+      0,
+    );
 
     await expect(page.locator("h1").first()).toBeVisible();
 

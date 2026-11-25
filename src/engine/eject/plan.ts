@@ -87,6 +87,8 @@ export const PRODUCT_KEEP_PATHS = [
   "astro.config.mjs",
   "playwright.config.ts",
   "eslint.config.mjs",
+  ".prettierrc.json",
+  ".prettierignore",
   "tsconfig.json",
   "package.json",
   "package-lock.json",
@@ -106,6 +108,8 @@ export const PRODUCT_SCRIPTS = [
   "astro",
   "lint",
   "lint:fix",
+  "format",
+  "format:check",
   "typecheck",
   "test:e2e",
   "test:e2e:desktop",
@@ -586,7 +590,11 @@ export function productAgentsFile(): string {
 - Prefer canonical Tailwind utilities and \`@theme\` tokens. Use relative units
   (\`rem\`, \`em\`, \`%\`, \`vw\`, \`vh\`, \`clamp\`) when no utility or token exists.
   Never use \`px\` or arbitrary values containing \`px\`.
-- \`src/styles/global.css\` is the only product CSS file.
+- Replace arbitrary values that match a canonical utility: \`w-[32rem]\` ->
+  \`w-lg\`, \`max-w-[32rem]\` -> \`max-w-lg\`, \`p-[2rem]\` -> \`p-8\`,
+  \`text-[0.875rem]\` -> \`text-sm\`, \`rounded-[0.5rem]\` -> \`rounded-lg\`.
+- \`src/styles/global.css\` is the only product CSS file. It imports Tailwind and
+  owns the \`@theme\` tokens.
 - Static Astro by default. Use React only for interactive islands.
 - No \`set:html\` (JSON-LD data excepted), inline scripts or inline handlers.
 - Use \`react-icons\` for interface icons and \`astro:assets\` \`Image\` for local images.
@@ -651,6 +659,7 @@ export function productAgentsFile(): string {
 - \`npm run lint\`
 - \`npm run typecheck\`
 - \`npm run build\`
+- \`npm run format:check\`
 - \`npm run test:e2e\` (includes \`@visual\`)
 
 ## Test reliability
@@ -736,7 +745,9 @@ export function productReadme(options: {
     "- Product code is rewritten from the design manifest, never transcribed from source artefacts.",
     "- No comments in product code; identifiers are English and semantic.",
     "- No `px` and no arbitrary `px` Tailwind values. Use relative units or canonical utilities.",
-    "- `src/styles/global.css` is the only product CSS file.",
+    "- Replace arbitrary values that match a canonical utility: `w-[32rem]` -> `w-lg`, `max-w-[32rem]` -> `max-w-lg`, `p-[2rem]` -> `p-8`, `text-[0.875rem]` -> `text-sm`, `rounded-[0.5rem]` -> `rounded-lg`.",
+    "- `src/styles/global.css` is the only product CSS file and owns the Tailwind preflight import and `@theme` tokens.",
+    "- Prettier formats product code and tests and sorts Tailwind classes.",
     "- Static Astro by default; hydrate only interactive React islands.",
     "",
   );
@@ -749,6 +760,8 @@ export function productReadme(options: {
     preview: "Preview the production build.",
     lint: "Run ESLint.",
     "lint:fix": "Run ESLint with autofix.",
+    format: "Format product code, tests and docs with Prettier.",
+    "format:check": "Verify Prettier formatting.",
     typecheck: "Run Astro and TypeScript checks.",
     "test:e2e": "Run Playwright end-to-end and visual tests.",
     "test:e2e:desktop": "Run Playwright on the desktop viewport.",

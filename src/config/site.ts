@@ -21,5 +21,4 @@ export const site = {
   twitterCard: "summary_large_image",
 } as const;
 
-export const absoluteUrl = (path: string): string =>
-  new URL(path, site.url).href;
+export const absoluteUrl = (path: string): string => new URL(path, site.url).href;

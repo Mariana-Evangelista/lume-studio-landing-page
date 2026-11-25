@@ -169,9 +169,7 @@ Use the scripts below for local development and testing of engine internals.
     ]
   },
   "content": {
-    "sections": [
-      { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
-    ]
+    "sections": [{ "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }]
   },
   "libraries": {
     "allowed": ["astro", "react", "react-dom", "react-icons"],
@@ -265,14 +263,7 @@ Sanity is integrated **only** when the PageSpec explicitly declares it. Without 
     }
   },
   "libraries": {
-    "allowed": [
-      "astro",
-      "react",
-      "react-dom",
-      "react-icons",
-      "tailwindcss",
-      "@sanity/client"
-    ]
+    "allowed": ["astro", "react", "react-dom", "react-icons", "tailwindcss", "@sanity/client"]
   }
 }
 ```
@@ -360,27 +351,30 @@ The `0` represents the task index within the task array. If the engine advances 
 
 ## 🧪 Available Scripts
 
-| Command                    | Description                                              |
-| :------------------------- | :------------------------------------------------------- |
-| `npm run dev`              | Starts the local Astro development server.               |
-| `npm run build`            | Builds the production output.                            |
-| `npm run engine:run`       | Starts the AI engine using `page-spec.json`.             |
-| `npm run engine:resume`    | Resumes the engine after a Pull Request has been merged. |
-| `npm run engine:cleanup`   | Removes local worktrees, branches, and databases.        |
-| `npm run test:unit`        | Runs unit tests (Vitest).                                |
-| `npm run test:integration` | Runs integration tests (Git adapter, SQLite, etc.).      |
-| `npm run test:e2e`         | Runs end-to-end tests (Playwright).                      |
-| `npm run test:e2e:visual`  | Runs only the `@visual` Playwright snapshots.            |
-| `npm run generate:schema`  | Regenerates `page-spec.schema.json` from the Zod schema. |
-| `npm run generate:icons`   | Regenerates favicon/apple-touch/manifest PNGs.           |
-| `npm run generate:og`      | Regenerates the 1200x630 Open Graph image.               |
-| `npm run check:imports`    | Verifies imports against `libraries.allowed`.            |
-| `npm run check:security`   | Verifies CSP, security headers and cache policy.         |
-| `npm run check:code-quality` | Blocks copied, commented, pixel-based or non-Astro product output. |
-| `npm run check:eject-ready` | Verifies product code has no workflow dependencies.      |
-| `npm run smoke:vision`     | Tests the AI vision pipeline in isolation.               |
-| `npm run lint`             | Runs ESLint across the project.                          |
-| `npm run typecheck`        | Runs TypeScript and Astro type checking.                 |
+| Command                      | Description                                                                                                   |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                | Starts the local Astro development server.                                                                    |
+| `npm run build`              | Builds the production output.                                                                                 |
+| `npm run engine:run`         | Starts the AI engine using `page-spec.json`.                                                                  |
+| `npm run engine:resume`      | Resumes the engine after a Pull Request has been merged.                                                      |
+| `npm run engine:cleanup`     | Removes local worktrees, branches, and databases.                                                             |
+| `npm run test:unit`          | Runs unit tests (Vitest).                                                                                     |
+| `npm run test:integration`   | Runs integration tests (Git adapter, SQLite, etc.).                                                           |
+| `npm run test:e2e`           | Runs end-to-end tests (Playwright).                                                                           |
+| `npm run test:e2e:visual`    | Runs only the `@visual` Playwright snapshots.                                                                 |
+| `npm run generate:schema`    | Regenerates `page-spec.schema.json` from the Zod schema.                                                      |
+| `npm run generate:icons`     | Regenerates favicon/apple-touch/manifest PNGs.                                                                |
+| `npm run generate:og`        | Regenerates the 1200x630 Open Graph image.                                                                    |
+| `npm run check:imports`      | Verifies imports against `libraries.allowed`.                                                                 |
+| `npm run check:security`     | Verifies CSP, security headers and cache policy.                                                              |
+| `npm run check:code-quality` | Blocks copied, commented, pixel-based or non-Astro product output, and suggests canonical Tailwind utilities. |
+| `npm run suggest:tailwind`   | Resolves a class string to its canonical Tailwind utility.                                                    |
+| `npm run check:eject-ready`  | Verifies product code has no workflow dependencies.                                                           |
+| `npm run format`             | Formats product code, tests, docs and configs with Prettier.                                                  |
+| `npm run format:check`       | Verifies Prettier formatting and Tailwind class order.                                                        |
+| `npm run smoke:vision`       | Tests the AI vision pipeline in isolation.                                                                    |
+| `npm run lint`               | Runs ESLint across the project.                                                                               |
+| `npm run typecheck`          | Runs TypeScript and Astro type checking.                                                                      |
 
 ---
 
@@ -393,8 +387,11 @@ Prototypes are evidence, not source. The builder must not read `prototype/**`; i
 - No comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project` or `tests/utils`.
 - English, semantic identifiers and names; a conservative Portuguese-identifier stoplist blocks copied names.
 - No `px` in layout, spacing, typography or radius, and no arbitrary Tailwind values containing `px`.
-- No arbitrary values that duplicate a canonical utility or `@theme` token.
-- `src/styles/global.css` is the only product CSS file. No `<style>`, `style=""`, or additional `.css` files under `src`.
+- No arbitrary values that duplicate a canonical utility or `@theme` token. Class strings in `class`, `className`, `class:list`, `cn` and `clsx` are resolved with variants and negatives; custom `@theme` tokens take priority over the default scales.
+- Canonical suggestions are printed by the gate: `w-[32rem]` → `w-lg`, `max-w-[32rem]` → `max-w-lg`, `min-w-[24rem]` → `min-w-sm`, `p-[2rem]` → `p-8`, `m-[0.5rem]` → `m-2`, `gap-[0.75rem]` → `gap-3`, `text-[0.875rem]` → `text-sm`, `rounded-[0.5rem]` → `rounded-lg`. `npm run suggest:tailwind -- "w-[32rem] md:p-[2rem]"` resolves a single class string.
+- `src/styles/global.css` is the only product CSS file. It keeps `@import "tailwindcss";` (preflight) and the `@theme` tokens; do not add another CSS file.
+- Copy files (`src/static-data/site-content.ts` and `src/static-data/<locale>/site-content.ts`) are excluded from code-quality text checks (`px`, English identifiers, comment markers in copy strings). Real code such as `src/static-data/types.ts` and `pages.ts` is still checked.
+- Prettier formats code and sorts Tailwind classes through `prettier-plugin-tailwindcss` with `tailwindStylesheet: "./src/styles/global.css"`. Formatting is not a substitute for the type, code-quality or test gates.
 - Static Astro by default; React only for interactive islands. No `set:html` (JSON-LD data excepted), inline scripts, inline handlers or `client:only`.
 - Behavior scripts are split by functionality and loaded only where needed.
 

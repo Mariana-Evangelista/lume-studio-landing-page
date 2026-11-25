@@ -137,7 +137,7 @@ acceptance_gates:
       - "Verify absence of console errors"
       - "Verify links and navigation"
       - "Validate focus, keyboard navigation, labels, and error states"
-      - "Use the shared gotoPage helper (domcontentloaded + bounded font wait) for navigation to avoid WebKit load stalls"
+      - "Use Playwright page.goto with a domcontentloaded wait (plus a bounded font wait) for navigation to avoid WebKit load stalls"
       - "Never change the UI to make a test pass"
       - "Store traces and screenshots per task"
 
@@ -177,7 +177,7 @@ acceptance_gates:
       - "Wait for fonts and images to load"
       - "Compare critical regions in addition to the global score"
       - "Every section has a committed Playwright snapshot at desktop, tablet, and mobile"
-      - "Use gotoPage and waitForVisualStability; update baselines only for intentional UI changes"
+      - "Use page.goto (domcontentloaded) and waitForVisualStability; update baselines only for intentional UI changes"
       - "Intermediate scores require human review"
 
   security:

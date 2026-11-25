@@ -6,16 +6,16 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 
 ## v1 to v2 mapping
 
-| v1 field | v2 field | Notes |
-|---|---|---|
-| `project.language` | `project.defaultLocale` + `project.locales` | Locale is lowercased; `locales` defaults to `[defaultLocale]`. |
-| `visualReference` | `designReference` with `type: "image"` | Image mode is legacy; prototype mode is preferred. |
-| `brand` | `legacy.brand` | Materialized into `src/config` and `src/styles` later. |
-| `assets` | `legacy.assets` | Assets move to `public` or `src/assets`. |
-| `skills` | `legacy.skills` | Agent skills move to `.opencode/skills` and task briefs. |
-| `content.sections[].copy` | `content.sections[].copyKey` | Copy comes from `prototype/copy.json` and `src/static-data`. |
-| `content.pages` | `content.pages` with `source` | `source` is relative to `prototype/artefacts/`. |
-| no deployment field | `deployment` | v1 normalizes to `{ mode: "server", adapter: "node" }`; new specs default to static. |
+| v1 field                  | v2 field                                    | Notes                                                                                |
+| ------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `project.language`        | `project.defaultLocale` + `project.locales` | Locale is lowercased; `locales` defaults to `[defaultLocale]`.                       |
+| `visualReference`         | `designReference` with `type: "image"`      | Image mode is legacy; prototype mode is preferred.                                   |
+| `brand`                   | `legacy.brand`                              | Materialized into `src/config` and `src/styles` later.                               |
+| `assets`                  | `legacy.assets`                             | Assets move to `public` or `src/assets`.                                             |
+| `skills`                  | `legacy.skills`                             | Agent skills move to `.opencode/skills` and task briefs.                             |
+| `content.sections[].copy` | `content.sections[].copyKey`                | Copy comes from `prototype/copy.json` and `src/static-data`.                         |
+| `content.pages`           | `content.pages` with `source`               | `source` is relative to `prototype/artefacts/`.                                      |
+| no deployment field       | `deployment`                                | v1 normalizes to `{ mode: "server", adapter: "node" }`; new specs default to static. |
 
 ## Minimal v2 shape
 
@@ -45,9 +45,7 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
     ]
   },
   "content": {
-    "sections": [
-      { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
-    ]
+    "sections": [{ "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }]
   },
   "libraries": {
     "allowed": ["astro", "react", "react-dom", "react-icons"],

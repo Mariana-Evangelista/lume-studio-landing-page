@@ -151,6 +151,6 @@ Implement only the files owned by the current task. Read `.workflow/task.json` a
 - Single-locale projects must not create `src/i18n`, locale routes or hreflang.
 - Multi-locale projects use `src/i18n` only for routing and locale resolution; copy stays in `src/static-data/<locale>`.
 - Never run git. Never edit package/config/prototype/page-spec files.
-- Run `npm run check:code-quality` before writing the handoff.
+- Run `npm run format`, then `npm run check:code-quality` before writing the handoff. The quality gate prints the canonical class to use for each arbitrary value.
 - Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items.
 - If blocked, set `status: "blocked"` and explain; do not guess.

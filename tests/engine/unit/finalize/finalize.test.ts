@@ -13,9 +13,7 @@ const roots: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    roots.splice(0).map((root) =>
-      rm(root, { recursive: true, force: true, maxRetries: 3 }),
-    ),
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 3 })),
   );
 });
 
@@ -74,6 +72,7 @@ describe("finalizeSite", () => {
     );
     expect(runner.calls.map((call) => call.script)).toContain("test:e2e:visual:update");
     expect(runner.calls.map((call) => call.script)).toContain("check:code-quality");
+    expect(runner.calls.map((call) => call.script)).toContain("format:check");
     expect(runner.calls.findIndex((call) => call.script === "build")).toBeLessThan(
       runner.calls.findIndex((call) => call.script === "test:e2e:visual:update"),
     );
@@ -81,9 +80,7 @@ describe("finalizeSite", () => {
 
     expect(result.readiness.success).toBe(true);
     expect(await readFile(join(root, "page-spec.json"), "utf8")).toBe("{}");
-    expect(await readFile(join(root, "src/engine/registry.ts"), "utf8")).toContain(
-      "registry",
-    );
+    expect(await readFile(join(root, "src/engine/registry.ts"), "utf8")).toContain("registry");
   });
 
   it("stops on the first failing gate and reports it", async () => {
@@ -103,11 +100,7 @@ describe("finalizeSite", () => {
 
     expect(result.success).toBe(false);
     expect(result.errors.join(" ")).toContain("build failed");
-    expect(result.steps.map((step) => step.script)).toEqual([
-      "lint",
-      "typecheck",
-      "build",
-    ]);
+    expect(result.steps.map((step) => step.script)).toEqual(["lint", "typecheck", "build"]);
     expect(runner.calls.map((call) => call.script)).not.toContain("test:e2e");
   });
 
@@ -139,9 +132,7 @@ describe("finalizeSite", () => {
       log: () => undefined,
     });
 
-    expect(runner.calls.map((call) => call.script)).not.toContain(
-      "test:e2e:visual:update",
-    );
+    expect(runner.calls.map((call) => call.script)).not.toContain("test:e2e:visual:update");
   });
 
   it("fails when product code still depends on the workflow", async () => {

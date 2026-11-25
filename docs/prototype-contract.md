@@ -71,12 +71,12 @@ Each section root uses `data-section="<section-id>"`. Copy nodes use `data-copy=
 
 The extractor uses `design-report.json` or the HTML when they declare viewports. Otherwise it uses:
 
-| Name | Width | Height |
-|---|---:|---:|
-| desktop | 1440 | 1024 |
-| laptop | 1280 | 800 |
-| tablet | 768 | 1024 |
-| mobile | 375 | 812 |
+| Name    | Width | Height |
+| ------- | ----: | -----: |
+| desktop |  1440 |   1024 |
+| laptop  |  1280 |    800 |
+| tablet  |   768 |   1024 |
+| mobile  |   375 |    812 |
 
 Screenshots are named `<page-id>--<viewport>.png`; section screenshots are `<page-id>--<viewport>--<section-id>.png`.
 

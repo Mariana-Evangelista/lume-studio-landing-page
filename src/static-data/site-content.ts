@@ -16,8 +16,7 @@ export const siteContent = {
       },
       {
         title: "Ship with confidence",
-        description:
-          "Simple workflows that help you move from idea to release.",
+        description: "Simple workflows that help you move from idea to release.",
       },
     ],
   },

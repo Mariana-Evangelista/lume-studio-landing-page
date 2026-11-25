@@ -23,7 +23,7 @@ The prototype is evidence, not source. Rewrite every component, style and script
 1. One Astro section component per manifest section, under `src/components/<pageId?>/<sectionId>/index.astro`.
 2. Root element gets `id="<sectionId>"` and the same landmark/aria role as the manifest.
 3. Map computed tokens to `@theme` tokens in `src/styles/global.css`: colors, fonts, radii, spacing, shadows. This is the only product CSS file.
-4. Use canonical Tailwind utilities and relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`). Never write `px` or arbitrary values that contain `px`.
+4. Use canonical Tailwind utilities and relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`). Never write `px` or arbitrary values that contain `px`. Replace arbitrary values that match a canonical utility: `w-[32rem]` -> `w-lg`, `max-w-[32rem]` -> `max-w-lg`, `p-[2rem]` -> `p-8`, `text-[0.875rem]` -> `text-sm`, `rounded-[0.5rem]` -> `rounded-lg`. Variants and negatives keep their prefix.
 5. Recreate animations with utilities or a small typed script; respect `prefers-reduced-motion`.
 6. Implement interactions with semantic elements, accessible state (`aria-expanded`, `hidden`, focus management) and a script module under `src/scripts`. Split each script by functionality and import it only on the page or island that needs it.
 7. Copy comes from `src/static-data` through typed props. Never hardcode visible text in the component.
@@ -37,7 +37,9 @@ The prototype is evidence, not source. Rewrite every component, style and script
 - Static Astro output by default. React only for interactive islands; never hydrate a display-only component.
 - Use `astro:assets` `Image` for local images and accessible landmarks.
 - Prefer small cohesive modules over arbitrary line-count targets. Keep private helpers with their owner; split when there is a second reason to change, real reuse or distinct state. Avoid one-function files and mixed unrelated utilities.
-- Run `npm run check:code-quality` before the handoff. The gate is blocking.
+- Run `npm run format` after large edits, then `npm run check:code-quality` before the handoff. The gate is blocking and prints copy-pasteable canonical suggestions. Use `npm run suggest:tailwind -- "w-[32rem] md:p-[2rem]"` for one-off class strings.
+- `check:code-quality` excludes copy files (`src/static-data/site-content.ts` and localized equivalents) from text rules, but still checks `types.ts`, `pages.ts` and every other product module.
+- Prettier formats code and sorts Tailwind classes; it does not replace `check:code-quality`, `typecheck` or tests.
 
 ## Guardrails
 

@@ -35,18 +35,11 @@ const notFound = siteContent.notFound;
       twitterCard={site.twitterCard}
     />
   </head>
-  <body
-    id="global"
-    class="min-h-screen bg-surface font-sans text-slate-900 antialiased"
-  >
+  <body id="global" class="min-h-screen bg-surface font-sans text-slate-900 antialiased">
     <Default>
       <section class="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-6 py-20">
-        <p class="text-sm font-semibold uppercase tracking-widest text-brand-primary">
-          404
-        </p>
-        <h1 class="mt-4 text-5xl font-semibold tracking-tight text-slate-900">
-          {notFound.title}
-        </h1>
+        <p class="text-sm font-semibold uppercase tracking-widest text-brand-primary">404</p>
+        <h1 class="mt-4 text-5xl font-semibold tracking-tight text-slate-900">{notFound.title}</h1>
         <p class="mt-6 text-lg text-slate-600">{notFound.description}</p>
         <a
           href="/"

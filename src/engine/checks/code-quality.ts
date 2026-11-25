@@ -2,6 +2,9 @@ import { readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import fg from "fast-glob";
 import ts from "typescript";
+import { collectClassStrings } from "./class-strings";
+import { resolveClassToken, splitClassTokens } from "./tailwind-canonical";
+import { parseThemeCss, type TailwindTheme } from "./tailwind-theme";
 
 export type CodeQualityViolation = {
   file: string;
@@ -15,7 +18,9 @@ export type CodeQualityViolation = {
 export type CodeQualityResult = {
   success: boolean;
   violations: CodeQualityViolation[];
+  warnings: CodeQualityViolation[];
   scanned: string[];
+  excluded: string[];
 };
 
 export type CodeQualityOptions = {
@@ -103,110 +108,7 @@ const SCRIPT_TAG_PATTERN = /<script\b/i;
 const IMAGE_TAG_PATTERN = /<img\b[^>]*>/i;
 const ATTRIBUTE_NAME_PATTERN = /\s([a-zA-Z_][\w:-]*)\s*=/g;
 const CLASS_OR_ID_PATTERN = /\s(?:class|id)\s*=\s*["']([^"']+)["']/gi;
-const COLOR_ARBITRARY_PATTERN =
-  /\b(bg|text|border|ring|fill|stroke|from|via|to)-\[(#[0-9a-fA-F]{3,8})\]/g;
-
-type ThemeColors = Map<string, string>;
-
-const SPACING_PREFIXES = [
-  "space-x",
-  "space-y",
-  "inset-x",
-  "inset-y",
-  "gap-x",
-  "gap-y",
-  "inset",
-  "right",
-  "bottom",
-  "left",
-  "top",
-  "size",
-  "gap",
-  "px",
-  "py",
-  "pt",
-  "pr",
-  "pb",
-  "pl",
-  "mx",
-  "my",
-  "mt",
-  "mr",
-  "mb",
-  "ml",
-  "p",
-  "m",
-  "w",
-  "h",
-] as const;
-
-const SPACING_STEPS: Record<string, string> = {
-  "0": "0",
-  "0.125": "0.5",
-  "0.25": "1",
-  "0.375": "1.5",
-  "0.5": "2",
-  "0.625": "2.5",
-  "0.75": "3",
-  "0.875": "3.5",
-  "1": "4",
-  "1.25": "5",
-  "1.5": "6",
-  "1.75": "7",
-  "2": "8",
-  "2.25": "9",
-  "2.5": "10",
-  "2.75": "11",
-  "3": "12",
-  "3.5": "14",
-  "4": "16",
-  "5": "20",
-  "6": "24",
-  "7": "28",
-  "8": "32",
-  "9": "36",
-  "10": "40",
-  "11": "44",
-  "12": "48",
-  "13": "52",
-  "14": "56",
-  "15": "60",
-  "16": "64",
-  "18": "72",
-  "20": "80",
-  "24": "96",
-};
-
-const TEXT_STEPS: Record<string, string> = {
-  "0.75": "text-xs",
-  "0.875": "text-sm",
-  "1": "text-base",
-  "1.125": "text-lg",
-  "1.25": "text-xl",
-  "1.5": "text-2xl",
-  "1.875": "text-3xl",
-  "2.25": "text-4xl",
-  "3": "text-5xl",
-  "3.75": "text-6xl",
-  "4.5": "text-7xl",
-  "6": "text-8xl",
-  "8": "text-9xl",
-};
-
-const RADIUS_STEPS: Record<string, string> = {
-  "0.125": "rounded-sm",
-  "0.25": "rounded",
-  "0.375": "rounded-md",
-  "0.5": "rounded-lg",
-  "0.75": "rounded-xl",
-  "1": "rounded-2xl",
-  "1.5": "rounded-3xl",
-};
-
-const SPACING_PATTERN = new RegExp(
-  `(?<![-\\w])(${SPACING_PREFIXES.join("|")})-\\[([^\\]\\n]+)\\]`,
-  "g",
-);
+const COPY_FILE_PATTERN = /^src\/static-data\/(?:[^/]+\/)?site-content\.ts$/;
 
 type Locator = (offset: number) => { line: number; column: number };
 
@@ -255,12 +157,7 @@ function collectTsComments(
   file: string,
   offset: number,
 ): Array<CommentRange & { text: string }> {
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    false,
-    scannerLanguage(file),
-    content,
-  );
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, scannerLanguage(file), content);
   const comments: Array<CommentRange & { text: string }> = [];
 
   while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
@@ -395,7 +292,12 @@ function identifierWords(identifier: string): string[] {
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
     .split(/[^A-Za-z0-9]+/)
-    .map((word) => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())
+    .map((word) =>
+      word
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase(),
+    )
     .filter(Boolean);
 }
 
@@ -404,12 +306,7 @@ function collectIdentifiers(
   file: string,
   offset: number,
 ): Array<{ name: string; start: number }> {
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    false,
-    scannerLanguage(file),
-    content,
-  );
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, scannerLanguage(file), content);
   const identifiers: Array<{ name: string; start: number }> = [];
 
   while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
@@ -423,85 +320,35 @@ function collectIdentifiers(
   return identifiers;
 }
 
-function canonicalArbitraryValue(
-  property: string,
-  rawValue: string,
-): string | undefined {
-  const value = rawValue.trim();
-  if (!/^\d*\.?\d+(?:rem|px)?$/.test(value)) return undefined;
-
-  const numeric = Number.parseFloat(value);
-  if (!Number.isFinite(numeric)) return undefined;
-  const rem = value.endsWith("px") ? numeric / 16 : numeric;
-  const key = `${rem}`;
-
-  if (property === "text") {
-    return TEXT_STEPS[key];
-  }
-
-  if (property.startsWith("rounded")) {
-    return RADIUS_STEPS[key];
-  }
-
-  if (SPACING_STEPS[key]) {
-    return `${property}-${SPACING_STEPS[key]}`;
-  }
-
-  return undefined;
-}
-
-function scanArbitraryValues(
+function scanClassValues(
   content: string,
+  file: string,
+  extension: string,
   push: (rule: string, offset: number, message: string) => void,
-  themeColors: ThemeColors,
+  warn: (rule: string, offset: number, message: string) => void,
+  theme: TailwindTheme,
 ): void {
-  let match: RegExpExecArray | null;
+  for (const classString of collectClassStrings(content, file, extension)) {
+    for (const { token, offset } of splitClassTokens(classString.value)) {
+      const result = resolveClassToken(token, theme);
 
-  COLOR_ARBITRARY_PATTERN.lastIndex = 0;
-  while ((match = COLOR_ARBITRARY_PATTERN.exec(content)) !== null) {
-    const token = themeColors.get((match[2] ?? "").toLowerCase());
-    if (!token) continue;
-    push(
-      "no-arbitrary-value",
-      match.index,
-      `Arbitrary color "${match[0]}" duplicates the @theme token "${token}".`,
-    );
-  }
+      if (result.status === "canonical") {
+        push(
+          "no-arbitrary-value",
+          classString.offset + offset,
+          `Arbitrary value "${token}" duplicates the canonical utility "${result.suggestion}". Use "${result.suggestion}" instead.`,
+        );
+        continue;
+      }
 
-  SPACING_PATTERN.lastIndex = 0;
-  while ((match = SPACING_PATTERN.exec(content)) !== null) {
-    const suggestion = canonicalArbitraryValue(match[1] ?? "", match[2] ?? "");
-    if (!suggestion) continue;
-    push(
-      "no-arbitrary-value",
-      match.index,
-      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
-    );
-  }
-
-  const textPattern = /\btext-\[([^\]\n]+)\]/g;
-  while ((match = textPattern.exec(content)) !== null) {
-    const suggestion = canonicalArbitraryValue("text", match[1] ?? "");
-    if (!suggestion) continue;
-    push(
-      "no-arbitrary-value",
-      match.index,
-      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
-    );
-  }
-
-  const radiusPattern = /\brounded(?:-([a-z]+))?-\[([^\]\n]+)\]/g;
-  while ((match = radiusPattern.exec(content)) !== null) {
-    const base = canonicalArbitraryValue("rounded", match[2] ?? "");
-    if (!base) continue;
-    const suggestion = match[1]
-      ? base.replace("rounded", `rounded-${match[1]}`)
-      : base;
-    push(
-      "no-arbitrary-value",
-      match.index,
-      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
-    );
+      if (result.status === "warning") {
+        warn(
+          "non-canonical-arbitrary",
+          classString.offset + offset,
+          `Arbitrary value "${token}" has no canonical Tailwind utility (${result.reason}). Keep it only when the design needs that exact value.`,
+        );
+      }
+    }
   }
 }
 
@@ -560,9 +407,7 @@ function scanTagIdentifiers(
   ATTRIBUTE_NAME_PATTERN.lastIndex = 0;
   while ((match = ATTRIBUTE_NAME_PATTERN.exec(tag)) !== null) {
     const name = match[1] ?? "";
-    const word = identifierWords(name).find((part) =>
-      PORTUGUESE_IDENTIFIER_STOPLIST.has(part),
-    );
+    const word = identifierWords(name).find((part) => PORTUGUESE_IDENTIFIER_STOPLIST.has(part));
     if (!word) continue;
     push(
       "portuguese-identifier",
@@ -578,9 +423,7 @@ function scanTagIdentifiers(
       if (!token || token.includes(":") || token.startsWith("[") || token.startsWith("/")) {
         continue;
       }
-      const word = identifierWords(token).find((part) =>
-        PORTUGUESE_IDENTIFIER_STOPLIST.has(part),
-      );
+      const word = identifierWords(token).find((part) => PORTUGUESE_IDENTIFIER_STOPLIST.has(part));
       if (!word) continue;
       push(
         "portuguese-identifier",
@@ -610,7 +453,6 @@ function scanTags(
       const isJsonLd = /application\/ld\+json/i.test(tag.text);
       const hasSrc = /\ssrc\s*=/.test(tag.text);
       if (!isJsonLd && !hasSrc) {
-
         push(
           "no-inline-script",
           tag.start,
@@ -724,7 +566,11 @@ function scanAstro(
   }
 
   for (const comment of comments) {
-    push("no-comment", comment.start, "Remove comments from product code; use clear English names instead.");
+    push(
+      "no-comment",
+      comment.start,
+      "Remove comments from product code; use clear English names instead.",
+    );
   }
 
   let setHtml: RegExpExecArray | null;
@@ -764,7 +610,11 @@ function scanScriptFile(
   push: (rule: string, offset: number, message: string) => void,
 ): void {
   for (const comment of collectTsComments(content, file, 0)) {
-    push("no-comment", comment.start, "Remove comments from product code; use clear English names instead.");
+    push(
+      "no-comment",
+      comment.start,
+      "Remove comments from product code; use clear English names instead.",
+    );
   }
 
   scanIdentifiers(content, file, 0, push);
@@ -782,26 +632,16 @@ function scanScriptFile(
   }
 }
 
-async function readThemeColors(root: string): Promise<ThemeColors> {
-  const colors: ThemeColors = new Map();
-  const content = await readFile(resolve(root, PRODUCT_STYLE_FILE), "utf8").catch(
-    () => "",
-  );
-  const pattern = /--color-([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = pattern.exec(content)) !== null) {
-    colors.set((match[2] ?? "").toLowerCase(), match[1] ?? "");
-  }
-
-  return colors;
+async function readTheme(root: string): Promise<TailwindTheme> {
+  const content = await readFile(resolve(root, PRODUCT_STYLE_FILE), "utf8").catch(() => "");
+  return parseThemeCss(content);
 }
 
 export async function scanCodeQuality(
   options: CodeQualityOptions = {},
 ): Promise<CodeQualityResult> {
   const root = resolve(options.root ?? process.cwd());
-  const themeColors = await readThemeColors(root);
+  const theme = await readTheme(root);
   const files = options.files
     ? [...options.files]
     : await fg([...PRODUCT_CODE_GLOBS], {
@@ -812,7 +652,9 @@ export async function scanCodeQuality(
       });
 
   const violations: CodeQualityViolation[] = [];
+  const warnings: CodeQualityViolation[] = [];
   const scanned: string[] = [];
+  const excluded: string[] = [];
 
   for (const file of files) {
     const extension = file.slice(file.lastIndexOf("."));
@@ -820,6 +662,12 @@ export async function scanCodeQuality(
 
     const content = await readFile(file, "utf8");
     const relativePath = relativeFile(root, file);
+
+    if (COPY_FILE_PATTERN.test(relativePath)) {
+      excluded.push(relativePath);
+      continue;
+    }
+
     const locator = createLocator(content);
     scanned.push(relativePath);
 
@@ -835,7 +683,8 @@ export async function scanCodeQuality(
         rule: "no-extra-css",
         line: position.line,
         column: position.column,
-        message: "src/styles/global.css is the only product CSS file. Move styles to it or use Tailwind utilities.",
+        message:
+          "src/styles/global.css is the only product CSS file. Move styles to it or use Tailwind utilities.",
         snippet: lineSnippet(content, offset),
       });
     }
@@ -852,17 +701,33 @@ export async function scanCodeQuality(
       });
     };
 
+    const warn = (rule: string, offset: number, message: string): void => {
+      const position = locator(offset);
+      warnings.push({
+        file: relativePath,
+        rule,
+        line: position.line,
+        column: position.column,
+        message,
+        snippet: lineSnippet(content, offset),
+      });
+    };
+
     if (extension === ".astro") {
       scanAstro(content, file, push);
       scanPx(content, push);
-      scanArbitraryValues(content, push, themeColors);
+      scanClassValues(content, file, extension, push, warn, theme);
       scanTags(content, push);
       continue;
     }
 
     if (extension === ".css") {
       for (const comment of collectCssComments(content, 0)) {
-        push("no-comment", comment.start, "Remove comments from product code; keep global.css declarative.");
+        push(
+          "no-comment",
+          comment.start,
+          "Remove comments from product code; keep global.css declarative.",
+        );
       }
       scanPx(content, push);
       continue;
@@ -874,28 +739,28 @@ export async function scanCodeQuality(
       }
       scanTags(content, push);
       scanPx(content, push);
-      scanArbitraryValues(content, push, themeColors);
+      scanClassValues(content, file, extension, push, warn, theme);
       continue;
     }
 
     if (TS_EXTENSIONS.has(extension)) {
       scanScriptFile(content, file, push);
       scanPx(content, push);
-      scanArbitraryValues(content, push, themeColors);
+      scanClassValues(content, file, extension, push, warn, theme);
     }
   }
 
-  const sorted = violations.sort(
-    (left, right) =>
-      left.file.localeCompare(right.file) ||
-      left.line - right.line ||
-      left.column - right.column ||
-      left.rule.localeCompare(right.rule),
-  );
+  const order = (left: CodeQualityViolation, right: CodeQualityViolation): number =>
+    left.file.localeCompare(right.file) ||
+    left.line - right.line ||
+    left.column - right.column ||
+    left.rule.localeCompare(right.rule);
 
   return {
-    success: sorted.length === 0,
-    violations: sorted,
+    success: violations.length === 0,
+    violations: violations.sort(order),
+    warnings: warnings.sort(order),
     scanned: [...new Set(scanned)].sort((left, right) => left.localeCompare(right)),
+    excluded: [...new Set(excluded)].sort((left, right) => left.localeCompare(right)),
   };
 }
