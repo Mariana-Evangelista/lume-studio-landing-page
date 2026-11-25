@@ -272,30 +272,6 @@ export const other = clsx({ "text-[1rem]": active });
     );
   });
 
-  it("excludes copy files from code text checks but keeps static-data modules", async () => {
-    const root = await fixture({
-      "src/static-data/site-content.ts":
-        'export const siteContent = { hero: { headline: "Entrega em 24px" } };\n',
-      "src/static-data/pt-br/site-content.ts":
-        'export const siteContent = { hero: { headline: "Conteudo em 2px" } };\n',
-      "src/static-data/types.ts":
-        'export type Copy = { width: string };\nexport const width = "24px";\n',
-      "src/static-data/pages.ts": 'export const pages = [{ path: "/" }];\n',
-    });
-
-    const result = await scanCodeQuality({ root });
-    const files = result.violations.map((violation) => violation.file);
-
-    expect(result.excluded).toEqual([
-      "src/static-data/pt-br/site-content.ts",
-      "src/static-data/site-content.ts",
-    ]);
-    expect(files).toContain("src/static-data/types.ts");
-    expect(files).not.toContain("src/static-data/site-content.ts");
-    expect(files).not.toContain("src/static-data/pt-br/site-content.ts");
-    expect(files).not.toContain("src/static-data/pages.ts");
-  });
-
   it("does not treat URLs or plain strings as class values", async () => {
     const root = await fixture({
       "src/components/Probe.ts": `export const url = "https://example.com/w-[32rem]";
@@ -309,5 +285,117 @@ export const query = "https://example.com/a/*not-a-comment*/c";
     expect(result.success).toBe(true);
     expect(result.violations).toEqual([]);
     expect(result.warnings).toEqual([]);
+  });
+
+  describe("canonical Tailwind fallback rules", () => {
+    it("reports an error with a copy-pasteable suggestion when a canonical utility exists", async () => {
+      const root = await fixture({
+        "src/components/Hero.astro": '<section class="w-[32rem]"></section>\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+
+      expect(result.success).toBe(false);
+      expect(result.warnings).toEqual([]);
+      expect(result.violations).toHaveLength(1);
+      expect(result.violations[0]?.rule).toBe("no-arbitrary-value");
+      expect(result.violations[0]?.message).toBe(
+        'Arbitrary value "w-[32rem]" duplicates the canonical utility "w-lg". Use "w-lg" instead.',
+      );
+    });
+
+    it("allows a relative arbitrary value without a canonical utility with a warning", async () => {
+      const root = await fixture({
+        "src/components/Hero.astro": '<section class="w-[31rem]"></section>\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+
+      expect(result.success).toBe(true);
+      expect(result.violations).toEqual([]);
+      expect(result.warnings).toHaveLength(1);
+      expect(result.warnings[0]?.rule).toBe("non-canonical-arbitrary");
+      expect(result.warnings[0]?.message).toContain('"w-[31rem]"');
+    });
+
+    it("keeps variants and negative prefixes on the suggested utility", async () => {
+      const root = await fixture({
+        "src/components/Hero.astro": '<section class="md:w-[32rem] -mt-[2rem]"></section>\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+      const messages = result.violations.map((violation) => violation.message).join("\n");
+
+      expect(result.success).toBe(false);
+      expect(result.warnings).toEqual([]);
+      expect(messages).toContain('"md:w-lg"');
+      expect(messages).toContain('"-mt-8"');
+      expect(messages).not.toContain('"w-lg"');
+      expect(messages).not.toContain('"mt-8"');
+    });
+
+    it("always reports arbitrary px values as errors", async () => {
+      const root = await fixture({
+        "src/components/Hero.astro": '<section class="w-[500px] w-[512px]"></section>\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+      const messages = result.violations.map((violation) => violation.message);
+
+      expect(result.success).toBe(false);
+      expect(rules(result.violations).filter((rule) => rule === "no-arbitrary-px")).toHaveLength(2);
+      expect(messages).toContain(
+        'Arbitrary Tailwind value "[500px]" uses px; use a canonical utility or a relative unit.',
+      );
+      expect(messages).toContain(
+        'Arbitrary Tailwind value "[512px]" uses px; use a canonical utility or a relative unit.',
+      );
+      expect(messages).toContain(
+        'Arbitrary value "w-[512px]" duplicates the canonical utility "w-lg". Use "w-lg" instead.',
+      );
+    });
+
+    it("gives custom @theme tokens priority over the default scale", async () => {
+      const root = await fixture({
+        "src/styles/global.css":
+          '@import "tailwindcss";\n@theme {\n  --container-wide: 32rem;\n}\n',
+        "src/components/Hero.astro": '<section class="w-[32rem]"></section>\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+      const messages = result.violations.map((violation) => violation.message).join("\n");
+
+      expect(result.success).toBe(false);
+      expect(messages).toContain('"w-wide"');
+      expect(messages).not.toContain('"w-lg"');
+    });
+
+    it("excludes copy files while still scanning other static-data modules", async () => {
+      const root = await fixture({
+        "src/static-data/site-content.ts":
+          'export const siteContent = { hero: { headline: "Entrega em 24px", className: "w-[32rem]" } };\n',
+        "src/static-data/pt-br/site-content.ts":
+          'export const siteContent = { hero: { headline: "Conteudo em 2px", className: "p-[2rem]" } };\n',
+        "src/static-data/types.ts":
+          'export type Copy = { width: string };\nexport const width = "24px";\n',
+        "src/static-data/pages.ts":
+          'export const margin = "2px";\nexport const pages = [{ path: "/" }];\n',
+      });
+
+      const result = await scanCodeQuality({ root });
+      const files = result.violations.map((violation) => violation.file);
+
+      expect(result.excluded).toEqual([
+        "src/static-data/pt-br/site-content.ts",
+        "src/static-data/site-content.ts",
+      ]);
+      expect(result.scanned).toEqual(["src/static-data/pages.ts", "src/static-data/types.ts"]);
+      expect(result.warnings).toEqual([]);
+      expect(rules(result.violations).filter((rule) => rule === "no-px-unit")).toHaveLength(2);
+      expect(files).toContain("src/static-data/types.ts");
+      expect(files).toContain("src/static-data/pages.ts");
+      expect(files).not.toContain("src/static-data/site-content.ts");
+      expect(files).not.toContain("src/static-data/pt-br/site-content.ts");
+    });
   });
 });
