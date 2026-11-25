@@ -46,6 +46,9 @@ function normalizeTasks(raw: unknown, changeId: string) {
         : ["Task implemented and gates pass"],
       behaviors: Array.isArray(task.behaviors) ? task.behaviors : [],
       skills: Array.isArray(task.skills) ? task.skills : [],
+      quality: Array.isArray(task.quality)
+        ? task.quality.filter((value): value is string => typeof value === "string")
+        : [],
       dependsOn: Array.isArray(task.dependsOn) ? task.dependsOn : [],
       status: "pending",
     };
@@ -112,10 +115,14 @@ Rules:
 - Use only these agents: astro-builder, sanity-integrator, seo-auditor, qa-reviewer, cro-auditor.
 - Use sanity-integrator only when integrations.sanity exists.
 - PageSpec v2 is orchestration only. Copy comes from prototype/copy.json and is materialized into src/static-data. Do not put copy in tasks.
+- The builder must rewrite the design from the manifest; it must not read, copy, transcribe or mechanically translate prototype code.
 - When content.pages is defined, every page-scoped task must set pageId to the matching page id. The page path is the route the builder must render, including any locale prefix.
 - Each page has its own design manifest at .workflow/design-manifests/<pageId>.json. Do not assume a single .workflow/design-manifest.json.
 - Single locale: no src/i18n, no locale routes, no hreflang. Multi locale: src/i18n only for routing and locale resolution; localized routes reuse the same page design and read copy from src/static-data/<locale>.
-- Each task must declare files.owned, files.readOnly, acceptance, behaviors, skills and dependsOn.
+- Each task must declare files.owned, files.readOnly, acceptance, behaviors, skills, quality and dependsOn.
+- Product acceptance must include npm run check:code-quality and the behavior/visual tests for the slice.
+- Quality rules for every task: no comments in product code; English semantic identifiers; no px; canonical Tailwind utilities; only src/styles/global.css as product CSS; no style tags, style attributes, set:html, inline scripts or inline event handlers; static Astro with React islands only for interaction; scripts split by functionality and loaded on demand.
+- Prefer cohesive modules and vertical slices. Without a line-count quota, avoid both one-function files and modules mixing unrelated utilities, state or responsibilities.
 - Never plan edits to src/mastra, src/engine, openspec, scripts, prototype, page-spec*, lockfiles or config files.
 - Keep tasks small enough to review in one PR.
 

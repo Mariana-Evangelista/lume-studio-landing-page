@@ -30,6 +30,7 @@
       "acceptance": ["Hero matches the prototype", "Behavior test passes"],
       "behaviors": ["open-mobile-menu"],
       "skills": ["building-components", "prototype-to-astro"],
+      "quality": ["Rewrite the hero from the manifest", "Run npm run check:code-quality"],
       "dependsOn": ["T1"],
       "status": "pending"
     }

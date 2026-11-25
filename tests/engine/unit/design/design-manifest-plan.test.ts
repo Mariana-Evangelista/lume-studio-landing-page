@@ -161,6 +161,7 @@ describe("writeTaskBrief", () => {
         page?: { id: string; path: string; locale: string };
         designManifestPath?: string;
         localization: { mode: string; locales: string[] };
+        quality: { gate: string; rules: string[] };
       };
 
       expect(path).toBe(join(worktree, ".workflow", "task.json"));
@@ -170,6 +171,8 @@ describe("writeTaskBrief", () => {
         mode: "multi",
         locales: ["en", "pt-br"],
       });
+      expect(brief.quality.gate).toBe("npm run check:code-quality");
+      expect(brief.quality.rules.join(" ")).toContain("never read, copy or transcribe prototype");
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }

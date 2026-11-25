@@ -18,6 +18,7 @@ export const FINALIZE_STEPS: readonly FinalizeCommand[] = [
   { script: "test:e2e", label: "End-to-end and visual gates" },
   { script: "check:imports", label: "Approved import gate" },
   { script: "check:security", label: "Security and cache gate" },
+  { script: "check:code-quality", label: "Clean Astro output gate" },
   { script: "check:eject-ready", label: "Eject readiness gate" },
 ];
 

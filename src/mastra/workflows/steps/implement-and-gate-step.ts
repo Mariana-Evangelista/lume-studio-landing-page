@@ -238,7 +238,7 @@ export const implementAndGateStep = createStep({
         normalized.data.libraries.allowed,
       );
       if (codeViolations.length > 0) {
-        throw new Error(`Import gate failed: ${JSON.stringify(codeViolations)}`);
+        throw new Error(`Code quality gate failed: ${JSON.stringify(codeViolations)}`);
       }
 
       const seoViolations = await scanSeo(

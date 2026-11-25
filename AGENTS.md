@@ -16,11 +16,14 @@ Use only the fields specified in the schema/example.
 - Use Tailwind classes only. Never `<style>` tags or `style=""` attributes.
 
 - Styling priority:
-    1. Canonical Tailwind utilities and theme tokens (`@theme`).
+    1. Canonical Tailwind utilities and theme tokens (`@theme`) in `src/styles/global.css`.
     1. Relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) when no canonical utility/token exists.
-    1. `px` only when technically necessary, with justification in the task/PR. Never introduce ad-hoc pixel scales.
+
+- Never use `px` in layout, spacing, typography or radius. Never use arbitrary Tailwind values that contain `px`.
 
 - Do not use arbitrary values when a canonical Tailwind utility or token already exists.
+
+- `src/styles/global.css` is the only product CSS file. Do not add another `.css` file under `src`.
 
 - Use `react-icons` for all interface icons.
 
@@ -36,17 +39,25 @@ Use only the fields specified in the schema/example.
 
 - Keep files focused and readable. Prefer early returns, explicit names, and small helpers over deep nesting.
 
+- Structure by responsibility, not line count. There is no line-count quota: avoid one-function files and modules that mix unrelated state, helpers or behavior. Split when a module has a second reason to change, real reuse or distinct state; keep private helpers with their owner.
+
+- Split behavior scripts by functionality and load each script only where it is needed.
+
 - No dead code, unused exports, commented-out code, or duplicated markup.
 
-- Comments explain why, not what. Prefer self-explanatory names.
+- Product code has no comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project`, or `tests/utils`. Use self-explanatory English names instead.
+
+- Identifiers, variables and functions are English and semantic.
 
 - Use explicit types at boundaries; avoid `any` when a precise type exists.
 
-- Tests use shared helpers and derive expected copy from `page-spec.json`.
+- Tests use shared helpers and derive expected copy from `src/static-data` or fixtures, never literal strings.
 
 ## Copy and i18n
 
 - `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, libraries, integrations, SEO, routes, and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate, or re-type user-facing strings in components, layouts, or tests.
+
+- Prototypes are evidence, not source. The builder must not read `prototype/**`; it rewrites the design from `.workflow/task.json`, the design manifest/report, copy/static-data and repository source. Never copy, paste, transcribe or mechanically translate prototype HTML, CSS or JavaScript into product code.
 
 - Single-locale copy lives in `src/static-data/site-content.ts`; multi-locale copy lives in `src/static-data/<locale>/site-content.ts`. Do not create `src/i18n/sections` or a `copyFromSpec` runtime layer. With Sanity enabled, a server-side resolver validates allowlisted Sanity values and falls back to the static-data copy. Components must never query Sanity directly.
 
@@ -145,6 +156,22 @@ Use only the fields specified in the schema/example.
 - `npm run test:e2e` (includes `@visual`)
 
 - `npm run check:imports`
+
+- `npm run check:security`
+
+- `npm run check:code-quality`
+
+- `npm run check:eject-ready`
+
+### Clean Astro output
+
+- Static Astro is the default. React is only for interactive islands; never hydrate display-only content and never use `client:only` for SEO-relevant content.
+
+- No `set:html`, inline scripts or inline event handlers. JSON-LD script data is the only `set:html` exception.
+
+- Local images use `astro:assets` `Image`. Keep semantic landmarks, labels and typed component props.
+
+- `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and non-canonical arbitrary values.
 
 ## Test reliability
 

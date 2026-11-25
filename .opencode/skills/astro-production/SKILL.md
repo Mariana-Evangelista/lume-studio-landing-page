@@ -35,3 +35,14 @@ Apply only the requirements supported by the PageSpec and the project locale mod
 
 - Default to `output: "static"`.
 - Use `output: "server"` plus explicit `prerender` only when Sanity runtime preview requires it.
+- Keep React on interactive islands only. Never hydrate static content, and never use `client:only` for SEO-relevant content.
+
+## Clean Astro output
+
+- `src/styles/global.css` is the only product CSS file. Keep the theme tokens there and use canonical Tailwind utilities in markup.
+- No `<style>` tags, inline `style` attributes, `set:html`, inline scripts or inline event handlers. JSON-LD script data is the only `set:html` exception.
+- No comments in product code; use English, semantic identifiers.
+- Use relative units and canonical utilities instead of `px` or arbitrary `px` values.
+- Split behavior scripts by functionality, put them under `src/scripts`, and load each one only where it is needed.
+- Use `astro:assets` `Image` for local images and keep semantic landmarks and labels.
+- Run `npm run check:code-quality` before finalizing. It is a blocking gate.

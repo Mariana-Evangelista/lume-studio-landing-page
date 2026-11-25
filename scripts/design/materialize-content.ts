@@ -70,10 +70,20 @@ function tokenName(key: string): string {
   return `--${normalized}`;
 }
 
+function normalizeTokenUnits(value: string): string {
+  return value.replace(/(-?\d*\.?\d+)px\b/gi, (match, raw: string) => {
+    const pixels = Number.parseFloat(raw);
+    if (!Number.isFinite(pixels)) return match;
+    if (pixels === 0) return "0";
+    const rem = Number((pixels / 16).toFixed(4));
+    return `${rem}rem`;
+  });
+}
+
 function themeCss(tokens: Record<string, unknown>): string {
   const lines = Object.entries({ ...BASE_THEME_TOKENS, ...tokens })
     .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-    .map(([key, value]) => `  ${tokenName(key)}: ${value};`);
+    .map(([key, value]) => `  ${tokenName(key)}: ${normalizeTokenUnits(value)};`);
 
   return `@theme {\n${lines.join("\n")}\n}\n`;
 }

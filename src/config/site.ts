@@ -1,9 +1,3 @@
-/**
- * Site-wide constants used by layouts, metadata, robots.txt, and the sitemap.
- * Keeping them in one module prevents the canonical URL and social metadata
- * from drifting apart as the landing page evolves.
- */
-
 export const site = {
   name: "ACME SaaS",
   title: "ACME SaaS",

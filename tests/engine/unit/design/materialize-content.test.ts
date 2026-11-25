@@ -54,6 +54,41 @@ describe("materializeContent", () => {
     }
   });
 
+  it("normalizes pixel design tokens to rem and keeps one global theme source", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-tokens-"));
+    const prototypeRoot = join(root, "prototype");
+    try {
+      await cp(PROTOTYPE, prototypeRoot, { recursive: true });
+      await writeFile(
+        join(prototypeRoot, "design-report.json"),
+        JSON.stringify({
+          effectiveTokens: {
+            "color.accent": "#2563eb",
+            "spacing.gutter": "24px",
+            "radius.card": "8px",
+            "font.size-body": "16px",
+            "border.hairline": "1px",
+          },
+        }),
+      );
+
+      const result = await materializeContent({ root, spec: single, prototypeRoot });
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+
+      const globalCss = await readFile(join(root, "src/styles/global.css"), "utf8");
+      expect(globalCss).toContain("--spacing-gutter: 1.5rem;");
+      expect(globalCss).toContain("--radius-card: 0.5rem;");
+      expect(globalCss).toContain("--font-size-body: 1rem;");
+      expect(globalCss).toContain("--border-hairline: 0.0625rem;");
+      expect(globalCss).not.toMatch(/\dpx\b/);
+      expect(globalCss.match(/@theme\s*\{/g)).toHaveLength(1);
+      expect(globalCss).not.toContain('@import "./theme.css";');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("writes per-locale content and i18n modules for multi-locale specs", async () => {
     const root = await mkdtemp(join(tmpdir(), "materialize-multi-"));
     try {

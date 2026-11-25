@@ -19,7 +19,8 @@ Phase 9 turns a workflow-generated site into a plain Astro product. There are th
 7. `npm run test:e2e`
 8. `npm run check:imports`
 9. `npm run check:security`
-10. `npm run check:eject-ready`
+10. `npm run check:code-quality`
+11. `npm run check:eject-ready`
 
 It then asserts that `page-spec.json`, `src/engine`, `src/mastra`, and `openspec` still exist. Useful flags: `--skip-gates`, `--no-baselines`, `--json`, `--root <path>`. The `engine:finalize:skip-gates` npm script is a shortcut for checking readiness without rerunning the gates.
 
@@ -137,7 +138,7 @@ The command must return nothing. Also check `npm ls --depth=0` and confirm no `@
 
 ## Known limits
 
-- The security/import/localization gates are workflow scripts and are removed. Run them before the eject (`engine:finalize` does).
+- The security/import/code-quality/localization gates are workflow scripts and are removed. Run them before the eject (`engine:finalize` does).
 - Lockfile pruning is offline and name-based. `npm install` after the eject is the source of truth.
 - CI configuration, hosting, DNS, and the `www` redirect are outside this repository and must be updated manually.
 - The eject is destructive. Always dry-run first and keep a tag or disposable clone of the pre-eject state.

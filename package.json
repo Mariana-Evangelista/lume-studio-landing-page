@@ -18,6 +18,7 @@
     "check:imports": "npx tsx scripts/smokes/check-imports.ts",
     "check:integrations": "npx tsx scripts/checks/check-integrations.ts",
     "check:security": "npx tsx scripts/checks/check-security.ts",
+    "check:code-quality": "npx tsx scripts/checks/check-code-quality.ts",
     "check:eject-ready": "npx tsx scripts/checks/check-eject-ready.ts",
     "design:verify": "npx tsx scripts/design/verify.ts",
     "design:manifest": "npx tsx scripts/design/manifest.ts",

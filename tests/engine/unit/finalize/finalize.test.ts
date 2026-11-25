@@ -73,6 +73,7 @@ describe("finalizeSite", () => {
       FINALIZE_STEPS.map((step) => step.script),
     );
     expect(runner.calls.map((call) => call.script)).toContain("test:e2e:visual:update");
+    expect(runner.calls.map((call) => call.script)).toContain("check:code-quality");
     expect(runner.calls.findIndex((call) => call.script === "build")).toBeLessThan(
       runner.calls.findIndex((call) => call.script === "test:e2e:visual:update"),
     );

@@ -585,19 +585,25 @@ export function productAgentsFile(): string {
 - Use Tailwind classes only. Never \`<style>\` tags or \`style=""\` attributes.
 - Prefer canonical Tailwind utilities and \`@theme\` tokens. Use relative units
   (\`rem\`, \`em\`, \`%\`, \`vw\`, \`vh\`, \`clamp\`) when no utility or token exists.
-  Use \`px\` only when technically necessary.
-- Use \`react-icons\` for interface icons.
+  Never use \`px\` or arbitrary values containing \`px\`.
+- \`src/styles/global.css\` is the only product CSS file.
+- Static Astro by default. Use React only for interactive islands.
+- No \`set:html\` (JSON-LD data excepted), inline scripts or inline handlers.
+- Use \`react-icons\` for interface icons and \`astro:assets\` \`Image\` for local images.
 - Prefer composition and extraction over duplicated markup or logic.
 
 ## Clean code
 
 - One responsibility per module or component.
+- Structure by responsibility, not line count. Avoid one-function files and
+  modules that mix unrelated state, helpers or behavior.
+- Split behavior scripts by functionality and load each one only where needed.
 - Site and SEO configuration lives in \`src/config\`.
 - Visible copy lives in \`src/static-data\`.
 - Locale routing lives in \`src/i18n\` only when the site is multilingual.
 - Keep files focused and readable. Prefer early returns and small helpers.
 - No dead code, unused exports, commented-out code, or duplicated markup.
-- Comments explain why, not what.
+- Product code has no comments. Use English, semantic identifiers.
 - Use explicit types at boundaries; avoid \`any\`.
 - Tests must never change the UI to satisfy an assertion.
 
@@ -722,6 +728,18 @@ export function productReadme(options: {
       "- Sanity is a server-side overlay for allowlisted copy and images. Read credentials from environment variables only.",
     );
   }
+
+  lines.push(
+    "",
+    "## Quality",
+    "",
+    "- Product code is rewritten from the design manifest, never transcribed from source artefacts.",
+    "- No comments in product code; identifiers are English and semantic.",
+    "- No `px` and no arbitrary `px` Tailwind values. Use relative units or canonical utilities.",
+    "- `src/styles/global.css` is the only product CSS file.",
+    "- Static Astro by default; hydrate only interactive React islands.",
+    "",
+  );
 
   lines.push("", "## Scripts", "", "| Command | Description |", "| --- | --- |");
 

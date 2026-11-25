@@ -19,7 +19,7 @@ body {
 
 .site-header,
 main {
-  width: min(1120px, calc(100% - 3rem));
+  width: min(70rem, calc(100% - 3rem));
   margin-inline: auto;
 }
 
@@ -76,7 +76,7 @@ h1 {
 .button {
   display: inline-flex;
   padding: 0.875rem 1.25rem;
-  border-radius: 999px;
+  border-radius: 624.9375rem;
   background: var(--color-accent);
   color: white;
   font-weight: 700;
@@ -89,7 +89,7 @@ h1 {
 
 .features {
   padding-block: 4rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 0.0625rem solid #e5e7eb;
 }
 
 .grid {
@@ -98,7 +98,7 @@ h1 {
   gap: 2rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   .site-header nav {
     display: none;
   }
@@ -111,7 +111,7 @@ h1 {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(1rem);
   }
   to {
     opacity: 1;

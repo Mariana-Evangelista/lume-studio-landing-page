@@ -1,0 +1,901 @@
+import { readFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
+import fg from "fast-glob";
+import ts from "typescript";
+
+export type CodeQualityViolation = {
+  file: string;
+  rule: string;
+  line: number;
+  column: number;
+  message: string;
+  snippet: string;
+};
+
+export type CodeQualityResult = {
+  success: boolean;
+  violations: CodeQualityViolation[];
+  scanned: string[];
+};
+
+export type CodeQualityOptions = {
+  root?: string;
+  files?: readonly string[];
+};
+
+export const PRODUCT_CODE_GLOBS = [
+  "src/{components,layouts,pages,scripts,static-data,config,i18n,styles}/**/*.{astro,ts,tsx,js,jsx,css,html}",
+  "tests/{project,utils}/**/*.{astro,ts,tsx,js,jsx,css,html}",
+] as const;
+
+export const PRODUCT_STYLE_FILE = "src/styles/global.css";
+
+export const PORTUGUESE_IDENTIFIER_STOPLIST = new Set([
+  "aberto",
+  "altura",
+  "ativo",
+  "borda",
+  "botao",
+  "branco",
+  "cabecalho",
+  "campo",
+  "cartao",
+  "cinza",
+  "conteudo",
+  "cor",
+  "depoimento",
+  "descricao",
+  "endereco",
+  "erro",
+  "espaco",
+  "fechado",
+  "fechar",
+  "fonte",
+  "formulario",
+  "fundo",
+  "grade",
+  "grande",
+  "hora",
+  "icone",
+  "imagem",
+  "largura",
+  "linha",
+  "lista",
+  "margem",
+  "mensagem",
+  "mostrar",
+  "navegacao",
+  "nome",
+  "numero",
+  "pagina",
+  "pequeno",
+  "pergunta",
+  "peso",
+  "preco",
+  "preto",
+  "principal",
+  "resposta",
+  "rodape",
+  "rotulo",
+  "secao",
+  "secundario",
+  "sombra",
+  "subtitulo",
+  "tamanho",
+  "telefone",
+  "texto",
+  "titulo",
+]);
+
+const SOURCE_EXTENSIONS = new Set([".astro", ".ts", ".tsx", ".js", ".jsx", ".css", ".html"]);
+const TS_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx"]);
+const JSX_EXTENSIONS = new Set([".tsx", ".jsx"]);
+
+const PX_PATTERN = /\b\d+(?:\.\d+)?px\b/gi;
+const ARBITRARY_PX_PATTERN = /\[[^\]\n]*?\b\d+(?:\.\d+)?px\b[^\]\n]*?\]/gi;
+const INLINE_STYLE_PATTERN = /\sstyle\s*=\s*(?:"|'|\{)/i;
+const INLINE_HANDLER_PATTERN = /\son[a-z]+\s*=\s*(?:"|'|\{)/i;
+const SET_HTML_PATTERN = /\bset:html\s*=/gi;
+const CLIENT_ONLY_PATTERN = /\bclient:only\b/gi;
+const PRERENDER_FALSE_PATTERN = /\bprerender\s*=\s*false\b/g;
+const STYLE_TAG_PATTERN = /<style\b/i;
+const SCRIPT_TAG_PATTERN = /<script\b/i;
+const IMAGE_TAG_PATTERN = /<img\b[^>]*>/i;
+const ATTRIBUTE_NAME_PATTERN = /\s([a-zA-Z_][\w:-]*)\s*=/g;
+const CLASS_OR_ID_PATTERN = /\s(?:class|id)\s*=\s*["']([^"']+)["']/gi;
+const COLOR_ARBITRARY_PATTERN =
+  /\b(bg|text|border|ring|fill|stroke|from|via|to)-\[(#[0-9a-fA-F]{3,8})\]/g;
+
+type ThemeColors = Map<string, string>;
+
+const SPACING_PREFIXES = [
+  "space-x",
+  "space-y",
+  "inset-x",
+  "inset-y",
+  "gap-x",
+  "gap-y",
+  "inset",
+  "right",
+  "bottom",
+  "left",
+  "top",
+  "size",
+  "gap",
+  "px",
+  "py",
+  "pt",
+  "pr",
+  "pb",
+  "pl",
+  "mx",
+  "my",
+  "mt",
+  "mr",
+  "mb",
+  "ml",
+  "p",
+  "m",
+  "w",
+  "h",
+] as const;
+
+const SPACING_STEPS: Record<string, string> = {
+  "0": "0",
+  "0.125": "0.5",
+  "0.25": "1",
+  "0.375": "1.5",
+  "0.5": "2",
+  "0.625": "2.5",
+  "0.75": "3",
+  "0.875": "3.5",
+  "1": "4",
+  "1.25": "5",
+  "1.5": "6",
+  "1.75": "7",
+  "2": "8",
+  "2.25": "9",
+  "2.5": "10",
+  "2.75": "11",
+  "3": "12",
+  "3.5": "14",
+  "4": "16",
+  "5": "20",
+  "6": "24",
+  "7": "28",
+  "8": "32",
+  "9": "36",
+  "10": "40",
+  "11": "44",
+  "12": "48",
+  "13": "52",
+  "14": "56",
+  "15": "60",
+  "16": "64",
+  "18": "72",
+  "20": "80",
+  "24": "96",
+};
+
+const TEXT_STEPS: Record<string, string> = {
+  "0.75": "text-xs",
+  "0.875": "text-sm",
+  "1": "text-base",
+  "1.125": "text-lg",
+  "1.25": "text-xl",
+  "1.5": "text-2xl",
+  "1.875": "text-3xl",
+  "2.25": "text-4xl",
+  "3": "text-5xl",
+  "3.75": "text-6xl",
+  "4.5": "text-7xl",
+  "6": "text-8xl",
+  "8": "text-9xl",
+};
+
+const RADIUS_STEPS: Record<string, string> = {
+  "0.125": "rounded-sm",
+  "0.25": "rounded",
+  "0.375": "rounded-md",
+  "0.5": "rounded-lg",
+  "0.75": "rounded-xl",
+  "1": "rounded-2xl",
+  "1.5": "rounded-3xl",
+};
+
+const SPACING_PATTERN = new RegExp(
+  `(?<![-\\w])(${SPACING_PREFIXES.join("|")})-\\[([^\\]\\n]+)\\]`,
+  "g",
+);
+
+type Locator = (offset: number) => { line: number; column: number };
+
+type CommentRange = { start: number; end: number };
+
+function createLocator(content: string): Locator {
+  const starts = [0];
+  for (let index = 0; index < content.length; index += 1) {
+    if (content[index] === "\n") starts.push(index + 1);
+  }
+
+  return (offset) => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      if (starts[middle]! <= offset) {
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    const line = Math.max(0, high);
+    return { line: line + 1, column: offset - starts[line]! + 1 };
+  };
+}
+
+function lineSnippet(content: string, offset: number): string {
+  const start = content.lastIndexOf("\n", offset - 1) + 1;
+  const end = content.indexOf("\n", offset);
+  const line = content.slice(start, end < 0 ? content.length : end).trim();
+  return line.length > 180 ? `${line.slice(0, 177)}...` : line;
+}
+
+function relativeFile(root: string, file: string): string {
+  return relative(root, file).replaceAll("\\", "/");
+}
+
+function scannerLanguage(file: string): ts.LanguageVariant {
+  const extension = file.slice(file.lastIndexOf("."));
+  return JSX_EXTENSIONS.has(extension) ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
+}
+
+function collectTsComments(
+  content: string,
+  file: string,
+  offset: number,
+): Array<CommentRange & { text: string }> {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    scannerLanguage(file),
+    content,
+  );
+  const comments: Array<CommentRange & { text: string }> = [];
+
+  while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
+    const kind = scanner.getToken();
+    if (
+      kind !== ts.SyntaxKind.SingleLineCommentTrivia &&
+      kind !== ts.SyntaxKind.MultiLineCommentTrivia
+    ) {
+      continue;
+    }
+
+    comments.push({
+      start: offset + scanner.getTokenStart(),
+      end: offset + scanner.getTokenEnd(),
+      text: scanner.getTokenText(),
+    });
+  }
+
+  return comments;
+}
+
+function collectCssComments(content: string, offset: number): CommentRange[] {
+  const comments: CommentRange[] = [];
+  let index = 0;
+
+  while (index < content.length) {
+    const char = content[index];
+    if (char === "'" || char === '"') {
+      const quote = char;
+      index += 1;
+      while (index < content.length) {
+        if (content[index] === "\\") {
+          index += 2;
+          continue;
+        }
+        if (content[index] === quote) {
+          index += 1;
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+
+    if (char === "/" && content[index + 1] === "*") {
+      const start = index;
+      const end = content.indexOf("*/", index + 2);
+      const finish = end < 0 ? content.length : end + 2;
+      comments.push({ start: offset + start, end: offset + finish });
+      index = finish;
+      continue;
+    }
+
+    index += 1;
+  }
+
+  return comments;
+}
+
+function collectHtmlComments(content: string, offset: number): CommentRange[] {
+  const comments: CommentRange[] = [];
+  const pattern = /<!--[\s\S]*?-->/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(content)) !== null) {
+    comments.push({
+      start: offset + match.index,
+      end: offset + match.index + match[0].length,
+    });
+  }
+
+  return comments;
+}
+
+function collectAstroExpressionComments(content: string, offset: number): CommentRange[] {
+  const comments: CommentRange[] = [];
+  const pattern = /\{\/\*[\s\S]*?\*\/\}/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(content)) !== null) {
+    comments.push({
+      start: offset + match.index,
+      end: offset + match.index + match[0].length,
+    });
+  }
+
+  return comments;
+}
+
+function isInside(offset: number, ranges: readonly CommentRange[]): boolean {
+  return ranges.some((range) => offset >= range.start && offset < range.end);
+}
+
+function findFrontmatter(content: string): CommentRange | undefined {
+  const opening = /^(?:\uFEFF)?[ \t]*---[ \t]*(?:\r?\n|$)/.exec(content);
+  if (!opening) return undefined;
+
+  const start = opening[0].length;
+  const closing = /(?:^|\r?\n)[ \t]*---[ \t]*(?=\r?\n|$)/g;
+  closing.lastIndex = start;
+  const match = closing.exec(content);
+  if (!match) return undefined;
+
+  const closeStart = match.index + match[0].indexOf("---");
+  return { start, end: closeStart };
+}
+
+type Tag = { text: string; start: number };
+
+function collectTags(content: string): Tag[] {
+  const tags: Tag[] = [];
+  const pattern = /<[a-zA-Z][^>]*>/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(content)) !== null) {
+    tags.push({ text: match[0], start: match.index });
+  }
+
+  return tags;
+}
+
+function isJsonLdAttribute(content: string, offset: number): boolean {
+  const open = content.lastIndexOf("<", offset);
+  if (open < 0) return false;
+  const close = content.indexOf(">", offset);
+  if (close < 0) return false;
+  return /application\/ld\+json/i.test(content.slice(open, close + 1));
+}
+
+function identifierWords(identifier: string): string[] {
+  return identifier
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .split(/[^A-Za-z0-9]+/)
+    .map((word) => word.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())
+    .filter(Boolean);
+}
+
+function collectIdentifiers(
+  content: string,
+  file: string,
+  offset: number,
+): Array<{ name: string; start: number }> {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    scannerLanguage(file),
+    content,
+  );
+  const identifiers: Array<{ name: string; start: number }> = [];
+
+  while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
+    if (scanner.getToken() !== ts.SyntaxKind.Identifier) continue;
+    identifiers.push({
+      name: scanner.getTokenText(),
+      start: offset + scanner.getTokenStart(),
+    });
+  }
+
+  return identifiers;
+}
+
+function canonicalArbitraryValue(
+  property: string,
+  rawValue: string,
+): string | undefined {
+  const value = rawValue.trim();
+  if (!/^\d*\.?\d+(?:rem|px)?$/.test(value)) return undefined;
+
+  const numeric = Number.parseFloat(value);
+  if (!Number.isFinite(numeric)) return undefined;
+  const rem = value.endsWith("px") ? numeric / 16 : numeric;
+  const key = `${rem}`;
+
+  if (property === "text") {
+    return TEXT_STEPS[key];
+  }
+
+  if (property.startsWith("rounded")) {
+    return RADIUS_STEPS[key];
+  }
+
+  if (SPACING_STEPS[key]) {
+    return `${property}-${SPACING_STEPS[key]}`;
+  }
+
+  return undefined;
+}
+
+function scanArbitraryValues(
+  content: string,
+  push: (rule: string, offset: number, message: string) => void,
+  themeColors: ThemeColors,
+): void {
+  let match: RegExpExecArray | null;
+
+  COLOR_ARBITRARY_PATTERN.lastIndex = 0;
+  while ((match = COLOR_ARBITRARY_PATTERN.exec(content)) !== null) {
+    const token = themeColors.get((match[2] ?? "").toLowerCase());
+    if (!token) continue;
+    push(
+      "no-arbitrary-value",
+      match.index,
+      `Arbitrary color "${match[0]}" duplicates the @theme token "${token}".`,
+    );
+  }
+
+  SPACING_PATTERN.lastIndex = 0;
+  while ((match = SPACING_PATTERN.exec(content)) !== null) {
+    const suggestion = canonicalArbitraryValue(match[1] ?? "", match[2] ?? "");
+    if (!suggestion) continue;
+    push(
+      "no-arbitrary-value",
+      match.index,
+      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
+    );
+  }
+
+  const textPattern = /\btext-\[([^\]\n]+)\]/g;
+  while ((match = textPattern.exec(content)) !== null) {
+    const suggestion = canonicalArbitraryValue("text", match[1] ?? "");
+    if (!suggestion) continue;
+    push(
+      "no-arbitrary-value",
+      match.index,
+      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
+    );
+  }
+
+  const radiusPattern = /\brounded(?:-([a-z]+))?-\[([^\]\n]+)\]/g;
+  while ((match = radiusPattern.exec(content)) !== null) {
+    const base = canonicalArbitraryValue("rounded", match[2] ?? "");
+    if (!base) continue;
+    const suggestion = match[1]
+      ? base.replace("rounded", `rounded-${match[1]}`)
+      : base;
+    push(
+      "no-arbitrary-value",
+      match.index,
+      `Arbitrary value "${match[0]}" duplicates the canonical utility "${suggestion}".`,
+    );
+  }
+}
+
+function scanPx(
+  content: string,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  const arbitraryRanges: CommentRange[] = [];
+  let match: RegExpExecArray | null;
+
+  ARBITRARY_PX_PATTERN.lastIndex = 0;
+  while ((match = ARBITRARY_PX_PATTERN.exec(content)) !== null) {
+    arbitraryRanges.push({ start: match.index, end: match.index + match[0].length });
+    push(
+      "no-arbitrary-px",
+      match.index,
+      `Arbitrary Tailwind value "${match[0].slice(0, 80)}" uses px; use a canonical utility or a relative unit.`,
+    );
+  }
+
+  PX_PATTERN.lastIndex = 0;
+  while ((match = PX_PATTERN.exec(content)) !== null) {
+    if (isInside(match.index, arbitraryRanges)) continue;
+    push(
+      "no-px-unit",
+      match.index,
+      `Found "${match[0]}"; use rem, em, %, vw, vh, clamp(), or a canonical Tailwind utility.`,
+    );
+  }
+}
+
+function scanIdentifiers(
+  content: string,
+  file: string,
+  offset: number,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  for (const identifier of collectIdentifiers(content, file, offset)) {
+    const words = identifierWords(identifier.name);
+    const match = words.find((word) => PORTUGUESE_IDENTIFIER_STOPLIST.has(word));
+    if (!match) continue;
+    push(
+      "portuguese-identifier",
+      identifier.start,
+      `Identifier "${identifier.name}" uses the non-English word "${match}". Use an English, semantic name.`,
+    );
+  }
+}
+
+function scanTagIdentifiers(
+  tag: string,
+  tagStart: number,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  let match: RegExpExecArray | null;
+  ATTRIBUTE_NAME_PATTERN.lastIndex = 0;
+  while ((match = ATTRIBUTE_NAME_PATTERN.exec(tag)) !== null) {
+    const name = match[1] ?? "";
+    const word = identifierWords(name).find((part) =>
+      PORTUGUESE_IDENTIFIER_STOPLIST.has(part),
+    );
+    if (!word) continue;
+    push(
+      "portuguese-identifier",
+      tagStart + match.index,
+      `Attribute "${name}" uses the non-English word "${word}". Use an English, semantic name.`,
+    );
+  }
+
+  CLASS_OR_ID_PATTERN.lastIndex = 0;
+  while ((match = CLASS_OR_ID_PATTERN.exec(tag)) !== null) {
+    const value = match[1] ?? "";
+    for (const token of value.split(/\s+/)) {
+      if (!token || token.includes(":") || token.startsWith("[") || token.startsWith("/")) {
+        continue;
+      }
+      const word = identifierWords(token).find((part) =>
+        PORTUGUESE_IDENTIFIER_STOPLIST.has(part),
+      );
+      if (!word) continue;
+      push(
+        "portuguese-identifier",
+        tagStart + match.index,
+        `Class or id "${token}" uses the non-English word "${word}". Use an English, semantic name.`,
+      );
+    }
+  }
+}
+
+function scanTags(
+  content: string,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  for (const tag of collectTags(content)) {
+    scanTagIdentifiers(tag.text, tag.start, push);
+
+    if (STYLE_TAG_PATTERN.test(tag.text)) {
+      push(
+        "no-style-tag",
+        tag.start,
+        "Do not use <style> blocks; add utilities to the markup and tokens to src/styles/global.css.",
+      );
+    }
+
+    if (SCRIPT_TAG_PATTERN.test(tag.text)) {
+      const isJsonLd = /application\/ld\+json/i.test(tag.text);
+      const hasSrc = /\ssrc\s*=/.test(tag.text);
+      if (!isJsonLd && !hasSrc) {
+
+        push(
+          "no-inline-script",
+          tag.start,
+          "Do not inline scripts; move behavior into a module under src/scripts and import it.",
+        );
+      }
+    }
+
+    if (INLINE_STYLE_PATTERN.test(tag.text)) {
+      push(
+        "no-inline-style",
+        tag.start,
+        'Do not use style="" or style={...}; use Tailwind utilities and @theme tokens.',
+      );
+    }
+
+    if (INLINE_HANDLER_PATTERN.test(tag.text)) {
+      push(
+        "no-inline-event-handler",
+        tag.start,
+        "Do not use inline event handlers; add an accessible module listener under src/scripts.",
+      );
+    }
+
+    if (IMAGE_TAG_PATTERN.test(tag.text)) {
+      const src = /\ssrc\s*=\s*["']([^"']+)["']/i.exec(tag.text)?.[1];
+      if (src && !/^(?:https?:|data:|\/\/)/i.test(src) && !src.startsWith("{")) {
+        push(
+          "prefer-astro-image",
+          tag.start,
+          `Local image "${src}" should use astro:assets Image instead of a raw <img>.`,
+        );
+      }
+    }
+  }
+}
+
+function scanScriptsAndStyles(
+  content: string,
+  addComments: (ranges: CommentRange[]) => void,
+  addIdentifierScope: (body: string, offset: number, file: string) => void,
+): void {
+  const scriptPattern = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = scriptPattern.exec(content)) !== null) {
+    const tag = match[0];
+    const bodyStart = match.index + tag.indexOf(">") + 1;
+    const body = tag.slice(tag.indexOf(">") + 1, tag.lastIndexOf("</script"));
+    const isJsonLd = /application\/ld\+json/i.test(tag.slice(0, tag.indexOf(">")));
+    if (isJsonLd) continue;
+    addComments(collectTsComments(body, "", bodyStart));
+    addIdentifierScope(body, bodyStart, "");
+  }
+
+  const stylePattern = /<style\b[^>]*>[\s\S]*?<\/style\s*>/gi;
+  while ((match = stylePattern.exec(content)) !== null) {
+    const tag = match[0];
+    const bodyStart = match.index + tag.indexOf(">") + 1;
+    const body = tag.slice(tag.indexOf(">") + 1, tag.lastIndexOf("</style"));
+    addComments(collectCssComments(body, bodyStart));
+  }
+}
+
+function scanAstro(
+  content: string,
+  file: string,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  const frontmatter = findFrontmatter(content);
+  const handledRanges: CommentRange[] = frontmatter ? [frontmatter] : [];
+  const comments: CommentRange[] = [];
+
+  if (frontmatter) {
+    const body = content.slice(frontmatter.start, frontmatter.end);
+    comments.push(...collectTsComments(body, file, frontmatter.start));
+    scanIdentifiers(body, file, frontmatter.start, push);
+  }
+
+  scanScriptsAndStyles(
+    content,
+    (ranges) => comments.push(...ranges),
+    (body, start, scopeFile) => scanIdentifiers(body, scopeFile || file, start, push),
+  );
+
+  for (const tag of collectTags(content)) {
+    if (STYLE_TAG_PATTERN.test(tag.text)) {
+      const closing = content.indexOf("</style", tag.start);
+      const openEnd = content.indexOf(">", tag.start);
+      if (openEnd >= 0) {
+        const end = closing < 0 ? content.length : closing;
+        handledRanges.push({ start: openEnd + 1, end });
+      }
+    }
+
+    if (SCRIPT_TAG_PATTERN.test(tag.text)) {
+      const closing = content.indexOf("</script", tag.start);
+      const openEnd = content.indexOf(">", tag.start);
+      if (openEnd >= 0) {
+        const end = closing < 0 ? content.length : closing;
+        handledRanges.push({ start: openEnd + 1, end });
+      }
+    }
+  }
+
+  for (const range of collectHtmlComments(content, 0)) {
+    if (!isInside(range.start, handledRanges)) comments.push(range);
+  }
+  for (const range of collectAstroExpressionComments(content, 0)) {
+    if (!isInside(range.start, handledRanges)) comments.push(range);
+  }
+
+  for (const comment of comments) {
+    push("no-comment", comment.start, "Remove comments from product code; use clear English names instead.");
+  }
+
+  let setHtml: RegExpExecArray | null;
+  SET_HTML_PATTERN.lastIndex = 0;
+  while ((setHtml = SET_HTML_PATTERN.exec(content)) !== null) {
+    if (isJsonLdAttribute(content, setHtml.index)) continue;
+    push(
+      "no-set-html",
+      setHtml.index,
+      "Do not use set:html; render typed values or use a component. JSON-LD script data is the only allowed exception.",
+    );
+  }
+
+  let match: RegExpExecArray | null;
+  CLIENT_ONLY_PATTERN.lastIndex = 0;
+  while ((match = CLIENT_ONLY_PATTERN.exec(content)) !== null) {
+    push(
+      "no-client-only",
+      match.index,
+      "Do not use client:only; render static Astro HTML and hydrate only the interactive island.",
+    );
+  }
+
+  PRERENDER_FALSE_PATTERN.lastIndex = 0;
+  while ((match = PRERENDER_FALSE_PATTERN.exec(content)) !== null) {
+    push(
+      "no-static-render-disable",
+      match.index,
+      "Keep output static; do not disable prerendering unless the PageSpec requires a server route.",
+    );
+  }
+}
+
+function scanScriptFile(
+  content: string,
+  file: string,
+  push: (rule: string, offset: number, message: string) => void,
+): void {
+  for (const comment of collectTsComments(content, file, 0)) {
+    push("no-comment", comment.start, "Remove comments from product code; use clear English names instead.");
+  }
+
+  scanIdentifiers(content, file, 0, push);
+  scanTags(content, push);
+
+  let setHtml: RegExpExecArray | null;
+  SET_HTML_PATTERN.lastIndex = 0;
+  while ((setHtml = SET_HTML_PATTERN.exec(content)) !== null) {
+    if (isJsonLdAttribute(content, setHtml.index)) continue;
+    push(
+      "no-set-html",
+      setHtml.index,
+      "Do not use set:html; render typed values or use a component.",
+    );
+  }
+}
+
+async function readThemeColors(root: string): Promise<ThemeColors> {
+  const colors: ThemeColors = new Map();
+  const content = await readFile(resolve(root, PRODUCT_STYLE_FILE), "utf8").catch(
+    () => "",
+  );
+  const pattern = /--color-([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(content)) !== null) {
+    colors.set((match[2] ?? "").toLowerCase(), match[1] ?? "");
+  }
+
+  return colors;
+}
+
+export async function scanCodeQuality(
+  options: CodeQualityOptions = {},
+): Promise<CodeQualityResult> {
+  const root = resolve(options.root ?? process.cwd());
+  const themeColors = await readThemeColors(root);
+  const files = options.files
+    ? [...options.files]
+    : await fg([...PRODUCT_CODE_GLOBS], {
+        cwd: root,
+        absolute: true,
+        onlyFiles: true,
+        ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**", ".workflow/**"],
+      });
+
+  const violations: CodeQualityViolation[] = [];
+  const scanned: string[] = [];
+
+  for (const file of files) {
+    const extension = file.slice(file.lastIndexOf("."));
+    if (!SOURCE_EXTENSIONS.has(extension)) continue;
+
+    const content = await readFile(file, "utf8");
+    const relativePath = relativeFile(root, file);
+    const locator = createLocator(content);
+    scanned.push(relativePath);
+
+    if (
+      extension === ".css" &&
+      relativePath.startsWith("src/") &&
+      relativePath !== PRODUCT_STYLE_FILE
+    ) {
+      const offset = 0;
+      const position = locator(offset);
+      violations.push({
+        file: relativePath,
+        rule: "no-extra-css",
+        line: position.line,
+        column: position.column,
+        message: "src/styles/global.css is the only product CSS file. Move styles to it or use Tailwind utilities.",
+        snippet: lineSnippet(content, offset),
+      });
+    }
+
+    const push = (rule: string, offset: number, message: string): void => {
+      const position = locator(offset);
+      violations.push({
+        file: relativePath,
+        rule,
+        line: position.line,
+        column: position.column,
+        message,
+        snippet: lineSnippet(content, offset),
+      });
+    };
+
+    if (extension === ".astro") {
+      scanAstro(content, file, push);
+      scanPx(content, push);
+      scanArbitraryValues(content, push, themeColors);
+      scanTags(content, push);
+      continue;
+    }
+
+    if (extension === ".css") {
+      for (const comment of collectCssComments(content, 0)) {
+        push("no-comment", comment.start, "Remove comments from product code; keep global.css declarative.");
+      }
+      scanPx(content, push);
+      continue;
+    }
+
+    if (extension === ".html") {
+      for (const comment of collectHtmlComments(content, 0)) {
+        push("no-comment", comment.start, "Remove comments from product code.");
+      }
+      scanTags(content, push);
+      scanPx(content, push);
+      scanArbitraryValues(content, push, themeColors);
+      continue;
+    }
+
+    if (TS_EXTENSIONS.has(extension)) {
+      scanScriptFile(content, file, push);
+      scanPx(content, push);
+      scanArbitraryValues(content, push, themeColors);
+    }
+  }
+
+  const sorted = violations.sort(
+    (left, right) =>
+      left.file.localeCompare(right.file) ||
+      left.line - right.line ||
+      left.column - right.column ||
+      left.rule.localeCompare(right.rule),
+  );
+
+  return {
+    success: sorted.length === 0,
+    violations: sorted,
+    scanned: [...new Set(scanned)].sort((left, right) => left.localeCompare(right)),
+  };
+}

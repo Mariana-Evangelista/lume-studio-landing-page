@@ -1,9 +1,5 @@
 import type { SiteContent } from "./types";
 
-/**
- * Placeholder product copy for the static template. Real projects replace this
- * file through `npm run content:materialize`; keep it free of PageSpec types.
- */
 export const siteContent = {
   hero: {
     eyebrow: "ACME SaaS",

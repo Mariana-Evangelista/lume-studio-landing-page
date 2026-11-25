@@ -31,6 +31,7 @@ export const WorkflowTaskSchema = z.object({
   acceptance: z.array(z.string().min(1)).min(1),
   behaviors: z.array(z.string().min(1)).default([]),
   skills: z.array(z.string().min(1)).default([]),
+  quality: z.array(z.string().min(1)).optional(),
   dependsOn: z.array(z.string().min(1)).default([]),
   status: WorkflowTaskStatusSchema.default("pending"),
 });

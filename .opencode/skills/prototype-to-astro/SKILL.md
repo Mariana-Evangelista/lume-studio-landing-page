@@ -1,33 +1,46 @@
 ---
 name: prototype-to-astro
-description: Convert the deterministic prototype manifest into Astro sections, Tailwind tokens and behavior scripts without inventing copy.
+description: Convert the deterministic prototype manifest into rewritten Astro sections, Tailwind tokens and behavior scripts without copying prototype code.
 metadata:
-  version: 1
+  version: 2
 ---
 
 # Prototype to Astro
 
-Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`. Do not inspect the prototype with vision.
+Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`. Do not inspect, read or import the prototype.
+
+The prototype is evidence, not source. Rewrite every component, style and script for the Astro product. Never copy, paste, transcribe or mechanically translate prototype HTML, CSS or JavaScript.
 
 ## Inputs
 
 - The task's design manifest: sections, selectors, bounding boxes, computed tokens, ARIA, animations, interactions, screenshots, copy keys.
-- `.workflow/copy.json`: the copy source, keyed by section.
-- `src/static-data`: materialized copy. Never import `page-spec`.
+- `.workflow/design-report.json`: the approved design direction and effective tokens.
+- `.workflow/copy.json` and `src/static-data`: materialized copy. Never import `page-spec`.
+- Repository source: components, layouts, config, i18n and existing scripts.
 
 ## Mapping
 
 1. One Astro section component per manifest section, under `src/components/<pageId?>/<sectionId>/index.astro`.
 2. Root element gets `id="<sectionId>"` and the same landmark/aria role as the manifest.
-3. Map computed tokens to Tailwind theme tokens in `src/styles/theme.css`: colors, fonts, radii, spacing, shadows.
-4. Use Tailwind utilities and relative units. No arbitrary pixel scales.
-5. Recreate animations from the manifest with CSS or a small script; respect `prefers-reduced-motion`.
-6. Implement interactions from the manifest with semantic elements and accessible state (`aria-expanded`, `hidden`, focus management).
-7. Copy comes from `src/static-data` through props. Never hardcode visible text in the component.
+3. Map computed tokens to `@theme` tokens in `src/styles/global.css`: colors, fonts, radii, spacing, shadows. This is the only product CSS file.
+4. Use canonical Tailwind utilities and relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`). Never write `px` or arbitrary values that contain `px`.
+5. Recreate animations with utilities or a small typed script; respect `prefers-reduced-motion`.
+6. Implement interactions with semantic elements, accessible state (`aria-expanded`, `hidden`, focus management) and a script module under `src/scripts`. Split each script by functionality and import it only on the page or island that needs it.
+7. Copy comes from `src/static-data` through typed props. Never hardcode visible text in the component.
 8. Add a Playwright behavior test for each interaction and a visual snapshot at desktop, laptop, tablet and mobile.
+
+## Product quality
+
+- No comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project` or `tests/utils`.
+- Identifiers, variables and functions are English and semantic.
+- No `<style>` tags, `style` attributes, extra CSS files, `set:html`, inline scripts or inline event handlers.
+- Static Astro output by default. React only for interactive islands; never hydrate a display-only component.
+- Use `astro:assets` `Image` for local images and accessible landmarks.
+- Prefer small cohesive modules over arbitrary line-count targets. Keep private helpers with their owner; split when there is a second reason to change, real reuse or distinct state. Avoid one-function files and mixed unrelated utilities.
+- Run `npm run check:code-quality` before the handoff. The gate is blocking.
 
 ## Guardrails
 
-- Do not edit `prototype/**`, `page-spec*`, configs, engine or workflow scripts.
+- Do not read `prototype/**`; do not edit `page-spec*`, configs, engine or workflow scripts.
 - Do not change UI to satisfy a test. Fix the implementation or the test expectation.
 - If a manifest section, token or copy key is missing, stop and report it in the handoff.

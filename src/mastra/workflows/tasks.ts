@@ -16,6 +16,18 @@ import { pageLocaleForPath } from "../../engine/normalizers/page-spec-v2";
 
 const execFileAsync = promisify(execFile);
 
+export const TASK_QUALITY_RULES = [
+  "Rewrite the manifest; never read, copy or transcribe prototype code.",
+  "No comments in product code; use English, semantic identifiers.",
+  "No px and no arbitrary Tailwind px values; use relative units or canonical utilities.",
+  "src/styles/global.css is the only product CSS file; no style tags or style attributes.",
+  "Static Astro by default; React only for interactive islands with minimal hydration.",
+  "No set:html, inline scripts or inline event handlers.",
+  "Split scripts by functionality and load each script only where needed.",
+  "Keep modules cohesive by responsibility; avoid one-function files and mixed unrelated helpers.",
+  "Run npm run check:code-quality before the handoff; violations are blocking.",
+] as const;
+
 export type TaskBriefInput = {
   runId: string;
   task: WorkflowTask;
@@ -53,6 +65,13 @@ export function renderTasksMarkdown(tasks: TasksFile): string {
     lines.push("**Acceptance:**");
     for (const acceptance of task.acceptance) {
       lines.push(`- ${acceptance}`);
+    }
+    if (task.quality && task.quality.length > 0) {
+      lines.push("");
+      lines.push("**Quality:**");
+      for (const quality of task.quality) {
+        lines.push(`- ${quality}`);
+      }
     }
     lines.push("");
   });
@@ -168,6 +187,10 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     acceptance: task.acceptance,
     behaviors: task.behaviors,
     skills: task.skills,
+    quality: {
+      gate: "npm run check:code-quality",
+      rules: [...TASK_QUALITY_RULES, ...(task.quality ?? [])],
+    },
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
     copyPath:

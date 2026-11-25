@@ -24,6 +24,15 @@ permissions:
   - action: read
     resource: ".mastra/**"
     effect: deny
+  - action: read
+    resource: "prototype/**"
+    effect: deny
+  - action: read
+    resource: "page-spec*"
+    effect: deny
+  - action: read
+    resource: "openspec/**"
+    effect: deny
   - action: edit
     resource: "src/**"
     effect: allow
@@ -43,7 +52,7 @@ permissions:
     resource: "src/config/site.ts"
     effect: deny
   - action: edit
-    resource: "src/styles/theme.css"
+    resource: "src/styles/global.css"
     effect: deny
   - action: edit
     resource: "openspec/**"
@@ -129,12 +138,19 @@ permissions:
 
 Implement only the files owned by the current task. Read `.workflow/task.json` and the manifest it names (`designManifestPath`) first.
 
-- Use Astro for static content and React only for interactive islands.
-- Use Tailwind utilities and `@theme` tokens. Never add `<style>` blocks or inline `style` attributes.
-- Use `react-icons` for interface icons.
+- Rewrite the design from the manifest, copy and tokens. Never copy, paste or transcribe prototype HTML, CSS or JavaScript.
+- Never read `prototype/**`. Use only `.workflow/task.json`, `.workflow/design-manifest*.json`, `.workflow/design-report.json`, `src/static-data`, and repository source.
+- Use Astro for static content and React only for interactive islands. Do not hydrate a component without a real interaction.
+- Use Tailwind utilities and `@theme` tokens. Never add `<style>` blocks, inline `style` attributes or additional CSS files; `src/styles/global.css` is the only product CSS file.
+- Use relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) and canonical utilities. Never use `px` or arbitrary Tailwind values that contain `px`.
+- Never use `set:html`, inline scripts or inline event handlers. Add typed behavior modules under `src/scripts` and import them.
+- Write no comments in product code. Use English, semantic identifiers and names.
+- Split scripts by functionality and load each one only where it is needed. Keep one responsibility per module; avoid one-function files and mixed unrelated helpers.
+- Use `react-icons` for interface icons and `astro:assets` `Image` for local images.
 - Read copy from `src/static-data`; never hardcode visible strings in components.
 - Single-locale projects must not create `src/i18n`, locale routes or hreflang.
 - Multi-locale projects use `src/i18n` only for routing and locale resolution; copy stays in `src/static-data/<locale>`.
 - Never run git. Never edit package/config/prototype/page-spec files.
+- Run `npm run check:code-quality` before writing the handoff.
 - Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items.
 - If blocked, set `status: "blocked"` and explain; do not guess.

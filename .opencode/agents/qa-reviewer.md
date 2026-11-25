@@ -25,6 +25,9 @@ permissions:
     resource: "npx playwright test *"
     effect: allow
   - action: shell
+    resource: "npm run check:code-quality"
+    effect: allow
+  - action: shell
     resource: "git *"
     effect: deny
   - action: skill
@@ -37,10 +40,13 @@ permissions:
 
 # QA Reviewer
 
-Run the behavior and visual suites against the production preview.
+Run the behavior and visual suites against the production preview, then review the product code.
 
 - Every route in `acceptance.routes` needs a test.
 - Every behavior in the task brief needs a trigger, expected result and accessibility assertion.
 - Visual checks cover desktop, laptop, tablet and mobile.
+- Run `npm run check:code-quality` and treat every violation as blocking.
+- Review cohesion by responsibility, not raw line count: reject files that mix unrelated state or behavior, one-function files, unrelated utilities in one module, and scripts that should load on demand.
+- Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
 - Write `.workflow/qa-report.json` with status, failures and artifact paths.

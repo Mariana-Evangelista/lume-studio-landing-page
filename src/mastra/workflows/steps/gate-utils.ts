@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { load } from "cheerio";
 import fg from "fast-glob";
 import ts from "typescript";
+import { scanCodeQuality } from "../../../engine/checks/code-quality";
 import type { GateError, PageSpec, PageSpecV2 } from "../../../engine/schemas";
 
 export type ScanViolation = {
@@ -73,9 +74,6 @@ export function existingArtifacts(worktreePath: string, candidates: string[]): s
     existsSync(join(worktreePath, candidate)),
   );
 }
-
-const STYLE_TAG_PATTERN = /<\s*style\b/i;
-const INLINE_STYLE_PATTERN = /\sstyle\s*=\s*["']/i;
 
 type ImportRef = {
   specifier: string;
@@ -190,15 +188,6 @@ export async function scanCode(
     const content = await readFile(file, "utf8");
     const relative = relativeToWorktree(worktreePath, file);
 
-    content.split(/\r?\n/).forEach((line, index) => {
-      if (STYLE_TAG_PATTERN.test(line)) {
-        violations.push({ file: relative, rule: "no-style-tag", line: index + 1, snippet: line.trim() });
-      }
-      if (INLINE_STYLE_PATTERN.test(line)) {
-        violations.push({ file: relative, rule: "no-inline-style", line: index + 1, snippet: line.trim() });
-      }
-    });
-
     for (const ref of extractImports(content, file)) {
       const pkg = getPackageName(ref.specifier);
       if (!pkg || allowed.has(pkg) || pkg.startsWith("astro")) continue;
@@ -209,6 +198,16 @@ export async function scanCode(
         snippet: ref.specifier,
       });
     }
+  }
+
+  const quality = await scanCodeQuality({ root: worktreePath });
+  for (const violation of quality.violations) {
+    violations.push({
+      file: violation.file,
+      rule: violation.rule,
+      line: violation.line,
+      snippet: violation.message || violation.snippet,
+    });
   }
 
   return violations;
