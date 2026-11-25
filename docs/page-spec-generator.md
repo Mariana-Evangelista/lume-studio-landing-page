@@ -1,0 +1,237 @@
+# PageSpec generator
+
+`npm run page-spec:generate` turns a `rules.md` brief and the root prototype package into a validated `page-spec.json` v2 document.
+
+It is optional and independent from the build workflow:
+
+- It is a one-shot command, not a workflow step.
+- `engine:run` never calls it, and it does not create worktrees, tasks, OpenSpec changes or Pull Requests.
+- It never runs if `rules.md` is missing, so an existing site is unaffected.
+- The command owns `page-spec.json`. The agent only returns JSON text.
+
+## Requirements
+
+- `rules.md` at the repository root, or a path passed with `--rules`.
+- A prototype package that matches the root layout: `index.html`, `styles.css`, `app.js`, `assets/`, `copy.json`, `screenshots/` and optional `design-report.json`. See [prototype-contract.md](prototype-contract.md).
+- The OpenCode CLI available on `PATH`, because the command drives the `page-spec-generator` agent over ACP.
+
+## Usage
+
+```bash
+npm run page-spec:generate -- --dry-run
+npm run page-spec:generate
+npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json --force
+```
+
+| Flag                | Default          | Meaning                                              |
+| ------------------- | ---------------- | ---------------------------------------------------- |
+| `--prototype <dir>` | `prototype`      | Prototype root to validate and read.                 |
+| `--rules <file>`    | `rules.md`       | Brief with every project fact the generator may use. |
+| `--out <file>`      | `page-spec.json` | Output path.                                         |
+| `--force`           | off              | Overwrite an existing output file.                   |
+| `--dry-run`         | off              | Print the validated JSON and write nothing.          |
+| `--help`            | off              | Print usage.                                         |
+
+The command:
+
+1. Fails clearly when `rules.md` or the prototype package is missing.
+2. Validates the prototype package with the same root-layout validator used by `design:verify`.
+3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/` and the optional `design-report.json`.
+4. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
+5. Calls the `page-spec-generator` agent through the ACP workflow adapter.
+6. Parses only JSON, then validates with `PageSpecV2Schema` and `validatePageSpecV2`.
+7. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
+
+`--dry-run` still runs the agent and validation; it only skips the write.
+
+## rules.md format
+
+`rules.md` is a plain Markdown brief. The generator may use only the facts written there; anything absent must be reported back as a missing field. Keep it explicit and machine-readable.
+
+### Landing site, single locale
+
+```markdown
+# ACME SaaS
+
+## Project
+
+- id: acme-saas
+- name: ACME SaaS
+- siteType: landing
+- baseUrl: https://acme.com
+
+## Locales
+
+- defaultLocale: en
+- locales: en
+
+## Routes
+
+- /
+
+## Sections
+
+| id       | type     | order | copyKey  |
+| -------- | -------- | ----- | -------- |
+| hero     | hero     | 0     | hero     |
+| features | features | 1     | features |
+
+## SEO
+
+- title: ACME SaaS
+- description: The platform for teams that want to deliver faster.
+- canonical: https://acme.com/
+- robots: index,follow
+
+## Libraries
+
+- allowed: astro, react, react-dom, react-icons
+- forbidden: jquery
+
+## Deployment
+
+- mode: static
+
+## Acceptance
+
+- routes: /
+- maxRepairAttempts: 3
+```
+
+### Institutional site, multiple locales, Sanity and a localized 404
+
+```markdown
+# ACME Institutional
+
+## Project
+
+- id: acme-institutional
+- name: ACME Institutional
+- siteType: institutional
+- baseUrl: https://acme.com
+
+## Locales
+
+- defaultLocale: en
+- locales: en, pt-br
+
+## Pages
+
+| id    | path    | name  | source     |
+| ----- | ------- | ----- | ---------- |
+| home  | /       | Home  | index.html |
+| about | /about/ | About | about.html |
+
+## Sections
+
+### home
+
+| id   | type | order | copyKey |
+| ---- | ---- | ----- | ------- |
+| nav  | nav  | 0     | nav     |
+| hero | hero | 1     | hero    |
+
+### about
+
+| id    | type  | order | copyKey |
+| ----- | ----- | ----- | ------- |
+| nav   | nav   | 0     | nav     |
+| about | about | 1     | about   |
+
+## Routes
+
+- /
+- /about/
+- /pt-br/
+- /pt-br/about/
+
+## SEO
+
+- title: ACME Institutional
+- description: ACME institutional website with localized pages.
+- canonical: https://acme.com/
+
+## Libraries
+
+- allowed: astro, react, react-dom, react-icons, @sanity/client
+
+## Integrations
+
+- sanity projectId: 8f2k1c9a
+- sanity dataset: production
+- sanity studioUrl: https://acme.sanity.studio
+
+## Behaviors
+
+- id: open-mobile-menu
+- trigger: click
+- target: '[data-testid="menu-button"]'
+- action: Open the mobile menu
+- expectedResult: The menu becomes visible
+- accessibilityAssertion: The button reports aria-expanded=true
+
+## 404
+
+- en: title "Page not found", description "The page you requested does not exist."
+- pt-br: title "Pagina nao encontrada", description "A pagina solicitada nao existe."
+
+## Deployment
+
+- mode: static
+
+## Acceptance
+
+- routes: /, /about/, /pt-br/, /pt-br/about/
+- requiredSelectors: [data-section="hero"]
+- visualTolerance: 0.1
+- maxRepairAttempts: 3
+```
+
+### Rules of thumb
+
+- State routes once, in the same localized form the site serves: default locale unprefixed, other locales under `/<locale>/...`.
+- Every `copyKey` must exist in `prototype/copy.json`. Do not describe copy values in `rules.md`.
+- `source` is relative to the prototype root: `index.html`, `about.html`, `pt-br/index.html`.
+- Omit Sanity unless the site actually uses it. When present, `@sanity/client` must be allowed.
+- Omit `## 404` when the site has no localized 404 copy.
+- Missing facts produce an error list, not invented values.
+
+A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md).
+
+## Output and validation
+
+- The written file starts with `"$schema": "./page-spec.schema.json"` and `"schemaVersion": 2`.
+- The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
+- The normalized, defaulted document is what gets written.
+- Copy is never added to the PageSpec. Sections reference `copyKey` only.
+- Existing files are refused without `--force`.
+
+Exit codes:
+
+| Code | Cause                                                                                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | File written, or dry-run printed a valid document.                                                                                  |
+| `1`  | Missing rules or prototype, invalid prototype, existing output without `--force`, invalid JSON, missing facts, or invalid PageSpec. |
+
+Error output lists every detail, for example:
+
+```text
+error: rules.md is missing required information. Add these facts to rules.md and re-run.
+  - project.baseUrl is required in rules.md under Project
+  - seo.canonical is required in rules.md under SEO
+```
+
+## Related files
+
+- Agent: `.opencode/agents/page-spec-generator.md`
+- Skill: `.opencode/skills/page-spec-authoring/SKILL.md`
+- Contract: `page-spec.schema.json` and [page-spec-v2-migration.md](page-spec-v2-migration.md)
+- Prototype layout: [prototype-contract.md](prototype-contract.md)
+
+## Troubleshooting
+
+- `rules.md was not found`: create the brief; the generator never starts without it.
+- `Prototype package ... does not match the root layout`: run `npm run design:verify` for the full list.
+- `already exists`: inspect the diff, then re-run with `--force` or choose another `--out`.
+- `missing required information`: add the listed facts to `rules.md`; do not relax the schema.
+- `does not match the PageSpec v2 schema`: the agent returned an unsupported field or value. Re-run with `--dry-run` and a shorter `rules.md`.

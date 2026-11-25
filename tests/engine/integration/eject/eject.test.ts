@@ -88,6 +88,7 @@ const WORKFLOW_FILES = [
   "scripts/design/verify.ts",
   "scripts/checks/check-security.ts",
   "scripts/smokes/smoke-acp.ts",
+  "scripts/page-spec/generate.ts",
   "scripts/run-workflow.ts",
   "scripts/generate-og.ts",
   "tests/engine/unit/schema.test.ts",
@@ -97,6 +98,9 @@ const WORKFLOW_FILES = [
   ".opencode/agents/spec-planner.md",
   ".opencode/skills/thing/SKILL.md",
   "docs/eject.md",
+  "docs/page-spec-generator.md",
+  "rules.example.md",
+  "rules.md",
 ];
 
 const PRODUCT_FILES = [

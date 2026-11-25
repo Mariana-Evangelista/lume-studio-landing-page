@@ -43,6 +43,7 @@ export const WORKFLOW_REMOVE_PATHS = [
   "scripts/checks",
   "scripts/smokes",
   "scripts/pilots",
+  "scripts/page-spec",
   "scripts/cleanup-workflow.ts",
   "scripts/doctor.ts",
   "scripts/eject.ts",
@@ -60,8 +61,11 @@ export const WORKFLOW_REMOVE_PATHS = [
   ".opencode",
   ".agents",
   "docs/page-spec-v2-migration.md",
+  "docs/page-spec-generator.md",
   "docs/prototype-contract.md",
   "docs/eject.md",
+  "rules.example.md",
+  "rules.md",
 ] as const;
 
 /**
@@ -159,6 +163,7 @@ export const WORKFLOW_PATH_ROOTS = [
   "scripts/checks",
   "scripts/smokes",
   "scripts/pilots",
+  "scripts/page-spec",
 ] as const;
 
 export const WORKFLOW_SCRIPT_FILES = [

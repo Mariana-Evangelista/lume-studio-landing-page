@@ -50,6 +50,7 @@
     "engine:eject:dry-run": "npx tsx scripts/eject.ts --dry-run",
     "engine:eject:confirm": "npx tsx scripts/eject.ts --confirm",
     "pilot:deterministic": "vitest run --config vitest.integration.config.ts tests/engine/integration/pilot",
+    "page-spec:generate": "npx tsx scripts/page-spec/generate.ts",
     "generate:schema": "npx tsx scripts/generate-spec-schema.ts",
     "generate:icons": "npx tsx scripts/generate-icons.ts",
     "generate:og": "npx tsx scripts/generate-og.ts",

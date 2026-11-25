@@ -189,6 +189,17 @@ Copy lives in `prototype/copy.json` and is materialized into `src/static-data`. 
 
 > **The template does not ship a `prototype/` folder.** `page-spec.json` points at `prototype/` through `designReference`, so add your own prototype package (root `index.html`, `styles.css`, `app.js`, `assets/`, `copy.json`, and `screenshots/`) as described in [`docs/prototype-contract.md`](docs/prototype-contract.md) before running `engine:run`. `designReference.entry` and every `content.pages[].source` are relative to the prototype root.
 
+### Optional: generate `page-spec.json` from `rules.md`
+
+When you already have a `rules.md` brief and a prototype package, the optional generator drafts the PageSpec, validates it and writes `page-spec.json`. It is separate from `engine:run`: it creates no worktrees, tasks or Pull Requests.
+
+```bash
+npm run page-spec:generate -- --dry-run
+npm run page-spec:generate -- --force
+```
+
+It fails when `rules.md` or the prototype package is missing, when the model output is not a valid PageSpec v2, or when `rules.md` omits a required fact. See [`docs/page-spec-generator.md`](docs/page-spec-generator.md) for the `rules.md` format, flags and a full example, and [`rules.example.md`](rules.example.md) for a starting point.
+
 ### Multi-page institutional sites
 
 Landing pages keep using `content.sections`. For a simple institutional site, set `project.siteType` to `"institutional"` and describe each page in `content.pages`. Every page must have a unique `id`, a `path`, a `name`, its own `sections`, and an optional page-level `seo`. Every page path must also appear in `acceptance.routes`.
@@ -358,6 +369,7 @@ The `0` represents the task index within the task array. If the engine advances 
 | `npm run engine:run`         | Starts the AI engine using `page-spec.json`.                                                                  |
 | `npm run engine:resume`      | Resumes the engine after a Pull Request has been merged.                                                      |
 | `npm run engine:cleanup`     | Removes local worktrees, branches, and databases.                                                             |
+| `npm run page-spec:generate` | Generates and validates `page-spec.json` from `rules.md` and the prototype (optional).                        |
 | `npm run test:unit`          | Runs unit tests (Vitest).                                                                                     |
 | `npm run test:integration`   | Runs integration tests (Git adapter, SQLite, etc.).                                                           |
 | `npm run test:e2e`           | Runs end-to-end tests (Playwright).                                                                           |

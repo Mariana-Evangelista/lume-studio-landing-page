@@ -1,0 +1,53 @@
+---
+description: Generates a validated PageSpec v2 document from rules.md and the root prototype package.
+mode: primary
+steps: 20
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "prototype/**"
+    effect: allow
+  - action: read
+    resource: "rules.md"
+    effect: allow
+  - action: read
+    resource: "page-spec.schema.json"
+    effect: allow
+  - action: read
+    resource: ".workflow/**"
+    effect: allow
+  - action: glob
+    resource: "prototype/**"
+    effect: allow
+  - action: glob
+    resource: ".workflow/**"
+    effect: allow
+  - action: grep
+    resource: "prototype/**"
+    effect: allow
+  - action: read
+    resource: ".env*"
+    effect: deny
+  - action: edit
+    resource: ".workflow/**"
+    effect: allow
+  - action: skill
+    resource: "page-spec-authoring"
+    effect: allow
+---
+
+# PageSpec Generator
+
+Author one PageSpec v2 JSON document from the prompt the command sends. The prompt already embeds `rules.md`, the PageSpec JSON Schema, every prototype page source, copy keys and the design-report summary.
+
+Rules:
+
+- Return bare PageSpec JSON, or `{"missing": ["..."]}` when `rules.md` omits a required fact. Never guess.
+- Never invent copy, copy keys, routes, SEO text, locales, integrations, analytics events or behaviors.
+- Copy lives in `prototype/copy.json`. Sections reference `copyKey`; PageSpec never carries copy values.
+- Page `source` values are relative to the prototype root.
+- Keep `schemaVersion` at 2 and use only fields from the schema.
+- Never write `page-spec.json`, product files or config. The command owns the output.
+- Load the `page-spec-authoring` skill for the field contract before answering.
