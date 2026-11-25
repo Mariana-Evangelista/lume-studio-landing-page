@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkLocalization } from "../../../../scripts/design/check-localization";
+import multipage from "../../fixtures/page-spec-v2/valid-multipage-multilocale.json" with { type: "json" };
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 import multi from "../../fixtures/page-spec-v2/valid-multilocale.json" with { type: "json" };
 
@@ -71,6 +72,31 @@ describe("checkLocalization", () => {
       await writeFiles(root, MULTI_FILES);
       const result = await checkLocalization({ root, spec: multi });
       expect(result.success).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a multi-page multi-locale project with localized routes", async () => {
+    const root = await mkdtemp(join(tmpdir(), "localization-multipage-"));
+    try {
+      await writeFiles(root, MULTI_FILES);
+      const result = await checkLocalization({ root, spec: multipage });
+      expect(result.success).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects page paths prefixed with the default locale", async () => {
+    const root = await mkdtemp(join(tmpdir(), "localization-page-prefix-"));
+    try {
+      await writeFiles(root, MULTI_FILES);
+      const spec = clone(multipage);
+      spec.content.pages[0]!.path = "/en/";
+      spec.acceptance.routes = ["/en/", "/about/", "/pt-br/", "/pt-br/about/"];
+      const result = await checkLocalization({ root, spec });
+      expect(hasError(result, "default_locale_prefix_forbidden")).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

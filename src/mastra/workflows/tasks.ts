@@ -12,6 +12,7 @@ import {
   type TasksFile,
   type WorkflowTask,
 } from "../../engine/schemas";
+import { pageLocaleForPath } from "../../engine/normalizers/page-spec-v2";
 
 const execFileAsync = promisify(execFile);
 
@@ -140,6 +141,9 @@ export function withTaskStatus(tasks: TasksFile, taskId: string, status: Workflo
 export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput): Promise<string> {
   const { task, pageSpec } = input;
   const mode = pageSpec.project.locales.length > 1 ? "multi" : "single";
+  const page = task.pageId
+    ? pageSpec.content.pages.find((candidate) => candidate.id === task.pageId)
+    : undefined;
   const brief = {
     runId: input.runId,
     taskId: task.id,
@@ -147,6 +151,13 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     title: task.title,
     description: task.description,
     pageId: task.pageId,
+    page: page
+      ? {
+          id: page.id,
+          path: page.path,
+          locale: pageLocaleForPath(page.path, pageSpec.project),
+        }
+      : undefined,
     sectionId: task.sectionId,
     localization: {
       mode,
@@ -179,6 +190,13 @@ export async function copyDesignArtifacts(sourceRoot: string, worktreePath: stri
     const source = join(sourceRoot, ".workflow", name);
     if (existsSync(source)) {
       await copyFile(source, join(targetDir, name));
+    }
+  }
+
+  for (const name of ["design-manifests", "prototype-screenshots"]) {
+    const source = join(sourceRoot, ".workflow", name);
+    if (existsSync(source)) {
+      await cp(source, join(targetDir, name), { recursive: true, force: true });
     }
   }
 }

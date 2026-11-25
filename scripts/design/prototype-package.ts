@@ -15,6 +15,9 @@ export type ValidatePrototypePackageOptions = {
   entry?: string;
   allowMissingRoot?: boolean;
   requireScreenshots?: boolean;
+  /** Project locales; enables per-locale `copy.json` validation. */
+  locales?: readonly string[];
+  defaultLocale?: string;
 };
 
 export type PrototypePackageValidationResult =
@@ -32,7 +35,86 @@ export type PrototypePackageValidationResult =
       warnings: string[];
     };
 
+export type PrototypeCopyResolution = {
+  /** True when copy.json is keyed by locale. */
+  perLocale: boolean;
+  /** Copy to write for each configured locale (shared copy is repeated). */
+  locales: Record<string, PrototypeCopy>;
+  warnings: string[];
+  errors: PrototypePackageError[];
+};
+
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|avif)$/i;
+
+function isPlainObject(value: unknown): value is PrototypeCopy {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Resolves `copy.json` into per-locale copy. A file whose top-level keys match
+ * project locales is treated as per-locale; otherwise the same copy is shared
+ * by every locale (the single-locale backward-compatible format).
+ */
+export function resolvePrototypeCopy(
+  copy: PrototypeCopy,
+  options: { locales?: readonly string[]; defaultLocale?: string } = {},
+): PrototypeCopyResolution {
+  const locales = [...(options.locales ?? [])];
+  const warnings: string[] = [];
+  const errors: PrototypePackageError[] = [];
+
+  if (locales.length === 0) {
+    return { perLocale: false, locales: {}, warnings, errors };
+  }
+
+  const localeKeys = Object.keys(copy).filter((key) => locales.includes(key));
+  if (localeKeys.length === 0) {
+    if (locales.length > 1) {
+      warnings.push(
+        `copy.json has no per-locale keys (${locales.join(", ")}); the same copy is used for every locale.`,
+      );
+    }
+    return {
+      perLocale: false,
+      locales: Object.fromEntries(locales.map((locale) => [locale, copy])),
+      warnings,
+      errors,
+    };
+  }
+
+  const byLocale: Record<string, PrototypeCopy> = {};
+  for (const locale of locales) {
+    if (!(locale in copy)) {
+      errors.push({
+        path: `copy.json.${locale}`,
+        message: `copy.json is per-locale but locale "${locale}" is missing.`,
+        code: "copy_locale_missing",
+      });
+      continue;
+    }
+
+    const value = copy[locale];
+    if (!isPlainObject(value)) {
+      errors.push({
+        path: `copy.json.${locale}`,
+        message: `copy.json locale "${locale}" must be an object.`,
+        code: "copy_locale_invalid",
+      });
+      continue;
+    }
+
+    byLocale[locale] = value;
+  }
+
+  const ignored = Object.keys(copy).filter((key) => !locales.includes(key));
+  if (ignored.length > 0) {
+    warnings.push(
+      `copy.json is per-locale; ignored non-locale top-level keys: ${ignored.join(", ")}.`,
+    );
+  }
+
+  return { perLocale: true, locales: byLocale, warnings, errors };
+}
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -182,6 +264,11 @@ export function validatePrototypePackage(
   }
 
   const copy = validateCopy(root, errors);
+  if (copy && options.locales && options.locales.length > 0) {
+    const resolution = resolvePrototypeCopy(copy, options);
+    warnings.push(...resolution.warnings);
+    errors.push(...resolution.errors);
+  }
   const report = validateReport(root, errors, warnings);
   validateScreenshots(root, errors, warnings, requireScreenshots);
 

@@ -112,7 +112,9 @@ Rules:
 - Use only these agents: astro-builder, sanity-integrator, seo-auditor, qa-reviewer, cro-auditor.
 - Use sanity-integrator only when integrations.sanity exists.
 - PageSpec v2 is orchestration only. Copy comes from prototype/copy.json and is materialized into src/static-data. Do not put copy in tasks.
-- Single locale: no src/i18n, no locale routes, no hreflang. Multi locale: src/i18n only for routing and locale resolution.
+- When content.pages is defined, every page-scoped task must set pageId to the matching page id. The page path is the route the builder must render, including any locale prefix.
+- Each page has its own design manifest at .workflow/design-manifests/<pageId>.json. Do not assume a single .workflow/design-manifest.json.
+- Single locale: no src/i18n, no locale routes, no hreflang. Multi locale: src/i18n only for routing and locale resolution; localized routes reuse the same page design and read copy from src/static-data/<locale>.
 - Each task must declare files.owned, files.readOnly, acceptance, behaviors, skills and dependsOn.
 - Never plan edits to src/mastra, src/engine, openspec, scripts, prototype, page-spec*, lockfiles or config files.
 - Keep tasks small enough to review in one PR.

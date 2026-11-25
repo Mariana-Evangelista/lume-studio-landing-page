@@ -21,12 +21,12 @@ import {
   resolveTargetPage,
   resolveTargetSection,
   resolveVisualReferenceMode,
+  selectDesignManifestPath,
   type GateBox,
 } from "./visual-gate-plan";
 
 const execFileAsync = promisify(execFile);
 
-const DEFAULT_MANIFEST_PATH = ".workflow/design-manifest.json";
 const PREVIEW_TIMEOUT_MS = 30_000;
 
 export type VisualGateInput = {
@@ -350,7 +350,8 @@ export async function runVisualGate(
   }
 
   const mode = resolveVisualReferenceMode(pageSpec);
-  const manifestPath = input.manifestPath ?? DEFAULT_MANIFEST_PATH;
+  const manifestPath =
+    input.manifestPath ?? selectDesignManifestPath(input.worktreePath, input.pageId);
   let manifest: DesignManifest | undefined;
 
   if (mode.mode === "prototype") {

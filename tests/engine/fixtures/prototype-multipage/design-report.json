@@ -1,0 +1,11 @@
+{
+  "chosenDirection": "Editorial institutional site with a single blue accent.",
+  "effectiveTokens": {
+    "color.accent": "#2563eb",
+    "color.surface": "#ffffff",
+    "font.sans": "Inter, system-ui, sans-serif"
+  },
+  "structure": "Navigation, hero, about.",
+  "copySummary": "Direct, benefit-led, localized.",
+  "qualityGateResult": "pass"
+}

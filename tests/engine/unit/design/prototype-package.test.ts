@@ -74,6 +74,50 @@ describe("validatePrototypePackage", () => {
     }
   });
 
+  it("reports copy_locale_missing when a locale object is absent", async () => {
+    const root = await makePackage({ screenshots: true });
+    try {
+      await writeFile(
+        join(root, "copy.json"),
+        JSON.stringify({ en: { hero: { headline: "Hello" } } }),
+      );
+
+      const result = validatePrototypePackage(root, {
+        locales: ["en", "pt-br"],
+        defaultLocale: "en",
+      });
+
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(
+        result.errors.some(
+          (error) =>
+            error.code === "copy_locale_missing" && error.path === "copy.json.pt-br",
+        ),
+      ).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("warns when multi-locale copy is shared", async () => {
+    const root = await makePackage({ screenshots: true });
+    try {
+      const result = validatePrototypePackage(root, {
+        locales: ["en", "pt-br"],
+        defaultLocale: "en",
+      });
+
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      expect(
+        result.warnings.some((warning) => warning.includes("no per-locale keys")),
+      ).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("allows a missing root when requested", async () => {
     const result = validatePrototypePackage(join(tmpdir(), "missing-prototype-package"), {
       allowMissingRoot: true,

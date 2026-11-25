@@ -7,6 +7,8 @@ The prototype is the design contract for a website build. It is a runnable HTML/
 ```text
 prototype/
 |-- artefacts/          # HTML/CSS/JS + assets; served as a static site
+|   |-- index.html      # home entry; extra pages use their own file
+|   `-- about.html
 |-- screenshots/        # fullPage desktop/laptop/tablet/mobile PNGs
 |-- copy.json           # the only copy source
 `-- design-report.json  # optional summary of the final design
@@ -15,6 +17,42 @@ prototype/
 `design-report.json` is optional context. It is not a contract and it does not replace `copy.json`. If present, `qualityGateResult: "fail"` blocks the build; a missing report is a warning.
 
 The full design dossier lives outside the worktree in `.mastra/runs/<runId>.json`. The workflow does not depend on it.
+
+## Copy format
+
+`copy.json` supports two shapes. The workflow chooses the shape by checking whether any top-level key matches a `project.locales` value.
+
+Shared copy (single-locale default, still accepted for every project):
+
+```json
+{
+  "hero": { "headline": "Build faster with ACME" },
+  "about": { "title": "About ACME" }
+}
+```
+
+Per-locale copy (recommended for multi-locale projects):
+
+```json
+{
+  "en": {
+    "hero": { "headline": "Build faster with ACME" },
+    "about": { "title": "About ACME" }
+  },
+  "pt-br": {
+    "hero": { "headline": "Construa mais rapido com a ACME" },
+    "about": { "title": "Sobre a ACME" }
+  }
+}
+```
+
+Rules:
+
+- If at least one top-level key matches a project locale, the file is per-locale.
+- Every project locale must have an object. A missing locale fails with `copy_locale_missing` at `copy.json.<locale>`; a non-object locale fails with `copy_locale_invalid`.
+- Non-locale top-level keys are ignored in per-locale mode and produce a warning.
+- If no top-level locale key exists, the same copy is written to every locale. Multi-locale projects get a warning because localized copy is expected.
+- `src/static-data/site-content.ts` always receives the default locale copy; `src/static-data/<locale>/site-content.ts` receives that locale's copy.
 
 ## Required markup
 
@@ -42,15 +80,37 @@ The extractor uses `design-report.json` or the HTML when they declare viewports.
 
 Screenshots are named `<page-id>--<viewport>.png`; section screenshots are `<page-id>--<viewport>--<section-id>.png`.
 
+## Multi-page manifests
+
+Every page in `content.pages` with a `source` gets its own manifest. `source` is relative to `artefacts/`, so `"source": "about.html"` reads `artefacts/about.html`. A spec without `content.pages` is treated as one `home` page that uses `designReference.entry`.
+
+```text
+.workflow/
+|-- design-manifests/
+|   |-- home.json
+|   `-- about.json
+|-- prototype-screenshots/
+|   |-- home/
+|   |   |-- home--desktop.png
+|   |   `-- home--desktop--hero.png
+|   `-- about/
+|       |-- about--desktop.png
+|       `-- about--desktop--about.png
+`-- design-manifest.json   # single-page legacy copy only
+```
+
+The workflow verifies the prototype package once, then generates one manifest per page. The full `design-manifests/` directory and `prototype-screenshots/` tree are copied into each task worktree, and the task brief points at `.workflow/design-manifests/<page-id>.json`. If a page manifest is absent, the visual gate and task brief fall back to `.workflow/design-manifest.json`; a single-page prototype still writes both files.
+
 ## Commands
 
-- `npm run design:verify` validates the package. `--strict` requires screenshots.
-- `npm run design:manifest` writes `.workflow/design-manifest.json`.
+- `npm run design:verify` validates the package. `--strict` requires screenshots. Pass `--locales en,pt-br --default-locale en` to validate per-locale copy.
+- `npm run design:manifest` writes one manifest for the entry it is given (default `.workflow/design-manifest.json`).
 - `npm run design:capture` writes fullPage and section screenshots.
 
 ## Guarantees
 
 - `copy.json` is parsed with `CopyFileSchema` and must be a non-empty object.
+- Per-locale copy is validated when project locales are supplied.
 - `design-report.json` is parsed with `DesignReportSchema` when present.
 - The manifest is validated with `DesignManifestSchema` before it is written.
 - `prototypeHash` is a sha256 of the package files, ignoring screenshots, `.git` and `node_modules`.

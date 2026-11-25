@@ -17,6 +17,7 @@ import {
 import { runBehaviorGate } from "./behavior-gate";
 import { scanCode, scanSeo, toGateError } from "./gate-utils";
 import { runVisualGate } from "./visual-gate";
+import { resolveDesignManifestPath } from "./visual-gate-plan";
 import {
   clearGateError,
   copyDesignArtifacts,
@@ -128,9 +129,10 @@ export const implementAndGateStep = createStep({
     await ensureAgentWorkspace(process.cwd(), inputData.worktreePath);
     await copyDesignArtifacts(process.cwd(), inputData.worktreePath);
 
-    const manifestPath = existsSync(join(inputData.worktreePath, ".workflow", "design-manifest.json"))
-      ? ".workflow/design-manifest.json"
-      : undefined;
+    const manifestPath = resolveDesignManifestPath(
+      inputData.worktreePath,
+      task.pageId ?? inputData.pageId,
+    );
     const taskPath = await writeTaskBrief(inputData.worktreePath, {
       runId: inputData.runId,
       task,
@@ -151,8 +153,9 @@ export const implementAndGateStep = createStep({
     }
 
     const headBefore = await getHeadSha(inputData.worktreePath);
+    const designHint = manifestPath ? ` and ${manifestPath}` : "";
     const prompt = [
-      `Read ${taskPath} and .workflow/design-manifest.json before editing.`,
+      `Read ${taskPath}${designHint} before editing.`,
       `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
       "Edit only files.owned. Read-only files are context.",
       "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",

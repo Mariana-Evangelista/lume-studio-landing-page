@@ -4,6 +4,8 @@ type VerifyOptions = {
   root: string;
   strict: boolean;
   json: boolean;
+  locales?: string[];
+  defaultLocale?: string;
 };
 
 function parseArgs(argv: string[]): VerifyOptions {
@@ -18,6 +20,15 @@ function parseArgs(argv: string[]): VerifyOptions {
       options.strict = true;
     } else if (arg === "--json") {
       options.json = true;
+    } else if (arg === "--locales") {
+      options.locales = (argv[index + 1] ?? "")
+        .split(",")
+        .map((locale) => locale.trim())
+        .filter(Boolean);
+      index += 1;
+    } else if (arg === "--default-locale") {
+      options.defaultLocale = argv[index + 1] ?? options.defaultLocale;
+      index += 1;
     }
   }
 
@@ -29,6 +40,8 @@ function main(): void {
   const result = validatePrototypePackage(options.root, {
     allowMissingRoot: !options.strict,
     requireScreenshots: options.strict,
+    locales: options.locales,
+    defaultLocale: options.defaultLocale,
   });
 
   if (options.json) {

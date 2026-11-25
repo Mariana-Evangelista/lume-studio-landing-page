@@ -1,0 +1,32 @@
+{
+  "en": {
+    "nav": {
+      "brand": "ACME",
+      "about": "About"
+    },
+    "hero": {
+      "eyebrow": "Ship faster",
+      "headline": "Build faster with ACME",
+      "subheadline": "The platform for teams that want to deliver faster."
+    },
+    "about": {
+      "title": "About ACME",
+      "body": "We help teams ship reliable websites."
+    }
+  },
+  "pt-br": {
+    "nav": {
+      "brand": "ACME",
+      "about": "Sobre"
+    },
+    "hero": {
+      "eyebrow": "Entregue mais rapido",
+      "headline": "Construa mais rapido com a ACME",
+      "subheadline": "A plataforma para equipes que querem entregar mais rapido."
+    },
+    "about": {
+      "title": "Sobre a ACME",
+      "body": "Ajudamos equipes a entregar sites confiaveis."
+    }
+  }
+}

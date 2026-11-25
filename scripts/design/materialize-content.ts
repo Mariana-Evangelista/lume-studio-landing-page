@@ -1,8 +1,8 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { normalizePageSpec } from "../../src/engine/normalizers/page-spec-v2";
+import { normalizePageSpec, pageLocaleForPath } from "../../src/engine/normalizers/page-spec-v2";
 import type { PageSpecV2, PageV2 } from "../../src/engine/schemas";
-import { validatePrototypePackage } from "./prototype-package";
+import { resolvePrototypeCopy, validatePrototypePackage } from "./prototype-package";
 
 export type MaterializeError = { path: string; message: string; code: string };
 
@@ -25,15 +25,6 @@ function exists(path: string): Promise<boolean> {
     () => true,
     () => false,
   );
-}
-
-function pageLocale(path: string, spec: PageSpecV2): string {
-  const locales = spec.project.locales;
-  const match = locales
-    .filter((locale) => locale !== spec.project.defaultLocale)
-    .find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
-
-  return match ?? spec.project.defaultLocale;
 }
 
 function pagesFor(spec: PageSpecV2): PageV2[] {
@@ -118,7 +109,7 @@ function pagesModule(pages: PageV2[], spec: PageSpecV2): string {
     path: page.path,
     name: page.name,
     sections: page.sections.map((section) => section.id),
-    locale: pageLocale(page.path, spec),
+    locale: pageLocaleForPath(page.path, spec.project),
   }));
 
   return `import type { PageDefinition } from "./types";\n\nexport const pages = ${JSON.stringify(value, null, 2)} as const satisfies readonly PageDefinition[];\n\nexport const defaultPage = pages[0];\n`;
@@ -177,7 +168,9 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
   }
 
   const spec = normalized.data;
+  const { defaultLocale, locales } = spec.project;
   let copy: Record<string, unknown>;
+  let copyByLocale: Record<string, Record<string, unknown>>;
   let report: Record<string, unknown> = {};
 
   if (spec.designReference.type === "prototype") {
@@ -196,7 +189,18 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
     }
 
     warnings.push(...packageResult.warnings);
-    copy = packageResult.copy ?? {};
+
+    const resolution = resolvePrototypeCopy(packageResult.copy ?? {}, {
+      locales,
+      defaultLocale,
+    });
+    warnings.push(...resolution.warnings);
+    if (resolution.errors.length > 0) {
+      return { success: false, warnings, errors: resolution.errors };
+    }
+
+    copyByLocale = resolution.locales;
+    copy = copyByLocale[defaultLocale] ?? packageResult.copy ?? {};
     report = packageResult.report ?? {};
   } else {
     copy = legacyCopy(spec);
@@ -207,13 +211,20 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
         errors: [{ path: "copy", message: "No copy source found.", code: "copy_missing" }],
       };
     }
+    copyByLocale = Object.fromEntries(locales.map((locale) => [locale, copy]));
   }
 
   if (Object.keys(copy).length === 0) {
     return {
       success: false,
       warnings,
-      errors: [{ path: "copy", message: "copy.json is empty.", code: "copy_missing" }],
+      errors: [
+        {
+          path: "copy",
+          message: `copy for locale "${defaultLocale}" is empty.`,
+          code: "copy_missing",
+        },
+      ],
     };
   }
 
@@ -229,16 +240,16 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
   files.push({ path: "src/config/site.ts", content: siteModule(spec, report) });
   files.push({ path: "src/styles/theme.css", content: themeCss(effectiveTokens) });
 
-  if (spec.project.locales.length > 1) {
-    for (const locale of spec.project.locales) {
+  if (locales.length > 1) {
+    for (const locale of locales) {
       files.push({
         path: `src/static-data/${locale}/site-content.ts`,
-        content: contentModule(copy, ".."),
+        content: contentModule(copyByLocale[locale] ?? copy, ".."),
       });
     }
     files.push({ path: "src/i18n/routing.ts", content: routingModule() });
     files.push({ path: "src/i18n/locale.ts", content: localeModule() });
-    files.push({ path: "src/i18n/content.ts", content: i18nContentModule(spec.project.locales) });
+    files.push({ path: "src/i18n/content.ts", content: i18nContentModule(locales) });
   }
 
   const globalCss = await ensureThemeImport(root);

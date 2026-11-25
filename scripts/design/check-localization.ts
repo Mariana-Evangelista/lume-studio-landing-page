@@ -59,6 +59,20 @@ function routeErrors(spec: PageSpecV2): LocalizationError[] {
     }
   }
 
+  for (const [index, page] of spec.content.pages.entries()) {
+    if (!localeRoute(page.path, defaultLocale)) continue;
+
+    errors.push({
+      path: `content.pages[${index}].path`,
+      message:
+        locales.length === 1
+          ? `Single-locale projects must not prefix page paths with ${defaultLocale}.`
+          : `The default locale ${defaultLocale} must not be prefixed in page paths.`,
+      code:
+        locales.length === 1 ? "locale_route_forbidden" : "default_locale_prefix_forbidden",
+    });
+  }
+
   return errors;
 }
 

@@ -10,7 +10,7 @@ metadata:
 ## Read first
 
 - `.workflow/task.json`: task id, agent, page/section, localization, owned and read-only files, acceptance, behaviors, skills.
-- `.workflow/design-manifest.json`: the design contract.
+- The design manifest from `.workflow/task.json` (`designManifestPath`): the design contract. Multi-page builds use `.workflow/design-manifests/<pageId>.json`.
 - `.workflow/design-report.json` if present: optional design summary.
 - `.workflow/gate-error.json` on repair attempts: the exact failing gate and output.
 

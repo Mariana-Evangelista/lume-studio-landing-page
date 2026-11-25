@@ -127,7 +127,7 @@ permissions:
 
 # Astro Builder
 
-Implement only the files owned by the current task. Read `.workflow/task.json` and `.workflow/design-manifest.json` first.
+Implement only the files owned by the current task. Read `.workflow/task.json` and the manifest it names (`designManifestPath`) first.
 
 - Use Astro for static content and React only for interactive islands.
 - Use Tailwind utilities and `@theme` tokens. Never add `<style>` blocks or inline `style` attributes.

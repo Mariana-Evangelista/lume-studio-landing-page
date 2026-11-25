@@ -1,12 +1,18 @@
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { materializeContent } from "../../../../scripts/design/materialize-content";
+import multipage from "../../fixtures/page-spec-v2/valid-multipage-multilocale.json" with { type: "json" };
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 import multi from "../../fixtures/page-spec-v2/valid-multilocale.json" with { type: "json" };
 
 const PROTOTYPE = join(__dirname, "../../fixtures/prototype");
+const MULTIPAGE_PROTOTYPE = join(__dirname, "../../fixtures/prototype-multipage");
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
 
 async function exists(path: string): Promise<boolean> {
   return access(path).then(
@@ -73,6 +79,120 @@ describe("materializeContent", () => {
       const i18nContent = await readFile(join(root, "src/i18n/content.ts"), "utf8");
       expect(i18nContent).toContain("getContent");
       expect(i18nContent).toContain('"pt-br"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("writes per-locale content and localized pages from a per-locale copy file", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-multipage-"));
+    try {
+      const result = await materializeContent({
+        root,
+        spec: multipage,
+        prototypeRoot: MULTIPAGE_PROTOTYPE,
+      });
+
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+
+      const en = await readFile(join(root, "src/static-data/en/site-content.ts"), "utf8");
+      const ptBr = await readFile(
+        join(root, "src/static-data/pt-br/site-content.ts"),
+        "utf8",
+      );
+      const defaultContent = await readFile(
+        join(root, "src/static-data/site-content.ts"),
+        "utf8",
+      );
+      const pages = await readFile(join(root, "src/static-data/pages.ts"), "utf8");
+
+      expect(en).toContain("Build faster with ACME");
+      expect(ptBr).toContain("Construa mais rapido com a ACME");
+      expect(defaultContent).toContain("Build faster with ACME");
+      expect(defaultContent).not.toContain("Construa mais rapido");
+      expect(pages).toContain('"path": "/about/"');
+      expect(pages).toContain('"locale": "en"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("fails with copy_locale_missing when a locale object is absent", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-missing-locale-"));
+    const prototypeRoot = join(root, "prototype");
+    try {
+      await cp(MULTIPAGE_PROTOTYPE, prototypeRoot, { recursive: true });
+      const copy = clone(
+        JSON.parse(await readFile(join(prototypeRoot, "copy.json"), "utf8")) as Record<
+          string,
+          unknown
+        >,
+      );
+      delete copy["pt-br"];
+      await writeFile(join(prototypeRoot, "copy.json"), JSON.stringify(copy));
+
+      const result = await materializeContent({ root, spec: multipage, prototypeRoot });
+
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "copy_locale_missing")).toBe(true);
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({ path: "copy.json.pt-br" }),
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("falls back to shared copy for multi-locale projects without locale keys", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-shared-"));
+    try {
+      const result = await materializeContent({ root, spec: multi, prototypeRoot: PROTOTYPE });
+
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+      expect(
+        result.warnings.some((warning) => warning.includes("no per-locale keys")),
+      ).toBe(true);
+
+      const en = await readFile(join(root, "src/static-data/en/site-content.ts"), "utf8");
+      const ptBr = await readFile(
+        join(root, "src/static-data/pt-br/site-content.ts"),
+        "utf8",
+      );
+      expect(en).toContain("Build faster with ACME");
+      expect(ptBr).toContain("Build faster with ACME");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("maps locale-prefixed pages to their locale", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-localized-page-"));
+    try {
+      const spec = clone(multipage) as unknown as {
+        content: { pages: Array<Record<string, unknown>> };
+      };
+      spec.content.pages.push({
+        id: "about-pt",
+        path: "/pt-br/about/",
+        name: "Sobre",
+        type: "content",
+        source: "about.html",
+        sections: [{ id: "about", type: "about", order: 0, copyKey: "about" }],
+      });
+
+      const result = await materializeContent({
+        root,
+        spec,
+        prototypeRoot: MULTIPAGE_PROTOTYPE,
+      });
+
+      expect(result.success).toBe(true);
+      const pages = await readFile(join(root, "src/static-data/pages.ts"), "utf8");
+      expect(pages).toContain('"path": "/pt-br/about/"');
+      expect(pages).toContain('"locale": "pt-br"');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

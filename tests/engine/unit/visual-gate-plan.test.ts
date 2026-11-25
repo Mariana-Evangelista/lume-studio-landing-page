@@ -354,6 +354,36 @@ describe("visual gate skip behavior", () => {
 
     expect(result).toMatchObject({ ok: true, status: "skipped" });
   });
+
+  it("reads the manifest for the task page before the legacy manifest", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "visual-gate-page-manifest-"));
+    try {
+      await mkdir(join(worktree, ".workflow", "design-manifests"), {
+        recursive: true,
+      });
+      await writeFile(
+        join(worktree, ".workflow", "design-manifests", "home.json"),
+        JSON.stringify(await manifest()),
+      );
+
+      const normalized = normalizePageSpec(
+        await loadJson("tests/engine/fixtures/page-spec-v2/valid-multipage-multilocale.json"),
+      );
+      if (!normalized.success) throw new Error(JSON.stringify(normalized.errors));
+
+      const result = await runVisualGate({
+        worktreePath: worktree,
+        pageSpec: normalized.data,
+        pageId: "home",
+        sectionId: "hero",
+      });
+
+      expect(result.ok).toBe(true);
+      expect(result.warnings.join(" ")).not.toContain("was not found");
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
 
 describe("gate error payload", () => {

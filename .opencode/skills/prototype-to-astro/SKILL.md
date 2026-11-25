@@ -7,11 +7,11 @@ metadata:
 
 # Prototype to Astro
 
-Use `.workflow/design-manifest.json` as the contract. Do not inspect the prototype with vision.
+Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`. Do not inspect the prototype with vision.
 
 ## Inputs
 
-- `.workflow/design-manifest.json`: sections, selectors, bounding boxes, computed tokens, ARIA, animations, interactions, screenshots, copy keys.
+- The task's design manifest: sections, selectors, bounding boxes, computed tokens, ARIA, animations, interactions, screenshots, copy keys.
 - `.workflow/copy.json`: the copy source, keyed by section.
 - `src/static-data`: materialized copy. Never import `page-spec`.
 

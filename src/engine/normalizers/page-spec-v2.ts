@@ -108,6 +108,21 @@ export function normalizePageSpecV1ToV2(spec: PageSpec): PageSpecV2 {
   };
 }
 
+/**
+ * Resolves the locale for a page path. Non-default locale prefixes win, so
+ * `/pt-br/about/` belongs to `pt-br` while `/about/` belongs to the default.
+ */
+export function pageLocaleForPath(
+  path: string,
+  project: { defaultLocale: string; locales: readonly string[] },
+): string {
+  const match = project.locales
+    .filter((locale) => locale !== project.defaultLocale)
+    .find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
+
+  return match ?? project.defaultLocale;
+}
+
 export function normalizePageSpec(input: unknown): NormalizePageSpecResult {
   if (isPageSpecV2(input)) {
     const parsed = PageSpecV2Schema.safeParse(input);

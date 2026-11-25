@@ -66,8 +66,26 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 ## Locale rules
 
 - `locales` must include `defaultLocale` and have no duplicates.
-- Single locale: no locale-prefixed routes, no `src/i18n`, no hreflang.
-- Multiple locales: the default locale is not prefixed; every non-default locale needs at least one route such as `/pt-br/` or `/pt-br/about/`.
+- Single locale: no locale-prefixed routes or page paths, no `src/i18n`, no hreflang.
+- Multiple locales: the default locale is not prefixed; every non-default locale needs at least one route such as `/pt-br/` or `/pt-br/about/`. Page paths use the same rule, so `/pt-br/about/` belongs to `pt-br` while `/about/` belongs to the default locale.
+- Localized routes reuse the same page design. The builder creates the locale page files from tasks; the workflow only generates route data (`src/static-data/pages.ts`) and per-locale copy.
+
+## Multi-page expectations
+
+- `content.pages` is the page inventory. Each page needs a unique `id`, a `path` listed in `acceptance.routes`, and (for prototypes) a `source` relative to `prototype/artefacts/`.
+- Page-scoped tasks must set `pageId`. The task brief records the page path and resolved locale, and points at `.workflow/design-manifests/<pageId>.json`.
+- The workflow writes one manifest and one screenshot directory per page. See `docs/prototype-contract.md` for the layout. A single-page spec also writes the legacy `.workflow/design-manifest.json`.
+- `prototype/copy.json` may be shared or keyed by locale. A per-locale file must define every `project.locales` entry as an object; missing entries fail before materialization.
+
+```json
+{
+  "en": { "hero": { "headline": "Build faster with ACME" } },
+  "pt-br": { "hero": { "headline": "Construa mais rapido com a ACME" } }
+}
+```
+
+- `materialize-content` writes `src/static-data/site-content.ts` from the default locale and `src/static-data/<locale>/site-content.ts` per locale. Multi-locale projects also get `src/i18n/{routing,locale,content}.ts`.
+- `check-localization` verifies i18n modules, per-locale content files, and locale-prefixed routes/pages.
 
 ## Validation codes
 
@@ -82,6 +100,8 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 - `library_overlap`: library is both allowed and forbidden.
 - `sanity_library_missing`: Sanity is enabled without `@sanity/client`.
 - `sanity_not_requested`: `@sanity/client` is allowed without Sanity.
+- `copy_locale_missing`: per-locale `copy.json` lacks an object for a project locale.
+- `copy_locale_invalid`: a per-locale `copy.json` entry is not an object.
 
 ## Migration steps
 
