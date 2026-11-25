@@ -1,106 +1,46 @@
 {
   "$schema": "./page-spec.schema.json",
+  "schemaVersion": 2,
   "project": {
     "id": "acme-saas",
-    "name": "ACME SaaS Landing",
-    "language": "en",
-    "baseUrl": "",
-    "siteType": "landing"
+    "name": "ACME SaaS",
+    "siteType": "landing",
+    "baseUrl": "https://acme.com",
+    "defaultLocale": "en",
+    "locales": ["en"]
   },
-  "visualReference": {
-    "imagePath": "tests/fixtures/reference.png",
-    "viewport": { "width": 1440, "height": 1024 },
-    "notes": []
-  },
-  "brand": {
-    "tokens": {
-      "colors": {
-        "brand-primary": "#2563eb",
-        "surface": "#ffffff"
-      },
-      "typography": {
-        "font-sans": "Inter, sans-serif"
-      }
-    },
-    "fonts": ["Inter"]
+  "designReference": {
+    "type": "prototype",
+    "root": "prototype",
+    "entry": "artefacts/index.html",
+    "report": "design-report.json",
+    "copy": "copy.json",
+    "screenshots": "screenshots",
+    "viewports": [
+      { "name": "desktop", "width": 1440, "height": 1024 },
+      { "name": "laptop", "width": 1280, "height": 800 },
+      { "name": "tablet", "width": 768, "height": 1024 },
+      { "name": "mobile", "width": 375, "height": 812 }
+    ]
   },
   "content": {
     "sections": [
-      {
-        "id": "hero",
-        "type": "hero",
-        "order": 0,
-        "copy": {
-          "headline": "Build faster",
-          "subheadline": "..."
-        }
-      }
+      { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" },
+      { "id": "features", "type": "features", "order": 1, "copyKey": "features" }
     ]
   },
-  "behaviors": [
-    {
-      "id": "open-mobile-menu",
-      "trigger": "click",
-      "target": "[data-testid='menu-button']",
-      "action": "Open the mobile menu",
-      "expectedResult": "The menu should become visible",
-      "accessibilityAssertion": "The button must have aria-expanded='true'"
-    }
-  ],
-  "assets": [
-    {
-      "id": "hero-image",
-      "path": "assets/images/hero.png",
-      "type": "image",
-      "alt": "Product dashboard",
-      "usage": "Main hero image"
-    }
-  ],
   "libraries": {
     "allowed": ["astro", "react", "react-dom", "react-icons"],
     "forbidden": ["jquery"]
   },
-  "skills": [
-    {
-      "id": "building-components",
-      "path": ".opencode/skills/building-components",
-      "purpose": "Use this when creating or reviewing reusable UI components to follow best practices for composition, accessibility, and distribution (based on Vercel’s `components.build` specification)."
-    },
-    {
-      "id": "git-commit",
-      "path": ".opencode/skills/git-commit",
-      "purpose": "Use this when committing code: analyze the diff, group related changes, and write messages following the Conventional Commits standard (type(scope): description)."
-    },
-    {
-      "id": "landing-page-convertion-audit",
-      "path": ".opencode/skills/landing-page-convertion-audit",
-      "purpose": "Use it to audit an existing landing page, sales page, or checkout flow, diagnosing structural and messaging issues that hinder conversions, and receive a list of fixes prioritized by their expected impact."
-    },
-    {
-      "id": "frontend-design",
-      "path": ".opencode/skills/frontend-design",
-      "purpose": "Use this when building pages, components, or visual apps to define an intentional aesthetic direction (typography, color, composition) and deliver functional code that avoids a generic AI-generated look."
-    },
-    {
-      "id": "playwright-cli",
-      "path": ".opencode/skills/playwright-cli",
-      "purpose": "Use this when you need to control a real browser from the terminal (browsing, filling out forms, taking screenshots, extracting data, debugging workflows)—always take a snapshot before referencing any elements."
-    },
-    {
-      "id": "seo-audit",
-      "path": ".opencode/skills/seo-audit",
-      "purpose": "Use this when diagnosing a website's SEO issues—analyzing crawling, indexing, technical aspects, on-page elements, and content—to generate a prioritized plan of fixes."
-    },
-    {
-      "id": "web-design-guidelines",
-      "path": ".opencode/skills/web-design-guidelines",
-      "purpose": "Use this to review UI code against Vercel’s Web Interface Guidelines (covering accessibility, UX, and consistency), fetching the latest rules with each execution and reporting any issues in a `file:line` format."
-    }
-  ],
   "seo": {
-    "title": "ACME — Build faster",
+    "title": "ACME SaaS",
     "description": "The platform for teams that want to deliver faster.",
     "canonical": "https://acme.com"
+  },
+  "deployment": {
+    "mode": "static",
+    "prerender": []
   },
   "acceptance": {
     "routes": ["/"],

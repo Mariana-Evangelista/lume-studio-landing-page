@@ -136,62 +136,56 @@ Use the scripts below for local development and testing of engine internals.
 
 ---
 
-## 📝 The `PageSpec` Contract
+﻿## The `PageSpec` Contract
 
-The engine does **not** guess what you want. It follows a strict contract defined in the `page-spec.json` file at the project root.
+`page-spec.json` is the orchestration contract. It tells the workflow what to build and how to validate it. It is not the copy source.
 
 ```json
 {
+  "$schema": "./page-spec.schema.json",
+  "schemaVersion": 2,
   "project": {
     "id": "acme-saas",
-    "name": "ACME SaaS Landing",
-    "language": "pt-BR"
+    "name": "ACME SaaS",
+    "siteType": "landing",
+    "baseUrl": "https://acme.com",
+    "defaultLocale": "en",
+    "locales": ["en"]
   },
-  "visualReference": {
-    "imagePath": "src/assets/acme-saas/reference.png",
-    "viewport": {
-      "width": 1440,
-      "height": 900
-    }
-  },
-  "brand": {
-    "tokens": {
-      "colors": {
-        "brand-primary": "#2563eb",
-        "surface": "#ffffff"
-      },
-      "typography": {
-        "font-sans": "Inter, sans-serif"
-      }
-    }
+  "designReference": {
+    "type": "prototype",
+    "root": "prototype",
+    "entry": "artefacts/index.html",
+    "report": "design-report.json",
+    "copy": "copy.json",
+    "screenshots": "screenshots",
+    "viewports": [
+      { "name": "desktop", "width": 1440, "height": 1024 },
+      { "name": "laptop", "width": 1280, "height": 800 },
+      { "name": "tablet", "width": 768, "height": 1024 },
+      { "name": "mobile", "width": 375, "height": 812 }
+    ]
   },
   "content": {
     "sections": [
-      {
-        "id": "hero",
-        "type": "hero",
-        "order": 0,
-        "copy": {
-          "headline": "Build faster"
-        }
-      }
+      { "id": "hero", "type": "hero", "order": 0, "copyKey": "hero" }
     ]
   },
   "libraries": {
-    "allowed": ["astro", "react", "react-dom", "react-icons", "tailwindcss"]
+    "allowed": ["astro", "react", "react-dom", "react-icons"],
+    "forbidden": ["jquery"]
   },
   "seo": {
-    "title": "ACME — Build faster",
-    "description": "The platform for high-performing teams."
+    "title": "ACME SaaS",
+    "description": "The platform for teams that want to deliver faster.",
+    "canonical": "https://acme.com"
   },
-  "acceptance": {
-    "routes": ["/"],
-    "visualTolerance": 0.1
-  }
+  "deployment": { "mode": "static", "prerender": [] },
+  "acceptance": { "routes": ["/"], "maxRepairAttempts": 3 }
 }
 ```
 
-> **Important:** All assets (reference images, logos, icons, etc.) must be versioned under the `src/assets` directory. The engine creates a Git worktree and automatically inherits all tracked files.
+Copy lives in `prototype/copy.json` and is materialized into `src/static-data`. Single-locale projects have no `src/i18n`; multi-locale projects use `src/i18n/{routing,locale,content}.ts` for routing only and `src/static-data/<locale>/site-content.ts` for copy.
 
 ### Multi-page institutional sites
 
@@ -248,7 +242,7 @@ Landing pages keep using `content.sections`. For a simple institutional site, se
 }
 ```
 
-The workflow plans page tasks as `[page:<pageId>] [section:<sectionId>]`. Page-scoped components and copy modules are placed under the page id (for example `src/components/about/hero/` and `src/i18n/sections/about/hero.ts`) so identical section ids on different pages never collide. For a landing page, keep `content.sections` and omit `siteType` or set it to `"landing"`.
+The workflow plans page tasks as `[page:<pageId>] [section:<sectionId>]`. Page-scoped components are placed under the page id (for example `src/components/about/hero/`). Copy keys are resolved from `src/static-data` and may be nested by page and section. For a landing page, keep `content.sections` and omit `siteType` or set it to `"landing"`.
 
 The visual reference is project-level. Only sections represented in the reference image should define `boundingBox`; sections on other pages are skipped by the visual gate. The behavior gate runs the full e2e suite, and every path in `acceptance.routes` must have a route test.
 

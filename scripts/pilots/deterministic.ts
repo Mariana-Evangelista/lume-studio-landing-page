@@ -24,7 +24,7 @@ export type DeterministicPilotOptions = {
   repoRoot?: string;
 };
 
-const SINGLE_SPEC = "page-spec.v2.example.json";
+const SINGLE_SPEC = "tests/engine/fixtures/page-spec-v2/valid-single-locale.json";
 const MULTI_SPEC = "tests/engine/fixtures/page-spec-v2/valid-multilocale.json";
 const PROTOTYPE_FIXTURE = "tests/engine/fixtures/prototype";
 

@@ -290,7 +290,7 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
 
 function parseArgs(argv: string[]): MaterializeOptions & { specPath: string } {
   const args = [...argv];
-  let specPath = "page-spec.v2.example.json";
+  let specPath = "page-spec.json";
   let root = process.cwd();
   let prototypeRoot: string | undefined;
   let force = false;

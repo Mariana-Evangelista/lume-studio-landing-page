@@ -78,7 +78,7 @@ npm run test:e2e
 
 | Path | Reason |
 | --- | --- |
-| `page-spec.json`, `page-spec.schema.json`, `page-spec.v2.example.json` | PageSpec orchestration |
+| `page-spec.json`, `page-spec.schema.json` | PageSpec orchestration |
 | `prototype/` | Design contract, not runtime code |
 | `src/engine/`, `src/mastra/` | Workflow engine and agents |
 | `openspec/` | Planning directory |

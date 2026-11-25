@@ -34,7 +34,7 @@ export type IntegrationsOptions = {
 };
 
 const SANITY_CLIENT = "@sanity/client";
-const SPEC_CANDIDATES = ["page-spec.v2.example.json", "page-spec.json"];
+const SPEC_CANDIDATES = ["page-spec.json"];
 
 async function exists(path: string): Promise<boolean> {
   return access(path).then(

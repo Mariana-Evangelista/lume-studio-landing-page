@@ -18,7 +18,7 @@ const SCAN_DIRS = [
 
 async function main(): Promise<void> {
   const root = process.cwd();
-  const specPath = join(root, "page-spec.v2.example.json");
+  const specPath = join(root, "page-spec.json");
   const spec = PageSpecV2Schema.parse(JSON.parse(await readFile(specPath, "utf8")));
   const allowed = new Set(spec.libraries.allowed);
   const forbidden = new Set(spec.libraries.forbidden);

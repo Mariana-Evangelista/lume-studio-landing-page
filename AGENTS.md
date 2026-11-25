@@ -46,21 +46,19 @@ Use only the fields specified in the schema/example.
 
 ## Copy and i18n
 
-- `page-spec.json` is the canonical source for page structure, default visible copy, SEO metadata, assets, routes, and 404 content. When `integrations.sanity` is present, Sanity may override only the visible text fields and supporting-image slots explicitly allowlisted by the PageSpec. Never hardcode, duplicate, or re-type user-facing strings in components, layouts, section modules, or tests.
+- `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, libraries, integrations, SEO, routes, and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate, or re-type user-facing strings in components, layouts, or tests.
 
-- Section copy modules live in `src/i18n/sections/<section>.ts` and resolve typed content through the shared `copyFromSpec` layer in `src/i18n/page-spec.ts`. With Sanity enabled, a server-side resolver validates and overlays allowlisted Sanity values on PageSpec defaults before section modules expose content to components. Missing or invalid Sanity values fall back to PageSpec defaults. Components must never query Sanity directly.
+- Single-locale copy lives in `src/static-data/site-content.ts`; multi-locale copy lives in `src/static-data/<locale>/site-content.ts`. Do not create `src/i18n/sections` or a `copyFromSpec` runtime layer. With Sanity enabled, a server-side resolver validates allowlisted Sanity values and falls back to the static-data copy. Components must never query Sanity directly.
 
-- Keep shared i18n infrastructure at the root of `src/i18n/` (`index.ts`, `locale.ts`, `routing.ts`, `preference.ts`, `localized.ts`, `page-spec.ts`). Do not create per-locale files (`en.ts`, `pt.ts`) or a parallel copy registry.
+- Multi-locale routing lives in `src/i18n/{routing,locale,content}.ts`; single-locale projects have no `src/i18n`. Do not create `page-spec.ts`, per-locale copy modules, or a parallel copy registry; copy lives in `src/static-data`.
 
-- Locales are URL-based, for example: `/` is English and `/pt-br/` is Portuguese. Based on users's explicit preference.
+- Single-locale projects have no `src/i18n`, no locale-prefixed routes, and no hreflang.
 
-- The server resolves the request locale before rendering (cookie > `Accept-Language` > default). The cookie only stores the user's explicit preference.
+- Multi-locale projects use Astro native i18n for routing only: the default locale is unprefixed and others use `/pt-br/...`. Copy stays in `src/static-data/<locale>/site-content.ts`. Never duplicate both languages in the DOM or swap copy on the client.
 
-- Do not reintroduce client-side copy swapping or duplicate both languages in the DOM.
+- Tests in `tests/project/` derive expected copy from `src/static-data` or test fixtures, never from literal strings or `page-spec.json`.
 
-- Tests in `tests/project/` derive expected copy from `tests/utils/copy.ts` or `page-spec.json`, never from literal strings.
-
-- If a needed string or editable field is missing from the PageSpec, report it instead of inventing copy or schema fields. Changing default copy, structure, field allowlists, routes, or SEO is a `page-spec.json`-only edit. Authorized published text/image overrides belong in Sanity only when the integration is present and only for fields explicitly allowlisted by the PageSpec.
+- If a required copy key or field is missing, report it instead of inventing copy. Copy changes belong in `prototype/copy.json` and `src/static-data`; structure, routes, and SEO changes belong in `page-spec.json`. Sanity overrides only allowlisted fields when `integrations.sanity` is present.
 
 ## Multi-page and integrations
 
@@ -68,7 +66,7 @@ Use only the fields specified in the schema/example.
 
 - Each page has a unique `id`, a `path`, a `name`, its own `sections`, and optional page-level `seo`. Every page path must appear in `acceptance.routes`, and the set must include a page with path `/`.
 
-- Multi-page tasks are tagged `[page:<pageId>] [section:<sectionId>]`. Page-scoped components and copy modules live under the page id (for example `src/components/about/hero/` and `src/i18n/sections/about/hero.ts`).
+- Multi-page tasks are tagged `[page:<pageId>] [section:<sectionId>]`. Page-scoped components live under the page id (for example `src/components/about/hero/`). Copy keys are resolved from `src/static-data` and may be nested by page and section.
 
 - Sanity is opt-in: integration is allowed only when `integrations.sanity` is present in the PageSpec. Without it, do not add Sanity dependencies, imports, environment variables, schemas, or queries. When enabled, Sanity is an override layer for allowlisted copy and supporting images only; it must not control page structure, routes, SEO, layout, links, or technical settings.
 
