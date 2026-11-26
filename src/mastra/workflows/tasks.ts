@@ -283,6 +283,7 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
 export async function ensureAgentWorkspace(
   sourceRoot: string,
   worktreePath: string,
+  skills: string[] = [],
 ): Promise<void> {
   const target = join(worktreePath, ".opencode");
   await mkdir(target, { recursive: true });
@@ -291,8 +292,17 @@ export async function ensureAgentWorkspace(
     force: true,
   });
 
-  for (const skill of ["prototype-to-astro", "astro-production", "workflow-handoff"]) {
-    await cp(join(sourceRoot, ".opencode", "skills", skill), join(target, "skills", skill), {
+  const requested = new Set([
+    "prototype-to-astro",
+    "astro-production",
+    "workflow-handoff",
+    ...skills,
+  ]);
+  for (const skill of requested) {
+    if (!/^[a-z0-9-]+$/.test(skill)) continue;
+    const source = join(sourceRoot, ".opencode", "skills", skill);
+    if (!existsSync(source)) continue;
+    await cp(source, join(target, "skills", skill), {
       recursive: true,
       force: true,
     });

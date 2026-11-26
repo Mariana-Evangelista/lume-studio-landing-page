@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
 import { EngineFailureError } from "../../../../src/engine/failures/failure";
@@ -36,18 +38,39 @@ describe("buildTaskPlan", () => {
       dependsOn: ["01-foundation"],
     });
     expect(tasks.tasks[1]?.files.owned).toContain("src/components/sections/hero/**");
+    expect(tasks.tasks[0]?.files.owned).not.toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.files.readOnly).toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/content:materialize/);
+    expect(tasks.tasks[3]?.files.owned).toContain("tests/project/seo.spec.ts");
     expect(tasks.tasks[4]).toMatchObject({
       agent: "qa-reviewer",
       dependsOn: ["01-foundation", "02-hero", "03-features", "04-seo-assets-404"],
     });
+    expect(tasks.tasks[4]?.files.owned).toEqual([
+      "tests/utils/navigation.ts",
+      "tests/utils/visual.ts",
+      "tests/project/e2e/**",
+    ]);
     expect(tasks.tasks[5]).toMatchObject({
       agent: "cro-auditor",
       dependsOn: ["05-e2e-and-gates"],
     });
+    expect(tasks.tasks[5]?.files.owned).toEqual([".workflow/cro-report.json"]);
     for (const task of tasks.tasks) {
       expect(task.files.owned.length).toBeGreaterThan(0);
       expect(task.files.owned.join(" ")).not.toContain("src/engine/");
       expect(task.files.owned.join(" ")).not.toContain("package.json");
+    }
+  });
+
+  it("references only skills installed in the workspace", () => {
+    const installed = new Set(readdirSync(join(process.cwd(), ".opencode", "skills")));
+    const tasks = buildTaskPlan(spec(), CHANGE_ID);
+
+    for (const task of tasks.tasks) {
+      for (const skill of task.skills) {
+        expect(installed.has(skill)).toBe(true);
+      }
     }
   });
 
@@ -70,6 +93,10 @@ describe("buildTaskPlan", () => {
     expect(sanity).toBeDefined();
     expect(sanity?.dependsOn).toContain("01-foundation");
     expect(sanity?.dependsOn).toContain("04-seo-assets-404");
+    expect(sanity?.files.owned).toContain("src/pages/preview/**");
+    expect(sanity?.files.owned).toContain("src/pages/admin/**");
+    expect(sanity?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
+    expect(sanity?.files.owned).not.toContain("src/static-data/index.ts");
     expect(tasks.tasks.at(-1)?.agent).toBe("cro-auditor");
   });
 

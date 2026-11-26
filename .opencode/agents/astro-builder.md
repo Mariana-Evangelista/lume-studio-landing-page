@@ -1,7 +1,7 @@
 ---
 description: Implements Astro sections, layouts, behavior scripts and product tests from the design manifest.
 mode: primary
-steps: 80
+steps: 120
 permissions:
   - action: "*"
     resource: "*"
@@ -151,6 +151,7 @@ Implement only the files owned by the current task. Read `.workflow/task.json` a
 - Never read `prototype/**`. Use only `.workflow/task.json`, `.workflow/design-manifest*.json`, `.workflow/design-report.json`, `src/static-data`, and repository source.
 - Use Astro for static content and React only for interactive islands. Do not hydrate a component without a real interaction.
 - Use Tailwind utilities and `@theme` tokens. Never add `<style>` blocks, inline `style` attributes or additional CSS files; `src/styles/global.css` is the only product CSS file.
+- `src/styles/global.css` is generated from the design tokens with `npm run content:materialize`. Never edit it directly. If a tool denies a write, do not retry the same call; use the sanctioned generator or report the denial in the handoff.
 - Use relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) and canonical utilities. Never use `px` or arbitrary Tailwind values that contain `px`.
 - Never use `set:html`, inline scripts or inline event handlers. Add typed behavior modules under `src/scripts` and import them.
 - Write no comments in product code. Use English, semantic identifiers and names.
@@ -162,5 +163,5 @@ Implement only the files owned by the current task. Read `.workflow/task.json` a
 - Never run git. Never edit package/config/prototype/page-spec files.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
 - Run `npm run format`, then `npm run check:code-quality` before writing the handoff. The quality gate prints the canonical class to use for each arbitrary value.
-- Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items before optional cleanup. If you are close to the step limit, write it immediately and finish.
+- Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items before optional cleanup. Reserve enough steps for the handoff, and write it immediately if you are close to the step limit.
 - If blocked, set `status: "blocked"` and explain; do not guess.

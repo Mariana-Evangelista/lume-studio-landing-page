@@ -75,6 +75,23 @@ function errorText(error: unknown): string {
   return [value.message, value.stdout, value.stderr].filter(Boolean).join("\n");
 }
 
+function agentResponseText(response: unknown): string {
+  if (typeof response === "string") {
+    return response;
+  }
+  if (response && typeof response === "object" && "text" in response) {
+    const text = (response as { text?: unknown }).text;
+    if (typeof text === "string") {
+      return text;
+    }
+  }
+  try {
+    return JSON.stringify(response);
+  } catch {
+    return "";
+  }
+}
+
 async function recordFailure(
   input: Input,
   attempt: number,
@@ -249,7 +266,7 @@ export const implementAndGateStep = createStep({
       return failureResult(inputData, attempt, failure);
     }
 
-    await ensureAgentWorkspace(process.cwd(), inputData.worktreePath);
+    await ensureAgentWorkspace(process.cwd(), inputData.worktreePath, task.skills);
     await copyDesignArtifacts(process.cwd(), inputData.worktreePath);
 
     const manifestPath = resolveDesignManifestPath(
@@ -292,7 +309,19 @@ export const implementAndGateStep = createStep({
         });
 
         try {
-          await agent.generate(prompt);
+          const response = await agent.generate(prompt);
+          if (/Maximum steps for this agent/i.test(agentResponseText(response))) {
+            const failure = await recordFailure(
+              inputData,
+              attempt,
+              "agent-step-limit",
+              "agent.generate",
+              new Error("The agent reached its maximum step limit before completing the handoff."),
+              "engine",
+            );
+            await recordStopFailure(inputData, attempt, round, failure, commitSha);
+            return failureResult(inputData, attempt, failure, commitSha);
+          }
         } catch (error) {
           const failure = await recordFailure(inputData, attempt, "agent", task.agent, error);
           await recordStopFailure(inputData, attempt, round, failure, commitSha);

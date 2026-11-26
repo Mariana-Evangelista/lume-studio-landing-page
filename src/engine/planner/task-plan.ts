@@ -21,6 +21,8 @@ const PROTECTED_PREFIXES = [
   "prototype/",
 ];
 
+const GENERATED_OWNED_PREFIXES = ["src/styles/"];
+
 const PROTECTED_PATHS = [
   "page-spec.json",
   "page-spec.schema.json",
@@ -214,6 +216,9 @@ function assertCoverage(
       if (isProtected(owned)) {
         issues.push(`Task "${task.id}" owns protected path "${owned}".`);
       }
+      if (GENERATED_OWNED_PREFIXES.some((prefix) => owned.startsWith(prefix))) {
+        issues.push(`Task "${task.id}" owns generated path "${owned}".`);
+      }
     }
   }
 
@@ -269,24 +274,28 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         owned: [
           "src/layouts/**",
           "src/pages/**",
-          "src/styles/global.css",
           "src/static-data/**",
           "src/components/seo/**",
           "src/components/sections/**",
           "tests/project/fixtures/**",
         ],
-        readOnly: ["page-spec.json", ".workflow/design-manifests/**", "prototype/**"],
+        readOnly: [
+          "page-spec.json",
+          "src/styles/global.css",
+          ".workflow/design-manifests/**",
+          "prototype/**",
+        ],
       },
       acceptance: [
         "The project builds with npm run build.",
         `Sections render in PageSpec order: ${allSectionIds.join(", ")}.`,
         "Visible copy resolves from src/static-data for every copyKey.",
-        "Global tokens and layout styles live in src/styles/global.css.",
+        "Global theme tokens are generated with npm run content:materialize; do not edit src/styles/global.css directly.",
         "SEO head renders title and description from the PageSpec.",
         "npm run check:code-quality passes for the touched files.",
       ],
       behaviors: sectionBehaviorsAll.map((behavior) => behavior.id),
-      skills: ["astro", "tailwind-canonical", "static-data-copy", "design-manifest"],
+      skills: ["prototype-to-astro", "astro-production", "building-components", "frontend-design"],
       quality: quality(),
       dependsOn: [],
       status: "pending",
@@ -326,13 +335,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
             ),
           ],
           behaviors,
-          skills: [
-            "astro",
-            "tailwind-canonical",
-            "static-data-copy",
-            "design-manifest",
-            "playwright-visual",
-          ],
+          skills: ["astro-production", "building-components", "frontend-design", "playwright-cli"],
           quality: quality(),
           dependsOn: [foundationId],
           status: "pending",
@@ -386,7 +389,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "npm run build and npm run check:security pass.",
       ],
       behaviors: [],
-      skills: ["astro", "seo", "tailwind-canonical", "playwright-visual"],
+      skills: ["seo-audit", "web-design-guidelines"],
       quality: quality(),
       dependsOn: [foundationId],
       status: "pending",
@@ -410,8 +413,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         files: {
           owned: [
             "src/sanity/**",
-            "src/pages/preview.astro",
-            "src/static-data/index.ts",
+            "src/pages/preview/**",
+            "src/pages/admin/**",
             "tests/project/sanity-resolver.spec.ts",
           ],
           readOnly: [
@@ -432,7 +435,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "npm run build and npm run check:imports pass.",
         ],
         behaviors: [],
-        skills: ["sanity", "astro", "static-data-copy", "seo"],
+        skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
         quality: quality(),
         dependsOn: [foundationId, seoId],
         status: "pending",
@@ -470,7 +473,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
       ],
       behaviors: [],
-      skills: ["playwright-visual", "static-data-copy", "astro"],
+      skills: ["playwright-cli", "web-design-guidelines"],
       quality: quality(),
       dependsOn: [foundationId, ...sectionTaskIds, seoId, ...(sanityId ? [sanityId] : [])],
       status: "pending",
@@ -490,7 +493,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         pageId: pages[0]?.pageId ?? "index",
         sectionId: "global",
         files: {
-          owned: [`docs/cro/${spec.project.id}-audit.md`],
+          owned: [".workflow/cro-report.json"],
           readOnly: [
             "page-spec.json",
             "src/pages/**",
@@ -501,10 +504,10 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         },
         acceptance: [
           "A written CRO audit covers hierarchy, CTA clarity, trust and mobile reading order.",
-          "The audit records findings without editing product files.",
+          "The audit is written to .workflow/cro-report.json without editing product files.",
         ],
         behaviors: [],
-        skills: ["cro", "astro"],
+        skills: ["landing-page-conversion-audit"],
         quality: quality(),
         dependsOn: [qaId],
         status: "pending",

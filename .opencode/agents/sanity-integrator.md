@@ -1,7 +1,7 @@
 ---
 description: Adds the Sanity schema, server-side client and content resolver with static-data fallback. Only used when integrations.sanity exists.
 mode: primary
-steps: 40
+steps: 60
 permissions:
   - action: "*"
     resource: "*"
@@ -52,6 +52,9 @@ permissions:
     resource: "public/_headers"
     effect: allow
   - action: edit
+    resource: "tests/project/sanity-resolver.spec.ts"
+    effect: allow
+  - action: edit
     resource: "src/static-data/**"
     effect: deny
   - action: edit
@@ -71,6 +74,18 @@ permissions:
     effect: allow
   - action: skill
     resource: "sanity-migration"
+    effect: allow
+  - action: skill
+    resource: "astro-production"
+    effect: allow
+  - action: skill
+    resource: "building-components"
+    effect: allow
+  - action: skill
+    resource: "frontend-design"
+    effect: allow
+  - action: skill
+    resource: "seo-audit"
     effect: allow
 ---
 

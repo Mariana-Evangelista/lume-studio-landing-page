@@ -31,6 +31,26 @@ describe("failure classification", () => {
     expect(result.source).toBe("engine");
   });
 
+  it("classifies agent step exhaustion as an engine failure", () => {
+    const result = classifyFailure({
+      gate: "agent-step-limit",
+      command: "agent.generate",
+      message: "Maximum steps for this agent have been reached.",
+    });
+
+    expect(result.source).toBe("engine");
+  });
+
+  it("classifies permission denied on an owned contract as an engine failure", () => {
+    const result = classifyFailure({
+      gate: "agent",
+      command: "edit",
+      message: "Permission denied: edit src/styles/global.css",
+    });
+
+    expect(result.source).toBe("engine");
+  });
+
   it("classifies a lint rule violation as a code failure", () => {
     const result = classifyFailure({
       gate: "implement",
