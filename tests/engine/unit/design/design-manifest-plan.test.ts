@@ -106,23 +106,19 @@ describe("generateDesignManifests", () => {
 });
 
 describe("design manifest selection", () => {
-  it("prefers the page manifest and falls back to the legacy manifest", async () => {
+  it("requires a page manifest for non-home pages and allows the home legacy fallback", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "manifest-select-"));
     try {
       await mkdir(join(worktree, ".workflow"), { recursive: true });
       await writeFile(join(worktree, LEGACY_DESIGN_MANIFEST_PATH), "{}");
 
-      expect(selectDesignManifestPath(worktree, "about")).toBe(
-        LEGACY_DESIGN_MANIFEST_PATH,
-      );
+      expect(selectDesignManifestPath(worktree, "about")).toBe(pageDesignManifestPath("about"));
+      expect(selectDesignManifestPath(worktree, "home")).toBe(LEGACY_DESIGN_MANIFEST_PATH);
 
       await mkdir(join(worktree, ".workflow", "design-manifests"), {
         recursive: true,
       });
-      await writeFile(
-        join(worktree, pageDesignManifestPath("about")),
-        "{}",
-      );
+      await writeFile(join(worktree, pageDesignManifestPath("about")), "{}");
 
       expect(selectDesignManifestPath(worktree, "about")).toBe(
         ".workflow/design-manifests/about.json",
@@ -130,9 +126,7 @@ describe("design manifest selection", () => {
       expect(resolveDesignManifestPath(worktree, "about")).toBe(
         ".workflow/design-manifests/about.json",
       );
-      expect(resolveDesignManifestPath(worktree, "home")).toBe(
-        LEGACY_DESIGN_MANIFEST_PATH,
-      );
+      expect(resolveDesignManifestPath(worktree, "home")).toBe(LEGACY_DESIGN_MANIFEST_PATH);
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -145,9 +139,7 @@ describe("design manifest selection", () => {
         ".workflow/design-manifests/about.json",
       );
       expect(resolveDesignManifestPath(worktree, "about")).toBeUndefined();
-      expect(selectDesignManifestPath(worktree)).toBe(
-        LEGACY_DESIGN_MANIFEST_PATH,
-      );
+      expect(selectDesignManifestPath(worktree)).toBe(LEGACY_DESIGN_MANIFEST_PATH);
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -209,10 +201,7 @@ describe("copyDesignArtifacts", () => {
       await mkdir(join(source, ".workflow", "design-manifests"), {
         recursive: true,
       });
-      await mkdir(
-        join(source, ".workflow", "prototype-screenshots", "home"),
-        { recursive: true },
-      );
+      await mkdir(join(source, ".workflow", "prototype-screenshots", "home"), { recursive: true });
       await writeFile(
         join(source, ".workflow", "design-manifests", "home.json"),
         '{"page":"home"}',
@@ -237,9 +226,9 @@ describe("copyDesignArtifacts", () => {
           "utf8",
         ),
       ).toBe("png");
-      expect(
-        await readFile(join(worktree, ".workflow", "design-report.json"), "utf8"),
-      ).toContain("qualityGateResult");
+      expect(await readFile(join(worktree, ".workflow", "design-report.json"), "utf8")).toContain(
+        "qualityGateResult",
+      );
     } finally {
       await rm(source, { recursive: true, force: true });
       await rm(worktree, { recursive: true, force: true });
