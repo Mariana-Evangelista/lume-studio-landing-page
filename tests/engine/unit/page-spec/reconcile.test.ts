@@ -94,6 +94,33 @@ describe("completeGeneratedPageSpec", () => {
     expect(result.spec.content.sections[0]?.copyKey).toBe("pages.index.sections.hero");
   });
 
+  it("takes section type, order and source from rules and the prototype", () => {
+    const input = spec();
+    input.content.sections = [
+      { id: "hero", type: "generated", order: 9, copyKey: "hero", responsive: {} },
+    ];
+
+    const result = completeGeneratedPageSpec(
+      input,
+      prototype({
+        copy: {
+          pages: { index: { sections: { hero: { headline: "Hello" } } } },
+        },
+      }),
+      rules({
+        global: [{ id: "hero", type: "hero", order: 0, copyKey: "hero" }],
+      }),
+      { hasNotFoundPage: false },
+    );
+
+    expect(result.spec.content.sections[0]).toMatchObject({
+      id: "hero",
+      type: "hero",
+      order: 0,
+      source: "index.html",
+    });
+  });
+
   it("omits a rules-only section without copy and reports a warning", () => {
     const input = spec();
     input.content.sections = [

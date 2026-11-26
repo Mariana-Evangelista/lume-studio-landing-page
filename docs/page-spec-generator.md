@@ -39,8 +39,10 @@ The command:
 3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/` and the optional `design-report.json`.
 4. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
 5. Calls the `page-spec-generator` agent through the ACP workflow adapter.
-6. Parses only JSON, then validates with `PageSpecV2Schema` and `validatePageSpecV2`.
-7. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
+6. Parses only JSON, then applies deterministic facts from `rules.md`: project, locales, routes, SEO, libraries, deployment and acceptance.
+7. Reconciles prototype and rules sections against visible copy, and adds standard behaviors for known prototype data attributes.
+8. Validates with `PageSpecV2Schema`, `validatePageSpecV2` and `validateSpecContent`.
+9. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
 
 `--dry-run` still runs the agent and validation; it only skips the write.
 
@@ -190,8 +192,9 @@ The command:
 ### Rules of thumb
 
 - State routes once, in the same localized form the site serves: default locale unprefixed, other locales under `/<locale>/...`.
-- Every `copyKey` must exist in `prototype/copy.json`. Do not describe copy values in `rules.md`.
+- Every `copyKey` must resolve to visible copy in `prototype/copy.json`. Guidance-only entries are never valid copy keys. Do not describe copy values in `rules.md`.
 - `source` is relative to the prototype root: `index.html`, `about.html`, `pt-br/index.html`.
+- State project, locale, route, SEO, library and deployment facts once in their dedicated sections. The command is authoritative for those fields.
 - Omit Sanity unless the site actually uses it. When present, `@sanity/client` must be allowed.
 - Omit `## 404` when the site has no localized 404 copy. The command adds the template default when `src/pages/404.astro` exists.
 - Missing facts produce an error list, not invented values.
@@ -203,7 +206,9 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 - The written file starts with `"$schema": "./page-spec.schema.json"` and `"schemaVersion": 2`.
 - The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
 - The normalized, defaulted document is what gets written.
+- Project, locale, route, SEO, library, deployment and acceptance facts stated in `rules.md` override the agent response. Section type, order and source come from the `## Sections` table and the matching prototype page.
 - After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command.
+- Known prototype signals are converted to standard behaviors: `[data-faq-btn]`, `[data-drop-toggle]`, `[data-menu-btn]`, `[data-video-ctrl]` and `[data-hero-video]`. URLs in `rules.md` described as opening in a new tab also become standard behaviors. Custom behaviors remain agent-authored.
 - The command adds `notFound` from `DEFAULT_NOT_FOUND_COPY` (merged with `rules.md` and any existing value) when `src/pages/404.astro` exists. The materializer writes that copy into `site-content`, so the 404 page works without builder edits.
 - Copy values are never added to the PageSpec. Sections reference `copyKey` only.
 - Existing files are refused without `--force`.

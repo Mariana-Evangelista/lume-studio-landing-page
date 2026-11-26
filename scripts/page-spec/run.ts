@@ -1,10 +1,12 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { validateSpecContent } from "../../src/engine/validators/spec-content";
+import { applyBehaviorRecipes } from "./behaviors";
 import { PageSpecGeneratorError } from "./errors";
 import { collectPrototypePackage, readRulesFile } from "./inputs";
 import type { PageSpecGeneratorOptions } from "./options";
 import { parseGeneratorResponse, serializePageSpec, validateGeneratedPageSpec } from "./output";
+import { applyRulesFacts, parseRulesFacts } from "./facts";
 import { buildPageSpecPrompt } from "./prompt";
 import { completeGeneratedPageSpec } from "./reconcile";
 import { parseRulesNotFound, parseRulesSections } from "./rules";
@@ -62,10 +64,16 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const completed = completeGeneratedPageSpec(parsed.data, prototype, parseRulesSections(rules), {
-    hasNotFoundPage: existsSync(join(cwd, "src/pages/404.astro")),
-    rulesNotFound: parseRulesNotFound(rules),
-  });
+  const deterministicSpec = applyRulesFacts(parsed.data, parseRulesFacts(rules));
+  const completed = completeGeneratedPageSpec(
+    deterministicSpec,
+    prototype,
+    parseRulesSections(rules),
+    {
+      hasNotFoundPage: existsSync(join(cwd, "src/pages/404.astro")),
+      rulesNotFound: parseRulesNotFound(rules),
+    },
+  );
   warnings.push(...completed.warnings);
 
   if (completed.errors.length > 0) {
@@ -76,7 +84,11 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const completedSpec = validateGeneratedPageSpec(completed.spec);
+  const generatedSpec = {
+    ...completed.spec,
+    behaviors: applyBehaviorRecipes(completed.spec.behaviors, prototype.pages, rules),
+  };
+  const completedSpec = validateGeneratedPageSpec(generatedSpec);
   const contentIssues = validateSpecContent(completedSpec.data, cwd);
 
   if (contentIssues.length > 0) {

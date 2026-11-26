@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { PageSpecV2Schema } from "../../src/engine/schemas/page-spec-v2";
-import { collectCopyKeys, type PrototypePackageInput } from "./inputs";
+import {
+  collectGuidanceCopyKeys,
+  collectVisibleCopyKeys,
+  type PrototypePackageInput,
+} from "./inputs";
 
 export type PageSpecPromptInput = {
   rules: string;
@@ -58,7 +62,8 @@ function renderPageSources(pages: PrototypePackageInput["pages"]): string[] {
 
 export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
   const { rules, prototype } = input;
-  const copyKeys = collectCopyKeys(prototype.copy);
+  const visibleCopyKeys = collectVisibleCopyKeys(prototype.copy);
+  const guidanceCopyKeys = collectGuidanceCopyKeys(prototype.copy);
   const report = summarizeDesignReport(prototype.report);
 
   const lines: string[] = [
@@ -71,6 +76,8 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     '- If any required fact is absent from rules.md, return {"missing": ["<fact> is required in rules.md under <section>", ...]} instead of a PageSpec. Never guess.',
     "- Required facts: project id, name, siteType, baseUrl, default locale and locales; every route; every page id, path and name for institutional sites; every section id, type, order and copy key; SEO title, description and canonical; libraries.allowed; deployment mode; acceptance routes.",
     "- Never invent copy, copy keys, routes, SEO text, locales, integrations, behaviors, analytics events or viewport sizes. Only use facts stated in rules.md or evidenced by the prototype structure.",
+    "- The command applies project, locale, route, SEO, library, deployment and acceptance facts from rules.md after generation. Return those facts, but do not infer alternatives.",
+    "- The command also takes section type, order and source from rules.md and the prototype, adds standard behaviors for known data attributes and new-tab URLs, and supplies notFound when needed. Those values are replaced.",
     "- Copy values live only in copy.json. Reference a key with copyKey and never include copy values or the legacy section copy field.",
     "- Page sources are relative to the prototype root: use the page source paths exactly as listed below. Never prefix them with the root directory.",
     "- Use only fields from the schema below. Set schemaVersion to 2.",
@@ -98,11 +105,17 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     `Screenshots: ${prototype.screenshots.length > 0 ? prototype.screenshots.join(", ") : "(none)"}`,
     "",
     ...renderPageSources(prototype.pages),
-    "## copy.json leaf keys",
+    "## copy.json visible keys",
     "",
-    "Copy values are intentionally omitted. Use these key paths only; a section copyKey must be one of them.",
+    "Copy values are intentionally omitted. A section copyKey must be one of these visible keys.",
     "",
-    ...copyKeys.map((key) => `- ${key}`),
+    ...(visibleCopyKeys.length > 0 ? visibleCopyKeys.map((key) => `- ${key}`) : ["(none)"]),
+    "",
+    "## copy.json guidance-only keys",
+    "",
+    "These entries contain guidance, not rendered copy. Never use them as a section copyKey.",
+    "",
+    ...(guidanceCopyKeys.length > 0 ? guidanceCopyKeys.map((key) => `- ${key}`) : ["(none)"]),
     "",
     "## design-report.json summary",
     "",

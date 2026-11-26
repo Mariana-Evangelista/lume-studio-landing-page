@@ -34,6 +34,8 @@ Required facts:
 
 Never invent copy, copy keys, routes, locales, SEO text, integrations, behaviors, analytics events or viewport sizes. A missing fact is a failure, not a guess.
 
+The command applies deterministic facts from `rules.md` after generation: project, locales, routes, SEO, libraries, deployment and acceptance. Section type, order and source come from the `## Sections` table and the matching prototype page. Return those facts, but do not infer alternatives.
+
 ## Top-level fields
 
 | Field | Contract |
@@ -53,7 +55,7 @@ Never invent copy, copy keys, routes, locales, SEO text, integrations, behaviors
 ## Copy
 
 - Copy values live only in `prototype/copy.json`.
-- A section references copy with `copyKey`. The key must exist in `copy.json`.
+- A section references copy with `copyKey`. The key must resolve to visible copy in `copy.json`; guidance-only entries are invalid.
 - Never use the legacy section `copy` field.
 - Never re-type user-facing strings in the PageSpec.
 - Multi-locale projects keep per-locale copy in `copy.json`; the PageSpec stays locale-agnostic.
@@ -85,7 +87,7 @@ Each behavior declares:
 - `target`, `action` and `expectedResult`.
 - Optional `accessibilityAssertion` and `analyticsEvent`.
 
-Only add behaviors evidenced by the prototype or stated in `rules.md`.
+Only add behaviors evidenced by the prototype or stated in `rules.md`. The command replaces known prototype signals with standard recipes: `[data-faq-btn]`, `[data-drop-toggle]`, `[data-menu-btn]`, `[data-video-ctrl]` and `[data-hero-video]`. URLs in `rules.md` described as opening in a new tab also become standard behaviors. Describe only custom interactions.
 
 ## Libraries and integrations
 
@@ -116,7 +118,10 @@ Only add behaviors evidenced by the prototype or stated in `rules.md`.
 
 The command runs, in order:
 
-1. `PageSpecV2Schema.safeParse` for shape and types.
-2. `validatePageSpecV2` for semantic rules: duplicate ids, paths and routes; page paths missing from `acceptance.routes`; `siteType` mismatch; missing home page; locale prefixes; locale coverage; library overlap; Sanity pairing.
+1. Applies deterministic facts from `rules.md` and standard behavior recipes.
+2. Reconciles prototype and rules sections against visible `copy.json` keys and supplies `notFound` when the template has a 404 page.
+3. `PageSpecV2Schema.safeParse` for shape and types.
+4. `validatePageSpecV2` for semantic rules: duplicate ids, paths and routes; page paths missing from `acceptance.routes`; `siteType` mismatch; missing home page; locale prefixes; locale coverage; library overlap; Sanity pairing.
+5. `validateSpecContent` for visible copy and required 404 content.
 
-Invalid output is reported and never written. `page-spec.json` is written only after both validations pass. Use `--dry-run` to inspect the normalized JSON.
+Invalid output is reported and never written. `page-spec.json` is written only after all validations pass. Use `--dry-run` to inspect the normalized JSON.

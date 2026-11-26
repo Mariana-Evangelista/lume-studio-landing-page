@@ -160,6 +160,7 @@ function resolveCopyKey(
   pageId: string,
   rule?: RulesSection,
 ): string | undefined {
+  if (rule?.copyKey && hasDirectVisibleText(copy, rule.copyKey)) return rule.copyKey;
   if (section.copyKey && hasDirectVisibleText(copy, section.copyKey)) return section.copyKey;
 
   return findVisibleCopyKey(copy, copyCandidates(section.id, pageKey, pageId, section, rule));
@@ -180,15 +181,20 @@ function reconcilePage(
   for (const section of target.sections) {
     const rule = rulesById.get(section.id);
     const inPrototype = prototypeIds.has(section.id);
+    const deterministic: ContentSectionV2 = {
+      ...section,
+      ...(rule ? { type: rule.type, order: rule.order } : {}),
+      ...(target.prototype ? { source: target.prototype.file } : {}),
+    };
 
     if (section.copy) {
-      result.push(section);
+      result.push(deterministic);
       continue;
     }
 
-    const copyKey = resolveCopyKey(copy, section, target.key, target.label, rule);
+    const copyKey = resolveCopyKey(copy, deterministic, target.key, target.label, rule);
     if (copyKey) {
-      result.push({ ...section, copyKey });
+      result.push({ ...deterministic, copyKey });
       continue;
     }
 
@@ -196,7 +202,7 @@ function reconcilePage(
       errors.push(
         `Prototype section "${section.id}" in ${target.key} has no visible copy in prototype/copy.json.`,
       );
-      result.push(section);
+      result.push(deterministic);
       continue;
     }
 
@@ -225,6 +231,7 @@ function reconcilePage(
       order: order >= 0 ? order : 0,
       copyKey: rule?.copyKey ?? id,
       responsive: {},
+      ...(target.prototype ? { source: target.prototype.file } : {}),
     };
     const copyKey = resolveCopyKey(copy, section, target.key, target.label, rule);
 

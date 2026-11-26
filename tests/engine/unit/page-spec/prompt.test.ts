@@ -1,13 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  collectCopyKeys,
-  collectPrototypePackage,
-} from "../../../../scripts/page-spec/inputs";
-import {
-  buildPageSpecPrompt,
-  summarizeDesignReport,
-} from "../../../../scripts/page-spec/prompt";
+import { collectCopyKeys, collectPrototypePackage } from "../../../../scripts/page-spec/inputs";
+import { buildPageSpecPrompt, summarizeDesignReport } from "../../../../scripts/page-spec/prompt";
 
 const MULTIPAGE_ROOT = join(process.cwd(), "tests", "engine", "fixtures", "prototype-multipage");
 const SINGLE_PAGE_ROOT = join(process.cwd(), "tests", "engine", "fixtures", "prototype");
@@ -52,6 +46,33 @@ describe("PageSpec prompt", () => {
     expect(prompt).toContain("Editorial SaaS with warm neutrals");
     expect(prompt).toContain("effectiveTokens");
     expect(prompt).not.toContain("researchCoverage");
+  });
+
+  it("separates visible copy keys from guidance-only keys", () => {
+    const prompt = buildPageSpecPrompt({
+      rules: "rules",
+      prototype: {
+        root: "prototype",
+        entry: "index.html",
+        copy: {
+          hero: { headline: "Hello" },
+          about: { guidance: "Only guidance" },
+        },
+        pages: [],
+        screenshots: [],
+        warnings: [],
+      },
+    });
+
+    const visible = prompt.slice(
+      prompt.indexOf("## copy.json visible keys"),
+      prompt.indexOf("## copy.json guidance-only keys"),
+    );
+    const guidance = prompt.slice(prompt.indexOf("## copy.json guidance-only keys"));
+
+    expect(visible).toContain("- hero.headline");
+    expect(visible).not.toContain("- about.guidance");
+    expect(guidance).toContain("- about.guidance");
   });
 });
 

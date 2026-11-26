@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import fg from "fast-glob";
+import { findCopyEntry, hasVisibleText } from "../../src/engine/validators/copy-content";
 import { validatePrototypePackage } from "../design/prototype-package";
 import { PageSpecGeneratorError } from "./errors";
 
@@ -94,6 +95,21 @@ export function collectCopyKeys(copy: Record<string, unknown>, prefix = ""): str
   }
 
   return keys.sort((first, second) => first.localeCompare(second));
+}
+
+function isGuidanceKey(key: string): boolean {
+  return key === "guidance" || key.endsWith(".guidance");
+}
+
+export function collectVisibleCopyKeys(copy: Record<string, unknown>): string[] {
+  return collectCopyKeys(copy).filter(
+    (key) => !isGuidanceKey(key) && hasVisibleText(findCopyEntry(copy, key)),
+  );
+}
+
+export function collectGuidanceCopyKeys(copy: Record<string, unknown>): string[] {
+  const visible = new Set(collectVisibleCopyKeys(copy));
+  return collectCopyKeys(copy).filter((key) => !visible.has(key));
 }
 
 export async function collectPrototypePackage(root: string): Promise<PrototypePackageInput> {
