@@ -2,6 +2,7 @@ import { createStep } from "@mastra/core/workflows";
 import { runBehaviorGate } from "./behavior-gate";
 import { FinalGateSchema } from "./loop-steps";
 import { writeGateError } from "../tasks";
+import { toGateError } from "./gate-utils";
 
 export const runBehaviorGateStep = createStep({
   id: "run-behavior-gate",
@@ -23,13 +24,25 @@ export const runBehaviorGateStep = createStep({
     }
 
     console.warn("⚠️ [run-behavior-gate] Behavior test failed.");
-    if (result.gateError) {
-      await writeGateError(inputData.worktreePath, result.gateError);
-    }
+    const recorded =
+      result.gateError ??
+      toGateError({
+        gate: "behavior",
+        command: result.command,
+        summary: result.summary,
+      });
+    const gateError = {
+      ...recorded,
+      attempt: inputData.attempts > 0 ? inputData.attempts : undefined,
+      recordedAt: recorded.recordedAt ?? new Date().toISOString(),
+    };
+    const gateErrors = await writeGateError(inputData.worktreePath, gateError);
 
     return {
       ...inputData,
       gateError: result.summary,
+      gateErrors,
+      failureSource: gateError.source,
     };
   },
 });

@@ -45,6 +45,18 @@ describe("step schemas tolerate legacy payloads without attempts", () => {
     expect(OpenPrInputSchema.parse(finalGatePayload).attempts).toBe(0);
   });
 
+  it("defaults the failure history to an empty list", () => {
+    expect(FinalGateSchema.parse(finalGatePayload).gateErrors).toEqual([]);
+    expect(FinalCheckInputSchema.parse(finalCheckPayload).gateErrors).toEqual([]);
+    expect(OpenPrInputSchema.parse(finalGatePayload).gateErrors).toEqual([]);
+  });
+
+  it("keeps the failure source optional for legacy payloads", () => {
+    expect(FinalGateSchema.parse(finalGatePayload).failureSource).toBeUndefined();
+    expect(FinalCheckInputSchema.parse(finalCheckPayload).failureSource).toBeUndefined();
+    expect(OpenPrInputSchema.parse(finalGatePayload).failureSource).toBeUndefined();
+  });
+
   it("preserves an attempts value that is present", () => {
     expect(OpenPrInputSchema.parse({ ...finalGatePayload, attempts: 2 }).attempts).toBe(2);
   });

@@ -1,9 +1,20 @@
 import { z } from "zod";
+import { FailureSourceSchema } from "../failures/failure";
+import { GateErrorSchema } from "./gate-error";
 
 export const TaskStatusSchema = z.enum([
-  "validated", "planned", "worktree-created", "implementing",
-  "validating", "pr-open", "awaiting-review", "changes-requested",
-  "approved", "merged", "completed", "failed",
+  "validated",
+  "planned",
+  "worktree-created",
+  "implementing",
+  "validating",
+  "pr-open",
+  "awaiting-review",
+  "changes-requested",
+  "approved",
+  "merged",
+  "completed",
+  "failed",
 ]);
 
 export const TaskRunSchema = z.object({
@@ -22,4 +33,6 @@ export const TaskRunSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   lastError: z.string().optional(),
+  failureSource: FailureSourceSchema.optional(),
+  failureHistory: z.array(GateErrorSchema).optional(),
 });

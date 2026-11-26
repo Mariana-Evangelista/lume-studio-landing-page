@@ -1,5 +1,7 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { FailureSourceSchema } from "../../../engine/failures/failure";
+import { GateErrorSchema } from "../../../engine/schemas";
 import { normalizeBranchName } from "../../../engine/git/base-ref";
 
 export const initLoopStep = createStep({
@@ -33,11 +35,15 @@ export const initLoopStep = createStep({
     baseRef: z.string(),
     attempts: z.number(),
     gateError: z.string().optional(),
+    gateErrors: z.array(GateErrorSchema),
+    failureSource: FailureSourceSchema.optional(),
   }),
   execute: async ({ inputData }) => ({
     ...inputData,
     attempts: 0,
     gateError: undefined,
+    gateErrors: [],
+    failureSource: undefined,
   }),
 });
 
@@ -52,6 +58,8 @@ export const FinalGateSchema = z.object({
   body: z.string(),
   pageSpec: z.any(),
   gateError: z.string().optional(),
+  gateErrors: z.array(GateErrorSchema).default([]),
+  failureSource: FailureSourceSchema.optional(),
   changeId: z.string(),
   taskId: z.string(),
   // Default keeps runs suspended by older builds resumable.
@@ -75,6 +83,8 @@ export const FinalCheckInputSchema = z.object({
   // Default keeps runs suspended by older builds resumable.
   attempts: z.number().default(0),
   gateError: z.string().optional(),
+  gateErrors: z.array(GateErrorSchema).default([]),
+  failureSource: FailureSourceSchema.optional(),
   commitSha: z.string().optional(),
 });
 
@@ -88,7 +98,9 @@ export const finalCheckStep = createStep({
 
     if (inputData.gateError) {
       console.warn(
-        "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed."
+        inputData.failureSource === "engine"
+          ? "🛠️ [final-check] Engine failure detected. This run needs a template or environment fix, not another code attempt."
+          : "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed.",
       );
     }
 
@@ -101,6 +113,8 @@ export const finalCheckStep = createStep({
       body,
       pageSpec: inputData.pageSpec,
       gateError: inputData.gateError,
+      gateErrors: inputData.gateErrors,
+      failureSource: inputData.failureSource,
       pageId: inputData.pageId,
       sectionId: inputData.sectionId,
       changeId: inputData.changeId,

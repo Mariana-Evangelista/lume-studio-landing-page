@@ -3,8 +3,12 @@ import type { TaskRun, TaskStatus } from "../types/task-run";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-export type TaskRunPatch = Partial<Omit<TaskRun, "lastError">> & {
+export type TaskRunPatch = Partial<
+  Omit<TaskRun, "lastError" | "failureSource" | "failureHistory">
+> & {
   lastError?: string | null;
+  failureSource?: TaskRun["failureSource"] | null;
+  failureHistory?: TaskRun["failureHistory"] | null;
 };
 
 interface TaskRunRow {
@@ -12,9 +16,9 @@ interface TaskRunRow {
   project_id: string;
   change_id: string;
   task_id: string;
-  task_title: string,             
-  task_description: string, 
-  section_id: string,   
+  task_title: string;
+  task_description: string;
+  section_id: string;
   branch: string;
   worktree_path: string;
   base_ref: string;
@@ -26,6 +30,21 @@ interface TaskRunRow {
   created_at: string;
   updated_at: string;
   last_error: string | null;
+  failure_source: string | null;
+  failure_history: string | null;
+}
+
+function parseFailureHistory(value: string | null): TaskRun["failureHistory"] {
+  if (!value) {
+    return undefined;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as TaskRun["failureHistory"]) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export class TaskRunRepository {
@@ -54,9 +73,27 @@ export class TaskRunRepository {
         attempts INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        last_error TEXT
+        last_error TEXT,
+        failure_source TEXT,
+        failure_history TEXT
       );
     `);
+    this.ensureFailureColumns();
+  }
+
+  private ensureFailureColumns(): void {
+    const columns = this.db.prepare("PRAGMA table_info(task_runs)").all() as Array<{
+      name: string;
+    }>;
+    const names = new Set(columns.map((column) => column.name));
+
+    if (!names.has("failure_source")) {
+      this.db.exec("ALTER TABLE task_runs ADD COLUMN failure_source TEXT");
+    }
+
+    if (!names.has("failure_history")) {
+      this.db.exec("ALTER TABLE task_runs ADD COLUMN failure_history TEXT");
+    }
   }
 
   create(run: TaskRun): void {
@@ -67,8 +104,8 @@ export class TaskRunRepository {
         run_id, project_id, change_id, task_id,task_title,            
         task_description, section_id, branch, worktree_path,
         base_ref, commit_sha, pr_number, pr_url, status, attempts,
-        created_at, updated_at, last_error
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        created_at, updated_at, last_error, failure_source, failure_history
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       )
       .run(
@@ -76,8 +113,8 @@ export class TaskRunRepository {
         run.projectId,
         run.changeId,
         run.taskId,
-        run.taskTitle, 
-        run.taskDescription, 
+        run.taskTitle,
+        run.taskDescription,
         run.sectionId,
         run.branch,
         run.worktreePath,
@@ -90,14 +127,12 @@ export class TaskRunRepository {
         run.createdAt,
         run.updatedAt,
         run.lastError ?? null,
+        run.failureSource ?? null,
+        run.failureHistory ? JSON.stringify(run.failureHistory) : null,
       );
   }
 
-  updateStatus(
-    runId: string,
-    status: TaskStatus,
-    patch: TaskRunPatch = {},
-  ): void {
+  updateStatus(runId: string, status: TaskStatus, patch: TaskRunPatch = {}): void {
     this.updateRow(runId, status, patch);
   }
 
@@ -106,11 +141,7 @@ export class TaskRunRepository {
     this.updateRow(runId, undefined, patch);
   }
 
-  private updateRow(
-    runId: string,
-    status: TaskStatus | undefined,
-    patch: TaskRunPatch,
-  ): void {
+  private updateRow(runId: string, status: TaskStatus | undefined, patch: TaskRunPatch): void {
     const fields: string[] = [];
     const values: unknown[] = [];
 
@@ -138,20 +169,25 @@ export class TaskRunRepository {
       fields.push("last_error = ?");
       values.push(patch.lastError);
     }
+    if (patch.failureSource !== undefined) {
+      fields.push("failure_source = ?");
+      values.push(patch.failureSource ?? null);
+    }
+    if (patch.failureHistory !== undefined) {
+      fields.push("failure_history = ?");
+      values.push(patch.failureHistory ? JSON.stringify(patch.failureHistory) : null);
+    }
 
     fields.push("updated_at = ?");
     values.push(new Date().toISOString());
     values.push(runId);
 
-    this.db
-      .prepare(`UPDATE task_runs SET ${fields.join(", ")} WHERE run_id = ?`)
-      .run(...values);
+    this.db.prepare(`UPDATE task_runs SET ${fields.join(", ")} WHERE run_id = ?`).run(...values);
   }
 
   findById(runId: string): TaskRun | undefined {
-    const row = this.db
-      .prepare("SELECT * FROM task_runs WHERE run_id = ?")
-      .get(runId) as TaskRunRow | undefined;
+    const row = this.db.prepare("SELECT * FROM task_runs WHERE run_id = ?").get(runId) as
+      TaskRunRow | undefined;
     return row ? this.mapRow(row) : undefined;
   }
 
@@ -183,6 +219,8 @@ export class TaskRunRepository {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       lastError: row.last_error ?? undefined,
+      failureSource: (row.failure_source as TaskRun["failureSource"]) ?? undefined,
+      failureHistory: parseFailureHistory(row.failure_history),
     };
   }
 

@@ -1,3 +1,6 @@
+import type { FailureSource } from "../failures/failure";
+import type { GateError } from "../schemas/gate-error";
+
 export type TaskStatus =
   | "validated"
   | "planned"
@@ -17,9 +20,9 @@ export type TaskRun = {
   projectId: string;
   changeId: string;
   taskId: string;
-  taskTitle: string,             
-  taskDescription: string, 
-  sectionId: string,  
+  taskTitle: string;
+  taskDescription: string;
+  sectionId: string;
   branch: string;
   worktreePath: string;
   baseRef: string;
@@ -31,4 +34,6 @@ export type TaskRun = {
   createdAt: string;
   updatedAt: string;
   lastError?: string;
+  failureSource?: FailureSource;
+  failureHistory?: GateError[];
 };

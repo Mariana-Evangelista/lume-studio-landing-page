@@ -1,7 +1,9 @@
 import { createStep } from "@mastra/core/workflows";
+import type { GateError } from "../../../engine/schemas/gate-error";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import { FinalGateSchema } from "./loop-steps";
 import { writeGateError } from "../tasks";
+import { toGateError } from "./gate-utils";
 import { runVisualGate } from "./visual-gate";
 
 export const runVisualGateStep = createStep({
@@ -26,13 +28,19 @@ export const runVisualGateStep = createStep({
         .map((error) => `[${error.path}] ${error.message}`)
         .join("\n");
       const summary = `Visual Gate error: invalid PageSpec.\n${message}`;
-      await writeGateError(inputData.worktreePath, {
+      const gateError = toGateError({
         gate: "visual",
         command: "normalizePageSpec",
         summary,
-        artifacts: [],
+        source: "engine",
       });
-      return { ...inputData, gateError: summary };
+      const gateErrors = await writeGateError(inputData.worktreePath, gateError);
+      return {
+        ...inputData,
+        gateError: summary,
+        gateErrors,
+        failureSource: "engine" as const,
+      };
     }
 
     const result = await runVisualGate({
@@ -47,15 +55,27 @@ export const runVisualGateStep = createStep({
     }
 
     if (!result.ok) {
-      if (result.gateError) {
-        await writeGateError(inputData.worktreePath, result.gateError);
-      }
+      const recorded =
+        result.gateError ??
+        toGateError({
+          gate: "visual",
+          command: "prototype-section-compare",
+          summary: result.summary,
+        });
+      const gateError: GateError = {
+        ...recorded,
+        attempt: inputData.attempts > 0 ? inputData.attempts : undefined,
+        recordedAt: recorded.recordedAt ?? new Date().toISOString(),
+      };
+      const gateErrors = await writeGateError(inputData.worktreePath, gateError);
       console.warn(
         `⚠️ [run-visual-gate] Visual validation failed for section "${inputData.sectionId}".`,
       );
       return {
         ...inputData,
         gateError: `Visual Gate error (${inputData.sectionId}): ${result.summary}`,
+        gateErrors,
+        failureSource: gateError.source,
       };
     }
 

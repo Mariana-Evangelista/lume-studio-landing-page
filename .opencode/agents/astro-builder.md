@@ -106,8 +106,17 @@ permissions:
     resource: "git *"
     effect: deny
   - action: shell
+    resource: "npm ci*"
+    effect: allow
+  - action: shell
     resource: "npm install*"
-    effect: deny
+    effect: allow
+  - action: shell
+    resource: "npm rebuild*"
+    effect: allow
+  - action: shell
+    resource: "npx playwright install*"
+    effect: allow
   - action: shell
     resource: "npm uninstall*"
     effect: deny
@@ -151,6 +160,7 @@ Implement only the files owned by the current task. Read `.workflow/task.json` a
 - Single-locale projects must not create `src/i18n`, locale routes or hreflang.
 - Multi-locale projects use `src/i18n` only for routing and locale resolution; copy stays in `src/static-data/<locale>`.
 - Never run git. Never edit package/config/prototype/page-spec files.
+- The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
 - Run `npm run format`, then `npm run check:code-quality` before writing the handoff. The quality gate prints the canonical class to use for each arbitrary value.
 - Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items.
 - If blocked, set `status: "blocked"` and explain; do not guess.

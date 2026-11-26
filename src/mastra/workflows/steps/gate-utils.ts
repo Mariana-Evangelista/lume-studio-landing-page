@@ -5,6 +5,7 @@ import { load } from "cheerio";
 import fg from "fast-glob";
 import ts from "typescript";
 import { scanCodeQuality } from "../../../engine/checks/code-quality";
+import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
 import type { GateError, PageSpec, PageSpecV2 } from "../../../engine/schemas";
 
 export type ScanViolation = {
@@ -22,6 +23,8 @@ export type GateErrorInput = {
   error?: unknown;
   summary?: string;
   artifacts?: string[];
+  source?: FailureSource;
+  attempt?: number;
 };
 
 function truncate(value: string | undefined): string | undefined {
@@ -46,9 +49,7 @@ export function toGateError(input: GateErrorInput): GateError {
       }
     | undefined;
   const parts = (
-    typeof input.error === "string"
-      ? [input.error]
-      : [value?.message, value?.stdout, value?.stderr]
+    typeof input.error === "string" ? [input.error] : [value?.message, value?.stdout, value?.stderr]
   ).filter((part): part is string => Boolean(part));
   const summary = truncate(input.summary ?? parts.join("\n")) || "Gate failed.";
   const exitCode =
@@ -57,6 +58,11 @@ export function toGateError(input: GateErrorInput): GateError {
       : typeof value?.status === "number"
         ? value.status
         : undefined;
+  const classification = classifyFailure({
+    gate: input.gate,
+    command: input.command,
+    message: summary,
+  });
 
   return {
     gate: input.gate,
@@ -66,13 +72,14 @@ export function toGateError(input: GateErrorInput): GateError {
     artifacts: input.artifacts ?? [],
     stdout: truncate(value?.stdout),
     stderr: truncate(value?.stderr),
+    source: input.source ?? classification.source,
+    attempt: input.attempt,
+    recordedAt: new Date().toISOString(),
   };
 }
 
 export function existingArtifacts(worktreePath: string, candidates: string[]): string[] {
-  return candidates.filter((candidate) =>
-    existsSync(join(worktreePath, candidate)),
-  );
+  return candidates.filter((candidate) => existsSync(join(worktreePath, candidate)));
 }
 
 type ImportRef = {
@@ -243,8 +250,7 @@ export async function scanSeo(
   const declaredPages = (pageSpec.content?.pages ?? []) as SeoPage[];
   const pages: SeoPage[] = declaredPages.length > 0 ? declaredPages : [{ path: "/" }];
   const project = pageSpec.project as
-    | { defaultLocale?: string; language?: string; locales?: string[] }
-    | undefined;
+    { defaultLocale?: string; language?: string; locales?: string[] } | undefined;
   const defaultLocale = project?.defaultLocale ?? project?.language ?? "en";
   const locales =
     project?.locales && project.locales.length > 0 ? project.locales : [defaultLocale];
@@ -282,17 +288,17 @@ export async function scanSeo(
 
     const description = $('meta[name="description"]').attr("content")?.trim();
     if (!description) {
-      push("seo-description-missing", lineOf(content, "name=\"description\""), "meta description");
+      push("seo-description-missing", lineOf(content, 'name="description"'), "meta description");
     } else if (expectedSeo?.description && description !== expectedSeo.description) {
-      push("seo-description-mismatch", lineOf(content, "name=\"description\""), description);
+      push("seo-description-mismatch", lineOf(content, 'name="description"'), description);
     }
 
     if (expectedSeo?.canonical) {
       const canonical = $('link[rel="canonical"]').attr("href");
       if (!canonical) {
-        push("seo-canonical-missing", lineOf(content, "rel=\"canonical\""), expectedSeo.canonical);
+        push("seo-canonical-missing", lineOf(content, 'rel="canonical"'), expectedSeo.canonical);
       } else if (canonical !== expectedSeo.canonical) {
-        push("seo-canonical-mismatch", lineOf(content, "rel=\"canonical\""), canonical);
+        push("seo-canonical-mismatch", lineOf(content, 'rel="canonical"'), canonical);
       }
     }
 
@@ -369,52 +375,77 @@ export async function scanSeo(
 
   if (hasFullSpec) {
     const sitemapPath = join(worktreePath, "dist", "sitemap.xml");
-  if (!existsSync(sitemapPath)) {
-    violations.push({ file: "dist/sitemap.xml", rule: "seo-sitemap-missing", line: 1, snippet: "" });
-  } else {
-    const sitemap = await readFile(sitemapPath, "utf8");
-    for (const route of new Set(pages.map((page) => page.path))) {
-      if (!sitemap.includes(route)) {
+    if (!existsSync(sitemapPath)) {
+      violations.push({
+        file: "dist/sitemap.xml",
+        rule: "seo-sitemap-missing",
+        line: 1,
+        snippet: "",
+      });
+    } else {
+      const sitemap = await readFile(sitemapPath, "utf8");
+      for (const route of new Set(pages.map((page) => page.path))) {
+        if (!sitemap.includes(route)) {
+          violations.push({
+            file: "dist/sitemap.xml",
+            rule: "seo-sitemap-route-missing",
+            line: 1,
+            snippet: route,
+          });
+        }
+      }
+    }
+
+    const robotsPath = join(worktreePath, "dist", "robots.txt");
+    if (!existsSync(robotsPath)) {
+      violations.push({
+        file: "dist/robots.txt",
+        rule: "seo-robots-missing",
+        line: 1,
+        snippet: "",
+      });
+    } else {
+      const robots = await readFile(robotsPath, "utf8");
+      if (!/^Sitemap:\s*https?:\/\//im.test(robots)) {
         violations.push({
-          file: "dist/sitemap.xml",
-          rule: "seo-sitemap-route-missing",
+          file: "dist/robots.txt",
+          rule: "seo-robots-sitemap",
           line: 1,
-          snippet: route,
+          snippet: "",
         });
       }
     }
-  }
 
-  const robotsPath = join(worktreePath, "dist", "robots.txt");
-  if (!existsSync(robotsPath)) {
-    violations.push({ file: "dist/robots.txt", rule: "seo-robots-missing", line: 1, snippet: "" });
-  } else {
-    const robots = await readFile(robotsPath, "utf8");
-    if (!/^Sitemap:\s*https?:\/\//im.test(robots)) {
-      violations.push({ file: "dist/robots.txt", rule: "seo-robots-sitemap", line: 1, snippet: "" });
+    const notFoundPath = join(worktreePath, "dist", "404.html");
+    if (!existsSync(notFoundPath)) {
+      violations.push({ file: "dist/404.html", rule: "seo-404-missing", line: 1, snippet: "" });
+    } else {
+      const notFound = await readFile(notFoundPath, "utf8");
+      if (!/noindex/i.test(notFound)) {
+        violations.push({ file: "dist/404.html", rule: "seo-404-indexable", line: 1, snippet: "" });
+      }
     }
-  }
 
-  const notFoundPath = join(worktreePath, "dist", "404.html");
-  if (!existsSync(notFoundPath)) {
-    violations.push({ file: "dist/404.html", rule: "seo-404-missing", line: 1, snippet: "" });
-  } else {
-    const notFound = await readFile(notFoundPath, "utf8");
-    if (!/noindex/i.test(notFound)) {
-      violations.push({ file: "dist/404.html", rule: "seo-404-indexable", line: 1, snippet: "" });
+    const manifestPath = join(worktreePath, "dist", "site.webmanifest");
+    if (!existsSync(manifestPath)) {
+      violations.push({
+        file: "dist/site.webmanifest",
+        rule: "seo-manifest-missing",
+        line: 1,
+        snippet: "",
+      });
+    } else {
+      try {
+        JSON.parse(await readFile(manifestPath, "utf8"));
+      } catch {
+        violations.push({
+          file: "dist/site.webmanifest",
+          rule: "seo-manifest-invalid",
+          line: 1,
+          snippet: "",
+        });
+      }
     }
-  }
-
-  const manifestPath = join(worktreePath, "dist", "site.webmanifest");
-  if (!existsSync(manifestPath)) {
-    violations.push({ file: "dist/site.webmanifest", rule: "seo-manifest-missing", line: 1, snippet: "" });
-  } else {
-    try {
-      JSON.parse(await readFile(manifestPath, "utf8"));
-    } catch {
-      violations.push({ file: "dist/site.webmanifest", rule: "seo-manifest-invalid", line: 1, snippet: "" });
-    }
-  }
   }
 
   return violations;

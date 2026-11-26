@@ -4,6 +4,7 @@ import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 import {
+  GateErrorSchema,
   HandoffSchema,
   TasksFileSchema,
   type GateError,
@@ -35,9 +36,7 @@ export type TaskBriefInput = {
   designManifestPath?: string;
 };
 
-export type HandoffResult =
-  | { success: true; data: Handoff }
-  | { success: false; error: string };
+export type HandoffResult = { success: true; data: Handoff } | { success: false; error: string };
 
 export async function readTasksFile(changeDir: string): Promise<TasksFile> {
   const content = await readFile(join(changeDir, "tasks.json"), "utf8");
@@ -150,7 +149,11 @@ export function nextTask(tasks: TasksFile): { task: WorkflowTask; index: number 
   return pending >= 0 ? { task: tasks.tasks[pending]!, index: pending } : undefined;
 }
 
-export function withTaskStatus(tasks: TasksFile, taskId: string, status: WorkflowTask["status"]): TasksFile {
+export function withTaskStatus(
+  tasks: TasksFile,
+  taskId: string,
+  status: WorkflowTask["status"],
+): TasksFile {
   return {
     ...tasks,
     tasks: tasks.tasks.map((task) => (task.id === taskId ? { ...task, status } : task)),
@@ -244,7 +247,10 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
   }
 }
 
-export async function ensureAgentWorkspace(sourceRoot: string, worktreePath: string): Promise<void> {
+export async function ensureAgentWorkspace(
+  sourceRoot: string,
+  worktreePath: string,
+): Promise<void> {
   const target = join(worktreePath, ".opencode");
   await mkdir(target, { recursive: true });
   await cp(join(sourceRoot, ".opencode", "agents"), join(target, "agents"), {
@@ -260,15 +266,34 @@ export async function ensureAgentWorkspace(sourceRoot: string, worktreePath: str
   }
 }
 
-export async function writeGateError(worktreePath: string, error: GateError): Promise<string> {
+export async function readGateErrors(worktreePath: string): Promise<GateError[]> {
+  const path = join(worktreePath, ".workflow", "gate-errors.json");
+  if (!existsSync(path)) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
+    const result = GateErrorSchema.array().safeParse(parsed);
+    return result.success ? result.data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function writeGateError(worktreePath: string, error: GateError): Promise<GateError[]> {
+  const recorded = GateErrorSchema.parse(error);
   const dir = join(worktreePath, ".workflow");
   await mkdir(dir, { recursive: true });
   const path = join(dir, "gate-error.json");
-  await writeFile(path, `${JSON.stringify(error, null, 2)}\n`, "utf8");
-  return path;
+  const history = [...(await readGateErrors(worktreePath)), recorded];
+  await writeFile(path, `${JSON.stringify(recorded, null, 2)}\n`, "utf8");
+  await writeFile(join(dir, "gate-errors.json"), `${JSON.stringify(history, null, 2)}\n`, "utf8");
+  return history;
 }
 
-/** Removes a stale gate report so the next task does not read a fixed failure. */
+/** Removes stale gate reports so the next task does not read a fixed failure. */
 export async function clearGateError(worktreePath: string): Promise<void> {
   await rm(join(worktreePath, ".workflow", "gate-error.json"), { force: true });
+  await rm(join(worktreePath, ".workflow", "gate-errors.json"), { force: true });
 }

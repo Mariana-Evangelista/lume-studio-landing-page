@@ -12,7 +12,8 @@ metadata:
 - `.workflow/task.json`: task id, agent, page/section, localization, owned and read-only files, acceptance, behaviors, skills.
 - The design manifest from `.workflow/task.json` (`designManifestPath`): the design contract. Multi-page builds use `.workflow/design-manifests/<pageId>.json`.
 - `.workflow/design-report.json` if present: optional design summary.
-- `.workflow/gate-error.json` on repair attempts: the exact failing gate and output.
+- `.workflow/gate-error.json` on repair attempts: the latest failing gate and output.
+- `.workflow/gate-errors.json` on repair attempts: every failure from every attempt, in order.
 
 ## Work rules
 
@@ -20,6 +21,7 @@ metadata:
 - Load only the skills listed in the task brief.
 - Never run git. The workflow commits.
 - Never edit package files, configs, `prototype/**`, `page-spec*`, engine, Mastra, OpenSpec or workflow scripts.
+- The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
 - If a required file, copy key or design token is missing, set `status: "blocked"` and list it in `missingSpec`.
 
 ## Handoff
@@ -38,4 +40,4 @@ Write `.workflow/handoff.json`:
 }
 ```
 
-If a gate failed, read `gate-error.json`, fix the cause in the same session, rerun the gate and update the handoff. Do not start a new task in the same session.
+If a gate failed, read `gate-errors.json` for the full history and `gate-error.json` for the latest failure, fix the cause in the same session, rerun the gate and update the handoff. Do not start a new task in the same session.

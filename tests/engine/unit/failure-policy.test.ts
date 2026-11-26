@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { classifyFailure, shouldRetryFailure } from "../../../src/engine/failures/failure";
+
+describe("failure classification", () => {
+  it("classifies missing tooling as an engine failure", () => {
+    const result = classifyFailure({
+      gate: "implement",
+      command: "npm run lint",
+      message: "Error: Cannot find module 'worktrees/task/node_modules/eslint/bin/eslint.js'",
+    });
+
+    expect(result.source).toBe("engine");
+  });
+
+  it("classifies a missing handoff as a workflow failure", () => {
+    const result = classifyFailure({
+      gate: "handoff",
+      message: "handoff.json was not written.",
+    });
+
+    expect(result.source).toBe("workflow");
+  });
+
+  it("classifies a lint rule violation as a code failure", () => {
+    const result = classifyFailure({
+      gate: "implement",
+      command: "npm run lint",
+      message: "  12:3  error  Unexpected any. Specify a different type",
+    });
+
+    expect(result.source).toBe("code");
+  });
+
+  it("classifies a missing product module as a code failure", () => {
+    const result = classifyFailure({
+      gate: "implement",
+      command: "npm run typecheck",
+      message: "Cannot find module './missing-section' or its corresponding type declarations.",
+    });
+
+    expect(result.source).toBe("code");
+  });
+});
+
+describe("failure retry policy", () => {
+  it("never retries engine failures", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "engine" })).toBe(false);
+  });
+
+  it("allows two attempts for code failures", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "code" })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 2, failureSource: "code" })).toBe(false);
+  });
+
+  it("allows a third attempt only for workflow failures", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "workflow" })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 2, failureSource: "workflow" })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 3, failureSource: "workflow" })).toBe(false);
+  });
+});

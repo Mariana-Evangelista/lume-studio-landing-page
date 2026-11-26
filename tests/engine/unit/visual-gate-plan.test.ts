@@ -240,9 +240,7 @@ describe("visual screenshot path resolution", () => {
       );
 
       const resolved = resolveExistingScreenshot(worktree, candidates);
-      expect(resolved?.relativePath).toBe(
-        "prototype/screenshots/home--desktop--hero.png",
-      );
+      expect(resolved?.relativePath).toBe("prototype/screenshots/home--desktop--hero.png");
       expect(resolved?.source).toBe("page-section");
     } finally {
       await rm(worktree, { recursive: true, force: true });
@@ -253,9 +251,7 @@ describe("visual screenshot path resolution", () => {
     const spec = specWithBoundingBox();
     const viewport = resolveGateViewports(spec)[0];
 
-    expect(
-      resolveScreenshotCandidates({ pageSpec: spec, sectionId: "hero", viewport }),
-    ).toEqual([
+    expect(resolveScreenshotCandidates({ pageSpec: spec, sectionId: "hero", viewport })).toEqual([
       {
         relativePath: "design/reference.png",
         source: "legacy-image",
@@ -326,10 +322,7 @@ describe("visual gate skip behavior", () => {
       })
         .png()
         .toBuffer();
-      await writeFile(
-        join(worktree, "prototype", "screenshots", "home--desktop.png"),
-        placeholder,
-      );
+      await writeFile(join(worktree, "prototype", "screenshots", "home--desktop.png"), placeholder);
 
       const result = await runVisualGate({
         worktreePath: worktree,
@@ -428,6 +421,9 @@ describe("gate error payload", () => {
       artifacts: ["test-results/visual/diff-hero-desktop.png"],
       stdout: undefined,
       stderr: undefined,
+      source: "code",
+      attempt: undefined,
+      recordedAt: expect.any(String),
     });
   });
 });

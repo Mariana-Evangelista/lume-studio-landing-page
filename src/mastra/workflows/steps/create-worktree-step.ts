@@ -3,9 +3,14 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
+import { EngineFailureError } from "../../../engine/failures/failure";
 import { resolveBaseRef } from "../../../engine/git/base-ref";
 import { buildBranchName } from "../../../engine/git/branch-naming";
 import { getTaskRunRepository } from "../../../engine/registry";
+import type { GateError } from "../../../engine/schemas";
+import { bootstrapWorktreeDependencies } from "../../../engine/worktree/dependencies";
+import { writeGateError } from "../tasks";
+import { toGateError } from "./gate-utils";
 
 const execFileAsync = promisify(execFile);
 
@@ -84,6 +89,43 @@ export const createWorktreeStep = createStep({
       createdAt: now,
       updatedAt: now,
     });
+
+    console.warn(`📦 [create-worktree] Installing worktree dependencies...`);
+    try {
+      const dependencyCommand = await bootstrapWorktreeDependencies(worktree.worktreePath);
+      console.warn(
+        `✅ [create-worktree] Dependencies installed with ${dependencyCommand.command} ${dependencyCommand.args.join(" ")}.`,
+      );
+    } catch (error) {
+      const failure =
+        error instanceof EngineFailureError
+          ? error
+          : new EngineFailureError({
+              gate: "dependencies",
+              summary: `Worktree dependency bootstrap failed.\n${(error as Error).message}`,
+              cause: error,
+            });
+      const gateError: GateError = toGateError({
+        gate: failure.gate,
+        command: failure.command,
+        error: failure,
+        source: "engine",
+      });
+      let history: GateError[] = [gateError];
+      try {
+        history = await writeGateError(worktree.worktreePath, gateError);
+      } catch (writeError) {
+        console.warn(
+          `⚠️ [create-worktree] Could not write the dependency gate report: ${(writeError as Error).message}`,
+        );
+      }
+      repo.updateStatus(inputData.runId, "failed", {
+        failureSource: "engine",
+        failureHistory: history,
+        lastError: failure.message,
+      });
+      throw failure;
+    }
 
     console.warn(`💾 [create-worktree] TaskRun ${inputData.runId} saved.`);
 

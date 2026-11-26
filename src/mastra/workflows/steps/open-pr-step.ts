@@ -2,7 +2,10 @@ import { createStep } from "@mastra/core/workflows";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { EngineFailureError, FailureSourceSchema } from "../../../engine/failures/failure";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
+import { GateErrorSchema, type GateError } from "../../../engine/schemas";
+import { clearGateError } from "../tasks";
 
 const execFileAsync = promisify(execFile);
 
@@ -10,6 +13,19 @@ interface GhPrListResult {
   number: number;
   url: string;
   state: string;
+}
+
+function renderFailureHistory(gateErrors: GateError[], fallback: string): string {
+  if (gateErrors.length === 0) {
+    return `\`\`\`\n${fallback}\n\`\`\``;
+  }
+
+  return gateErrors
+    .map((gateError, index) => {
+      const command = gateError.command ? ` (${gateError.command})` : "";
+      return `${index + 1}. [${gateError.source}] ${gateError.gate}${command}\n\`\`\`\n${gateError.summary}\n\`\`\``;
+    })
+    .join("\n\n");
 }
 
 export const OpenPrInputSchema = z.object({
@@ -21,6 +37,8 @@ export const OpenPrInputSchema = z.object({
   body: z.string(),
   pageSpec: z.any(),
   gateError: z.string().optional(),
+  gateErrors: z.array(GateErrorSchema).default([]),
+  failureSource: FailureSourceSchema.optional(),
   pageId: z.string().optional(),
   sectionId: z.string().optional(),
   changeId: z.string(),
@@ -50,9 +68,7 @@ export const openPrStep = createStep({
     if (resumeData) {
       const taskRun = repo.findById(inputData.runId);
       if (!taskRun?.pullRequestNumber || !taskRun?.pullRequestUrl) {
-        throw new Error(
-          `Resume called but no PR data found for run ${inputData.runId}.`
-        );
+        throw new Error(`Resume called but no PR data found for run ${inputData.runId}.`);
       }
 
       if (resumeData.decision === "reject") {
@@ -79,11 +95,24 @@ export const openPrStep = createStep({
       };
     }
 
+    if (inputData.gateError && inputData.failureSource === "engine") {
+      const summary = `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`;
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: inputData.gateError,
+        failureSource: "engine",
+        failureHistory: inputData.gateErrors,
+      });
+      throw new EngineFailureError({
+        gate: inputData.gateErrors.at(-1)?.gate ?? "engine",
+        summary,
+      });
+    }
+
     console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
     try {
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
         cwd: inputData.worktreePath,
-
       });
     } catch {
       console.warn(`⚠️ [open-pr] Push failed or branch is already up to date.`);
@@ -93,67 +122,56 @@ export const openPrStep = createStep({
     try {
       const { stdout } = await execFileAsync(
         "gh",
-        [
-          "pr", "list",
-          "--head", inputData.branch,
-          "--state", "all",
-          "--json", "number,url,state",
-        ],
-        { cwd: inputData.worktreePath }
+        ["pr", "list", "--head", inputData.branch, "--state", "all", "--json", "number,url,state"],
+        { cwd: inputData.worktreePath },
       );
       const list = JSON.parse(stdout) as GhPrListResult[];
       if (list.length > 0) {
         existingPr = list[0];
       }
     } catch (err) {
-      console.warn(
-        `⚠️ [open-pr] Could not check for existing PR: ${(err as Error).message}`
-      );
+      console.warn(`⚠️ [open-pr] Could not check for existing PR: ${(err as Error).message}`);
     }
 
     let prNumber: number;
     let prUrl: string;
 
-    const prTitle = inputData.gateError
-      ? `⚠️ [GATES FAILED] ${inputData.title}`
-      : inputData.title;
+    const prTitle = inputData.gateError ? `⚠️ [GATES FAILED] ${inputData.title}` : inputData.title;
     const prBody = inputData.gateError
-      ? `${inputData.body}\n\n### 🚨 Quality gates failed after ${inputData.attempts} attempt(s):\n\`\`\`\n${inputData.gateError}\n\`\`\`\n\nThe branch is kept for inspection. Fix the issues and re-run the task.`
+      ? [
+          inputData.body,
+          `### 🚨 Quality gates failed after ${inputData.attempts} attempt(s)`,
+          renderFailureHistory(inputData.gateErrors, inputData.gateError),
+          "The branch is kept for inspection. Fix the issues and re-run the task.",
+        ].join("\n\n")
       : inputData.body;
 
     if (existingPr) {
       console.warn(
-        `ℹ️ [open-pr] PR already exists (#${existingPr.number}). Reusing and updating it.`
+        `ℹ️ [open-pr] PR already exists (#${existingPr.number}). Reusing and updating it.`,
       );
       prNumber = existingPr.number;
       prUrl = existingPr.url;
 
       try {
-
         await execFileAsync(
           "gh",
-          [
-            "pr", "edit", String(prNumber),
-            "--title", prTitle,
-            "--body", prBody,
-          ],
-          { cwd: inputData.worktreePath }
+          ["pr", "edit", String(prNumber), "--title", prTitle, "--body", prBody],
+          { cwd: inputData.worktreePath },
         );
       } catch (err) {
-        console.warn(
-          `⚠️ [open-pr] Could not update the existing PR: ${(err as Error).message}`
-        );
+        console.warn(`⚠️ [open-pr] Could not update the existing PR: ${(err as Error).message}`);
       }
     } else {
       try {
         const { stdout: log } = await execFileAsync(
           "git",
           ["log", `origin/${inputData.baseBranch}..HEAD`, "--oneline"],
-          { cwd: inputData.worktreePath }
+          { cwd: inputData.worktreePath },
         );
         if (!log.trim()) {
           throw new Error(
-            `Branch "${inputData.branch}" has no commits ahead of "${inputData.baseBranch}". Cannot create empty PR.`
+            `Branch "${inputData.branch}" has no commits ahead of "${inputData.baseBranch}". Cannot create empty PR.`,
           );
         }
       } catch (err) {
@@ -181,12 +199,16 @@ export const openPrStep = createStep({
         commitSha: inputData.commitSha,
         attempts: inputData.attempts,
         lastError: inputData.gateError,
+        failureSource: inputData.failureSource,
+        failureHistory: inputData.gateErrors,
       });
 
       throw new Error(
-        `Quality gates failed after ${inputData.attempts} attempt(s). The branch and PR ${prUrl} were kept for inspection.\n\n${inputData.gateError}`
+        `Quality gates failed after ${inputData.attempts} attempt(s). The branch and PR ${prUrl} were kept for inspection.\n\n${inputData.gateError}`,
       );
     }
+
+    await clearGateError(inputData.worktreePath);
 
     repo.updateStatus(inputData.runId, "awaiting-review", {
       pullRequestNumber: prNumber,
@@ -194,14 +216,15 @@ export const openPrStep = createStep({
       commitSha: inputData.commitSha,
       attempts: inputData.attempts,
       lastError: null,
+      failureSource: null,
+      failureHistory: null,
     });
 
     return await suspend({
       reason: "awaiting-review",
       prNumber,
       prUrl,
-      instructions:
-        "Review the PR and resume with decision: approve | request_changes | reject.",
+      instructions: "Review the PR and resume with decision: approve | request_changes | reject.",
     });
   },
 });

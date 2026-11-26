@@ -1,5 +1,6 @@
 import { createWorkflow } from "@mastra/core/workflows";
 import { z } from "zod";
+import { shouldRetryFailure } from "../../engine/failures/failure";
 import { validateSpecStep } from "./steps/validate-spec-step";
 import { designManifestStep } from "./steps/design-manifest-step";
 import { createChangeStep } from "./steps/create-change-step";
@@ -26,7 +27,7 @@ export const websitesWorkflow = createWorkflow({
     commitSha: z.string().optional(),
   }),
   retryConfig: {
-    attempts: 2,
+    attempts: 0,
     delay: 5000,
   },
 })
@@ -38,7 +39,12 @@ export const websitesWorkflow = createWorkflow({
   .then(initLoopStep)
   .dowhile(
     implementAndGateStep,
-    async ({ inputData }) => !!inputData.gateError && inputData.attempts < 3
+    async ({ inputData }) =>
+      !!inputData.gateError &&
+      shouldRetryFailure({
+        attempts: inputData.attempts,
+        failureSource: inputData.failureSource,
+      }),
   )
   .then(finalCheckStep)
   .then(runBehaviorGateStep)
