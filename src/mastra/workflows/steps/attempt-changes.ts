@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { glob } from "fast-glob";
+import fg from "fast-glob";
 
 const execFileAsync = promisify(execFile);
 
@@ -33,7 +33,9 @@ export function isProtectedPath(file: string): boolean {
   const normalized = file.replaceAll("\\", "/");
   return (
     PROTECTED_PATHS.has(normalized) ||
-    PROTECTED_PATH_PREFIXES.some((prefix) => normalized === prefix.slice(0, -1) || normalized.startsWith(prefix))
+    PROTECTED_PATH_PREFIXES.some(
+      (prefix) => normalized === prefix.slice(0, -1) || normalized.startsWith(prefix),
+    )
   );
 }
 
@@ -68,7 +70,7 @@ export async function commitAttemptChanges(
   if (status) {
     const requested = files ?? [];
     const expanded = requested.length
-      ? await glob(requested, { cwd: worktreePath, onlyFiles: false, dot: true })
+      ? await fg(requested, { cwd: worktreePath, onlyFiles: false, dot: true })
       : [];
     const paths = [...new Set([...requested, ...expanded])];
 
@@ -94,6 +96,9 @@ export async function commitAttemptChanges(
   return { head, changedFiles, protectedFiles };
 }
 
-export async function revertAttemptChanges(worktreePath: string, headBefore: string): Promise<void> {
+export async function revertAttemptChanges(
+  worktreePath: string,
+  headBefore: string,
+): Promise<void> {
   await git(worktreePath, ["reset", "--hard", headBefore]);
 }
