@@ -1,6 +1,10 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { extractDesignManifest } from "../../../../scripts/design/extract-manifest";
+import {
+  validatePrototypeMarkup,
+  type PrototypeMarkupError,
+} from "../../../../scripts/design/prototype-markup";
 import { validatePrototypePackage } from "../../../../scripts/design/prototype-package";
 import type { PageSpecV2 } from "../../../engine/schemas";
 import {
@@ -65,6 +69,43 @@ export type GenerateDesignManifestsOptions = {
   prototypeRoot?: string;
 };
 
+function sectionIdsForPage(spec: PageSpecV2, pageId: string): string[] {
+  if (spec.content.pages.length === 0) {
+    return spec.content.sections.map((section) => section.id);
+  }
+
+  const page = spec.content.pages.find((candidate) => candidate.id === pageId);
+  return page ? page.sections.map((section) => section.id) : [];
+}
+
+async function collectMarkupErrors(
+  spec: PageSpecV2,
+  root: string,
+  targets: readonly DesignManifestTarget[],
+): Promise<PrototypeMarkupError[]> {
+  const errors: PrototypeMarkupError[] = [];
+
+  for (const target of targets) {
+    let html: string;
+    try {
+      html = await readFile(join(root, target.entry), "utf8");
+    } catch {
+      errors.push({
+        path: target.entry,
+        message: "prototype entry HTML is required",
+        code: "entry_missing",
+      });
+      continue;
+    }
+
+    errors.push(
+      ...validatePrototypeMarkup(html, sectionIdsForPage(spec, target.pageId), target.entry),
+    );
+  }
+
+  return errors;
+}
+
 /**
  * Verifies the prototype package once, then extracts one manifest per page and
  * captures its screenshots under `.workflow/prototype-screenshots/<pageId>/`.
@@ -94,6 +135,11 @@ export async function generateDesignManifests(
 
   if (!verification.success) {
     throw new Error(`Prototype package is invalid:\n${formatPackageErrors(verification.errors)}`);
+  }
+
+  const markupErrors = await collectMarkupErrors(spec, root, targets);
+  if (markupErrors.length > 0) {
+    throw new Error(`Prototype markup is invalid:\n${formatPackageErrors(markupErrors)}`);
   }
 
   for (const target of targets) {

@@ -1,10 +1,12 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../../../../src/engine/schemas";
 import {
+  generateDesignManifests,
   planDesignManifests,
   shouldWriteLegacyManifest,
 } from "../../../../src/mastra/workflows/steps/design-manifest-plan";
@@ -81,6 +83,25 @@ describe("planDesignManifests", () => {
     });
 
     expect(planDesignManifests(spec)).toEqual([]);
+  });
+});
+
+describe("generateDesignManifests", () => {
+  it("fails fast when no section root carries data-section", async () => {
+    const root = await mkdtemp(join(tmpdir(), "markup-guard-"));
+    try {
+      await writeFile(join(root, "index.html"), "<!doctype html><h1>Prototype</h1>");
+      await writeFile(join(root, "copy.json"), JSON.stringify({ hero: { headline: "Hello" } }));
+      await mkdir(join(root, "screenshots"), { recursive: true });
+      await writeFile(join(root, "screenshots", "home--desktop.png"), "");
+
+      await expect(
+        generateDesignManifests(specOf(single), { cwd: root, prototypeRoot: root }),
+      ).rejects.toThrow(/section_markup_missing[\s\S]*hero, features/);
+      expect(existsSync(join(root, ".workflow", "design-manifests"))).toBe(false);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });
 

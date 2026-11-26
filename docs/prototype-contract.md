@@ -73,6 +73,8 @@ Each section root uses `data-section="<section-id>"`. Copy nodes use `data-copy=
 
 `data-behavior` is optional. The extractor falls back to a click interaction on the element.
 
+Every section id declared in `page-spec.json` must appear on a prototype section root. `generateDesignManifests` validates the markup before it launches a browser and fails with `section_markup_missing` (no annotated root) or `section_markup_incomplete` (listing the missing ids), so fix the prototype instead of retrying the step.
+
 ## Viewports
 
 The extractor uses `design-report.json` or the HTML when they declare viewports. Otherwise it uses:

@@ -4,6 +4,7 @@ dist/
 .astro/
 .mastra/
 .runtime/
+.workflow/
 dist/
 playwright-report/
 test-results/
