@@ -282,6 +282,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         readOnly: [
           "page-spec.json",
           "src/styles/global.css",
+          "src/config/site.ts",
           ".workflow/design-manifests/**",
           "prototype/**",
         ],

@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
+import { EngineFailureError } from "../src/engine/failures/failure";
 import { runEnginePreflight } from "../src/engine/preflight/run-preflight";
+import { cleanupFailedRun } from "./cleanup-failed-run";
 
 async function main() {
   console.warn("🚀 Starting the Website Engine...\n");
@@ -57,6 +59,18 @@ async function main() {
     console.error("\n❌ Workflow failed:");
     console.error((err as Error).message);
     process.exitCode = 1;
+
+    const cleanup = await cleanupFailedRun({
+      domainRunId,
+      mastraRunId,
+      source: err instanceof EngineFailureError ? "engine" : "workflow",
+    });
+    if (cleanup.cleaned) {
+      console.warn("\n🧹 Engine/workflow failure artifacts were cleaned automatically.");
+    }
+    for (const error of cleanup.errors) {
+      console.warn(`⚠️ Cleanup: ${error}`);
+    }
   }
 }
 

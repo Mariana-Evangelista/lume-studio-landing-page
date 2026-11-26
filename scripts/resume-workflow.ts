@@ -8,6 +8,7 @@ import { mastra } from "../src/mastra";
 import { join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 import { normalizeBranchName, resolveBaseRef } from "../src/engine/git/base-ref";
+import { cleanupFailedRun } from "./cleanup-failed-run";
 
 const execFileAsync = promisify(execFile);
 
@@ -185,6 +186,16 @@ async function main() {
     } else if (state.status === "success") {
       console.error("   The run already finished. Start the next task with `npm run engine:run`.");
     }
+    const cleanup = await cleanupFailedRun({
+      domainRunId: state.payload?.runId,
+      mastraRunId: runId,
+    });
+    if (cleanup.cleaned) {
+      console.warn("🧹 Engine/workflow failure artifacts were cleaned automatically.");
+    }
+    for (const error of cleanup.errors) {
+      console.warn(`⚠️ Cleanup: ${error}`);
+    }
     exit(1);
   }
 
@@ -304,6 +315,17 @@ async function main() {
   } catch (error) {
     console.error("\n❌ Failed to resume workflow:", (error as Error).message);
     process.exitCode = 1;
+
+    const cleanup = await cleanupFailedRun({
+      domainRunId,
+      mastraRunId: runId,
+    });
+    if (cleanup.cleaned) {
+      console.warn("🧹 Engine/workflow failure artifacts were cleaned automatically.");
+    }
+    for (const cleanupError of cleanup.errors) {
+      console.warn(`⚠️ Cleanup: ${cleanupError}`);
+    }
   }
 }
 

@@ -191,6 +191,10 @@ export class TaskRunRepository {
     return row ? this.mapRow(row) : undefined;
   }
 
+  delete(runId: string): void {
+    this.db.prepare("DELETE FROM task_runs WHERE run_id = ?").run(runId);
+  }
+
   /** Returns the most recently updated runs first. */
   list(limit = 20): TaskRun[] {
     const rows = this.db
