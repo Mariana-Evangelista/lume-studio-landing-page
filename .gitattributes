@@ -1,0 +1,3 @@
+openspec/changes/**/tasks.json text eol=lf
+openspec/changes/**/tasks.md text eol=lf
+openspec/changes/**/.openspec.yaml text eol=lf

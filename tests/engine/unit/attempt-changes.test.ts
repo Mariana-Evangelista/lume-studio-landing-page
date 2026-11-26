@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -18,6 +18,13 @@ async function git(repo: string, args: string[]): Promise<string> {
   return stdout.trim();
 }
 
+function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
+}
+
 describe("attempt changes", () => {
   let repo: string;
 
@@ -27,6 +34,7 @@ describe("attempt changes", () => {
     await git(repo, ["config", "user.email", "workflow@example.com"]);
     await git(repo, ["config", "user.name", "Workflow"]);
     await writeFile(join(repo, "tracked.txt"), "initial\n");
+    await writeFile(join(repo, ".gitignore"), ".workflow/\n");
     await git(repo, ["add", "."]);
     await git(repo, ["commit", "-m", "initial"]);
   });
@@ -63,9 +71,9 @@ describe("attempt changes", () => {
   it("rejects an attempt that changed nothing", async () => {
     const headBefore = await getHeadSha(repo);
 
-    await expect(
-      commitAttemptChanges(repo, headBefore, "attempt 1"),
-    ).rejects.toThrow("produced no file changes and no commit");
+    await expect(commitAttemptChanges(repo, headBefore, "attempt 1")).rejects.toThrow(
+      "produced no file changes and no commit",
+    );
   });
 
   it("flags files owned by the workflow", async () => {
@@ -90,10 +98,20 @@ describe("attempt changes", () => {
     expect(restored.trim()).toBe("initial");
   });
 
+  it("removes untracked attempt work but keeps ignored workflow artifacts", async () => {
+    const headBefore = await getHeadSha(repo);
+    await writeFile(join(repo, "page.astro"), "<main />\n");
+    await mkdir(join(repo, ".workflow"), { recursive: true });
+    await writeFile(join(repo, ".workflow", "gate-errors.json"), "[]\n");
+
+    await revertAttemptChanges(repo, headBefore);
+
+    await expect(exists(join(repo, "page.astro"))).resolves.toBe(false);
+    await expect(exists(join(repo, ".workflow", "gate-errors.json"))).resolves.toBe(true);
+  });
+
   it("treats engine and workflow paths as protected", () => {
-    expect(
-      isProtectedPath("src/mastra/workflows/steps/gate-utils.ts"),
-    ).toBe(true);
+    expect(isProtectedPath("src/mastra/workflows/steps/gate-utils.ts")).toBe(true);
     expect(isProtectedPath("src\\engine\\registry.ts")).toBe(true);
     expect(isProtectedPath("openspec/changes/foo/tasks.md")).toBe(true);
     expect(isProtectedPath("src/components/global/index.astro")).toBe(false);

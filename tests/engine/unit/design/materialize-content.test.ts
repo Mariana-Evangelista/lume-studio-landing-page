@@ -34,7 +34,7 @@ describe("materializeContent", () => {
           "src/static-data/site-content.ts",
           "src/static-data/pages.ts",
           "src/config/site.ts",
-            ]),
+        ]),
       );
       expect(result.files).not.toContain("src/i18n/routing.ts");
 
@@ -89,6 +89,42 @@ describe("materializeContent", () => {
     }
   });
 
+  it("reads nested effective token groups from the design report", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-nested-tokens-"));
+    const prototypeRoot = join(root, "prototype");
+    try {
+      await cp(PROTOTYPE, prototypeRoot, { recursive: true });
+      await writeFile(
+        join(prototypeRoot, "design-report.json"),
+        JSON.stringify({
+          effectiveTokens: {
+            source: "output/artefacts",
+            colors: { primary: "#8c5b3e", surface: "#f5f1ea" },
+            typography: {
+              display: { raw: '"Cormorant Garamond", serif' },
+            },
+            variables: { "--container": "1368px" },
+          },
+        }),
+      );
+
+      const result = await materializeContent({ root, spec: single, prototypeRoot });
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+
+      const globalCss = await readFile(join(root, "src/styles/global.css"), "utf8");
+      expect(globalCss).toContain("--color-primary: #8c5b3e;");
+      expect(globalCss).toContain('--font-display: "Cormorant Garamond", serif;');
+      expect(globalCss).toContain("--container: 85.5rem;");
+      expect(globalCss).not.toContain("--source");
+
+      const site = await readFile(join(root, "src/config/site.ts"), "utf8");
+      expect(site).toContain('"themeColor": "#8c5b3e"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("writes per-locale content and i18n modules for multi-locale specs", async () => {
     const root = await mkdtemp(join(tmpdir(), "materialize-multi-"));
     try {
@@ -106,7 +142,10 @@ describe("materializeContent", () => {
         ]),
       );
 
-      const localeContent = await readFile(join(root, "src/static-data/en/site-content.ts"), "utf8");
+      const localeContent = await readFile(
+        join(root, "src/static-data/en/site-content.ts"),
+        "utf8",
+      );
       expect(localeContent).toContain('from "../types"');
 
       const i18nContent = await readFile(join(root, "src/i18n/content.ts"), "utf8");
@@ -130,14 +169,8 @@ describe("materializeContent", () => {
       if (!result.success) return;
 
       const en = await readFile(join(root, "src/static-data/en/site-content.ts"), "utf8");
-      const ptBr = await readFile(
-        join(root, "src/static-data/pt-br/site-content.ts"),
-        "utf8",
-      );
-      const defaultContent = await readFile(
-        join(root, "src/static-data/site-content.ts"),
-        "utf8",
-      );
+      const ptBr = await readFile(join(root, "src/static-data/pt-br/site-content.ts"), "utf8");
+      const defaultContent = await readFile(join(root, "src/static-data/site-content.ts"), "utf8");
       const pages = await readFile(join(root, "src/static-data/pages.ts"), "utf8");
 
       expect(en).toContain("Build faster with ACME");
@@ -170,9 +203,7 @@ describe("materializeContent", () => {
       expect(result.success).toBe(false);
       if (result.success) return;
       expect(result.errors.some((error) => error.code === "copy_locale_missing")).toBe(true);
-      expect(result.errors).toContainEqual(
-        expect.objectContaining({ path: "copy.json.pt-br" }),
-      );
+      expect(result.errors).toContainEqual(expect.objectContaining({ path: "copy.json.pt-br" }));
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -185,15 +216,10 @@ describe("materializeContent", () => {
 
       expect(result.success).toBe(true);
       if (!result.success) return;
-      expect(
-        result.warnings.some((warning) => warning.includes("no per-locale keys")),
-      ).toBe(true);
+      expect(result.warnings.some((warning) => warning.includes("no per-locale keys"))).toBe(true);
 
       const en = await readFile(join(root, "src/static-data/en/site-content.ts"), "utf8");
-      const ptBr = await readFile(
-        join(root, "src/static-data/pt-br/site-content.ts"),
-        "utf8",
-      );
+      const ptBr = await readFile(join(root, "src/static-data/pt-br/site-content.ts"), "utf8");
       expect(en).toContain("Build faster with ACME");
       expect(ptBr).toContain("Build faster with ACME");
     } finally {
@@ -268,7 +294,9 @@ describe("materializeContent", () => {
         force: true,
       });
       expect(forced.success).toBe(true);
-      expect(await readFile(join(root, "src/static-data/site-content.ts"), "utf8")).not.toBe("sentinel");
+      expect(await readFile(join(root, "src/static-data/site-content.ts"), "utf8")).not.toBe(
+        "sentinel",
+      );
     } finally {
       await rm(root, { recursive: true, force: true });
     }

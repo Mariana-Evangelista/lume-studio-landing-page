@@ -130,6 +130,14 @@ export async function persistTaskState(
     }
 
     await execFileAsync("git", ["add", "--", ...paths], { cwd: root });
+
+    const staged = await execFileAsync("git", ["diff", "--cached", "--name-only", "--", ...paths], {
+      cwd: root,
+    });
+    if (!staged.stdout.trim()) {
+      return { committed: false, reason: "already committed" };
+    }
+
     await execFileAsync("git", ["commit", "-m", message, "--", ...paths], { cwd: root });
 
     return { committed: true };

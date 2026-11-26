@@ -78,8 +78,9 @@ async function recordFailure(
   gate: string,
   command: string,
   error: unknown,
+  source?: FailureSource,
 ): Promise<RecordedFailure> {
-  const gateError = toGateError({ gate, command, error, attempt });
+  const gateError = toGateError({ gate, command, error, attempt, source });
   return recordGateError(input, attempt, gateError);
 }
 
@@ -190,179 +191,213 @@ export const implementAndGateStep = createStep({
     }
 
     const headBefore = await getHeadSha(inputData.worktreePath);
-    const designHint = manifestPath ? ` and ${manifestPath}` : "";
-    const failureHistory =
-      inputData.gateErrors.length > 0
-        ? [
-            `Previous failures (${inputData.gateErrors.length}):`,
-            ...inputData.gateErrors.map(
-              (gateError, index) =>
-                `${index + 1}. [${gateError.source}] ${gateError.gate}: ${gateError.summary}`,
-            ),
-          ]
-        : [];
-    const prompt = [
-      `Read ${taskPath}${designHint} before editing.`,
-      `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
-      "Edit only files.owned. Read-only files are context.",
-      "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",
-      "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
-      "When done, write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec.",
-      'If blocked or a required copy key/token is missing, set status "blocked" and explain in missingSpec.',
-      ...failureHistory,
-      existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))
-        ? "A previous gate failed. Read .workflow/gate-errors.json for every attempt and .workflow/gate-error.json for the latest failure, then fix the cause first."
-        : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-
     try {
-      await agent.generate(prompt);
-    } catch (error) {
-      const failure = await recordFailure(inputData, attempt, "agent", task.agent, error);
-      return failureResult(inputData, attempt, failure);
-    }
-
-    const handoff = await readHandoff(inputData.worktreePath);
-    if (!handoff.success) {
-      await revertAttemptChanges(inputData.worktreePath, headBefore);
-      const failure = await recordFailure(
-        inputData,
-        attempt,
-        "handoff",
-        "readHandoff",
-        handoff.error,
-      );
-      return failureResult(inputData, attempt, failure);
-    }
-
-    const result = handoff.data;
-    if (
-      result.status !== "done" ||
-      result.filesChanged.length === 0 ||
-      result.missingSpec.length > 0
-    ) {
-      await revertAttemptChanges(inputData.worktreePath, headBefore);
-      const message = [
-        `Handoff status: ${result.status}`,
-        result.missingSpec.length > 0 ? `Missing spec: ${result.missingSpec.join("; ")}` : "",
-        result.deviations.length > 0 ? `Deviations: ${result.deviations.join("; ")}` : "",
+      const designHint = manifestPath ? ` and ${manifestPath}` : "";
+      const failureHistory =
+        inputData.gateErrors.length > 0
+          ? [
+              `Previous failures (${inputData.gateErrors.length}):`,
+              ...inputData.gateErrors.map(
+                (gateError, index) =>
+                  `${index + 1}. [${gateError.source}] ${gateError.gate}: ${gateError.summary}`,
+              ),
+            ]
+          : [];
+      const prompt = [
+        `Read ${taskPath}${designHint} before editing.`,
+        `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
+        "Edit only files.owned. Read-only files are context.",
+        "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",
+        "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
+        "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as soon as the implementation is complete, before any optional cleanup.",
+        'If blocked or a required copy key/token is missing, set status "blocked" and explain in missingSpec.',
+        ...failureHistory,
+        existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))
+          ? "A previous gate failed. Read .workflow/gate-errors.json for every attempt and .workflow/gate-error.json for the latest failure, then fix the cause first."
+          : "",
       ]
         .filter(Boolean)
         .join("\n");
-      const failure = await recordFailure(
-        inputData,
-        attempt,
-        "handoff",
-        "handoff.json",
-        message || "The agent reported no changed files.",
-      );
-      return failureResult(inputData, attempt, failure);
-    }
 
-    let commitSha: string | undefined;
-    try {
-      const attemptChanges = await commitAttemptChanges(
-        inputData.worktreePath,
-        headBefore,
-        `feat(${inputData.taskId}): attempt ${attempt}`,
-        result.filesChanged,
-      );
-      commitSha = attemptChanges.head;
+      try {
+        await agent.generate(prompt);
+      } catch (error) {
+        const failure = await recordFailure(inputData, attempt, "agent", task.agent, error);
+        return failureResult(inputData, attempt, failure);
+      }
 
-      if (attemptChanges.protectedFiles.length > 0) {
+      const handoff = await readHandoff(inputData.worktreePath);
+      if (!handoff.success) {
         await revertAttemptChanges(inputData.worktreePath, headBefore);
-        throw new Error(`Protected files changed: ${attemptChanges.protectedFiles.join(", ")}`);
+        const failure = await recordFailure(
+          inputData,
+          attempt,
+          "handoff",
+          "readHandoff",
+          handoff.error,
+        );
+        return failureResult(inputData, attempt, failure);
       }
 
-      await run("npm", ["run", "lint"], inputData.worktreePath);
-      await run("npm", ["run", "typecheck"], inputData.worktreePath);
-      await run("npm", ["run", "build"], inputData.worktreePath);
+      const result = handoff.data;
+      if (result.missingSpec.length > 0) {
+        let commitSha: string | undefined;
+        try {
+          const preserved = await commitAttemptChanges(
+            inputData.worktreePath,
+            headBefore,
+            `chore(${inputData.taskId}): preserve attempt ${attempt} before spec fix`,
+            result.filesChanged,
+          );
+          commitSha = preserved.head;
+          if (preserved.protectedFiles.length > 0) {
+            await revertAttemptChanges(inputData.worktreePath, headBefore);
+            commitSha = undefined;
+          }
+        } catch (error) {
+          console.warn(`⚠️ [implement-and-gate] Could not preserve attempt: ${errorText(error)}`);
+        }
 
-      const codeViolations = await scanCode(
-        inputData.worktreePath,
-        normalized.data.libraries.allowed,
-      );
-      if (codeViolations.length > 0) {
-        throw new Error(`Code quality gate failed: ${JSON.stringify(codeViolations)}`);
+        const message = [
+          `Handoff status: ${result.status}`,
+          `Missing spec: ${result.missingSpec.join("; ")}`,
+          result.deviations.length > 0 ? `Deviations: ${result.deviations.join("; ")}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const failure = await recordFailure(
+          inputData,
+          attempt,
+          "handoff",
+          "handoff.json",
+          message,
+          "engine",
+        );
+        return failureResult(inputData, attempt, failure, commitSha);
       }
 
-      const seoViolations = await scanSeo(
-        inputData.worktreePath,
-        normalized.data as unknown as PageSpec,
-      );
-      if (seoViolations.length > 0) {
-        throw new Error(`SEO gate failed: ${JSON.stringify(seoViolations)}`);
+      if (result.status !== "done" || result.filesChanged.length === 0) {
+        await revertAttemptChanges(inputData.worktreePath, headBefore);
+        const message = [
+          `Handoff status: ${result.status}`,
+          result.deviations.length > 0 ? `Deviations: ${result.deviations.join("; ")}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const failure = await recordFailure(
+          inputData,
+          attempt,
+          "handoff",
+          "handoff.json",
+          message || "The agent reported no changed files.",
+        );
+        return failureResult(inputData, attempt, failure);
       }
-    } catch (error) {
-      const failure = await recordFailure(
-        inputData,
-        attempt,
-        "implement",
-        "lint/typecheck/build/scans",
-        error,
-      );
-      return failureResult(inputData, attempt, failure, commitSha);
+
+      let commitSha: string | undefined;
+      try {
+        const attemptChanges = await commitAttemptChanges(
+          inputData.worktreePath,
+          headBefore,
+          `feat(${inputData.taskId}): attempt ${attempt}`,
+          result.filesChanged,
+        );
+        commitSha = attemptChanges.head;
+
+        if (attemptChanges.protectedFiles.length > 0) {
+          await revertAttemptChanges(inputData.worktreePath, headBefore);
+          throw new Error(`Protected files changed: ${attemptChanges.protectedFiles.join(", ")}`);
+        }
+
+        await run("npm", ["run", "lint"], inputData.worktreePath);
+        await run("npm", ["run", "typecheck"], inputData.worktreePath);
+        await run("npm", ["run", "build"], inputData.worktreePath);
+
+        const codeViolations = await scanCode(
+          inputData.worktreePath,
+          normalized.data.libraries.allowed,
+        );
+        if (codeViolations.length > 0) {
+          throw new Error(`Code quality gate failed: ${JSON.stringify(codeViolations)}`);
+        }
+
+        const seoViolations = await scanSeo(
+          inputData.worktreePath,
+          normalized.data as unknown as PageSpec,
+        );
+        if (seoViolations.length > 0) {
+          throw new Error(`SEO gate failed: ${JSON.stringify(seoViolations)}`);
+        }
+      } catch (error) {
+        const failure = await recordFailure(
+          inputData,
+          attempt,
+          "implement",
+          "lint/typecheck/build/scans",
+          error,
+        );
+        return failureResult(inputData, attempt, failure, commitSha);
+      }
+
+      const behavior = await runBehaviorGate(inputData.worktreePath);
+      if (!behavior.ok) {
+        const failure = await recordGateError(
+          inputData,
+          attempt,
+          behavior.gateError ??
+            toGateError({
+              gate: "behavior",
+              command: behavior.command,
+              summary: behavior.summary,
+              attempt,
+            }),
+        );
+        return failureResult(inputData, attempt, failure, commitSha);
+      }
+
+      const visual = await runVisualGate({
+        worktreePath: inputData.worktreePath,
+        pageSpec: normalized.data,
+        pageId: inputData.pageId,
+        sectionId: inputData.sectionId,
+      });
+      if (!visual.ok) {
+        const failure = await recordGateError(
+          inputData,
+          attempt,
+          visual.gateError ??
+            toGateError({
+              gate: "visual",
+              command: "prototype-section-compare",
+              summary: visual.summary,
+              attempt,
+            }),
+        );
+        return failureResult(inputData, attempt, failure, commitSha);
+      }
+
+      for (const warning of visual.warnings) {
+        console.warn(`⚠️ [implement-and-gate] ${warning}`);
+      }
+
+      getTaskRunRepository().update(inputData.runId, {
+        attempts: attempt,
+        ...(commitSha ? { commitSha } : {}),
+        lastError: null,
+        failureSource: null,
+        failureHistory: null,
+      });
+
+      return {
+        ...inputData,
+        attempts: attempt,
+        commitSha,
+        gateError: undefined,
+        gateErrors: inputData.gateErrors,
+        failureSource: undefined,
+      };
+    } finally {
+      await agentPool.dispose(agentKey);
     }
-
-    const behavior = await runBehaviorGate(inputData.worktreePath);
-    if (!behavior.ok) {
-      const failure = await recordGateError(
-        inputData,
-        attempt,
-        behavior.gateError ??
-          toGateError({
-            gate: "behavior",
-            command: behavior.command,
-            summary: behavior.summary,
-            attempt,
-          }),
-      );
-      return failureResult(inputData, attempt, failure, commitSha);
-    }
-
-    const visual = await runVisualGate({
-      worktreePath: inputData.worktreePath,
-      pageSpec: normalized.data,
-      pageId: inputData.pageId,
-      sectionId: inputData.sectionId,
-    });
-    if (!visual.ok) {
-      const failure = await recordGateError(
-        inputData,
-        attempt,
-        visual.gateError ??
-          toGateError({
-            gate: "visual",
-            command: "prototype-section-compare",
-            summary: visual.summary,
-            attempt,
-          }),
-      );
-      return failureResult(inputData, attempt, failure, commitSha);
-    }
-
-    for (const warning of visual.warnings) {
-      console.warn(`⚠️ [implement-and-gate] ${warning}`);
-    }
-
-    getTaskRunRepository().update(inputData.runId, {
-      attempts: attempt,
-      ...(commitSha ? { commitSha } : {}),
-      lastError: null,
-      failureSource: null,
-      failureHistory: null,
-    });
-    await agentPool.dispose(agentKey);
-
-    return {
-      ...inputData,
-      attempts: attempt,
-      commitSha,
-      gateError: undefined,
-      gateErrors: inputData.gateErrors,
-      failureSource: undefined,
-    };
   },
 });

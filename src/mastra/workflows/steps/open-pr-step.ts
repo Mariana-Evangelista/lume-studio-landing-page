@@ -109,6 +109,47 @@ export const openPrStep = createStep({
       });
     }
 
+    if (!inputData.commitSha) {
+      const summary =
+        inputData.gateError ??
+        "No commit was produced. A pull request cannot be created from an unchanged branch.";
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: summary,
+        failureSource: inputData.failureSource,
+        failureHistory: inputData.gateErrors,
+      });
+      throw new Error(
+        `No pull request was created because the task produced no commit. The worktree and branch were kept for inspection.\n\n${summary}`,
+      );
+    }
+
+    try {
+      const { stdout: ahead } = await execFileAsync(
+        "git",
+        ["rev-list", "--count", `origin/${inputData.baseBranch}..HEAD`],
+        { cwd: inputData.worktreePath },
+      );
+      if (Number(ahead.trim()) === 0) {
+        throw new Error(
+          `Branch "${inputData.branch}" has no commits ahead of "${inputData.baseBranch}".`,
+        );
+      }
+    } catch (error) {
+      if ((error as Error).message.includes("has no commits ahead")) {
+        repo.updateStatus(inputData.runId, "failed", {
+          attempts: inputData.attempts,
+          lastError: inputData.gateError ?? (error as Error).message,
+          failureSource: inputData.failureSource,
+          failureHistory: inputData.gateErrors,
+        });
+        throw error;
+      }
+      console.warn(
+        `⚠️ [open-pr] Could not compare with the base branch: ${(error as Error).message}`,
+      );
+    }
+
     console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
     try {
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
@@ -122,7 +163,7 @@ export const openPrStep = createStep({
     try {
       const { stdout } = await execFileAsync(
         "gh",
-        ["pr", "list", "--head", inputData.branch, "--state", "all", "--json", "number,url,state"],
+        ["pr", "list", "--head", inputData.branch, "--state", "open", "--json", "number,url,state"],
         { cwd: inputData.worktreePath },
       );
       const list = JSON.parse(stdout) as GhPrListResult[];

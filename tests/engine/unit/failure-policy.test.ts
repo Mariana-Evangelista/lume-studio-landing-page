@@ -21,6 +21,16 @@ describe("failure classification", () => {
     expect(result.source).toBe("workflow");
   });
 
+  it("classifies a missing spec or copy contract as an engine failure", () => {
+    const result = classifyFailure({
+      gate: "handoff",
+      command: "handoff.json",
+      message: "Missing spec: Copy key pages.index.sections.about-introduction has no headline.",
+    });
+
+    expect(result.source).toBe("engine");
+  });
+
   it("classifies a lint rule violation as a code failure", () => {
     const result = classifyFailure({
       gate: "implement",

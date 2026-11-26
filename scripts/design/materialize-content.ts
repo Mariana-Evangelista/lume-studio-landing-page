@@ -80,17 +80,49 @@ function normalizeTokenUnits(value: string): string {
   });
 }
 
-function themeCss(tokens: Record<string, unknown>): string {
-  const lines = Object.entries({ ...BASE_THEME_TOKENS, ...tokens })
-    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-    .map(([key, value]) => `  ${tokenName(key)}: ${normalizeTokenUnits(value)};`);
+function flattenTokens(value: unknown, prefix = ""): Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {};
+  }
+
+  const tokens: Record<string, string> = {};
+
+  for (const [key, entry] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+
+    if (typeof entry === "string") {
+      if (path === "source" || path === "measuredAt") continue;
+      const mapped = path.startsWith("variables.")
+        ? path.slice("variables.".length)
+        : path.startsWith("colors.")
+          ? `color.${path.slice("colors.".length)}`
+          : path.startsWith("typography.") && path.endsWith(".raw")
+            ? `font.${path.slice("typography.".length, -".raw".length)}`
+            : path.startsWith("typography.")
+              ? `font.${path.slice("typography.".length)}`
+              : path;
+      tokens[mapped] = entry;
+      continue;
+    }
+
+    Object.assign(tokens, flattenTokens(entry, path));
+  }
+
+  return tokens;
+}
+
+function themeCss(tokens: Record<string, string>): string {
+  const lines = Object.entries({ ...BASE_THEME_TOKENS, ...tokens }).map(
+    ([key, value]) => `  ${tokenName(key)}: ${normalizeTokenUnits(value)};`,
+  );
 
   return `@theme {\n${lines.join("\n")}\n}\n`;
 }
 
 function siteModule(spec: PageSpecV2, report: Record<string, unknown>): string {
-  const tokens = (report.effectiveTokens ?? {}) as Record<string, unknown>;
-  const accent = typeof tokens["color.accent"] === "string" ? tokens["color.accent"] : "#2563eb";
+  const tokens = flattenTokens(report.effectiveTokens ?? {});
+  const accent =
+    tokens["color.accent"] ?? tokens["color.primary"] ?? tokens["--primary"] ?? "#2563eb";
   const url = spec.project.baseUrl ?? spec.seo.canonical ?? "http://localhost:4321";
   const site = {
     name: spec.project.name,
@@ -156,7 +188,7 @@ function i18nContentModule(locales: readonly string[]): string {
   return `${imports}\nimport type { SiteContent } from "../static-data/types";\nimport { defaultLocale, isLocale } from "./routing";\n\nconst contentByLocale: Record<string, SiteContent> = {\n${entries}\n};\n\nexport function getContent(locale: string): SiteContent {\n  return contentByLocale[isLocale(locale) ? locale : defaultLocale] ?? contentByLocale[defaultLocale]!;\n}\n\nexport type { SiteContent };\n`;
 }
 
-async function ensureGlobalTheme(root: string, tokens: Record<string, unknown>): Promise<string> {
+async function ensureGlobalTheme(root: string, tokens: Record<string, string>): Promise<string> {
   const path = join(root, "src/styles/global.css");
   const tailwindImport = '@import "tailwindcss";';
   let current = (await exists(path)) ? await readFile(path, "utf8") : `${tailwindImport}\n`;
@@ -251,7 +283,7 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
 
   const pages = pagesFor(spec);
   const files: GeneratedFile[] = [];
-  const effectiveTokens = (report.effectiveTokens as Record<string, unknown> | undefined) ?? {};
+  const effectiveTokens = flattenTokens(report.effectiveTokens ?? {});
 
   files.push({
     path: "src/static-data/site-content.ts",
@@ -337,7 +369,8 @@ async function main(): Promise<void> {
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);
 
   if (!result.success) {
-    for (const error of result.errors) console.error(`[${error.code}] ${error.path}: ${error.message}`);
+    for (const error of result.errors)
+      console.error(`[${error.code}] ${error.path}: ${error.message}`);
     process.exitCode = 1;
     return;
   }

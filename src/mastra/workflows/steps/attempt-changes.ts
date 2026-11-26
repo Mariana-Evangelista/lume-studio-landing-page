@@ -101,4 +101,5 @@ export async function revertAttemptChanges(
   headBefore: string,
 ): Promise<void> {
   await git(worktreePath, ["reset", "--hard", headBefore]);
+  await git(worktreePath, ["clean", "-fd"]);
 }

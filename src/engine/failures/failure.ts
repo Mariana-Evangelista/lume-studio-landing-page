@@ -46,6 +46,10 @@ const ENGINE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
     reason: "The task environment is missing a required dependency tree.",
   },
   {
+    pattern: /\bmissing spec\b/i,
+    reason: "The page specification or copy contract is incomplete for this task.",
+  },
+  {
     pattern: /\bETIMEDOUT\b/,
     reason: "A task tool exceeded the environment timeout.",
   },
@@ -61,7 +65,6 @@ const WORKFLOW_PATTERNS: RegExp[] = [
   /protected files changed/i,
   /builder produced no file changes/i,
   /handoff listed no files/i,
-  /missing spec/i,
 ];
 
 export function classifyFailure(input: FailureInput): FailureClassification {
