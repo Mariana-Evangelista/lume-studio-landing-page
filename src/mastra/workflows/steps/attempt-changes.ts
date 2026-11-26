@@ -29,6 +29,8 @@ const PROTECTED_PATHS = new Set([
   ".gitignore",
 ]);
 
+const WORKFLOW_MANAGED_PATHS = new Set([".opencode/opencode.json"]);
+
 export function isProtectedPath(file: string): boolean {
   const normalized = file.replaceAll("\\", "/");
   return (
@@ -60,30 +62,39 @@ export async function commitAttemptChanges(
   message: string,
   files?: string[],
 ): Promise<AttemptChanges> {
-  const status = await git(worktreePath, ["status", "--porcelain"]);
+  const { stdout: status } = await execFileAsync(
+    "git",
+    ["status", "--porcelain", "--untracked-files=all"],
+    { cwd: worktreePath },
+  );
   const headAfterAgent = await getHeadSha(worktreePath);
 
   if (!status && headAfterAgent === headBefore) {
     throw new Error("The builder produced no file changes and no commit. Nothing was validated.");
   }
 
-  if (status) {
-    const requested = files ?? [];
-    const expanded = requested.length
-      ? await fg(requested, { cwd: worktreePath, onlyFiles: false, dot: true })
-      : [];
+  const requested = files ?? [];
+  if (requested.length > 0) {
+    const expanded = await fg(requested, { cwd: worktreePath, onlyFiles: false, dot: true });
     const paths = [...new Set([...requested, ...expanded])];
-
-    if (requested.length > 0) {
-      if (paths.length === 0) {
-        throw new Error("The handoff listed no files that exist in the worktree.");
-      }
-      await git(worktreePath, ["add", "-A", "--", ...paths]);
-    } else {
-      await git(worktreePath, ["add", "-A"]);
+    if (paths.length === 0) {
+      throw new Error("The handoff listed no files that exist in the worktree.");
     }
+  }
 
+  const statusFiles = statusPaths(status);
+  const protectedFromStatus = statusFiles.filter(
+    (file) => isProtectedPath(file) && !WORKFLOW_MANAGED_PATHS.has(file),
+  );
+  const allowedFiles = statusFiles.filter(
+    (file) => !isProtectedPath(file) && !WORKFLOW_MANAGED_PATHS.has(file),
+  );
+
+  if (allowedFiles.length > 0) {
+    await git(worktreePath, ["add", "-A", "--", ...allowedFiles]);
     await git(worktreePath, ["commit", "-m", message]);
+  } else if (protectedFromStatus.length === 0 && headAfterAgent === headBefore) {
+    throw new Error("The builder produced no product file changes. Nothing was validated.");
   }
 
   const head = await getHeadSha(worktreePath);
@@ -91,9 +102,22 @@ export async function commitAttemptChanges(
     .split("\n")
     .map((file) => file.trim())
     .filter(Boolean);
-  const protectedFiles = changedFiles.filter(isProtectedPath);
+  const protectedFiles = [
+    ...new Set([...changedFiles.filter(isProtectedPath), ...protectedFromStatus]),
+  ];
 
   return { head, changedFiles, protectedFiles };
+}
+
+function statusPaths(status: string): string[] {
+  return status
+    .split("\n")
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const raw = line.slice(3).trim();
+      const arrow = raw.indexOf(" -> ");
+      return (arrow >= 0 ? raw.slice(arrow + 4) : raw).replace(/^"|"$/g, "");
+    });
 }
 
 export async function revertAttemptChanges(

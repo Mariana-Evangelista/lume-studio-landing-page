@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { load } from "cheerio";
 import fg from "fast-glob";
 import ts from "typescript";
-import { scanCodeQuality } from "../../../engine/checks/code-quality";
+import { PRODUCT_CODE_GLOBS, scanCodeQuality } from "../../../engine/checks/code-quality";
 import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
 import type { GateError, PageSpec, PageSpecV2 } from "../../../engine/schemas";
 
@@ -183,10 +183,11 @@ export async function scanCode(
   worktreePath: string,
   allowedLibraries: string[],
 ): Promise<ScanViolation[]> {
-  const files = await fg(["**/*.{astro,ts,tsx,js,jsx}"], {
+  const files = await fg([...PRODUCT_CODE_GLOBS], {
     cwd: worktreePath,
     absolute: true,
-    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**"],
+    onlyFiles: true,
+    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**", ".workflow/**"],
   });
   const allowed = new Set(allowedLibraries);
   const violations: ScanViolation[] = [];

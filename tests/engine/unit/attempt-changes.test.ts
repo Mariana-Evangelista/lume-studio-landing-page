@@ -86,6 +86,18 @@ describe("attempt changes", () => {
     expect(result.protectedFiles).toEqual(["page-spec.json"]);
   });
 
+  it("ignores the workflow-managed opencode config", async () => {
+    const headBefore = await getHeadSha(repo);
+    await mkdir(join(repo, ".opencode"), { recursive: true });
+    await writeFile(join(repo, ".opencode", "opencode.json"), "{}\n");
+    await writeFile(join(repo, "page.astro"), "<main />\n");
+
+    const result = await commitAttemptChanges(repo, headBefore, "attempt 1");
+
+    expect(result.changedFiles).toEqual(["page.astro"]);
+    expect(result.protectedFiles).toEqual([]);
+  });
+
   it("reverts an attempt that touched workflow-owned files", async () => {
     const headBefore = await getHeadSha(repo);
     await writeFile(join(repo, "tracked.txt"), "changed\n");

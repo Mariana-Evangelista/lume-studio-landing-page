@@ -6,6 +6,7 @@ import { EngineFailureError, FailureSourceSchema } from "../../../engine/failure
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError } from "../../../engine/schemas";
 import { clearGateError } from "../tasks";
+import { writeStopFailureReport } from "../failure-report";
 
 const execFileAsync = promisify(execFile);
 
@@ -26,6 +27,32 @@ function renderFailureHistory(gateErrors: GateError[], fallback: string): string
       return `${index + 1}. [${gateError.source}] ${gateError.gate}${command}\n\`\`\`\n${gateError.summary}\n\`\`\``;
     })
     .join("\n\n");
+}
+
+async function closeOpenPullRequests(worktreePath: string, branch: string): Promise<void> {
+  try {
+    const { stdout } = await execFileAsync(
+      "gh",
+      ["pr", "list", "--head", branch, "--state", "open", "--json", "number"],
+      { cwd: worktreePath },
+    );
+    const pullRequests = JSON.parse(stdout) as Array<{ number: number }>;
+    for (const pullRequest of pullRequests) {
+      await execFileAsync(
+        "gh",
+        [
+          "pr",
+          "close",
+          String(pullRequest.number),
+          "--comment",
+          "Closed automatically because the workflow stopped on an engine or workflow failure.",
+        ],
+        { cwd: worktreePath },
+      );
+    }
+  } catch (error) {
+    console.warn(`⚠️ [open-pr] Could not close the existing PR: ${(error as Error).message}`);
+  }
 }
 
 export const OpenPrInputSchema = z.object({
@@ -95,18 +122,48 @@ export const openPrStep = createStep({
       };
     }
 
-    if (inputData.gateError && inputData.failureSource === "engine") {
-      const summary = `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`;
+    if (inputData.gateError && inputData.failureSource !== "code") {
+      const source = inputData.failureSource === "engine" ? "engine" : "workflow";
+      await closeOpenPullRequests(inputData.worktreePath, inputData.branch);
+      const latest = inputData.gateErrors.at(-1);
+      await writeStopFailureReport({
+        source,
+        runId: inputData.runId,
+        taskId: inputData.taskId,
+        attempt: inputData.attempts,
+        round: 0,
+        gate: latest?.gate ?? source,
+        command: latest?.command,
+        summary: inputData.gateError,
+        worktreePath: inputData.worktreePath,
+        branch: inputData.branch,
+        commitSha: inputData.commitSha,
+        gateErrors: inputData.gateErrors,
+        stdout: latest?.stdout,
+        stderr: latest?.stderr,
+        artifacts: latest?.artifacts,
+      });
+
+      const summary =
+        source === "engine"
+          ? `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
+          : `Workflow failure after ${inputData.attempts} attempt(s). No pull request was created because the workflow stopped before review. Inspect the failure report before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`;
+
       repo.updateStatus(inputData.runId, "failed", {
         attempts: inputData.attempts,
         lastError: inputData.gateError,
-        failureSource: "engine",
+        failureSource: source,
         failureHistory: inputData.gateErrors,
       });
-      throw new EngineFailureError({
-        gate: inputData.gateErrors.at(-1)?.gate ?? "engine",
-        summary,
-      });
+
+      if (source === "engine") {
+        throw new EngineFailureError({
+          gate: latest?.gate ?? "engine",
+          summary,
+        });
+      }
+
+      throw new Error(summary);
     }
 
     if (!inputData.commitSha) {

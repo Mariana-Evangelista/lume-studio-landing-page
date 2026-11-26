@@ -57,14 +57,15 @@ describe("failure retry policy", () => {
     expect(shouldRetryFailure({ attempts: 1, failureSource: "engine" })).toBe(false);
   });
 
-  it("allows two attempts for code failures", () => {
-    expect(shouldRetryFailure({ attempts: 1, failureSource: "code" })).toBe(true);
-    expect(shouldRetryFailure({ attempts: 2, failureSource: "code" })).toBe(false);
+  it("never retries workflow failures", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "workflow" })).toBe(false);
+    expect(shouldRetryFailure({ attempts: 2, failureSource: "workflow" })).toBe(false);
+    expect(shouldRetryFailure({ attempts: 3, failureSource: "workflow" })).toBe(false);
   });
 
-  it("allows a third attempt only for workflow failures", () => {
-    expect(shouldRetryFailure({ attempts: 1, failureSource: "workflow" })).toBe(true);
-    expect(shouldRetryFailure({ attempts: 2, failureSource: "workflow" })).toBe(true);
-    expect(shouldRetryFailure({ attempts: 3, failureSource: "workflow" })).toBe(false);
+  it("allows three attempts for code failures", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "code" })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 2, failureSource: "code" })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 3, failureSource: "code" })).toBe(false);
   });
 });

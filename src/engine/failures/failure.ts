@@ -112,10 +112,10 @@ export function shouldRetryFailure(input: {
   }
 
   if (input.failureSource === "workflow") {
-    return input.attempts < 3;
+    return false;
   }
 
-  return input.attempts < 2;
+  return input.attempts < 3;
 }
 
 export class EngineFailureError extends Error {

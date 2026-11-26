@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { scanSeo } from "../../../src/mastra/workflows/steps/gate-utils";
+import { scanCode, scanSeo } from "../../../src/mastra/workflows/steps/gate-utils";
 import type { PageSpec } from "../../../src/engine/schemas";
 
 const spec = { seo: {} } as unknown as PageSpec;
@@ -36,8 +36,7 @@ describe("scanSeo image alt rule", () => {
     await rm(worktree, { recursive: true, force: true });
   });
 
-  const render = (body: string) =>
-    writeFile(join(worktree, "dist", "index.html"), page(body));
+  const render = (body: string) => writeFile(join(worktree, "dist", "index.html"), page(body));
 
   it("flags an image with no alt attribute", async () => {
     await render('<img src="/logo.svg">');
@@ -47,8 +46,7 @@ describe("scanSeo image alt rule", () => {
         file: "dist/index.html",
         rule: "seo-img-alt-missing",
         line: 13,
-        snippet:
-          'Image "/logo.svg" has no alt attribute (use alt="" for decorative images)',
+        snippet: 'Image "/logo.svg" has no alt attribute (use alt="" for decorative images)',
       },
     ]);
   });
@@ -91,5 +89,41 @@ describe("scanSeo image alt rule", () => {
     } as unknown as PageSpec;
 
     await expect(scanSeo(worktree, multiPageSpec)).resolves.toEqual([]);
+  });
+});
+
+describe("scanCode product scope", () => {
+  let worktree: string;
+
+  beforeEach(async () => {
+    worktree = await mkdtemp(join(tmpdir(), "gate-utils-scan-"));
+    await mkdir(join(worktree, "src", "components", "hero"), { recursive: true });
+    await mkdir(join(worktree, "src", "engine"), { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(worktree, { recursive: true, force: true });
+  });
+
+  it("ignores tooling imports and flags forbidden product imports", async () => {
+    await writeFile(
+      join(worktree, "src", "engine", "engine.ts"),
+      'import { z } from "zod";\nexport const schema = z.string();\n',
+    );
+    await writeFile(
+      join(worktree, "src", "components", "hero", "Hero.astro"),
+      '---\nimport $ from "jquery";\n---\n<div>Hero</div>\n',
+    );
+
+    const violations = await scanCode(worktree, ["astro"]);
+
+    expect(violations).toEqual([
+      {
+        file: "src/components/hero/Hero.astro",
+        rule: "unapproved-library",
+        line: 2,
+        snippet: "jquery",
+      },
+    ]);
   });
 });

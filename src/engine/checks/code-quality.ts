@@ -29,7 +29,7 @@ export type CodeQualityOptions = {
 };
 
 export const PRODUCT_CODE_GLOBS = [
-  "src/{components,layouts,pages,scripts,static-data,config,i18n,styles}/**/*.{astro,ts,tsx,js,jsx,css,html}",
+  "src/{components,layouts,pages,scripts,sanity,static-data,config,i18n,styles}/**/*.{astro,ts,tsx,js,jsx,css,html}",
   "tests/{project,utils}/**/*.{astro,ts,tsx,js,jsx,css,html}",
 ] as const;
 
