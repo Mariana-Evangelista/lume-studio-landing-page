@@ -1,4 +1,5 @@
 import { createStep } from "@mastra/core/workflows";
+import { getTaskRunRepository } from "../../../engine/registry";
 import { runBehaviorGate } from "./behavior-gate";
 import { FinalGateSchema } from "./loop-steps";
 import { writeGateError } from "../tasks";
@@ -37,6 +38,12 @@ export const runBehaviorGateStep = createStep({
       recordedAt: recorded.recordedAt ?? new Date().toISOString(),
     };
     const gateErrors = await writeGateError(inputData.worktreePath, gateError);
+    getTaskRunRepository().updateStatus(inputData.runId, "failed", {
+      attempts: inputData.attempts,
+      lastError: result.summary,
+      failureSource: gateError.source,
+      failureHistory: gateErrors,
+    });
 
     return {
       ...inputData,

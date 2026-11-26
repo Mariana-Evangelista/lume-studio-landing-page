@@ -1,4 +1,5 @@
 import { createStep } from "@mastra/core/workflows";
+import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas/gate-error";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import { FinalGateSchema } from "./loop-steps";
@@ -35,6 +36,12 @@ export const runVisualGateStep = createStep({
         source: "engine",
       });
       const gateErrors = await writeGateError(inputData.worktreePath, gateError);
+      getTaskRunRepository().updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: summary,
+        failureSource: "engine",
+        failureHistory: gateErrors,
+      });
       return {
         ...inputData,
         gateError: summary,
@@ -68,6 +75,12 @@ export const runVisualGateStep = createStep({
         recordedAt: recorded.recordedAt ?? new Date().toISOString(),
       };
       const gateErrors = await writeGateError(inputData.worktreePath, gateError);
+      getTaskRunRepository().updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: result.summary,
+        failureSource: gateError.source,
+        failureHistory: gateErrors,
+      });
       console.warn(
         `⚠️ [run-visual-gate] Visual validation failed for section "${inputData.sectionId}".`,
       );

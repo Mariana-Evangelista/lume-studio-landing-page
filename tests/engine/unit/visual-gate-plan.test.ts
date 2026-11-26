@@ -281,7 +281,7 @@ describe("visual screenshot path resolution", () => {
 });
 
 describe("visual gate skip behavior", () => {
-  it("skips instead of failing when the prototype package is absent", async () => {
+  it("fails when the prototype manifest is absent", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "visual-gate-skip-"));
 
     try {
@@ -291,10 +291,9 @@ describe("visual gate skip behavior", () => {
         sectionId: "hero",
       });
 
-      expect(result.ok).toBe(true);
-      expect(result.status).toBe("skipped");
-      expect(result.summary).toContain("no reference screenshots");
-      expect(result.warnings.join(" ")).toContain("design-manifest.json was not found");
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe("failed");
+      expect(result.summary).toContain("design-manifest.json was not found");
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -371,7 +370,8 @@ describe("visual gate skip behavior", () => {
         sectionId: "hero",
       });
 
-      expect(result.ok).toBe(true);
+      expect(result.ok).toBe(false);
+      expect(result.summary).toContain("no reference screenshots");
       expect(result.warnings.join(" ")).not.toContain("was not found");
     } finally {
       await rm(worktree, { recursive: true, force: true });

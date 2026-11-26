@@ -1,5 +1,6 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { EngineFailureError } from "../../../engine/failures/failure";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../../../engine/schemas";
 import {
@@ -25,10 +26,11 @@ export async function runDesignManifestStep(
 ): Promise<DesignManifestInput & { pageSpec: PageSpecV2 }> {
   const normalized = normalizePageSpec(inputData.pageSpec);
   if (!normalized.success) {
-    const details = normalized.errors
-      .map((error) => `[${error.path}] ${error.message}`)
-      .join("\n");
-    throw new Error(`PageSpec invalid while preparing the design manifest:\n${details}`);
+    const details = normalized.errors.map((error) => `[${error.path}] ${error.message}`).join("\n");
+    throw new EngineFailureError({
+      gate: "page-spec",
+      summary: `PageSpec invalid while preparing the design manifest:\n${details}`,
+    });
   }
 
   const pageSpec = normalized.data;
@@ -46,7 +48,11 @@ export async function runDesignManifestStep(
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Design manifest failed:\n${message}`.trim(), { cause: error });
+    throw new EngineFailureError({
+      gate: "design-manifest",
+      summary: `Design manifest failed:\n${message}`.trim(),
+      cause: error,
+    });
   }
 
   return { ...inputData, pageSpec };

@@ -1,34 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
+import { EngineFailureError } from "../../../../src/engine/failures/failure";
 import type { PageSpecV2 } from "../../../../src/engine/schemas";
-import {
-  buildCompactPlanningPrompt,
-  buildPlanningPrompt,
-  planTasks,
-  type SpecPlanner,
-} from "../../../../src/mastra/workflows/steps/spec-planner-plan";
+import { buildTaskPlan } from "../../../../src/engine/planner/task-plan";
+import { planTasks } from "../../../../src/mastra/workflows/steps/spec-planner-plan";
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 
 const CHANGE_ID = "add-acme-landing";
-
-const VALID_RESPONSE = JSON.stringify({
-  changeId: CHANGE_ID,
-  tasks: [
-    {
-      id: "T1",
-      title: "Build the hero slice",
-      description: "Build the hero section from the design manifest.",
-      agent: "astro-builder",
-      sectionId: "hero",
-      files: { owned: ["src/components/hero/Hero.astro"], readOnly: [] },
-      acceptance: ["The hero renders"],
-      behaviors: [],
-      skills: [],
-      quality: [],
-      dependsOn: [],
-    },
-  ],
-});
 
 function spec(): PageSpecV2 {
   const normalized = normalizePageSpec(single);
@@ -38,70 +16,80 @@ function spec(): PageSpecV2 {
   return normalized.data;
 }
 
-function plannerReturning(text: string): SpecPlanner & { generate: ReturnType<typeof vi.fn> } {
-  return { generate: vi.fn(async () => ({ text })) } as unknown as SpecPlanner & {
-    generate: ReturnType<typeof vi.fn>;
-  };
-}
+describe("buildTaskPlan", () => {
+  it("builds a deterministic landing plan from the PageSpec", () => {
+    const tasks = buildTaskPlan(spec(), CHANGE_ID);
 
-describe("buildPlanningPrompt", () => {
-  it("asks for JSON only and forbids tool use", () => {
-    const prompt = buildPlanningPrompt(spec(), CHANGE_ID);
-
-    expect(prompt).toContain("Do not call tools");
-    expect(prompt).toContain(CHANGE_ID);
-    expect(prompt).toContain('"tasks"');
-    expect(prompt).toContain('"hero"');
-    expect(prompt).toContain('"features"');
+    expect(tasks.changeId).toBe(CHANGE_ID);
+    expect(tasks.tasks.map((task) => task.id)).toEqual([
+      "01-foundation",
+      "02-hero",
+      "03-features",
+      "04-seo-assets-404",
+      "05-e2e-and-gates",
+      "06-cro-review",
+    ]);
+    expect(tasks.tasks[1]).toMatchObject({
+      agent: "astro-builder",
+      pageId: "home",
+      sectionId: "hero",
+      dependsOn: ["01-foundation"],
+    });
+    expect(tasks.tasks[1]?.files.owned).toContain("src/components/sections/hero/**");
+    expect(tasks.tasks[4]).toMatchObject({
+      agent: "qa-reviewer",
+      dependsOn: ["01-foundation", "02-hero", "03-features", "04-seo-assets-404"],
+    });
+    expect(tasks.tasks[5]).toMatchObject({
+      agent: "cro-auditor",
+      dependsOn: ["05-e2e-and-gates"],
+    });
+    for (const task of tasks.tasks) {
+      expect(task.files.owned.length).toBeGreaterThan(0);
+      expect(task.files.owned.join(" ")).not.toContain("src/engine/");
+      expect(task.files.owned.join(" ")).not.toContain("package.json");
+    }
   });
-});
 
-describe("buildCompactPlanningPrompt", () => {
-  it("keeps the section graph without the full spec payload", () => {
-    const full = buildPlanningPrompt(spec(), CHANGE_ID);
-    const compact = buildCompactPlanningPrompt(spec(), CHANGE_ID);
+  it("adds the Sanity task only when the integration exists", () => {
+    const withSanity = structuredClone(spec());
+    withSanity.integrations.sanity = {
+      projectId: "project",
+      dataset: "production",
+      apiVersion: "2026-01-01",
+      readTokenEnv: "SANITY_READ_TOKEN",
+      writeTokenEnv: "SANITY_WRITE_TOKEN",
+      previewSecretEnv: "SANITY_PREVIEW_SECRET",
+      preview: { mode: "off", route: "/preview" },
+    };
+    withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
 
-    expect(compact.length).toBeLessThan(full.length);
-    expect(compact).toContain("PageSpec v2 summary");
-    expect(compact).toContain('"hero"');
-    expect(compact).toContain("Do not call tools");
+    const tasks = buildTaskPlan(withSanity, CHANGE_ID);
+    const sanity = tasks.tasks.find((task) => task.agent === "sanity-integrator");
+
+    expect(sanity).toBeDefined();
+    expect(sanity?.dependsOn).toContain("01-foundation");
+    expect(sanity?.dependsOn).toContain("04-seo-assets-404");
+    expect(tasks.tasks.at(-1)?.agent).toBe("cro-auditor");
+  });
+
+  it("fails before worktree creation when a section has no usable copy", () => {
+    const broken = structuredClone(spec());
+    const hero = broken.content.sections.find((section) => section.id === "hero");
+    if (hero) {
+      delete hero.copyKey;
+    }
+
+    expect(() => buildTaskPlan(broken, CHANGE_ID)).toThrow(EngineFailureError);
+    expect(() => buildTaskPlan(broken, CHANGE_ID)).toThrow(/no copyKey and no inline copy/);
   });
 });
 
 describe("planTasks", () => {
-  it("returns the tasks from the first valid answer", async () => {
-    const planner = plannerReturning(VALID_RESPONSE);
-    const createPlanner = vi.fn(() => planner);
+  it("uses the deterministic planner", async () => {
+    const tasks = await planTasks(spec(), CHANGE_ID);
 
-    const tasks = await planTasks(createPlanner, spec(), CHANGE_ID);
-
-    expect(createPlanner).toHaveBeenCalledTimes(1);
-    expect(tasks.changeId).toBe(CHANGE_ID);
-    expect(tasks.tasks[0]?.id).toBe("T1");
-    expect(tasks.tasks[0]?.agent).toBe("astro-builder");
-  });
-
-  it("retries with the compact prompt when the first answer has no JSON", async () => {
-    const failing = plannerReturning("What I gathered: only prose, no JSON here.");
-    const succeeding = plannerReturning(VALID_RESPONSE);
-    const planners = [failing, succeeding];
-    const createPlanner = vi.fn(() => planners.shift() ?? succeeding);
-
-    const tasks = await planTasks(createPlanner, spec(), CHANGE_ID);
-
-    expect(createPlanner).toHaveBeenCalledTimes(2);
-    const retryPrompt = succeeding.generate.mock.calls[0]?.[0] as string;
-    expect(retryPrompt).toContain("PageSpec v2 summary");
-    expect(tasks.tasks).toHaveLength(1);
-  });
-
-  it("reports both failed attempts", async () => {
-    const planner = plannerReturning("no json");
-    const createPlanner = vi.fn(() => planner);
-
-    await expect(planTasks(createPlanner, spec(), CHANGE_ID)).rejects.toThrow(
-      /\[full PageSpec\][\s\S]*\[PageSpec summary\]/,
-    );
-    expect(createPlanner).toHaveBeenCalledTimes(2);
+    expect(tasks.tasks[0]?.id).toBe("01-foundation");
+    expect(tasks.tasks.every((task) => task.status === "pending")).toBe(true);
   });
 });

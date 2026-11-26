@@ -19,9 +19,12 @@ export const validateSpecStep = createStep({
   execute: async ({ inputData }) => {
     const result = validatePageSpecV2(inputData.pageSpec);
     if (!result.success) {
-      throw new Error(
-        `PageSpec invalid: ${result.errors.map((e) => `[${e.path}] ${e.message}`).join("; ")}`,
-      );
+      throw new EngineFailureError({
+        gate: "page-spec",
+        summary: `PageSpec invalid: ${result.errors
+          .map((e) => `[${e.path}] ${e.message}`)
+          .join("; ")}`,
+      });
     }
 
     const contentIssues = validateSpecContent(result.data);

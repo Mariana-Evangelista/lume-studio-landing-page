@@ -153,8 +153,33 @@ export function nextTask(tasks: TasksFile): { task: WorkflowTask; index: number 
     return { task: tasks.tasks[inProgress]!, index: inProgress };
   }
 
-  const pending = tasks.tasks.findIndex((task) => task.status === "pending");
-  return pending >= 0 ? { task: tasks.tasks[pending]!, index: pending } : undefined;
+  const done = new Set(tasks.tasks.filter((task) => task.status === "done").map((task) => task.id));
+  const pending = tasks.tasks
+    .map((task, index) => ({ task, index }))
+    .filter(({ task }) => task.status === "pending");
+  const eligible = pending.find(({ task }) =>
+    task.dependsOn.every((dependency) => done.has(dependency)),
+  );
+  if (eligible) {
+    return eligible;
+  }
+
+  if (pending.length > 0) {
+    const waiting = pending
+      .map(({ task }) => {
+        const missing = task.dependsOn.filter((dependency) => !done.has(dependency));
+        return `${task.id} waits for ${missing.join(", ")}`;
+      })
+      .join("; ");
+    throw new Error(`No pending task is eligible to start: ${waiting}.`);
+  }
+
+  const blocked = tasks.tasks.filter((task) => task.status === "blocked");
+  if (blocked.length > 0) {
+    throw new Error(`Task plan is blocked: ${blocked.map((task) => task.id).join(", ")}.`);
+  }
+
+  return undefined;
 }
 
 export function withTaskStatus(

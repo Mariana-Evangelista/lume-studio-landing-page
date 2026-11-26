@@ -6,11 +6,9 @@ import {
   type PrototypeMarkupError,
 } from "../../../../scripts/design/prototype-markup";
 import { validatePrototypePackage } from "../../../../scripts/design/prototype-package";
+import { EngineFailureError } from "../../../engine/failures/failure";
 import type { PageSpecV2 } from "../../../engine/schemas";
-import {
-  DESIGN_MANIFESTS_DIR,
-  LEGACY_DESIGN_MANIFEST_PATH,
-} from "./visual-gate-plan";
+import { DESIGN_MANIFESTS_DIR, LEGACY_DESIGN_MANIFEST_PATH } from "./visual-gate-plan";
 
 export const PROTOTYPE_SCREENSHOTS_DIR = ".workflow/prototype-screenshots";
 
@@ -39,10 +37,20 @@ function cleanRelative(value: string): string {
 export function planDesignManifests(spec: PageSpecV2): DesignManifestTarget[] {
   if (spec.designReference.type !== "prototype") return [];
 
-  const pages = spec.content.pages.filter((page) => Boolean(page.source));
+  const missingSources = spec.content.pages.filter((page) => !page.source).map((page) => page.id);
+  if (missingSources.length > 0) {
+    throw new EngineFailureError({
+      gate: "page-spec",
+      summary: `Pages must declare a prototype source: ${missingSources.join(", ")}.`,
+    });
+  }
+
   const entries =
-    pages.length > 0
-      ? pages.map((page) => ({ pageId: page.id, entry: cleanRelative(page.source!) }))
+    spec.content.pages.length > 0
+      ? spec.content.pages.map((page) => ({
+          pageId: page.id,
+          entry: cleanRelative(page.source!),
+        }))
       : [{ pageId: "home", entry: spec.designReference.entry }];
 
   return entries.map((entry) => ({

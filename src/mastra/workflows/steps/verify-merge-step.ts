@@ -136,7 +136,7 @@ export const verifyMergeStep = createStep({
     prState: z.enum(["OPEN", "MERGED"]),
     instructions: z.string(),
   }),
-  retries: 3,
+  retries: 0,
   execute: async ({ inputData, suspend }) => {
     const repo = getTaskRunRepository();
     const result = await verifyMergeLogic(inputData, {

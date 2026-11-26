@@ -217,8 +217,12 @@ async function startPreview(worktreePath: string): Promise<PreviewHandle> {
   };
 }
 
+function cssString(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\a ");
+}
+
 function sectionLocator(page: Page, sectionId: string) {
-  return page.locator(`#${sectionId}`).first();
+  return page.locator(`[id="${cssString(sectionId)}"]`).first();
 }
 
 async function captureSection(
@@ -255,7 +259,7 @@ async function captureSection(
 
     let element = sectionLocator(page, input.sectionId);
     if ((await element.count()) === 0) {
-      element = page.locator(`[data-section="${input.sectionId}"]`).first();
+      element = page.locator(`[data-section="${cssString(input.sectionId)}"]`).first();
     }
     if ((await element.count()) === 0) {
       throw new Error(
@@ -318,12 +322,18 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
   }
 
   if (!section) {
+    const summary = `Visual gate failed: section "${input.sectionId}" is not declared in the PageSpec.`;
     return {
-      ok: true,
-      status: "skipped",
-      summary: `Visual gate skipped: section "${input.sectionId}" is not declared in the PageSpec.`,
+      ok: false,
+      status: "failed",
+      summary,
       warnings,
       comparisons: [],
+      gateError: toGateError({
+        gate: "visual",
+        command: "prototype-section-compare",
+        summary,
+      }),
     };
   }
 
@@ -335,7 +345,21 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
   if (mode.mode === "prototype") {
     const loaded = await readDesignManifest(input.worktreePath, manifestPath);
     manifest = loaded.manifest;
-    if (loaded.warning) warnings.push(loaded.warning);
+    if (loaded.warning) {
+      const summary = `Visual gate failed: ${loaded.warning}`;
+      return {
+        ok: false,
+        status: "failed",
+        summary,
+        warnings,
+        comparisons: [],
+        gateError: toGateError({
+          gate: "visual",
+          command: "prototype-section-compare",
+          summary,
+        }),
+      };
+    }
   } else if (!section.boundingBox) {
     return {
       ok: true,
@@ -366,17 +390,23 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
     const checked = planned.flatMap((entry) =>
       entry.candidates.map((candidate) => candidate.relativePath),
     );
+    const summary = [
+      `Visual gate failed: no reference screenshots were found for section "${input.sectionId}" (${mode.mode}).`,
+      checked.length > 0
+        ? `Checked: ${[...new Set(checked)].join(", ")}.`
+        : "The design package does not expose screenshot paths.",
+    ].join(" ");
     return {
-      ok: true,
-      status: "skipped",
-      summary: [
-        `Visual gate skipped: no reference screenshots were found for section "${input.sectionId}" (${mode.mode}).`,
-        checked.length > 0
-          ? `Checked: ${[...new Set(checked)].join(", ")}.`
-          : "The design package does not expose screenshot paths.",
-      ].join(" "),
+      ok: false,
+      status: "failed",
+      summary,
       warnings,
       comparisons: [],
+      gateError: toGateError({
+        gate: "visual",
+        command: "prototype-section-compare",
+        summary,
+      }),
     };
   }
 

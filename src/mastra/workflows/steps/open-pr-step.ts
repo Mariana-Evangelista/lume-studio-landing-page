@@ -145,9 +145,15 @@ export const openPrStep = createStep({
         });
         throw error;
       }
-      console.warn(
-        `⚠️ [open-pr] Could not compare with the base branch: ${(error as Error).message}`,
-      );
+
+      const summary = `Could not compare the branch with "${inputData.baseBranch}": ${(error as Error).message}`;
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: inputData.gateError ?? summary,
+        failureSource: "engine",
+        failureHistory: inputData.gateErrors,
+      });
+      throw new EngineFailureError({ gate: "git", summary, cause: error });
     }
 
     console.warn(`🚀 [open-pr] Pushing branch ${inputData.branch}...`);
@@ -155,8 +161,39 @@ export const openPrStep = createStep({
       await execFileAsync("git", ["push", "-u", "origin", inputData.branch], {
         cwd: inputData.worktreePath,
       });
-    } catch {
-      console.warn(`⚠️ [open-pr] Push failed or branch is already up to date.`);
+    } catch (error) {
+      const summary = `Could not push branch "${inputData.branch}" to origin: ${(error as Error).message}`;
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: inputData.gateError ?? summary,
+        failureSource: "engine",
+        failureHistory: inputData.gateErrors,
+      });
+      throw new EngineFailureError({ gate: "git", summary, cause: error });
+    }
+
+    try {
+      const [{ stdout: head }, { stdout: remote }] = await Promise.all([
+        execFileAsync("git", ["rev-parse", "HEAD"], { cwd: inputData.worktreePath }),
+        execFileAsync("git", ["ls-remote", "--heads", "origin", inputData.branch], {
+          cwd: inputData.worktreePath,
+        }),
+      ]);
+      const remoteSha = remote.trim().split(/\s+/)[0];
+      if (!remoteSha || remoteSha !== head.trim()) {
+        throw new Error(
+          `Remote branch "${inputData.branch}" is at "${remoteSha ?? "missing"}" but HEAD is "${head.trim()}".`,
+        );
+      }
+    } catch (error) {
+      const summary = `The pushed branch could not be verified: ${(error as Error).message}`;
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: inputData.gateError ?? summary,
+        failureSource: "engine",
+        failureHistory: inputData.gateErrors,
+      });
+      throw new EngineFailureError({ gate: "git", summary, cause: error });
     }
 
     let existingPr: GhPrListResult | null = null;
