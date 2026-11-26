@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { scanAiTraces } from "../../../engine/checks/ai-traces";
 import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
 import type { PageSpecV2 } from "../../../engine/schemas";
 import { runBehaviorGate } from "./behavior-gate";
@@ -170,6 +171,38 @@ async function scanSeoGate(worktreePath: string, pageSpec: PageSpecV2): Promise<
   }
 }
 
+async function scanAiTraceGate(worktreePath: string, pageSpec: PageSpecV2): Promise<GateResult> {
+  try {
+    const result = await scanAiTraces(worktreePath, pageSpec);
+    if (result.findings.length === 0) {
+      return {
+        gate: "ai-trace",
+        command: "scanAiTraces",
+        status: "passed",
+        summary: `AI trace gate passed for ${result.scanned.length} product files.`,
+      };
+    }
+    return {
+      gate: "ai-trace",
+      command: "scanAiTraces",
+      status: "failed",
+      summary: `AI trace gate failed: ${JSON.stringify(result.findings)}`,
+      source: "code",
+    };
+  } catch (error) {
+    const output = errorOutput(error);
+    return {
+      gate: "ai-trace",
+      command: "scanAiTraces",
+      status: "failed",
+      summary: output.message,
+      stdout: output.stdout,
+      stderr: output.stderr,
+      source: "engine",
+    };
+  }
+}
+
 export async function runStaticGates(
   worktreePath: string,
   pageSpec: PageSpecV2,
@@ -188,8 +221,9 @@ export async function runStaticGates(
           skippedReason: "Build failed, so generated HTML is unavailable.",
           summary: "Skipped because the build failed.",
         };
+  const aiTrace = await scanAiTraceGate(worktreePath, pageSpec);
 
-  return [lint, typecheck, build, code, seo];
+  return [lint, typecheck, build, code, seo, aiTrace];
 }
 
 export async function runRuntimeGates(input: {

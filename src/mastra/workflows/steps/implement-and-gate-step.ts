@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
+import { applySafeAiTraceFixes } from "../../../engine/checks/ai-traces";
 import {
   EngineFailureError,
   FailureSourceSchema,
@@ -363,6 +364,26 @@ export const implementAndGateStep = createStep({
             "handoff.json",
             message || "The agent reported no changed files.",
             "workflow",
+          );
+          await recordStopFailure(inputData, attempt, round, failure, commitSha);
+          return failureResult(inputData, attempt, failure, commitSha);
+        }
+
+        try {
+          const fixes = await applySafeAiTraceFixes(inputData.worktreePath);
+          if (fixes.changed.length > 0) {
+            console.warn(
+              `🧹 [implement-and-gate] Removed safe AI traces from ${fixes.changed.join(", ")}`,
+            );
+          }
+        } catch (error) {
+          const failure = await recordFailure(
+            inputData,
+            attempt,
+            "ai-trace",
+            "applySafeAiTraceFixes",
+            error,
+            "engine",
           );
           await recordStopFailure(inputData, attempt, round, failure, commitSha);
           return failureResult(inputData, attempt, failure, commitSha);
