@@ -34,6 +34,7 @@ export function selectDesignManifestPath(
   if (pageId) {
     const pagePath = pageDesignManifestPath(pageId);
     if (existsSync(join(worktreePath, pagePath))) return pagePath;
+    if (pageId !== "home") return pagePath;
   }
 
   if (existsSync(join(worktreePath, LEGACY_DESIGN_MANIFEST_PATH))) {
