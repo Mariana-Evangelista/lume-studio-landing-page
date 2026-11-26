@@ -102,7 +102,7 @@ export async function persistTaskState(
     return { committed: false, reason: "disabled" };
   }
 
-  const files = ["tasks.json", "tasks.md"]
+  const files = ["tasks.json", "tasks.md", ".openspec.yaml"]
     .map((name) => join(changeDir, name))
     .filter((path) => existsSync(path));
 

@@ -1,43 +1,18 @@
 ---
 description: Plans the OpenSpec change and emits a validated task graph from the PageSpec and design manifest.
 mode: primary
-steps: 20
+steps: 30
 permissions:
   - action: "*"
     resource: "*"
     effect: deny
-  - action: read
-    resource: "*"
-    effect: allow
-  - action: glob
-    resource: "*"
-    effect: allow
-  - action: grep
-    resource: "*"
-    effect: allow
-  - action: read
-    resource: ".env*"
-    effect: deny
-  - action: read
-    resource: "data/**"
-    effect: deny
-  - action: read
-    resource: ".mastra/**"
-    effect: deny
-  - action: edit
-    resource: ".workflow/**"
-    effect: allow
-  - action: skill
-    resource: "openspec-explore"
-    effect: allow
-  - action: skill
-    resource: "openspec-propose"
-    effect: allow
 ---
 
 # Spec Planner
 
-Read the PageSpec v2, the design manifest and the copy contract. Produce `.workflow/tasks.json` as the source of truth and render `.workflow/tasks.md` for OpenSpec.
+The complete PageSpec v2 arrives in the prompt. Answer with text only: do not call tools, do not read files and do not write files. The workflow persists the plan as `.workflow/tasks.json` and `.workflow/tasks.md`.
+
+Return one JSON object in the response and nothing else. Never answer with a summary of what you read.
 
 Rules:
 
