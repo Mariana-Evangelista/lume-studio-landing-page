@@ -2,6 +2,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { normalizePageSpec, pageLocaleForPath } from "../../src/engine/normalizers/page-spec-v2";
 import type { PageSpecV2, PageV2 } from "../../src/engine/schemas";
+import { withNotFoundContent } from "../../src/engine/validators/not-found-content";
 import { resolvePrototypeCopy, validatePrototypePackage } from "./prototype-package";
 
 export type MaterializeError = { path: string; message: string; code: string };
@@ -222,6 +223,7 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
 
   const spec = normalized.data;
   const { defaultLocale, locales } = spec.project;
+  const hasNotFoundPage = await exists(join(root, "src", "pages", "404.astro"));
   let copy: Record<string, unknown>;
   let copyByLocale: Record<string, Record<string, unknown>>;
   let report: Record<string, unknown> = {};
@@ -266,6 +268,17 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
     }
     copyByLocale = Object.fromEntries(locales.map((locale) => [locale, copy]));
   }
+
+  for (const locale of locales) {
+    copyByLocale[locale] = withNotFoundContent(
+      copyByLocale[locale] ?? copy,
+      spec.notFound,
+      locale,
+      defaultLocale,
+      hasNotFoundPage,
+    );
+  }
+  copy = copyByLocale[defaultLocale] ?? copy;
 
   if (Object.keys(copy).length === 0) {
     return {

@@ -1,45 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentSectionV2, PageSpecV2 } from "../schemas";
+import { findCopyEntry, hasVisibleText } from "./copy-content";
 
 export type SpecContentIssue = {
   path: string;
   message: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function findCopyEntry(value: unknown, key: string): unknown {
-  if (!isRecord(value)) return undefined;
-  if (key in value) return value[key];
-
-  let current: unknown = value;
-  for (const segment of key.split(".")) {
-    if (!isRecord(current) || !(segment in current)) {
-      current = undefined;
-      break;
-    }
-    current = current[segment];
-  }
-  if (current !== undefined) return current;
-
-  for (const child of Object.values(value)) {
-    const found = findCopyEntry(child, key);
-    if (found !== undefined) return found;
-  }
-
-  return undefined;
-}
-
-function hasVisibleText(value: unknown): boolean {
-  if (typeof value === "string") return value.trim().length > 0;
-  if (Array.isArray(value)) return value.some(hasVisibleText);
-  if (!isRecord(value)) return false;
-
-  return Object.entries(value).some(([key, entry]) => key !== "guidance" && hasVisibleText(entry));
-}
 
 function allSections(spec: PageSpecV2): ContentSectionV2[] {
   return [...spec.content.sections, ...(spec.content.pages ?? []).flatMap((page) => page.sections)];

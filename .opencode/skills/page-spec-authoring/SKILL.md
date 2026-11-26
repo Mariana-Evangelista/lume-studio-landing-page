@@ -100,7 +100,8 @@ Only add behaviors evidenced by the prototype or stated in `rules.md`.
 - `seo.title`, `seo.description` and `seo.canonical` are required by the generator.
 - Optional: `keywords`, `ogImage` (absolute 1200x630) and `structuredData`.
 - `robots` defaults to `index,follow`.
-- `notFound.copy` is keyed by locale with string fields such as `title` and `description`. Omit `notFound` when `rules.md` does not localize the 404 page.
+- `notFound.copy` is keyed by locale with string fields such as `title` and `description`. Omit `notFound` when `rules.md` does not localize the 404 page; the generator adds the template default when `src/pages/404.astro` exists.
+- The generator reconciles prototype sections and `rules.md` sections against visible `copy.json` keys. Sections without visible copy are omitted with a warning; prototype sections without visible copy fail generation.
 - The 404 page uses `noindex,follow` and emits no canonical or hreflang.
 
 ## Deployment and acceptance

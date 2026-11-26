@@ -1,10 +1,13 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
+import { validateSpecContent } from "../../src/engine/validators/spec-content";
 import { PageSpecGeneratorError } from "./errors";
 import { collectPrototypePackage, readRulesFile } from "./inputs";
 import type { PageSpecGeneratorOptions } from "./options";
-import { parseGeneratorResponse, serializePageSpec } from "./output";
+import { parseGeneratorResponse, serializePageSpec, validateGeneratedPageSpec } from "./output";
 import { buildPageSpecPrompt } from "./prompt";
+import { completeGeneratedPageSpec } from "./reconcile";
+import { parseRulesNotFound, parseRulesSections } from "./rules";
 
 export type PageSpecGenerationRequest = (prompt: string) => Promise<string>;
 
@@ -59,7 +62,32 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const json = serializePageSpec(parsed.data);
+  const completed = completeGeneratedPageSpec(parsed.data, prototype, parseRulesSections(rules), {
+    hasNotFoundPage: existsSync(join(cwd, "src/pages/404.astro")),
+    rulesNotFound: parseRulesNotFound(rules),
+  });
+  warnings.push(...completed.warnings);
+
+  if (completed.errors.length > 0) {
+    throw new PageSpecGeneratorError(
+      "invalid_spec",
+      "The generated PageSpec is incomplete:",
+      completed.errors,
+    );
+  }
+
+  const completedSpec = validateGeneratedPageSpec(completed.spec);
+  const contentIssues = validateSpecContent(completedSpec.data, cwd);
+
+  if (contentIssues.length > 0) {
+    throw new PageSpecGeneratorError(
+      "invalid_spec",
+      "The generated PageSpec has incomplete content:",
+      contentIssues.map((issue) => `${issue.path}: ${issue.message}`),
+    );
+  }
+
+  const json = serializePageSpec(completedSpec.data);
 
   if (options.dryRun) {
     return { outputPath, json, warnings, written: false };

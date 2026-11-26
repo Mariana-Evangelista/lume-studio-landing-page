@@ -257,6 +257,48 @@ describe("materializeContent", () => {
     }
   });
 
+  it("writes PageSpec notFound copy into site content when the template has a 404 page", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-not-found-"));
+    try {
+      await mkdir(join(root, "src/pages"), { recursive: true });
+      await writeFile(join(root, "src/pages/404.astro"), "");
+      const spec = clone(single) as unknown as {
+        notFound?: { copy: Record<string, Record<string, string>> };
+      };
+      spec.notFound = {
+        copy: { en: { title: "Lost page", description: "Gone", backHome: "Home" } },
+      };
+
+      const result = await materializeContent({ root, spec, prototypeRoot: PROTOTYPE });
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+
+      const content = await readFile(join(root, "src/static-data/site-content.ts"), "utf8");
+      expect(content).toContain('"notFound"');
+      expect(content).toContain('"Lost page"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("falls back to template default 404 copy when PageSpec has none", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-not-found-default-"));
+    try {
+      await mkdir(join(root, "src/pages"), { recursive: true });
+      await writeFile(join(root, "src/pages/404.astro"), "");
+
+      const result = await materializeContent({ root, spec: single, prototypeRoot: PROTOTYPE });
+      expect(result.success).toBe(true);
+      if (!result.success) return;
+
+      const content = await readFile(join(root, "src/static-data/site-content.ts"), "utf8");
+      expect(content).toContain('"Page not found"');
+      expect(content).toContain('"Back to home"');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("does not write files in dry-run mode", async () => {
     const root = await mkdtemp(join(tmpdir(), "materialize-dry-"));
     try {

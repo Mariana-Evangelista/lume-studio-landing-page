@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -87,6 +87,22 @@ describe("runPageSpecGeneration", () => {
     expect(written.project.id).toBe("acme-saas");
   });
 
+  it("adds template default 404 content when the workspace has a 404 page", async () => {
+    const workspace = await createWorkspace();
+    await mkdir(join(workspace, "src/pages"), { recursive: true });
+    await writeFile(join(workspace, "src/pages/404.astro"), "");
+    const requestSpec = vi.fn(async () => JSON.stringify(VALID_SPEC));
+
+    const result = await runPageSpecGeneration(optionsFor(workspace, requestSpec));
+    const written = JSON.parse(await readFile(result.outputPath, "utf8"));
+
+    expect(written.notFound.copy.en).toEqual({
+      title: "Page not found",
+      description: "The page you are looking for does not exist or has moved.",
+      backHome: "Back to home",
+    });
+  });
+
   it("prints JSON and writes nothing in dry-run mode", async () => {
     const workspace = await createWorkspace();
     const requestSpec = vi.fn(async () => JSON.stringify(VALID_SPEC));
@@ -162,9 +178,7 @@ describe("runPageSpecGeneration", () => {
     const missing = ["seo.title is required in rules.md under SEO"];
 
     try {
-      await runPageSpecGeneration(
-        optionsFor(workspace, async () => JSON.stringify({ missing })),
-      );
+      await runPageSpecGeneration(optionsFor(workspace, async () => JSON.stringify({ missing })));
       expect.unreachable();
     } catch (error) {
       expect(codeOf(error)).toBe("missing_fields");

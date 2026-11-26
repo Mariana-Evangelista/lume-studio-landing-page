@@ -193,7 +193,7 @@ The command:
 - Every `copyKey` must exist in `prototype/copy.json`. Do not describe copy values in `rules.md`.
 - `source` is relative to the prototype root: `index.html`, `about.html`, `pt-br/index.html`.
 - Omit Sanity unless the site actually uses it. When present, `@sanity/client` must be allowed.
-- Omit `## 404` when the site has no localized 404 copy.
+- Omit `## 404` when the site has no localized 404 copy. The command adds the template default when `src/pages/404.astro` exists.
 - Missing facts produce an error list, not invented values.
 
 A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md).
@@ -203,7 +203,9 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 - The written file starts with `"$schema": "./page-spec.schema.json"` and `"schemaVersion": 2`.
 - The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
 - The normalized, defaulted document is what gets written.
-- Copy is never added to the PageSpec. Sections reference `copyKey` only.
+- After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command.
+- The command adds `notFound` from `DEFAULT_NOT_FOUND_COPY` (merged with `rules.md` and any existing value) when `src/pages/404.astro` exists. The materializer writes that copy into `site-content`, so the 404 page works without builder edits.
+- Copy values are never added to the PageSpec. Sections reference `copyKey` only.
 - Existing files are refused without `--force`.
 
 Exit codes:

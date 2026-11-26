@@ -89,6 +89,7 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     "## Prototype package",
     "",
     "The prototype is evidence for structure only. Do not copy markup into the PageSpec.",
+    "The command reconciles every prototype section and every rules.md section with a visible copy key after generation. Omit a section only when it has no visible copy.",
     "",
     `Entry: ${prototype.entry}`,
     `Pages (source relative to the prototype root, in deterministic order): ${prototype.pages
@@ -114,7 +115,7 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     "- Every content.pages entry needs a source from the page list above.",
     "- Every content section needs a copyKey that exists in the copy key list above.",
     "- acceptance.routes must contain every page path exactly once, start with a slash, and leave the default locale unprefixed.",
-    "- Include notFound copy only when rules.md localizes the 404 page.",
+    "- Include notFound copy when rules.md localizes the 404 page. Otherwise omit it; the command supplies the template default when src/pages/404.astro exists.",
     "- Include integrations.sanity only when rules.md declares Sanity; then libraries.allowed must contain @sanity/client.",
     "- Omit libraries.forbidden unless rules.md names forbidden libraries.",
     "- Return bare PageSpec JSON, or the missing-facts JSON envelope. Nothing else.",
