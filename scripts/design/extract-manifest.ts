@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import fg from "fast-glob";
 import { DesignManifestSchema, type DesignManifest } from "../../src/engine/schemas";
+import { installEsbuildNameShim } from "../../src/engine/browser/name-shim";
 import { startStaticServer } from "./static-server";
 
 export type ManifestViewport = {
@@ -85,6 +86,8 @@ async function extractViewport(
   page: import("@playwright/test").Page,
   viewport: string,
 ): Promise<ViewportExtraction> {
+  await installEsbuildNameShim(page);
+
   await page.evaluate(async () => {
     await document.fonts.ready;
     return true;

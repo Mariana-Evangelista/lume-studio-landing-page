@@ -12,6 +12,7 @@ import {
   type GateError,
   type PageSpecV2,
 } from "../../../engine/schemas";
+import { installEsbuildNameShim } from "../../../engine/browser/name-shim";
 import { toGateError } from "./gate-utils";
 import { comparePngImages, isUsableReference } from "./visual-compare";
 import {
@@ -96,9 +97,7 @@ async function readDesignManifest(
   }
 
   try {
-    const parsed = DesignManifestSchema.safeParse(
-      JSON.parse(await readFile(path, "utf8")),
-    );
+    const parsed = DesignManifestSchema.safeParse(JSON.parse(await readFile(path, "utf8")));
     if (!parsed.success) {
       return {
         warning: `${manifestPath} is invalid: ${parsed.error.issues
@@ -189,15 +188,11 @@ async function startPreview(worktreePath: string): Promise<PreviewHandle> {
   const port = await getEphemeralPort();
   const url = `http://127.0.0.1:${port}`;
   let output = "";
-  const child = spawn(
-    "npx",
-    ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)],
-    {
-      cwd: worktreePath,
-      shell: true,
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
+  const child = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)], {
+    cwd: worktreePath,
+    shell: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   child.stdout?.on("data", (chunk: Buffer | string) => {
     output += String(chunk);
   });
@@ -252,6 +247,7 @@ async function captureSection(
   try {
     const page = await context.newPage();
     await page.goto(input.url, { waitUntil: "networkidle" });
+    await installEsbuildNameShim(page);
     await page.evaluate(async () => {
       await document.fonts.ready;
       return true;
@@ -277,41 +273,23 @@ async function captureSection(
   }
 }
 
-async function cropReference(
-  reference: Buffer,
-  crop: GateBox,
-): Promise<Buffer | undefined> {
+async function cropReference(reference: Buffer, crop: GateBox): Promise<Buffer | undefined> {
   const metadata = await sharp(reference).metadata();
   if (!isUsableReference(metadata.width, metadata.height)) return undefined;
 
-  const left = Math.max(
-    0,
-    Math.min(Math.round(crop.x), (metadata.width ?? 1) - 1),
-  );
-  const top = Math.max(
-    0,
-    Math.min(Math.round(crop.y), (metadata.height ?? 1) - 1),
-  );
+  const left = Math.max(0, Math.min(Math.round(crop.x), (metadata.width ?? 1) - 1));
+  const top = Math.max(0, Math.min(Math.round(crop.y), (metadata.height ?? 1) - 1));
   const width = Math.min(Math.round(crop.width), (metadata.width ?? 1) - left);
-  const height = Math.min(
-    Math.round(crop.height),
-    (metadata.height ?? 1) - top,
-  );
+  const height = Math.min(Math.round(crop.height), (metadata.height ?? 1) - top);
   if (!isUsableReference(width, height)) return undefined;
 
   return sharp(reference).extract({ left, top, width, height }).png().toBuffer();
 }
 
-export async function runVisualGate(
-  input: VisualGateInput,
-): Promise<VisualGateResult> {
+export async function runVisualGate(input: VisualGateInput): Promise<VisualGateResult> {
   const warnings: string[] = [];
   const { pageSpec } = input;
-  const section = resolveTargetSection(
-    pageSpec,
-    input.pageId,
-    input.sectionId,
-  );
+  const section = resolveTargetSection(pageSpec, input.pageId, input.sectionId);
 
   if (input.sectionId === "global") {
     return {
@@ -380,10 +358,7 @@ export async function runVisualGate(
     }),
   }));
   const available = planned.flatMap((entry) => {
-    const screenshot = resolveExistingScreenshot(
-      input.worktreePath,
-      entry.candidates,
-    );
+    const screenshot = resolveExistingScreenshot(input.worktreePath, entry.candidates);
     return screenshot ? [{ ...entry, screenshot }] : [];
   });
 
@@ -405,21 +380,15 @@ export async function runVisualGate(
     };
   }
 
-  const availableNames = new Set(
-    available.map((entry) => entry.viewport.name),
-  );
+  const availableNames = new Set(available.map((entry) => entry.viewport.name));
   const missingViewports = planned
     .filter((entry) => !availableNames.has(entry.viewport.name))
     .map((entry) => entry.viewport.name);
   if (missingViewports.length > 0) {
-    warnings.push(
-      `No screenshot for ${missingViewports.join(", ")}; those viewports are skipped.`,
-    );
+    warnings.push(`No screenshot for ${missingViewports.join(", ")}; those viewports are skipped.`);
   }
 
-  const prepared: Array<
-    (typeof available)[number] & { reference: Buffer }
-  > = [];
+  const prepared: Array<(typeof available)[number] & { reference: Buffer }> = [];
   for (const entry of available) {
     const { viewport, screenshot } = entry;
     if (screenshot.source === "page-full" && !screenshot.crop) {
@@ -481,17 +450,11 @@ export async function runVisualGate(
 
     for (const entry of prepared) {
       const { viewport, screenshot, reference } = entry;
-      const key = artifactKey(
-        input.pageId,
-        input.sectionId,
-        viewport.name,
-        screenshot.source,
-      );
+      const key = artifactKey(input.pageId, input.sectionId, viewport.name, screenshot.source);
       const actualPath = join(artifactsDir, `actual-${key}.png`);
       const referencePath = join(artifactsDir, `reference-${key}.png`);
       const diffPath = join(artifactsDir, `diff-${key}.png`);
-      const relative = (path: string): string =>
-        toWorktreeRelative(input.worktreePath, path);
+      const relative = (path: string): string => toWorktreeRelative(input.worktreePath, path);
 
       await writeFile(referencePath, reference);
       writtenArtifacts.push(relative(referencePath));
