@@ -259,6 +259,14 @@ production:
         - "Install @sanity/client in the worktree when integrations.sanity is present."
         - "Fetch content server-side; never expose tokens to the client."
         - "Environment values override PageSpec projectId/dataset per deployment."
+        - "Draft preview is opt-in through integrations.sanity.preview.mode; the default is off."
+        - "The public site stays prerendered. Only the preview route sets prerender = false, and only when deployment.adapter is set."
+        - "deployment.adapter identifies the deployment host and selects the adapter package and native header configuration. Never hardcode a host."
+        - "Pages read copy only through resolveSiteContent({ preview }); components never query Sanity."
+        - "Preview mode on-demand requires deployment.adapter; preview mode build forbids it and requires preview.origin."
+        - "/preview and /admin render noindex, are excluded from the sitemap, and are never linked from production pages."
+        - "The Studio mints a short-lived preview secret; the enable route exchanges it for an httpOnly cookie scoped to the preview path. SANITY_PREVIEW_SECRET is a single-owner fallback only."
+        - "Never weaken public security headers or CSP for preview."
 
   seo:
     canonical: "Absolute URL, trailing slash, from the PageSpec policy."

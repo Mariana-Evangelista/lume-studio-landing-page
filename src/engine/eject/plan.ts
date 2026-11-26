@@ -574,6 +574,9 @@ export function productEnvExample(features: SiteFeatures): string {
     "SANITY_READ_TOKEN=",
     "",
     "SANITY_WRITE_TOKEN=",
+    "",
+    "# Single-owner fallback for draft preview. Prefer the short-lived",
+    "# secret minted by the Studio and exchanged at /preview/enable.",
     "SANITY_PREVIEW_SECRET=",
     "SANITY_STUDIO_URL=",
     "",
@@ -776,6 +779,7 @@ export function productReadme(options: {
     "test:e2e:visual": "Run only the @visual snapshots.",
     "test:e2e:visual:update": "Update the @visual snapshots intentionally.",
     "generate:icons": "Regenerate favicon and app icons.",
+    "preview:build": "Build a draft preview for a static host (`preview.mode: \"build\"`).",
   };
 
   for (const script of scripts) {
@@ -787,7 +791,11 @@ export function productReadme(options: {
     "## Deployment",
     "",
     "- Deployment values live in `src/config`.",
+    "- `deployment.adapter` identifies the host; it selects the Astro adapter and",
+    "  the native header configuration. Never hardcode a host in product code.",
     "- Serve `dist/` with `public/_headers` for security and cache policy.",
+    "- `/preview` and `/admin` are private: noindex, no-store, and never linked",
+    "  from production pages.",
     "- DNS, host, HTTPS, and the `www` redirect are configured on the host.",
     "",
   );

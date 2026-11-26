@@ -63,3 +63,86 @@ describe("PageSpecV2Schema", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("PageSpecV2Schema draft preview", () => {
+  const withPreview = (preview: Record<string, unknown>, deployment?: Record<string, unknown>) => ({
+    ...validSingle,
+    integrations: {
+      sanity: { projectId: "fixture", dataset: "production", preview },
+    },
+    ...(deployment ? { deployment } : {}),
+  });
+
+  it("defaults preview to off", () => {
+    const result = PageSpecV2Schema.safeParse({
+      ...validSingle,
+      integrations: { sanity: { projectId: "fixture", dataset: "production" } },
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.integrations.sanity?.preview.mode).toBe("off");
+    expect(result.data.integrations.sanity?.preview.route).toBe("/preview");
+  });
+
+  it("requires deployment.adapter for on-demand preview", () => {
+    const result = PageSpecV2Schema.safeParse(withPreview({ mode: "on-demand" }));
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.some((issue) => issue.path.join(".") === "deployment.adapter")).toBe(
+      true,
+    );
+  });
+
+  it("accepts on-demand preview with a declared host", () => {
+    const result = PageSpecV2Schema.safeParse(
+      withPreview({ mode: "on-demand" }, { mode: "static", adapter: "vercel" }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects build preview with a server adapter", () => {
+    const result = PageSpecV2Schema.safeParse(
+      withPreview({ mode: "build", origin: "https://preview.acme.com" }, { adapter: "node" }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("requires preview.origin for build preview", () => {
+    const result = PageSpecV2Schema.safeParse(withPreview({ mode: "build" }));
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(
+      result.error.issues.some(
+        (issue) => issue.path.join(".") === "integrations.sanity.preview.origin",
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a preview origin that matches the production URL", () => {
+    const result = PageSpecV2Schema.safeParse(
+      withPreview({ mode: "build", origin: "https://acme.com/" }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a prerendered preview route", () => {
+    const result = PageSpecV2Schema.safeParse(
+      withPreview(
+        { mode: "on-demand" },
+        { mode: "static", adapter: "node", prerender: ["/preview"] },
+      ),
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.some((issue) => issue.path.join(".") === "deployment.prerender")).toBe(
+      true,
+    );
+  });
+});

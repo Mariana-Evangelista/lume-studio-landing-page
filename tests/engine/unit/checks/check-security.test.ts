@@ -19,11 +19,16 @@ const HEADERS = `/*
   Cache-Control: public, max-age=604800
 `;
 
-function html(csp: string): string {
-  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="${csp}"></head><body></body></html>`;
+function html(csp: string, robots?: string): string {
+  const robotsMeta = robots
+    ? `<meta name="robots" content="${robots}">`
+    : "";
+  return `<!doctype html><html><head>${robotsMeta}<meta http-equiv="Content-Security-Policy" content="${csp}"></head><body></body></html>`;
 }
 
-async function fixture(options: { csp?: string; headers?: string } = {}): Promise<string> {
+async function fixture(
+  options: { csp?: string; headers?: string; robots?: string; privateRoutes?: boolean } = {},
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "security-check-"));
   await mkdir(join(root, "dist"), { recursive: true });
   await mkdir(join(root, "public"), { recursive: true });
@@ -31,6 +36,18 @@ async function fixture(options: { csp?: string; headers?: string } = {}): Promis
     join(root, "dist", "index.html"),
     html(options.csp ?? "default-src 'self'; object-src 'none'"),
   );
+  if (options.privateRoutes) {
+    await mkdir(join(root, "dist", "preview"), { recursive: true });
+    await mkdir(join(root, "dist", "admin"), { recursive: true });
+    await writeFile(
+      join(root, "dist", "preview", "index.html"),
+      html("default-src 'self'; object-src 'none'", options.robots),
+    );
+    await writeFile(
+      join(root, "dist", "admin", "index.html"),
+      html("default-src 'self'; object-src 'none'", options.robots),
+    );
+  }
   if (options.headers !== "") {
     await writeFile(join(root, "public", "_headers"), options.headers ?? HEADERS);
   }
@@ -81,6 +98,28 @@ describe("checkSecurity", () => {
       expect(result.success).toBe(false);
       if (result.success) return;
       expect(result.errors.some((error) => error.code === "cache_hashed_assets")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects indexable preview and editorial routes", async () => {
+    const root = await fixture({ privateRoutes: true });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "private_route_indexable")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts private routes with a noindex directive", async () => {
+    const root = await fixture({ privateRoutes: true, robots: "noindex, nofollow" });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -1,5 +1,25 @@
 import { z } from "zod";
 
+/**
+ * Draft preview is opt-in and only meaningful inside a Sanity integration.
+ * `on-demand` renders drafts on the deployment host declared by
+ * `deployment.adapter`; `build` produces a separate preview build for static
+ * hosting. Both keep the public site prerendered.
+ */
+export const SanityPreviewSchema = z
+  .object({
+    mode: z.enum(["off", "on-demand", "build"]).default("off"),
+    route: z
+      .string()
+      .min(1)
+      .refine((route) => route !== "/" && route.startsWith("/"), {
+        message: "preview.route must be an absolute path other than \"/\".",
+      })
+      .default("/preview"),
+    origin: z.url().optional(),
+  })
+  .default({ mode: "off", route: "/preview" });
+
 export const SanityIntegrationSchema = z.object({
   projectId: z.string().min(1).optional(),
   dataset: z.string().min(1).optional(),
@@ -7,12 +27,15 @@ export const SanityIntegrationSchema = z.object({
   studioUrl: z.url().optional(),
   readTokenEnv: z.string().min(1).default("SANITY_READ_TOKEN"),
   writeTokenEnv: z.string().min(1).default("SANITY_WRITE_TOKEN"),
+  /** Single-owner fallback only. Prefer the short-lived preview secret. */
   previewSecretEnv: z.string().min(1).default("SANITY_PREVIEW_SECRET"),
+  preview: SanityPreviewSchema,
 });
 
 export const IntegrationsSchema = z.object({
   sanity: SanityIntegrationSchema.optional(),
 }).default({});
 
+export type SanityPreview = z.infer<typeof SanityPreviewSchema>;
 export type SanityIntegration = z.infer<typeof SanityIntegrationSchema>;
 export type Integrations = z.infer<typeof IntegrationsSchema>;

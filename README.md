@@ -270,14 +270,21 @@ Sanity is integrated **only** when the PageSpec explicitly declares it. Without 
       "projectId": "your-project-id",
       "dataset": "production",
       "apiVersion": "2026-01-01",
-      "studioUrl": "https://your-project.sanity.studio"
+      "studioUrl": "https://your-project.sanity.studio",
+      "preview": { "mode": "on-demand" }
     }
+  },
+  "deployment": {
+    "mode": "static",
+    "adapter": "vercel"
   },
   "libraries": {
     "allowed": ["astro", "react", "react-dom", "react-icons", "tailwindcss", "@sanity/client"]
   }
 }
 ```
+
+`deployment.adapter` is the deployment host (`node`, `vercel`, `netlify` or `cloudflare`). It selects the adapter package and the native header configuration, so a project can deploy anywhere without code changes.
 
 When the block is present, add `@sanity/client` to `libraries.allowed`, install it in the worktree (`npm install @sanity/client`), and configure the environment variables below. Project id and dataset may come from the PageSpec or the environment; environment values override the spec per deployment. Tokens are always read from the environment and must never be committed.
 
@@ -289,7 +296,7 @@ When the block is present, add `@sanity/client` to `libraries.allowed`, install 
 | `SANITY_READ_TOKEN`     | Yes for private datasets/drafts | Server-side read token.                         |
 | `SANITY_WRITE_TOKEN`    | Only for mutations/webhooks     | Server-side write token.                        |
 | `SANITY_STUDIO_URL`     | Optional                        | Studio or preview URL.                          |
-| `SANITY_PREVIEW_SECRET` | Optional                        | Draft preview/webhook validation.               |
+| `SANITY_PREVIEW_SECRET` | Optional                        | Single-owner fallback for draft preview.        |
 
 The generated integration must fetch content on the server (Astro SSR) and keep secrets out of client bundles. If a value must be exposed to the browser, use Astro's `PUBLIC_` prefix explicitly and only for non-secret project/dataset identifiers.
 
@@ -310,6 +317,38 @@ To connect the Studio once real credentials exist:
 4. Open `/admin`, publish the single `siteCopy` document and upload any supporting images. Missing or cleared values keep the PageSpec default.
 
 `SANITY_STUDIO_URL` remains optional: use it only when the Studio is also hosted separately (for example with `npx sanity deploy`). The site route at `/admin` is the canonical editorial surface.
+
+### 👁️ Draft preview
+
+Review unpublished copy with the real layout before anything is built. The public site stays static; only the preview route renders on demand.
+
+1. Set `integrations.sanity.preview.mode` to `"on-demand"` and declare the host in `deployment.adapter`.
+2. Install the adapter for that host, for example `npm install @astrojs/vercel`.
+3. Open `/admin`, authenticate, and click **Preview**.
+4. Approve the copy in Sanity and click **Publish**. The next production deploy serves it.
+
+What happens when you click Preview:
+
+- The Studio mints a short-lived secret and opens `/preview/enable?sanity-preview-secret=…&sanity-preview-pathname=…`.
+- The server validates the secret with the read token, sets an `httpOnly` cookie scoped to `/preview`, and redirects to a clean URL. The secret is used once and is not kept in the address bar.
+- Draft pages render with `perspective: "previewsDrafts"` and the same components and CSS as production.
+- `/preview` and `/admin` render `noindex`, are excluded from the sitemap, and are never linked from production pages.
+- Internal links stay inside the preview, so navigation keeps showing drafts.
+
+`SANITY_PREVIEW_SECRET` is only a fallback for single-owner projects. Anyone holding a valid preview URL can read drafts until the secret expires, so keep the lifetime short and share the link deliberately.
+
+#### Static-only host
+
+Without an adapter, use `preview: { "mode": "build", "origin": "https://preview.example.com" }`. Run `npm run preview:build` and deploy that output to the preview origin. Never deploy it to the production domain.
+
+#### Troubleshooting
+
+| Symptom                      | Cause and fix                                                        |
+| ---------------------------- | -------------------------------------------------------------------- |
+| Preview returns `404`        | The secret expired. Click **Preview** in the Studio again.           |
+| Preview shows published copy | The field is not allowlisted, or the value fell back to static data. |
+| Editor panel is blank        | The iframe is blocked; check CSP and `X-Frame-Options`.              |
+| Public site shows drafts     | Remove `SANITY_PREVIEW=1` from the production environment.           |
 
 ---
 

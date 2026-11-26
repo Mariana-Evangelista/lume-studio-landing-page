@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/**
+ * `adapter` identifies the deployment host and selects the adapter package and
+ * the native header configuration. It is never hardcoded in product code.
+ */
 export const DeploymentSchema = z
   .object({
     mode: z.enum(["static", "server"]).default("static"),

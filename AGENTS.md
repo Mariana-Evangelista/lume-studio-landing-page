@@ -91,6 +91,8 @@
 
 - With Sanity enabled, add `@sanity/client` to `libraries.allowed`, install it in the worktree, and fetch content server-side through a shared resolver. Validate Sanity responses against the PageSpec allowlist and fall back to PageSpec defaults for missing or invalid values. Read credentials from environment variables only. Never commit tokens, expose them to the client, or query Sanity directly from components.
 
+- Draft preview follows `docs/sanity-preview.md`. It is on-demand only: every public page stays prerendered, `output` stays `"static"`, and only the preview route sets `prerender = false`. The deployment host comes from `deployment.adapter`; never hardcode a host, adapter or platform API. `preview.mode` defaults to `"off"`. `/preview` and `/admin` render `noindex` and are never linked from production pages or listed in the sitemap. Pages read copy only through `resolveSiteContent({ preview })`. The Studio mints a short-lived secret, the enable route exchanges it for a cookie scoped to the preview path, and `SANITY_PREVIEW_SECRET` is a single-owner fallback only. Never add preview artifacts without `integrations.sanity`.
+
 - Sections without `boundingBox` are skipped by the visual gate. The behavior gate runs the e2e suite so every route can be covered.
 
 - Every path listed in `acceptance.routes` must have a Playwright e2e test; institutional sites cannot rely on the home route only.

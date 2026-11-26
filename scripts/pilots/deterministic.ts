@@ -1,6 +1,6 @@
-import { access, cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { checkIntegrations, type PackageJson } from "../checks/check-integrations";
 import { checkLocalization } from "../design/check-localization";
 import { extractDesignManifest } from "../design/extract-manifest";
@@ -285,6 +285,7 @@ type SanityCase = {
   spec: Record<string, unknown>;
   packageJson: PackageJson;
   sanityConfig?: boolean;
+  files?: Record<string, string>;
   expectedSuccess: boolean;
   expectedCode?: string;
 };
@@ -296,6 +297,12 @@ async function runSanityCase(testCase: SanityCase): Promise<PilotScenarioResult>
   try {
     if (testCase.sanityConfig) {
       await mkdir(join(tempRoot, "src", "sanity"), { recursive: true });
+    }
+
+    for (const [relativePath, contents] of Object.entries(testCase.files ?? {})) {
+      const path = join(tempRoot, relativePath);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, contents, "utf8");
     }
 
     const integration = await checkIntegrations({
@@ -340,6 +347,26 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const withClient: PackageJson = {
     dependencies: { astro: "^7.4.2", "@sanity/client": "^7.0.0" },
   };
+  const withNodeAdapter: PackageJson = {
+    dependencies: {
+      astro: "^7.4.2",
+      "@sanity/client": "^7.0.0",
+      "@astrojs/node": "^11.0.0",
+    },
+  };
+  const previewSpec: Record<string, unknown> = {
+    project: { id: "with-preview" },
+    integrations: {
+      sanity: {
+        projectId: "fixture",
+        dataset: "production",
+        preview: { mode: "on-demand" },
+      },
+    },
+    deployment: { mode: "static", adapter: "node" },
+  };
+  const privateRoute = (prerender: boolean): string =>
+    `---\nexport const prerender = ${prerender};\n---\n<meta name="robots" content="noindex">\n`;
 
   return Promise.all([
     runSanityCase({
@@ -375,6 +402,60 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       sanityConfig: true,
       expectedSuccess: false,
       expectedCode: "sanity_config_unexpected",
+    }),
+    runSanityCase({
+      name: "preview on-demand without adapter",
+      spec: {
+        project: { id: "with-preview" },
+        integrations: {
+          sanity: {
+            projectId: "fixture",
+            dataset: "production",
+            preview: { mode: "on-demand" },
+          },
+        },
+      },
+      packageJson: withClient,
+      expectedSuccess: false,
+      expectedCode: "preview_adapter_missing",
+    }),
+    runSanityCase({
+      name: "preview adapter package missing",
+      spec: {
+        ...previewSpec,
+        deployment: { mode: "static", adapter: "vercel" },
+      },
+      packageJson: withClient,
+      expectedSuccess: false,
+      expectedCode: "preview_adapter_package_missing",
+    }),
+    runSanityCase({
+      name: "preview without sanity",
+      spec: noSanity,
+      packageJson: withoutClient,
+      files: { "src/pages/preview/index.astro": privateRoute(false) },
+      expectedSuccess: false,
+      expectedCode: "preview_unexpected",
+    }),
+    runSanityCase({
+      name: "admin without noindex",
+      spec: withSanity,
+      packageJson: withClient,
+      files: { "src/pages/admin/index.astro": "---\n---\n<div></div>\n" },
+      expectedSuccess: false,
+      expectedCode: "admin_route_indexable",
+    }),
+    runSanityCase({
+      name: "preview and admin private",
+      spec: previewSpec,
+      packageJson: withNodeAdapter,
+      files: {
+        "src/pages/preview/enable.ts": privateRoute(false),
+        "src/pages/preview/[...path].astro": privateRoute(false),
+        "src/pages/admin/index.astro": privateRoute(true),
+        ".env.example": "SANITY_PREVIEW_SECRET=\n",
+      },
+      expectedSuccess: true,
     }),
   ]);
 }

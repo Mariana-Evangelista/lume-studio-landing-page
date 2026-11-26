@@ -1,7 +1,7 @@
 ---
 description: Adds the Sanity schema, server-side client and content resolver with static-data fallback. Only used when integrations.sanity exists.
 mode: primary
-steps: 30
+steps: 40
 permissions:
   - action: "*"
     resource: "*"
@@ -25,6 +25,15 @@ permissions:
     resource: "src/lib/sanity/**"
     effect: allow
   - action: edit
+    resource: "src/pages/preview/**"
+    effect: allow
+  - action: edit
+    resource: "src/pages/admin/**"
+    effect: allow
+  - action: edit
+    resource: "src/layouts/**"
+    effect: allow
+  - action: edit
     resource: "sanity.config.*"
     effect: allow
   - action: edit
@@ -34,6 +43,15 @@ permissions:
     resource: "src/config/sanity.ts"
     effect: allow
   - action: edit
+    resource: "astro.config.mjs"
+    effect: allow
+  - action: edit
+    resource: "package.json"
+    effect: allow
+  - action: edit
+    resource: "public/_headers"
+    effect: allow
+  - action: edit
     resource: "src/static-data/**"
     effect: deny
   - action: edit
@@ -41,6 +59,9 @@ permissions:
     effect: deny
   - action: shell
     resource: "npm run *"
+    effect: allow
+  - action: shell
+    resource: "npm install *"
     effect: allow
   - action: shell
     resource: "git *"
@@ -60,6 +81,34 @@ Implement Sanity only when the PageSpec has `integrations.sanity`.
 - Read credentials from environment variables. Never commit or expose tokens.
 - Build a server-side client and a resolver that returns Sanity content when valid and falls back to `src/static-data`.
 - Validate Sanity values against the allowlisted fields; invalid values fall back.
-- Do not change page structure, routes, SEO, layout or components.
+- Do not change page structure, routes, SEO or components.
 - Do not migrate content unless `integrations.sanity.migration` is explicitly true.
 - Write `.workflow/handoff.json` with the files changed and verification results.
+
+Read `docs/sanity-preview.md` before any preview work. It is the canonical contract.
+
+## Copy seam
+
+- Every page reads visible copy through `resolveSiteContent({ preview })`; never import Sanity from a component.
+- `preview: false` resolves published content. `preview: true` resolves `perspective: "previewsDrafts"`.
+- Without credentials or with an invalid value, render the `src/static-data` fallback and log a server-side warning.
+
+## Draft preview
+
+Implement only when `integrations.sanity.preview.mode` is `on-demand` or `build`.
+
+1. `src/pages/preview/enable.ts` with `export const prerender = false`: validate `sanity-preview-secret` server-side, set an `httpOnly; Secure; SameSite=Lax; Path=/preview` cookie, redirect with `302` to `sanity-preview-pathname`. Invalid or expired secrets return a generic `404` with no detail.
+2. `src/pages/preview/[...path].astro` with `export const prerender = false`: require the cookie, render with `preview: true`, and emit `noindex` plus `Cache-Control: no-store`.
+3. `src/pages/admin/index.astro`: prerendered Studio shell with a `noindex` robots directive. `/admin` is never linked from production pages and never appears in the sitemap.
+4. `src/layouts/**`: add only the `preview` prop, the internal-link prefixing and the "unpublished content" banner. No visual or structural redesign.
+5. `astro.config.mjs`: use the adapter that matches `deployment.adapter`. Never hardcode a host. Keep `output: "static"`; only the preview route is `prerender = false`.
+6. Host headers: `/preview/*` and `/admin` with `Cache-Control: no-store` and `X-Robots-Tag: noindex`, in the format native to the declared host.
+7. `sanity.config.ts`: `presentationTool` with `previewUrl.previewMode.enable = "/preview/enable"`.
+8. `package.json`: add `preview:build` only for `mode: "build"`, and keep `SANITY_PREVIEW=1` out of the production build.
+
+## Constraints
+
+- Never weaken public security headers or CSP. `X-Frame-Options: DENY` changes to `SAMEORIGIN` only when the Presentation iframe is enabled.
+- Never set a cookie on a public route. Draft cookies stay scoped to the preview path.
+- Never let preview mode reach the production build: refuse drafts when the target is `project.baseUrl`.
+- Never add preview artifacts, adapters, dependencies or environment variables without `integrations.sanity`.

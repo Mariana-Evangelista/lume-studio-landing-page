@@ -38,6 +38,23 @@ function hasHeader(content: string, header: string): boolean {
   return new RegExp(`^\\s*${header}\\s*:`, "im").test(content);
 }
 
+function isPrivateRoute(relativePath: string): boolean {
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^dist\//, "");
+  return (
+    normalized.startsWith("preview/") ||
+    normalized === "admin.html" ||
+    normalized === "admin/index.html"
+  );
+}
+
+function hasRobotsNoindex(html: string): boolean {
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!/name\s*=\s*["']robots["']/i.test(tag)) continue;
+    if (/content\s*=\s*["'][^"']*noindex/i.test(tag)) return true;
+  }
+  return false;
+}
+
 export async function checkSecurity(options: { root?: string } = {}): Promise<SecurityResult> {
   const root = resolve(options.root ?? process.cwd());
   const dist = join(root, "dist");
@@ -91,6 +108,14 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
         path: relative,
         message: "CSP must include object-src 'none'.",
         code: "csp_object_src",
+      });
+    }
+
+    if (isPrivateRoute(relative) && !hasRobotsNoindex(html)) {
+      errors.push({
+        path: relative,
+        message: "Preview and editorial routes must render a noindex robots directive.",
+        code: "private_route_indexable",
       });
     }
   }
