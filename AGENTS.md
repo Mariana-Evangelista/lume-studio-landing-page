@@ -51,7 +51,7 @@
 
 - No dead code, unused exports, commented-out code, or duplicated markup.
 
-- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents; write them only through `npm run content:materialize`. Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
+- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents; write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
 
 - Product code has no comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project`, or `tests/utils`. Use self-explanatory English names instead.
 
@@ -136,6 +136,8 @@
 - Regenerate icons with `npm run generate:icons` and the Open Graph image with `npm run generate:og` when branding changes.
 
 - `/site.webmanifest` is prerendered and reads its metadata from the PageSpec.
+
+- Fonts are installed locally under `public/fonts` by the sanctioned materializers. Remote Google Fonts are downloaded and rewritten to local paths before the worktree exists; generated HTML and CSS must not reference Google Fonts URLs.
 
 ### Security and caching
 

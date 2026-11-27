@@ -48,8 +48,10 @@ type FontDeclaration = {
   files: string[];
   weights: string[];
   styles: string[];
+  unicodeRanges: string[];
   display?: string;
   remote: boolean;
+  remoteUrl?: string;
 };
 
 function toPosix(value: string): string {
@@ -81,8 +83,9 @@ function declarationBlock(body: string): Map<string, string> {
   return properties;
 }
 
-function srcFiles(src: string): { files: string[]; remote: boolean } {
+function srcFiles(src: string): { files: string[]; remote: boolean; remoteUrls: string[] } {
   const files: string[] = [];
+  const remoteUrls: string[] = [];
   let remote = false;
 
   for (const match of src.matchAll(/url\(\s*(?:["']?)([^"')]+)(?:["']?)\s*\)/gi)) {
@@ -90,12 +93,13 @@ function srcFiles(src: string): { files: string[]; remote: boolean } {
     if (!value) continue;
     if (isRemote(value)) {
       remote = true;
+      remoteUrls.push(value);
       continue;
     }
     files.push(toPosix(value));
   }
 
-  return { files, remote };
+  return { files, remote, remoteUrls };
 }
 
 function mergeDeclaration(
@@ -111,15 +115,19 @@ function mergeDeclaration(
   existing.files = [...new Set([...existing.files, ...declaration.files])];
   existing.weights = [...new Set([...existing.weights, ...declaration.weights])];
   existing.styles = [...new Set([...existing.styles, ...declaration.styles])];
+  existing.unicodeRanges = [
+    ...new Set([...existing.unicodeRanges, ...declaration.unicodeRanges]),
+  ];
   existing.remote ||= declaration.remote;
   existing.display ??= declaration.display;
+  existing.remoteUrl ??= declaration.remoteUrl;
 }
 
 function remoteFontDeclarations(source: string): FontDeclaration[] {
   const declarations: FontDeclaration[] = [];
 
   for (const match of source.matchAll(/fonts\.googleapis\.com\/css2?\?[^"'\s>]+/gi)) {
-    const url = match[0];
+    const url = match[0].startsWith("http") ? match[0] : `https://${match[0]}`;
     for (const familyMatch of url.matchAll(/family=([^&]+)/gi)) {
       const value = decodeURIComponent(familyMatch[1]!.replaceAll("+", " "));
       const [family, weights] = value.split(":");
@@ -130,7 +138,9 @@ function remoteFontDeclarations(source: string): FontDeclaration[] {
         files: [],
         weights: weightValue ? weightValue.split(";").filter(Boolean) : [],
         styles: [],
+        unicodeRanges: [],
         remote: true,
+        remoteUrl: url,
       });
     }
   }
@@ -176,8 +186,10 @@ function collectFontDeclarations(
         files: resolved.files,
         weights: properties.get("font-weight") ? [properties.get("font-weight")!] : [],
         styles: properties.get("font-style") ? [properties.get("font-style")!] : [],
+        unicodeRanges: properties.get("unicode-range") ? [properties.get("unicode-range")!] : [],
         display: properties.get("font-display"),
         remote: resolved.remote,
+        ...(resolved.remoteUrls[0] ? { remoteUrl: resolved.remoteUrls[0] } : {}),
       });
     }
 
@@ -188,6 +200,7 @@ function collectFontDeclarations(
           files: [],
           weights: [],
           styles: [],
+          unicodeRanges: [],
           remote: false,
         });
       }
@@ -246,7 +259,9 @@ function toFontAsset(declaration: FontDeclaration): FontAsset {
     ),
     weights: [...new Set(declaration.weights)],
     styles: [...new Set(declaration.styles)],
+    unicodeRanges: [...new Set(declaration.unicodeRanges)],
     ...(declaration.display ? { display: declaration.display } : {}),
+    ...(declaration.remoteUrl ? { url: declaration.remoteUrl } : {}),
   };
 }
 

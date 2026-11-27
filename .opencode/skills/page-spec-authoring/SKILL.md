@@ -105,7 +105,7 @@ Only add behaviors evidenced by the prototype or stated in `rules.md`. The comma
 - `notFound.copy` is keyed by locale with string fields such as `title` and `description`. Omit `notFound` when `rules.md` does not localize the 404 page; the generator adds the template default when `src/pages/404.astro` exists.
 - The generator reconciles prototype sections and `rules.md` sections against visible `copy.json` keys. Sections without visible copy are omitted with a warning; prototype sections without visible copy fail generation.
 - The home page id is canonical `index`. The generator rewrites a legacy `home` id and reindexes section `order` values to `0..N-1`.
-- `designReference.fonts` records observed font families and local files. A referenced local font file that does not exist fails generation before output is written.
+- `designReference.fonts` records observed font families and local files. A referenced local font file that does not exist fails generation before output is written. Remote Google Fonts CSS and binaries are downloaded and rewritten to local `public/fonts/...` paths; a failed download also fails generation.
 - The 404 page uses `noindex,follow` and emits no canonical or hreflang.
 
 ## Deployment and acceptance

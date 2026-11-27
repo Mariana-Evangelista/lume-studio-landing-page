@@ -21,7 +21,7 @@ metadata:
 - Load only the skills listed in the task brief.
 - Never run git. The workflow commits.
 - Never edit package files, configs, `prototype/**`, `page-spec*`, engine, Mastra, OpenSpec or workflow scripts.
-- Generated outputs (`src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to `npm run content:materialize`; never edit them by hand.
+- Generated outputs (`src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to the sanctioned materializers; never edit them by hand. Remote Google Fonts are downloaded during `page-spec:generate` and installed locally by `npm run content:materialize`; never add a remote font link or `@import`.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
 - If an input that blocks the current task is missing, set `status: "blocked"` and list it in `missingSpec`. Put gaps owned by later tasks in `deviations`.
 - Audit roles (`seo-auditor`, `qa-reviewer`, `cro-auditor`) are read-only: write only their `.workflow/*-report.json`. The engine derives the handoff for audits.

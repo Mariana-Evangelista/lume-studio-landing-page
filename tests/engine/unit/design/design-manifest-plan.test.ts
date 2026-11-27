@@ -119,6 +119,7 @@ describe("design manifest spec contract", () => {
           files: ["fonts/cormorant.woff2"],
           weights: ["400"],
           styles: ["normal"],
+          unicodeRanges: [],
         },
       ],
     );
@@ -276,6 +277,8 @@ describe("copyDesignArtifacts", () => {
         join(source, ".workflow", "design-report.json"),
         '{"qualityGateResult":"pass"}',
       );
+      await mkdir(join(source, "public", "fonts", "brand-sans"), { recursive: true });
+      await writeFile(join(source, "public", "fonts", "brand-sans", "400-normal-0.woff2"), "woff");
       await writeFile(join(source, ".workflow", "design-manifest.json"), '{"legacy":true}');
       await writeFile(
         join(source, ".workflow", "design-manifests", "home.json"),
@@ -296,6 +299,12 @@ describe("copyDesignArtifacts", () => {
       expect(await readFile(join(worktree, ".workflow", "design-report.json"), "utf8")).toContain(
         "qualityGateResult",
       );
+      expect(
+        await readFile(
+          join(worktree, "public", "fonts", "brand-sans", "400-normal-0.woff2"),
+          "utf8",
+        ),
+      ).toBe("woff");
       expect(existsSync(join(worktree, ".workflow", "design-manifest.json"))).toBe(false);
       expect(existsSync(join(worktree, ".workflow", "design-manifests", "home.json"))).toBe(
         false,

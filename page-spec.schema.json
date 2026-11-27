@@ -163,7 +163,18 @@
                       "minLength": 1
                     }
                   },
+                  "unicodeRanges": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "display": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "url": {
                     "type": "string",
                     "minLength": 1
                   }

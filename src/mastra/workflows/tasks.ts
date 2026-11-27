@@ -258,11 +258,19 @@ export async function copyDesignArtifacts(sourceRoot: string, worktreePath: stri
     }
   }
 
-  for (const name of ["design-manifests", "prototype-screenshots"]) {
+  for (const name of ["design-manifests", "prototype-screenshots", "fonts-cache"]) {
     const source = join(sourceRoot, ".workflow", name);
     if (existsSync(source)) {
       await cp(source, join(targetDir, name), { recursive: true, force: true });
     }
+  }
+
+  const publicFonts = join(sourceRoot, "public", "fonts");
+  if (existsSync(publicFonts)) {
+    await cp(publicFonts, join(worktreePath, "public", "fonts"), {
+      recursive: true,
+      force: true,
+    });
   }
 
   await rm(join(targetDir, "design-manifest.json"), { force: true });

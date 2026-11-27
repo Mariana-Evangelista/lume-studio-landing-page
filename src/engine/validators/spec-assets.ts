@@ -48,6 +48,15 @@ export function validateSpecAssets(spec: PageSpecV2, root = process.cwd()): Spec
     const prototypeRoot = resolve(root, reference.root);
 
     for (const font of reference.fonts) {
+      if (font.source === "remote") {
+        issues.push({
+          path: `designReference.fonts.${font.family}`,
+          message: `Remote font "${font.family}" must be localized before the worktree is created. Run npm run page-spec:generate to download it.`,
+          code: "font_not_localized",
+        });
+        continue;
+      }
+
       if (font.source !== "local") continue;
 
       if (font.files.length === 0) {
@@ -60,17 +69,32 @@ export function validateSpecAssets(spec: PageSpecV2, root = process.cwd()): Spec
       }
 
       for (const file of font.files) {
-        const absolute = resolve(prototypeRoot, file);
-        if (!isInside(prototypeRoot, absolute)) {
+        const normalized = file.replaceAll("\\", "/").replace(/^\/+/, "");
+        const absolute =
+          normalized.startsWith("public/") || normalized.startsWith(".workflow/")
+            ? resolve(root, normalized)
+            : resolve(prototypeRoot, normalized);
+        const boundary = normalized.startsWith("public/") || normalized.startsWith(".workflow/")
+          ? resolve(root)
+          : prototypeRoot;
+
+        if (!isInside(boundary, absolute) && absolute !== boundary) {
           issues.push({
             path: `designReference.fonts.${font.family}.files`,
-            message: `Font file "${file}" escapes the prototype root.`,
+            message: `Font file "${file}" escapes its root.`,
             code: "font_file_outside_root",
           });
           continue;
         }
 
         if (!existsSync(absolute)) {
+          const cacheFallback = normalized.startsWith("public/fonts/")
+            ? join(root, ".workflow", "fonts-cache", normalized.slice("public/fonts/".length))
+            : normalized.startsWith(".workflow/fonts-cache/")
+              ? absolute
+              : undefined;
+          if (cacheFallback && existsSync(cacheFallback)) continue;
+
           issues.push({
             path: `designReference.fonts.${font.family}.files`,
             message: `Font file "${file}" for "${font.family}" does not exist.`,

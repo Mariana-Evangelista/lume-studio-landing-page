@@ -6,6 +6,7 @@ export type PageSpecGeneratorErrorCode =
   | "invalid_json"
   | "missing_fields"
   | "font_evidence_missing"
+  | "font_download_failed"
   | "invalid_spec";
 
 export class PageSpecGeneratorError extends Error {

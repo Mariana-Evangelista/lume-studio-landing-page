@@ -19,7 +19,9 @@ export const FontAssetSchema = z.object({
   files: z.array(z.string().min(1)).default([]),
   weights: z.array(z.string().min(1)).default([]),
   styles: z.array(z.string().min(1)).default([]),
+  unicodeRanges: z.array(z.string()).default([]),
   display: z.string().min(1).optional(),
+  url: z.string().min(1).optional(),
 });
 
 const PrototypeDesignReferenceSchema = z.object({

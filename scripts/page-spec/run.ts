@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { localizeRemoteFonts, type FontFetch } from "../design/remote-fonts";
 import { validateSpecContent } from "../../src/engine/validators/spec-content";
 import { applyBehaviorRecipes } from "./behaviors";
 import { PageSpecGeneratorError } from "./errors";
@@ -16,6 +17,7 @@ export type PageSpecGenerationRequest = (prompt: string) => Promise<string>;
 export type PageSpecGenerationOptions = PageSpecGeneratorOptions & {
   requestSpec: PageSpecGenerationRequest;
   cwd?: string;
+  fetchImpl?: FontFetch;
 };
 
 export type PageSpecGenerationResult = {
@@ -57,6 +59,25 @@ export async function runPageSpecGeneration(
       "font_evidence_missing",
       "The prototype font evidence is incomplete. Fix the prototype before generating a PageSpec.",
       prototype.fontErrors.map((error) => `${error.path}: ${error.message} (${error.code})`),
+    );
+  }
+
+  const localizedFonts = await localizeRemoteFonts({
+    root: cwd,
+    fonts: prototype.fonts,
+    fetchImpl: options.fetchImpl,
+  });
+  if (localizedFonts.errors.length > 0) {
+    throw new PageSpecGeneratorError(
+      "font_download_failed",
+      "Remote fonts could not be installed locally. Fix the font source before generating a PageSpec.",
+      localizedFonts.errors.map((error) => `${error.path}: ${error.message} (${error.code})`),
+    );
+  }
+  prototype.fonts = localizedFonts.fonts;
+  if (localizedFonts.files.length > 0) {
+    warnings.push(
+      `Installed ${localizedFonts.files.length} remote font file(s) under public/fonts.`,
     );
   }
 
