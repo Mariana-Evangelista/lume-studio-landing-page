@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NamedViewportSchema } from "./design-reference";
+import { FontAssetSchema, NamedViewportSchema } from "./design-reference";
 
 export const ManifestBoundingBoxSchema = z.object({
   x: z.number().nonnegative(),
@@ -45,6 +45,7 @@ export const DesignManifestSchema = z.object({
   viewports: z.array(NamedViewportSchema).min(1),
   sections: z.array(ManifestSectionSchema).min(1),
   globalTokens: z.record(z.string(), z.string()).default({}),
+  fonts: z.array(FontAssetSchema).default([]),
   notes: z.array(z.string()).default([]),
 });
 

@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import fg from "fast-glob";
 import { findCopyEntry, hasVisibleText } from "../../src/engine/validators/copy-content";
+import type { FontAsset } from "../../src/engine/schemas";
+import { inspectPrototypeFonts, type FontInspectionIssue } from "./fonts";
 import { validatePrototypePackage } from "../design/prototype-package";
 import { PageSpecGeneratorError } from "./errors";
 
@@ -17,6 +19,8 @@ export type PrototypePackageInput = {
   report?: Record<string, unknown>;
   pages: PrototypePageSource[];
   screenshots: string[];
+  fonts: FontAsset[];
+  fontErrors: FontInspectionIssue[];
   warnings: string[];
 };
 
@@ -136,6 +140,8 @@ export async function collectPrototypePackage(root: string): Promise<PrototypePa
     );
   }
 
+  const fontInspection = inspectPrototypeFonts(validation.root);
+
   return {
     root: validation.root,
     entry: PROTOTYPE_ENTRY,
@@ -143,6 +149,8 @@ export async function collectPrototypePackage(root: string): Promise<PrototypePa
     report: validation.report,
     pages: await readPages(validation.root),
     screenshots: readScreenshots(validation.root),
-    warnings: [...validation.warnings],
+    fonts: fontInspection.fonts,
+    fontErrors: fontInspection.errors,
+    warnings: [...validation.warnings, ...fontInspection.warnings],
   };
 }

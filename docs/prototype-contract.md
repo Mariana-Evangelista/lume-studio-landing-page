@@ -20,6 +20,8 @@ The prototype root is served as a static site, so `index.html` and every page fi
 
 `index.html`, `copy.json` and `screenshots/` are required. `styles.css`, `app.js` and `assets/` are optional: when present they must be a file, a file and a directory respectively; when absent the package still validates with a warning.
 
+Fonts are evidence. Declare local binaries with `@font-face` in `styles.css` (or another CSS file) and keep the files under `assets/` or a `fonts/` folder. Every local `@font-face` source must exist, and every font binary must be declared; otherwise `page-spec:generate` fails before writing. Remote families declared through `fonts.googleapis.com` links or `--font-*` variables are recorded as remote.
+
 `design-report.json` is optional context. It is not a contract and it does not replace `copy.json`. If present, `qualityGateResult: "fail"` blocks the build; a missing report is a warning.
 
 The full design dossier lives outside the worktree in `.mastra/runs/<runId>.json`. The workflow does not depend on it.

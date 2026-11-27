@@ -29,21 +29,31 @@ describe("buildTaskPlan", () => {
       "03-features",
       "04-seo-assets-404",
       "05-e2e-and-gates",
-      "06-cro-review",
+      "06-seo-audit",
+      "07-qa-audit",
+      "08-cro-review",
     ]);
     expect(tasks.tasks[1]).toMatchObject({
       agent: "astro-builder",
-      pageId: "home",
+      pageId: "index",
       sectionId: "hero",
       dependsOn: ["01-foundation"],
     });
     expect(tasks.tasks[1]?.files.owned).toContain("src/components/sections/hero/**");
     expect(tasks.tasks[0]?.files.owned).not.toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.files.readOnly).toContain("src/config/site.ts");
+    expect(tasks.tasks[0]?.files.readOnly).toContain("src/static-data/pages.ts");
     expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/content:materialize/);
+    expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/public\/fonts/);
+    expect(tasks.tasks[3]).toMatchObject({
+      agent: "astro-builder",
+      pageId: "index",
+      dependsOn: ["01-foundation"],
+    });
     expect(tasks.tasks[3]?.files.owned).toContain("tests/project/seo.spec.ts");
     expect(tasks.tasks[4]).toMatchObject({
-      agent: "qa-reviewer",
+      agent: "astro-builder",
       dependsOn: ["01-foundation", "02-hero", "03-features", "04-seo-assets-404"],
     });
     expect(tasks.tasks[4]?.files.owned).toEqual([
@@ -52,15 +62,55 @@ describe("buildTaskPlan", () => {
       "tests/project/e2e/**",
     ]);
     expect(tasks.tasks[5]).toMatchObject({
-      agent: "cro-auditor",
+      agent: "seo-auditor",
       dependsOn: ["05-e2e-and-gates"],
     });
-    expect(tasks.tasks[5]?.files.owned).toEqual([".workflow/cro-report.json"]);
+    expect(tasks.tasks[5]?.files.owned).toEqual([".workflow/seo-report.json"]);
+    expect(tasks.tasks[6]).toMatchObject({
+      agent: "qa-reviewer",
+      dependsOn: ["05-e2e-and-gates"],
+    });
+    expect(tasks.tasks[6]?.files.owned).toEqual([".workflow/qa-report.json"]);
+    expect(tasks.tasks[7]).toMatchObject({
+      agent: "cro-auditor",
+      dependsOn: ["07-qa-audit"],
+    });
+    expect(tasks.tasks[7]?.files.owned).toEqual([".workflow/cro-report.json"]);
     for (const task of tasks.tasks) {
       expect(task.files.owned.length).toBeGreaterThan(0);
       expect(task.files.owned.join(" ")).not.toContain("src/engine/");
       expect(task.files.owned.join(" ")).not.toContain("package.json");
+      for (const generated of [
+        "src/styles/global.css",
+        "src/config/site.ts",
+        "src/static-data/pages.ts",
+      ]) {
+        expect(task.files.owned).not.toContain(generated);
+        expect(task.files.readOnly.join(" ")).toContain(generated);
+      }
     }
+  });
+
+  it("uses only the canonical index page id", () => {
+    const tasks = buildTaskPlan(spec(), CHANGE_ID);
+
+    expect(tasks.tasks.every((task) => task.pageId !== "home")).toBe(true);
+    expect(tasks.tasks.find((task) => task.id === "01-foundation")?.pageId).toBe("index");
+  });
+
+  it("creates exactly one task per PageSpec section and no stale section task", () => {
+    const onlyHero = structuredClone(spec());
+    onlyHero.content.sections = onlyHero.content.sections.filter(
+      (section) => section.id !== "features",
+    );
+
+    const tasks = buildTaskPlan(onlyHero, CHANGE_ID);
+    const sectionTasks = tasks.tasks.filter((task) => task.sectionId === "hero");
+
+    expect(sectionTasks).toHaveLength(1);
+    expect(tasks.tasks.some((task) => task.sectionId === "features")).toBe(false);
+    expect(tasks.tasks.map((task) => task.title).join(" ")).not.toMatch(/features/i);
+    expect(tasks.tasks.map((task) => task.description).join(" ")).not.toMatch(/0\.\.11/);
   });
 
   it("references only skills installed in the workspace", () => {

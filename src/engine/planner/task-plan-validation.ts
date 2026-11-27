@@ -1,0 +1,159 @@
+import { CANONICAL_INDEX_PAGE_ID } from "../normalizers/page-spec-v2";
+import type { PageSpecV2 } from "../schemas/page-spec-v2";
+import type { TasksFile, WorkflowTask } from "../schemas/workflow-task";
+import { auditorReportPath, isAuditorAgent } from "./task-scope";
+
+export type TaskPlanIssue = {
+  path: string;
+  message: string;
+};
+
+function pageTargets(spec: PageSpecV2): Array<{
+  pageId: string;
+  sections: PageSpecV2["content"]["sections"];
+}> {
+  if (spec.content.pages.length > 0) {
+    return spec.content.pages.map((page) => ({ pageId: page.id, sections: page.sections }));
+  }
+
+  return [{ pageId: CANONICAL_INDEX_PAGE_ID, sections: spec.content.sections }];
+}
+
+function expectedSectionPairs(spec: PageSpecV2): string[] {
+  return pageTargets(spec).flatMap((page) =>
+    [...page.sections]
+      .sort((first, second) => first.order - second.order)
+      .map((section) => `${page.pageId}:${section.id}`),
+  );
+}
+
+function actualSectionPairs(tasks: TasksFile): string[] {
+  return tasks.tasks
+    .filter((task) => task.sectionId && task.sectionId !== "global")
+    .map((task) => `${task.pageId ?? ""}:${task.sectionId}`);
+}
+
+function taskText(task: WorkflowTask): string {
+  return [task.id, task.title, task.description, ...task.acceptance].join("\n");
+}
+
+/**
+ * Verifies that an existing task file still describes the PageSpec exactly:
+ * page ids, section ids, section order, copy keys and auditor ownership.
+ */
+export function validateTaskPlanAgainstSpec(
+  spec: PageSpecV2,
+  tasks: TasksFile,
+): TaskPlanIssue[] {
+  const issues: TaskPlanIssue[] = [];
+  const pages = pageTargets(spec);
+  const pageIds = new Set(pages.map((page) => page.pageId));
+  const expected = expectedSectionPairs(spec);
+  const actual = actualSectionPairs(tasks);
+
+  if (expected.join(",") !== actual.join(",")) {
+    issues.push({
+      path: "tasks",
+      message: `Task section order [${actual.join(", ")}] does not match PageSpec [${expected.join(", ")}].`,
+    });
+  }
+
+  for (const task of tasks.tasks) {
+    if (task.pageId && !pageIds.has(task.pageId)) {
+      issues.push({
+        path: `tasks.${task.id}.pageId`,
+        message: `Task references unknown page "${task.pageId}".`,
+      });
+    }
+    if (task.pageId === "home") {
+      issues.push({
+        path: `tasks.${task.id}.pageId`,
+        message: `Task must use the canonical page id "${CANONICAL_INDEX_PAGE_ID}" instead of "home".`,
+      });
+    }
+    if (/\b0\.\.11\b|\beleven\b/i.test(taskText(task))) {
+      issues.push({
+        path: `tasks.${task.id}`,
+        message: "Task text contains a stale section range; task content must come from the PageSpec.",
+      });
+    }
+    if (isAuditorAgent(task.agent)) {
+      const reportPath = auditorReportPath(task.agent);
+      if (!reportPath || task.files.owned.length !== 1 || task.files.owned[0] !== reportPath) {
+        issues.push({
+          path: `tasks.${task.id}.files.owned`,
+          message: `Auditor task "${task.id}" must own only "${reportPath ?? ".workflow/report.json"}".`,
+        });
+      }
+    }
+  }
+
+  for (const page of pages) {
+    if (!tasks.tasks.some((task) => task.pageId === page.pageId)) {
+      issues.push({
+        path: `tasks.${page.pageId}`,
+        message: `Page "${page.pageId}" has no task.`,
+      });
+    }
+    for (const section of page.sections) {
+      const matches = tasks.tasks.filter(
+        (task) => task.pageId === page.pageId && task.sectionId === section.id,
+      );
+      if (matches.length !== 1) {
+        issues.push({
+          path: `tasks.${page.pageId}.${section.id}`,
+          message: `Section "${page.pageId}:${section.id}" has ${matches.length} tasks; exactly one is required.`,
+        });
+        continue;
+      }
+      if (
+        section.copyKey &&
+        !matches[0]!.acceptance.some((acceptance) => acceptance.includes(section.copyKey!))
+      ) {
+        issues.push({
+          path: `tasks.${matches[0]!.id}.acceptance`,
+          message: `Task does not reference the PageSpec copy key "${section.copyKey}".`,
+        });
+      }
+    }
+  }
+
+  return issues;
+}
+
+export type ReconcileTaskPlanResult = {
+  tasks: TasksFile;
+  regenerated: boolean;
+  issues: TaskPlanIssue[];
+};
+
+/**
+ * Reuses a matching plan (preserving statuses) and regenerates a stale plan
+ * only while no work has completed. A plan with completed work cannot be
+ * silently replaced; the caller fails as an engine error instead.
+ */
+export function reconcileTaskPlan(
+  spec: PageSpecV2,
+  _changeId: string,
+  existing: TasksFile | undefined,
+  expected: TasksFile,
+): ReconcileTaskPlanResult {
+  if (!existing) {
+    return { tasks: expected, regenerated: true, issues: [] };
+  }
+
+  const issues = validateTaskPlanAgainstSpec(spec, existing);
+  if (issues.length === 0) {
+    return { tasks: existing, regenerated: false, issues: [] };
+  }
+
+  if (existing.tasks.some((task) => task.status === "done")) {
+    return { tasks: existing, regenerated: false, issues };
+  }
+
+  return {
+    tasks: { ...expected, tasks: expected.tasks.map((task) => ({ ...task, status: "pending" })) },
+    regenerated: true,
+    issues,
+  };
+}

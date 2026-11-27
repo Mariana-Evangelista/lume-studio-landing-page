@@ -22,8 +22,35 @@ export type NormalizePageSpecResult =
       errors: NormalizePageSpecError[];
     };
 
+export const CANONICAL_INDEX_PAGE_ID = "index";
+export const LEGACY_HOME_PAGE_ID = "home";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function canonicalPageId(id: string): string {
+  return id === LEGACY_HOME_PAGE_ID ? CANONICAL_INDEX_PAGE_ID : id;
+}
+
+function canonicalSections<T extends { order: number }>(sections: readonly T[]): T[] {
+  return [...sections]
+    .sort((first, second) => first.order - second.order)
+    .map((section, order) => ({ ...section, order }));
+}
+
+function canonicalSpec(spec: PageSpecV2): PageSpecV2 {
+  return {
+    ...spec,
+    content: {
+      sections: canonicalSections(spec.content.sections),
+      pages: spec.content.pages.map((page) => ({
+        ...page,
+        id: canonicalPageId(page.id),
+        sections: canonicalSections(page.sections),
+      })),
+    },
+  };
 }
 
 function toErrors(
@@ -129,7 +156,7 @@ export function normalizePageSpec(input: unknown): NormalizePageSpecResult {
     if (!parsed.success) {
       return { success: false, errors: toErrors(parsed.error.issues) };
     }
-    return { success: true, data: parsed.data, sourceVersion: 2 };
+    return { success: true, data: canonicalSpec(parsed.data), sourceVersion: 2 };
   }
 
   const parsedV1 = PageSpecSchema.safeParse(input);
@@ -143,5 +170,5 @@ export function normalizePageSpec(input: unknown): NormalizePageSpecResult {
     return { success: false, errors: toErrors(parsedV2.error.issues) };
   }
 
-  return { success: true, data: parsedV2.data, sourceVersion: 1 };
+  return { success: true, data: canonicalSpec(parsedV2.data), sourceVersion: 1 };
 }

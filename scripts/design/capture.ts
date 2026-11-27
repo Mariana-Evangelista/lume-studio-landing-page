@@ -13,9 +13,9 @@ function parseArgs(argv: string[]): CaptureCliOptions {
   const options: CaptureCliOptions = {
     root: "prototype",
     entry: "index.html",
-    pageId: "home",
+    pageId: "index",
     outputDir: ".workflow/prototype-screenshots",
-    outputPath: ".workflow/design-manifest.json",
+    outputPath: ".workflow/design-manifests/index.json",
     force: false,
   };
 

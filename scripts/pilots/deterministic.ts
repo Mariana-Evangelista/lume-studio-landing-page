@@ -94,8 +94,8 @@ export async function runSingleLocalePilot(
     const manifest = await extractDesignManifest({
       root: prototypeRoot,
       entry: designReference.entry,
-      pageId: "home",
-      outputPath: join(tempRoot, ".workflow", "design-manifest.json"),
+      pageId: "index",
+      outputPath: join(tempRoot, ".workflow", "design-manifests", "index.json"),
     });
     const sectionIds = manifest.manifest.sections.map((section) => section.id);
 

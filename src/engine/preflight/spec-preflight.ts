@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { normalizePageSpec } from "../normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../schemas";
 import { validatePageSpecV2 } from "../validators/page-spec-v2";
+import { validateSpecAssets } from "../validators/spec-assets";
 import type { PreflightError } from "./types";
 
 export const PAGE_SPEC_FILE = "page-spec.json";
@@ -52,6 +53,19 @@ export async function loadPageSpec(
   const validated = validatePageSpecV2(normalized.data);
   if (!validated.success) {
     return { errors: [invalidSpec(formatIssues(validated.errors))] };
+  }
+
+  const assetIssues = validateSpecAssets(validated.data, cwd);
+  if (assetIssues.length > 0) {
+    return {
+      errors: [
+        {
+          code: "page_spec_assets_invalid",
+          message: `PageSpec assets are invalid. Fix ${PAGE_SPEC_FILE} before running the engine.`,
+          detail: assetIssues.map((issue) => `[${issue.path}] ${issue.message}`).join("\n"),
+        },
+      ],
+    };
   }
 
   return { pageSpec: validated.data, errors: [] };

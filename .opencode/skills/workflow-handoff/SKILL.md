@@ -10,7 +10,7 @@ metadata:
 ## Read first
 
 - `.workflow/task.json`: task id, agent, page/section, localization, owned and read-only files, acceptance, behaviors, skills.
-- The design manifest from `.workflow/task.json` (`designManifestPath`): the design contract. Multi-page builds use `.workflow/design-manifests/<pageId>.json`.
+- The design manifest from `.workflow/task.json` (`designManifestPath`): the design contract. Every page uses the canonical `.workflow/design-manifests/<pageId>.json` path; the legacy `.workflow/design-manifest.json` is not read.
 - `.workflow/design-report.json` if present: optional design summary.
 - `.workflow/gate-error.json` on repair attempts: the latest failing gate and output.
 - `.workflow/gate-errors.json` on repair attempts: every failure from every attempt, in order.
@@ -21,8 +21,10 @@ metadata:
 - Load only the skills listed in the task brief.
 - Never run git. The workflow commits.
 - Never edit package files, configs, `prototype/**`, `page-spec*`, engine, Mastra, OpenSpec or workflow scripts.
+- Generated outputs (`src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to `npm run content:materialize`; never edit them by hand.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
-- If a required file, copy key or design token is missing, set `status: "blocked"` and list it in `missingSpec`.
+- If an input that blocks the current task is missing, set `status: "blocked"` and list it in `missingSpec`. Put gaps owned by later tasks in `deviations`.
+- Audit roles (`seo-auditor`, `qa-reviewer`, `cro-auditor`) are read-only: write only their `.workflow/*-report.json`. The engine derives the handoff for audits.
 
 ## Handoff
 

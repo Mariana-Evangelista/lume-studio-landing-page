@@ -179,7 +179,7 @@ describe("visual screenshot path resolution", () => {
       source: "manifest-section",
     });
     expect(candidates.map((candidate) => candidate.relativePath)).toContain(
-      "prototype/screenshots/home--desktop--hero.png",
+      "prototype/screenshots/index--desktop--hero.png",
     );
     expect(candidates.find((candidate) => candidate.source === "page-full")?.crop).toEqual({
       x: 0,
@@ -235,12 +235,12 @@ describe("visual screenshot path resolution", () => {
     try {
       await mkdir(join(worktree, "prototype", "screenshots"), { recursive: true });
       await writeFile(
-        join(worktree, "prototype", "screenshots", "home--desktop--hero.png"),
+        join(worktree, "prototype", "screenshots", "index--desktop--hero.png"),
         "not-a-real-image",
       );
 
       const resolved = resolveExistingScreenshot(worktree, candidates);
-      expect(resolved?.relativePath).toBe("prototype/screenshots/home--desktop--hero.png");
+      expect(resolved?.relativePath).toBe("prototype/screenshots/index--desktop--hero.png");
       expect(resolved?.source).toBe("page-section");
     } finally {
       await rm(worktree, { recursive: true, force: true });
@@ -293,7 +293,7 @@ describe("visual gate skip behavior", () => {
 
       expect(result.ok).toBe(false);
       expect(result.status).toBe("failed");
-      expect(result.summary).toContain("design-manifest.json was not found");
+      expect(result.summary).toContain("design-manifests/index.json was not found");
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -303,12 +303,12 @@ describe("visual gate skip behavior", () => {
     const worktree = await mkdtemp(join(tmpdir(), "visual-gate-placeholder-"));
 
     try {
-      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await mkdir(join(worktree, ".workflow", "design-manifests"), { recursive: true });
       await mkdir(join(worktree, "prototype", "screenshots"), {
         recursive: true,
       });
       await writeFile(
-        join(worktree, ".workflow", "design-manifest.json"),
+        join(worktree, ".workflow", "design-manifests", "index.json"),
         JSON.stringify(await manifest()),
       );
       const placeholder = await sharp({
@@ -347,14 +347,14 @@ describe("visual gate skip behavior", () => {
     expect(result).toMatchObject({ ok: true, status: "skipped" });
   });
 
-  it("reads the manifest for the task page before the legacy manifest", async () => {
+  it("reads the canonical manifest for the task page", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "visual-gate-page-manifest-"));
     try {
       await mkdir(join(worktree, ".workflow", "design-manifests"), {
         recursive: true,
       });
       await writeFile(
-        join(worktree, ".workflow", "design-manifests", "home.json"),
+        join(worktree, ".workflow", "design-manifests", "index.json"),
         JSON.stringify(await manifest()),
       );
 
@@ -366,7 +366,7 @@ describe("visual gate skip behavior", () => {
       const result = await runVisualGate({
         worktreePath: worktree,
         pageSpec: normalized.data,
-        pageId: "home",
+        pageId: "index",
         sectionId: "hero",
       });
 

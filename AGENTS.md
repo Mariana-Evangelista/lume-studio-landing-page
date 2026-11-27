@@ -51,6 +51,8 @@
 
 - No dead code, unused exports, commented-out code, or duplicated markup.
 
+- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents; write them only through `npm run content:materialize`. Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
+
 - Product code has no comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project`, or `tests/utils`. Use self-explanatory English names instead.
 
 - Identifiers, variables and functions are English and semantic.
@@ -104,6 +106,8 @@
 - Each task must be small enough to produce one reviewable PR.
 
 - Plan production work explicitly when the PageSpec requires it: locale routes, canonical/hreflang, Open Graph, JSON-LD, sitemap/robots, 404, manifest/icons, security headers, and cache.
+
+- `astro-builder` implements UI, SEO assets/404 and e2e/visual test code. `seo-auditor`, `qa-reviewer` and `cro-auditor` are read-only auditors that write only `.workflow/*-report.json`.
 
 - Tests must never change the UI to satisfy an assertion. Fix the test or the implementation instead.
 

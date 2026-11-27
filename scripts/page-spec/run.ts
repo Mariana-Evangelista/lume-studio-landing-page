@@ -52,6 +52,14 @@ export async function runPageSpecGeneration(
   const prototype = await collectPrototypePackage(prototypeRoot);
   warnings.push(...prototype.warnings);
 
+  if (prototype.fontErrors.length > 0) {
+    throw new PageSpecGeneratorError(
+      "font_evidence_missing",
+      "The prototype font evidence is incomplete. Fix the prototype before generating a PageSpec.",
+      prototype.fontErrors.map((error) => `${error.path}: ${error.message} (${error.code})`),
+    );
+  }
+
   const prompt = buildPageSpecPrompt({ rules, prototype });
   const response = await options.requestSpec(prompt);
   const parsed = parseGeneratorResponse(response);
@@ -86,6 +94,10 @@ export async function runPageSpecGeneration(
 
   const generatedSpec = {
     ...completed.spec,
+    designReference:
+      completed.spec.designReference.type === "prototype"
+        ? { ...completed.spec.designReference, fonts: prototype.fonts }
+        : completed.spec.designReference,
     behaviors: applyBehaviorRecipes(completed.spec.behaviors, prototype.pages, rules),
   };
   const completedSpec = validateGeneratedPageSpec(generatedSpec);

@@ -11,6 +11,17 @@ export const NamedViewportSchema = ViewportSizeSchema.extend({
   isMobile: z.boolean().default(false),
 });
 
+export const FontSourceSchema = z.enum(["local", "remote", "system"]);
+
+export const FontAssetSchema = z.object({
+  family: z.string().min(1),
+  source: FontSourceSchema.default("system"),
+  files: z.array(z.string().min(1)).default([]),
+  weights: z.array(z.string().min(1)).default([]),
+  styles: z.array(z.string().min(1)).default([]),
+  display: z.string().min(1).optional(),
+});
+
 const PrototypeDesignReferenceSchema = z.object({
   type: z.literal("prototype"),
   root: z.string().min(1).default("prototype"),
@@ -19,6 +30,7 @@ const PrototypeDesignReferenceSchema = z.object({
   copy: z.string().min(1).default("copy.json"),
   screenshots: z.string().min(1).default("screenshots"),
   viewports: z.array(NamedViewportSchema).min(1).optional(),
+  fonts: z.array(FontAssetSchema).default([]),
 });
 
 const ImageDesignReferenceSchema = z.object({
@@ -36,3 +48,5 @@ export const DesignReferenceSchema = z.discriminatedUnion("type", [
 export type ViewportSize = z.infer<typeof ViewportSizeSchema>;
 export type NamedViewport = z.infer<typeof NamedViewportSchema>;
 export type DesignReference = z.infer<typeof DesignReferenceSchema>;
+export type FontSource = z.infer<typeof FontSourceSchema>;
+export type FontAsset = z.infer<typeof FontAssetSchema>;

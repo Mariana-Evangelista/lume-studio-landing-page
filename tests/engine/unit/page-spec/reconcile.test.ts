@@ -21,6 +21,8 @@ function prototype(overrides: Partial<PrototypePackageInput> = {}): PrototypePac
     },
     pages: [{ path: "index.html", html: "" }],
     screenshots: [],
+    fonts: [],
+    fontErrors: [],
     warnings: [],
     ...overrides,
   };

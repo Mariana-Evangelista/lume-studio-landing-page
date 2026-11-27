@@ -1,7 +1,7 @@
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { normalizePageSpec, pageLocaleForPath } from "../../src/engine/normalizers/page-spec-v2";
-import type { PageSpecV2, PageV2 } from "../../src/engine/schemas";
+import type { FontAsset, PageSpecV2, PageV2 } from "../../src/engine/schemas";
 import { withNotFoundContent } from "../../src/engine/validators/not-found-content";
 import { resolvePrototypeCopy, validatePrototypePackage } from "./prototype-package";
 
@@ -189,19 +189,102 @@ function i18nContentModule(locales: readonly string[]): string {
   return `${imports}\nimport type { SiteContent } from "../static-data/types";\nimport { defaultLocale, isLocale } from "./routing";\n\nconst contentByLocale: Record<string, SiteContent> = {\n${entries}\n};\n\nexport function getContent(locale: string): SiteContent {\n  return contentByLocale[isLocale(locale) ? locale : defaultLocale] ?? contentByLocale[defaultLocale]!;\n}\n\nexport type { SiteContent };\n`;
 }
 
-async function ensureGlobalTheme(root: string, tokens: Record<string, string>): Promise<string> {
+type MaterializedFont = {
+  source: string;
+  target: string;
+};
+
+type FontMaterialization = {
+  css: string;
+  copies: MaterializedFont[];
+  errors: MaterializeError[];
+};
+
+function fontFormat(file: string): string {
+  const extension = basename(file).split(".").pop()?.toLowerCase();
+  if (extension === "woff2") return "woff2";
+  if (extension === "woff") return "woff";
+  if (extension === "ttf") return "truetype";
+  if (extension === "otf") return "opentype";
+  if (extension === "eot") return "embedded-opentype";
+  return "woff2";
+}
+
+function targetFontPath(file: string): string {
+  return `public/fonts/${file.replaceAll("\\", "/").replace(/^\/+/, "")}`;
+}
+
+function fontFaceRule(font: FontAsset, file: string, index: number): string {
+  const weight = font.weights[index] ?? font.weights[0] ?? "400";
+  const style = font.styles[index] ?? font.styles[0] ?? "normal";
+  const url = `/fonts/${file.replaceAll("\\", "/").replace(/^\/+/, "")}`;
+
+  return [
+    "@font-face {",
+    `  font-family: "${font.family}";`,
+    `  font-style: ${style};`,
+    `  font-weight: ${weight};`,
+    "  font-display: swap;",
+    `  src: url("${url}") format("${fontFormat(file)}");`,
+    "}",
+  ].join("\n");
+}
+
+function materializeFonts(
+  fonts: readonly FontAsset[],
+  prototypeRoot: string,
+): FontMaterialization {
+  const copies: MaterializedFont[] = [];
+  const errors: MaterializeError[] = [];
+  const rules: string[] = [];
+  const seen = new Set<string>();
+
+  for (const font of fonts) {
+    if (font.source !== "local") continue;
+
+    if (font.files.length === 0) {
+      errors.push({
+        path: `designReference.fonts.${font.family}`,
+        message: `Local font "${font.family}" declares no font files.`,
+        code: "font_files_missing",
+      });
+      continue;
+    }
+
+    font.files.forEach((file, index) => {
+      const target = targetFontPath(file);
+      if (seen.has(target)) return;
+      seen.add(target);
+
+      copies.push({
+        source: join(prototypeRoot, file),
+        target,
+      });
+      rules.push(fontFaceRule(font, file, index));
+    });
+  }
+
+  return { css: rules.join("\n"), copies, errors };
+}
+
+async function ensureGlobalTheme(
+  root: string,
+  tokens: Record<string, string>,
+  fontCss: string,
+): Promise<string> {
   const path = join(root, "src/styles/global.css");
   const tailwindImport = '@import "tailwindcss";';
   let current = (await exists(path)) ? await readFile(path, "utf8") : `${tailwindImport}\n`;
 
   current = current.replace(/@import\s+["']\.\/theme\.css["'];?\s*\n?/g, "");
+  current = current.replace(/@font-face\s*\{[\s\S]*?\}\s*/g, "");
   current = current.replace(/@theme\s*\{[\s\S]*?\}\s*/g, "").trimEnd();
 
   if (!current.includes(tailwindImport)) {
     current = `${tailwindImport}\n${current}`;
   }
 
-  return `${current}\n\n${themeCss(tokens)}\n`;
+  return `${current}\n\n${fontCss ? `${fontCss}\n\n` : ""}${themeCss(tokens)}\n`;
 }
 
 export async function materializeContent(options: MaterializeOptions): Promise<MaterializeResult> {
@@ -227,9 +310,10 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
   let copy: Record<string, unknown>;
   let copyByLocale: Record<string, Record<string, unknown>>;
   let report: Record<string, unknown> = {};
+  let prototypeRoot: string | undefined;
 
   if (spec.designReference.type === "prototype") {
-    const prototypeRoot = options.prototypeRoot
+    prototypeRoot = options.prototypeRoot
       ? isAbsolute(options.prototypeRoot)
         ? options.prototypeRoot
         : join(root, options.prototypeRoot)
@@ -297,6 +381,28 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
   const pages = pagesFor(spec);
   const files: GeneratedFile[] = [];
   const effectiveTokens = flattenTokens(report.effectiveTokens ?? {});
+  const fontMaterialization =
+    spec.designReference.type === "prototype" && prototypeRoot
+      ? materializeFonts(spec.designReference.fonts, prototypeRoot)
+      : { css: "", copies: [], errors: [] };
+
+  if (fontMaterialization.errors.length > 0) {
+    return { success: false, warnings, errors: fontMaterialization.errors };
+  }
+
+  const missingFontFiles: MaterializeError[] = [];
+  for (const fontCopy of fontMaterialization.copies) {
+    if (!(await exists(fontCopy.source))) {
+      missingFontFiles.push({
+        path: fontCopy.source,
+        message: "Font file does not exist; add it to the prototype before materializing.",
+        code: "font_file_missing",
+      });
+    }
+  }
+  if (missingFontFiles.length > 0) {
+    return { success: false, warnings, errors: missingFontFiles };
+  }
 
   files.push({
     path: "src/static-data/site-content.ts",
@@ -317,11 +423,18 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
     files.push({ path: "src/i18n/content.ts", content: i18nContentModule(locales) });
   }
 
-  const globalCss = await ensureGlobalTheme(root, effectiveTokens);
+  const globalCss = await ensureGlobalTheme(root, effectiveTokens, fontMaterialization.css);
   files.push({ path: "src/styles/global.css", content: globalCss });
 
   if (options.dryRun) {
-    return { success: true, warnings, files: files.map((file) => file.path) };
+    return {
+      success: true,
+      warnings,
+      files: [
+        ...files.map((file) => file.path),
+        ...fontMaterialization.copies.map((copy) => copy.target),
+      ],
+    };
   }
 
   const conflicts = options.force
@@ -350,7 +463,20 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
     await writeFile(path, file.content, "utf8");
   }
 
-  return { success: true, warnings, files: files.map((file) => file.path) };
+  for (const copy of fontMaterialization.copies) {
+    const target = join(root, copy.target);
+    await mkdir(dirname(target), { recursive: true });
+    await copyFile(copy.source, target);
+  }
+
+  return {
+    success: true,
+    warnings,
+    files: [
+      ...files.map((file) => file.path),
+      ...fontMaterialization.copies.map((copy) => copy.target),
+    ],
+  };
 }
 
 function parseArgs(argv: string[]): MaterializeOptions & { specPath: string } {

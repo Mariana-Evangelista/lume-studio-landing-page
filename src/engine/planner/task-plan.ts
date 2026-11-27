@@ -1,6 +1,12 @@
 import { EngineFailureError } from "../failures/failure";
+import { CANONICAL_INDEX_PAGE_ID } from "../normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../schemas/page-spec-v2";
 import { TasksFileSchema, type TasksFile, type WorkflowTask } from "../schemas/workflow-task";
+import {
+  auditorReportPath,
+  GENERATED_OUTPUTS,
+  isAuditorAgent,
+} from "./task-scope";
 
 const COMMON_QUALITY = [
   "No comments in product code.",
@@ -19,6 +25,7 @@ const PROTECTED_PREFIXES = [
   "openspec/",
   ".opencode/",
   "prototype/",
+  "public/fonts/",
 ];
 
 const GENERATED_OWNED_PREFIXES = ["src/styles/"];
@@ -37,7 +44,14 @@ const PROTECTED_PATHS = [
   "AGENTS.md",
   "README.md",
   ".gitignore",
-  "src/config/site.ts",
+  ...GENERATED_OUTPUTS,
+];
+
+const GENERATED_READ_ONLY = [
+  ...GENERATED_OUTPUTS,
+  "public/fonts/**",
+  ".workflow/design-manifests/**",
+  ".workflow/prototype-screenshots/**",
 ];
 
 type PageTarget = {
@@ -71,7 +85,7 @@ function pagePath(pageId: string, path: string): string {
   if (!normalized) {
     return "src/pages/index.astro";
   }
-  if (pageId === "index" && normalized === "index") {
+  if (pageId === CANONICAL_INDEX_PAGE_ID && normalized === "index") {
     return "src/pages/index.astro";
   }
   return `src/pages/${normalized}.astro`;
@@ -89,7 +103,7 @@ function pageTargets(spec: PageSpecV2): PageTarget[] {
 
   return [
     {
-      pageId: "home",
+      pageId: CANONICAL_INDEX_PAGE_ID,
       path: "/",
       sections: spec.content.sections,
       source: spec.designReference.type === "prototype" ? spec.designReference.entry : undefined,
@@ -129,10 +143,21 @@ function sectionReadOnlyFiles(page: PageTarget): string[] {
   return [
     "page-spec.json",
     `.workflow/design-manifests/${page.pageId}.json`,
-    "src/styles/global.css",
     "src/layouts/**",
     "src/static-data/**",
     pagePath(page.pageId, page.path),
+    ...GENERATED_READ_ONLY,
+  ];
+}
+
+function auditorReadOnlyFiles(page: PageTarget): string[] {
+  return [
+    "page-spec.json",
+    "src/**",
+    "tests/project/**",
+    "public/**",
+    pagePath(page.pageId, page.path),
+    ...GENERATED_READ_ONLY,
   ];
 }
 
@@ -140,12 +165,40 @@ function quality(): string[] {
   return [...COMMON_QUALITY];
 }
 
+function normalizePattern(pattern: string): string {
+  return pattern.replace(/^\.\//, "");
+}
+
+function ownsPath(pattern: string, path: string): boolean {
+  const normalized = normalizePattern(pattern);
+  if (!normalized.endsWith("/**")) return normalized === path;
+  return path.startsWith(normalized.slice(0, -2));
+}
+
 function isProtected(path: string): boolean {
-  const normalized = path.replace(/^\.\//, "");
+  const normalized = normalizePattern(path);
   return (
     PROTECTED_PATHS.includes(normalized) ||
     PROTECTED_PREFIXES.some((prefix) => normalized.startsWith(prefix))
   );
+}
+
+function isGenerated(path: string): boolean {
+  return (
+    GENERATED_OUTPUTS.includes(path as (typeof GENERATED_OUTPUTS)[number]) ||
+    GENERATED_OWNED_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+    path.startsWith("public/fonts/")
+  );
+}
+
+function sectionTaskCounts(entries: TaskEntry[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    if (entry.sectionId === "global") continue;
+    const key = `${entry.pageId}:${entry.sectionId}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 function assertCoverage(
@@ -155,21 +208,18 @@ function assertCoverage(
   routes: string[],
 ): string[] {
   const issues: string[] = [];
-  const pageIds = new Set(pageTargets(spec).map((page) => page.pageId));
+  const pages = pageTargets(spec);
+  const pageIds = new Set(pages.map((page) => page.pageId));
   const sectionIdsByPage = new Map(
-    pageTargets(spec).map((page) => [
-      page.pageId,
-      new Set(page.sections.map((section) => section.id)),
-    ]),
+    pages.map((page) => [page.pageId, new Set(page.sections.map((section) => section.id))]),
   );
-  const coveredSections = new Set(
-    entries
-      .filter((entry) => entry.sectionId !== "global")
-      .map((entry) => `${entry.pageId}:${entry.sectionId}`),
-  );
+  const counts = sectionTaskCounts(entries);
   const coveredBehaviors = new Set(entries.flatMap((entry) => entry.task.behaviors));
 
-  for (const page of pageTargets(spec)) {
+  for (const page of pages) {
+    if (page.pageId === "home") {
+      issues.push(`Page "${page.pageId}" must use the canonical id "${CANONICAL_INDEX_PAGE_ID}".`);
+    }
     if (page.sections.length === 0) {
       issues.push(`Page "${page.pageId}" has no sections.`);
     }
@@ -180,9 +230,25 @@ function assertCoverage(
       if (!section.copyKey && !section.copy) {
         issues.push(`Section "${page.pageId}:${section.id}" has no copyKey and no inline copy.`);
       }
-      if (!coveredSections.has(`${page.pageId}:${section.id}`)) {
+      const count = counts.get(`${page.pageId}:${section.id}`) ?? 0;
+      if (count === 0) {
         issues.push(`Section "${page.pageId}:${section.id}" has no dedicated task.`);
       }
+      if (count > 1) {
+        issues.push(`Section "${page.pageId}:${section.id}" has ${count} tasks; exactly one is allowed.`);
+      }
+    }
+  }
+
+  for (const entry of entries) {
+    if (
+      entry.sectionId !== "global" &&
+      entry.pageId &&
+      !sectionIdsByPage.get(entry.pageId)?.has(entry.sectionId)
+    ) {
+      issues.push(
+        `Task "${entry.task.id}" references extra section "${entry.sectionId}" that is not in the PageSpec.`,
+      );
     }
   }
 
@@ -193,21 +259,13 @@ function assertCoverage(
   }
 
   if (routes.length > 0 && !entries.some((entry) => entry.task.agent === "qa-reviewer")) {
-    issues.push("Routes are declared but the plan has no qa-reviewer task.");
+    issues.push("Routes are declared but the plan has no qa-reviewer audit task.");
   }
 
   for (const entry of entries) {
     const task = entry.task;
     if (task.pageId && !pageIds.has(task.pageId)) {
       issues.push(`Task "${task.id}" references unknown page "${task.pageId}".`);
-    }
-    if (
-      task.sectionId &&
-      task.sectionId !== "global" &&
-      task.pageId &&
-      !sectionIdsByPage.get(task.pageId)?.has(task.sectionId)
-    ) {
-      issues.push(`Task "${task.id}" references unknown section "${task.sectionId}".`);
     }
     if (task.files.owned.length === 0) {
       issues.push(`Task "${task.id}" owns no files.`);
@@ -216,8 +274,21 @@ function assertCoverage(
       if (isProtected(owned)) {
         issues.push(`Task "${task.id}" owns protected path "${owned}".`);
       }
-      if (GENERATED_OWNED_PREFIXES.some((prefix) => owned.startsWith(prefix))) {
+      if (isGenerated(owned)) {
         issues.push(`Task "${task.id}" owns generated path "${owned}".`);
+      }
+    }
+    if (isAuditorAgent(task.agent)) {
+      const reportPath = auditorReportPath(task.agent);
+      if (!reportPath || task.files.owned.length !== 1 || task.files.owned[0] !== reportPath) {
+        issues.push(
+          `Auditor task "${task.id}" must own only "${reportPath ?? ".workflow/report.json"}".`,
+        );
+      }
+    }
+    for (const generated of GENERATED_OUTPUTS) {
+      if (!task.files.readOnly.some((pattern) => ownsPath(pattern, generated))) {
+        issues.push(`Task "${task.id}" must list generated output "${generated}" as read-only.`);
       }
     }
   }
@@ -256,43 +327,45 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         ),
       ),
   );
+  const mainPageId = pages[0]?.pageId ?? CANONICAL_INDEX_PAGE_ID;
 
   const foundationId = taskId(index, "foundation");
   index += 1;
 
   entries.push({
-    pageId: pages[0]?.pageId ?? "index",
+    pageId: mainPageId,
     sectionId: "global",
     task: {
       id: foundationId,
-      title: `[${pages[0]?.pageId ?? "index"}] Foundation: layout, global tokens and copy module`,
+      title: `[${mainPageId}] Foundation: layout, global tokens and copy module`,
       description: `Create the Astro layout, global theme tokens, static-data copy module and page shells for ${spec.project.name}.`,
       agent: "astro-builder",
-      pageId: pages[0]?.pageId ?? "index",
+      pageId: mainPageId,
       sectionId: "global",
       files: {
         owned: [
           "src/layouts/**",
           "src/pages/**",
-          "src/static-data/**",
+          "src/static-data/types.ts",
+          "src/static-data/index.ts",
           "src/components/seo/**",
           "src/components/sections/**",
           "tests/project/fixtures/**",
         ],
         readOnly: [
           "page-spec.json",
-          "src/styles/global.css",
-          "src/config/site.ts",
-          ".workflow/design-manifests/**",
           "prototype/**",
+          ...GENERATED_READ_ONLY,
         ],
       },
       acceptance: [
         "The project builds with npm run build.",
         `Sections render in PageSpec order: ${allSectionIds.join(", ")}.`,
         "Visible copy resolves from src/static-data for every copyKey.",
-        "Global theme tokens are generated with npm run content:materialize; do not edit src/styles/global.css directly.",
+        "Global theme tokens, copy and fonts are generated with npm run content:materialize; do not edit src/styles/global.css, src/config/site.ts or src/static-data/pages.ts directly.",
+        "Fonts declared in PageSpec designReference.fonts are installed under public/fonts and @font-face rules are written to src/styles/global.css by the materializer.",
         "SEO head renders title and description from the PageSpec.",
+        "OG image, icons, robots, sitemap and 404 belong to the SEO task; do not report them as missing spec.",
         "npm run check:code-quality passes for the touched files.",
       ],
       behaviors: sectionBehaviorsAll.map((behavior) => behavior.id),
@@ -348,14 +421,14 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
   const seoId = taskId(index, "seo-assets-404");
   index += 1;
   entries.push({
-    pageId: pages[0]?.pageId ?? "index",
+    pageId: mainPageId,
     sectionId: "global",
     task: {
       id: seoId,
-      title: `[${pages[0]?.pageId ?? "index"}] SEO, assets and 404`,
-      description: `Implement metadata, sitemap, robots, manifest, icons and the localized 404 page for ${spec.project.name}.`,
-      agent: "seo-auditor",
-      pageId: pages[0]?.pageId ?? "index",
+      title: `[${mainPageId}] SEO, assets and 404 implementation`,
+      description: `Implement metadata, sitemap, robots, manifest, icons, the Open Graph image and the localized 404 page for ${spec.project.name}.`,
+      agent: "astro-builder",
+      pageId: mainPageId,
       sectionId: "global",
       files: {
         owned: [
@@ -378,7 +451,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "src/components/seo/SeoHead.astro",
           "src/layouts/**",
           "src/static-data/**",
-          "src/styles/global.css",
+          ...GENERATED_READ_ONLY,
         ],
       },
       acceptance: [
@@ -402,14 +475,14 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     sanityId = taskId(index, "sanity-overrides-preview");
     index += 1;
     entries.push({
-      pageId: pages[0]?.pageId ?? "index",
+      pageId: mainPageId,
       sectionId: "global",
       task: {
         id: sanityId,
-        title: `[${pages[0]?.pageId ?? "index"}] Sanity overrides and preview`,
+        title: `[${mainPageId}] Sanity overrides and preview`,
         description: `Add the server-side Sanity resolver, allowlist and on-demand preview for ${spec.project.name}.`,
         agent: "sanity-integrator",
-        pageId: pages[0]?.pageId ?? "index",
+        pageId: mainPageId,
         sectionId: "global",
         files: {
           owned: [
@@ -425,6 +498,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
             "src/static-data/types.ts",
             "src/layouts/**",
             "src/pages/index.astro",
+            ...GENERATED_READ_ONLY,
           ],
         },
         acceptance: [
@@ -444,17 +518,17 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     });
   }
 
-  const qaId = taskId(index, "e2e-and-gates");
+  const e2eId = taskId(index, "e2e-and-gates");
   index += 1;
   entries.push({
-    pageId: pages[0]?.pageId ?? "index",
+    pageId: mainPageId,
     sectionId: "global",
     task: {
-      id: qaId,
-      title: `[${pages[0]?.pageId ?? "index"}] End-to-end tests and gates`,
-      description: `Cover every route, interaction and visual slice with deterministic tests for ${spec.project.name}.`,
-      agent: "qa-reviewer",
-      pageId: pages[0]?.pageId ?? "index",
+      id: e2eId,
+      title: `[${mainPageId}] End-to-end tests and gates implementation`,
+      description: `Implement shared Playwright helpers and route coverage for every acceptance route of ${spec.project.name}.`,
+      agent: "astro-builder",
+      pageId: mainPageId,
       sectionId: "global",
       files: {
         owned: ["tests/utils/navigation.ts", "tests/utils/visual.ts", "tests/project/e2e/**"],
@@ -463,8 +537,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "src/pages/**",
           "src/layouts/**",
           "src/static-data/**",
-          "src/styles/global.css",
           "tests/project/visual/**",
+          ...GENERATED_READ_ONLY,
         ],
       },
       acceptance: [
@@ -481,27 +555,80 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     },
   });
 
+  const seoAuditId = taskId(index, "seo-audit");
+  index += 1;
+  entries.push({
+    pageId: mainPageId,
+    sectionId: "global",
+    task: {
+      id: seoAuditId,
+      title: `[${mainPageId}] SEO audit`,
+      description: `Audit the built SEO surface and report findings for ${spec.project.name}.`,
+      agent: "seo-auditor",
+      pageId: mainPageId,
+      sectionId: "global",
+      files: {
+        owned: [".workflow/seo-report.json"],
+        readOnly: auditorReadOnlyFiles(pages[0]!),
+      },
+      acceptance: [
+        "Metadata, canonical, robots, hreflang, Open Graph, Twitter card, JSON-LD, sitemap, robots.txt, manifest and icons are audited against the PageSpec.",
+        "Findings are written to .workflow/seo-report.json with path, code, message and severity.",
+        "No product file, test or configuration is edited by the audit.",
+      ],
+      behaviors: [],
+      skills: ["seo-audit", "web-design-guidelines"],
+      quality: quality(),
+      dependsOn: [e2eId],
+      status: "pending",
+    },
+  });
+
+  const qaAuditId = taskId(index, "qa-audit");
+  index += 1;
+  entries.push({
+    pageId: mainPageId,
+    sectionId: "global",
+    task: {
+      id: qaAuditId,
+      title: `[${mainPageId}] QA audit`,
+      description: `Audit accessibility, Playwright route coverage and visual stability for ${spec.project.name}.`,
+      agent: "qa-reviewer",
+      pageId: mainPageId,
+      sectionId: "global",
+      files: {
+        owned: [".workflow/qa-report.json"],
+        readOnly: auditorReadOnlyFiles(pages[0]!),
+      },
+      acceptance: [
+        "Every route in acceptance.routes has an e2e test that covers the section order from the PageSpec.",
+        "Visual coverage exists for desktop, tablet and mobile.",
+        "Accessibility findings include the selector, viewport, expected and actual result.",
+        "Findings are written to .workflow/qa-report.json and no product file is edited.",
+      ],
+      behaviors: [],
+      skills: ["playwright-cli", "web-design-guidelines"],
+      quality: quality(),
+      dependsOn: [e2eId],
+      status: "pending",
+    },
+  });
+
   if (spec.project.siteType === "landing") {
     const croId = taskId(index, "cro-review");
     entries.push({
-      pageId: pages[0]?.pageId ?? "index",
+      pageId: mainPageId,
       sectionId: "global",
       task: {
         id: croId,
-        title: `[${pages[0]?.pageId ?? "index"}] CRO review`,
+        title: `[${mainPageId}] CRO audit`,
         description: `Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for ${spec.project.name}.`,
         agent: "cro-auditor",
-        pageId: pages[0]?.pageId ?? "index",
+        pageId: mainPageId,
         sectionId: "global",
         files: {
           owned: [".workflow/cro-report.json"],
-          readOnly: [
-            "page-spec.json",
-            "src/pages/**",
-            "src/static-data/**",
-            "src/components/sections/**",
-            "src/styles/global.css",
-          ],
+          readOnly: auditorReadOnlyFiles(pages[0]!),
         },
         acceptance: [
           "A written CRO audit covers hierarchy, CTA clarity, trust and mobile reading order.",
@@ -510,7 +637,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         behaviors: [],
         skills: ["landing-page-conversion-audit"],
         quality: quality(),
-        dependsOn: [qaId],
+        dependsOn: [qaAuditId],
         status: "pending",
       },
     });

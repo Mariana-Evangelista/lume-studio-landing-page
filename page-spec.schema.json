@@ -119,6 +119,59 @@
                   "name"
                 ]
               }
+            },
+            "fonts": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "family": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "source": {
+                    "default": "system",
+                    "type": "string",
+                    "enum": [
+                      "local",
+                      "remote",
+                      "system"
+                    ]
+                  },
+                  "files": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "weights": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "styles": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "family"
+                ]
+              }
             }
           },
           "required": [

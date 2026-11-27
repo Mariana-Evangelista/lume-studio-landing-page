@@ -20,26 +20,27 @@ describe("design-manifest-step", () => {
       );
 
       const manifestDir = join(cwd, ".workflow", "design-manifests");
-      expect((await readdir(manifestDir)).sort()).toEqual(["about.json", "home.json"]);
+      expect((await readdir(manifestDir)).sort()).toEqual(["about.json", "index.json"]);
       expect(existsSync(join(cwd, ".workflow", "design-manifest.json"))).toBe(false);
 
-      const home = JSON.parse(
-        await readFile(join(manifestDir, "home.json"), "utf8"),
-      ) as { sections: Array<{ id: string }> };
+      const index = JSON.parse(
+        await readFile(join(manifestDir, "index.json"), "utf8"),
+      ) as { sections: Array<{ id: string; copyKeys: string[] }> };
       const about = JSON.parse(
         await readFile(join(manifestDir, "about.json"), "utf8"),
       ) as { sections: Array<{ id: string }> };
 
-      expect(home.sections.map((section) => section.id)).toContain("hero");
+      expect(index.sections.map((section) => section.id)).toContain("hero");
       expect(about.sections.map((section) => section.id)).toContain("about");
+      expect(index.sections.every((section) => section.copyKeys.length > 0)).toBe(true);
       expect(
         existsSync(
           join(
             cwd,
             ".workflow",
             "prototype-screenshots",
-            "home",
-            "home--desktop.png",
+            "index",
+            "index--desktop.png",
           ),
         ),
       ).toBe(true);
@@ -59,7 +60,7 @@ describe("design-manifest-step", () => {
     }
   }, 240_000);
 
-  it("also writes the legacy manifest when there is a single page", async () => {
+  it("writes only the canonical page manifest for a single page", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "design-manifests-single-"));
     try {
       await runDesignManifestStep(
@@ -67,19 +68,9 @@ describe("design-manifest-step", () => {
         { cwd, prototypeRoot: PROTOTYPE },
       );
 
-      const pageManifest = join(
-        cwd,
-        ".workflow",
-        "design-manifests",
-        "home.json",
-      );
-      const legacyManifest = join(cwd, ".workflow", "design-manifest.json");
-
-      expect(existsSync(pageManifest)).toBe(true);
-      expect(existsSync(legacyManifest)).toBe(true);
-      expect(await readFile(legacyManifest, "utf8")).toBe(
-        await readFile(pageManifest, "utf8"),
-      );
+      const manifestDir = join(cwd, ".workflow", "design-manifests");
+      expect((await readdir(manifestDir)).sort()).toEqual(["index.json"]);
+      expect(existsSync(join(cwd, ".workflow", "design-manifest.json"))).toBe(false);
     } finally {
       await rm(cwd, { recursive: true, force: true });
     }

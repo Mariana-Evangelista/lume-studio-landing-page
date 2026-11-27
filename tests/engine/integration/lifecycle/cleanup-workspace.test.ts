@@ -29,6 +29,7 @@ async function seed(root: string): Promise<void> {
     "playwright-report/index.html",
     "test-results/.last-run.json",
     ".mastra/run.json",
+    ".workflow/design-manifests/index.json",
     "dist/index.html",
     "openspec/changes/add-demo-landing/tasks.json",
     "src/pages/index.astro",
@@ -58,6 +59,7 @@ describe("cleanupWorkspace", () => {
     expect(first.branches).toContain("lp/demo/add-demo-landing/task-1");
     expect(first.paths).toContain("worktrees");
     expect(first.paths).toContain("dist");
+    expect(first.paths).toContain(".workflow");
     expect(first.paths).toContain(join("openspec", "changes"));
     expect(first.paths).toContain(join("data", "mastra.db"));
     expect(first.paths).toContain(join("data", "task-runs.db"));
@@ -68,6 +70,7 @@ describe("cleanupWorkspace", () => {
     expect(existsSync(join(temp.root, "data", "keep.txt"))).toBe(true);
     expect(existsSync(join(temp.root, "data", "mastra.db"))).toBe(false);
     expect(existsSync(join(temp.root, "openspec", "changes"))).toBe(false);
+    expect(existsSync(join(temp.root, ".workflow"))).toBe(false);
 
     const branches = await git(temp.root, ["branch", "--list"]);
     expect(branches).not.toContain("lp/demo/add-demo-landing/task-1");

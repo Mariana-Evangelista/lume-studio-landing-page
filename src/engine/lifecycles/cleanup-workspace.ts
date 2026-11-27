@@ -12,6 +12,7 @@ const GENERATED_PATHS = [
   "playwright-report",
   "test-results",
   ".mastra",
+  ".workflow",
   "dist",
   join("openspec", "changes"),
 ];

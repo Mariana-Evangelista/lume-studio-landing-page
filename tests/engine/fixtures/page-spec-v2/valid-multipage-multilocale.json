@@ -25,7 +25,7 @@
   "content": {
     "pages": [
       {
-        "id": "home",
+        "id": "index",
         "path": "/",
         "name": "Home",
         "type": "institutional",

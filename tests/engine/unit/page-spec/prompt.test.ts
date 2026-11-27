@@ -60,6 +60,8 @@ describe("PageSpec prompt", () => {
         },
         pages: [],
         screenshots: [],
+        fonts: [],
+        fontErrors: [],
         warnings: [],
       },
     });

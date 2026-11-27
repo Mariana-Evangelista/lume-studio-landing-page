@@ -79,6 +79,7 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     "- The command applies project, locale, route, SEO, library, deployment and acceptance facts from rules.md after generation. Return those facts, but do not infer alternatives.",
     "- The command also takes section type, order and source from rules.md and the prototype, adds standard behaviors for known data attributes and new-tab URLs, and supplies notFound when needed. Those values are replaced.",
     "- Copy values live only in copy.json. Reference a key with copyKey and never include copy values or the legacy section copy field.",
+    "- Fonts are collected from the prototype by the command and written to designReference.fonts. Do not invent font families or font files.",
     "- Page sources are relative to the prototype root: use the page source paths exactly as listed below. Never prefix them with the root directory.",
     "- Use only fields from the schema below. Set schemaVersion to 2.",
     "- Do not write files. The command owns page-spec.json and writes it after validation.",

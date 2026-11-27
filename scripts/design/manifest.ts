@@ -13,8 +13,8 @@ function parseArgs(argv: string[]): ManifestCliOptions {
   const options: ManifestCliOptions = {
     root: "prototype",
     entry: "index.html",
-    pageId: "home",
-    outputPath: ".workflow/design-manifest.json",
+    pageId: "index",
+    outputPath: ".workflow/design-manifests/index.json",
     captureScreenshots: false,
   };
 

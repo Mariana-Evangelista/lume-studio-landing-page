@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
-import type { PageSpecV2 } from "../../../../src/engine/schemas";
+import type { DesignManifest, PageSpecV2 } from "../../../../src/engine/schemas";
 import {
+  enrichDesignManifest,
   generateDesignManifests,
   planDesignManifests,
-  shouldWriteLegacyManifest,
+  validateManifestAgainstSpec,
 } from "../../../../src/mastra/workflows/steps/design-manifest-plan";
 import {
-  LEGACY_DESIGN_MANIFEST_PATH,
   pageDesignManifestPath,
   resolveDesignManifestPath,
   selectDesignManifestPath,
@@ -29,15 +29,15 @@ function specOf(input: unknown): PageSpecV2 {
 }
 
 describe("planDesignManifests", () => {
-  it("plans one manifest and screenshot directory per page", () => {
+  it("plans one canonical manifest and screenshot directory per page", () => {
     const targets = planDesignManifests(specOf(multiPage));
 
     expect(targets).toEqual([
       {
-        pageId: "home",
+        pageId: "index",
         entry: "index.html",
-        manifestPath: ".workflow/design-manifests/home.json",
-        screenshotDir: ".workflow/prototype-screenshots/home",
+        manifestPath: ".workflow/design-manifests/index.json",
+        screenshotDir: ".workflow/prototype-screenshots/index",
       },
       {
         pageId: "about",
@@ -46,19 +46,17 @@ describe("planDesignManifests", () => {
         screenshotDir: ".workflow/prototype-screenshots/about",
       },
     ]);
-    expect(shouldWriteLegacyManifest(targets)).toBe(false);
   });
 
-  it("keeps the legacy single manifest for one page", () => {
+  it("uses the canonical index page id for a single-page spec", () => {
     const targets = planDesignManifests(specOf(single));
 
     expect(targets).toHaveLength(1);
     expect(targets[0]).toMatchObject({
-      pageId: "home",
+      pageId: "index",
       entry: "index.html",
-      manifestPath: ".workflow/design-manifests/home.json",
+      manifestPath: ".workflow/design-manifests/index.json",
     });
-    expect(shouldWriteLegacyManifest(targets)).toBe(true);
   });
 
   it("plans nothing for image references", () => {
@@ -86,6 +84,66 @@ describe("planDesignManifests", () => {
   });
 });
 
+describe("design manifest spec contract", () => {
+  const manifest: DesignManifest = {
+    version: 1,
+    generatedAt: "2026-01-01T00:00:00.000Z",
+    prototypeHash: "sha256:test",
+    viewports: [{ name: "desktop", width: 1440, height: 1024, deviceScaleFactor: 1, isMobile: false }],
+    sections: [
+      {
+        id: "hero",
+        selector: '[data-section="hero"]',
+        boundingBoxes: {},
+        tokens: {},
+        aria: {},
+        animations: [],
+        interactions: [],
+        screenshots: {},
+        copyKeys: [],
+      },
+    ],
+    globalTokens: {},
+    fonts: [],
+    notes: [],
+  };
+
+  it("adds PageSpec copy keys and fonts to the manifest", () => {
+    const enriched = enrichDesignManifest(
+      manifest,
+      [{ id: "hero", type: "hero", order: 0, copyKey: "pages.index.sections.hero", responsive: {} }],
+      [
+        {
+          family: "Cormorant Garamond",
+          source: "local",
+          files: ["fonts/cormorant.woff2"],
+          weights: ["400"],
+          styles: ["normal"],
+        },
+      ],
+    );
+
+    expect(enriched.sections[0]?.copyKeys).toEqual(["pages.index.sections.hero"]);
+    expect(enriched.fonts[0]?.family).toBe("Cormorant Garamond");
+    expect(
+      validateManifestAgainstSpec(enriched, [
+        { id: "hero", type: "hero", order: 0, copyKey: "pages.index.sections.hero", responsive: {} },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("rejects a manifest with extra or reordered sections", () => {
+    const sections = [
+      { id: "hero", type: "hero", order: 0, copyKey: "hero", responsive: {} },
+      { id: "features", type: "features", order: 1, copyKey: "features", responsive: {} },
+    ];
+
+    expect(validateManifestAgainstSpec(manifest, sections).join(" ")).toContain(
+      "do not match PageSpec sections",
+    );
+  });
+});
+
 describe("generateDesignManifests", () => {
   it("fails fast when no section root carries data-section", async () => {
     const root = await mkdtemp(join(tmpdir(), "markup-guard-"));
@@ -93,7 +151,7 @@ describe("generateDesignManifests", () => {
       await writeFile(join(root, "index.html"), "<!doctype html><h1>Prototype</h1>");
       await writeFile(join(root, "copy.json"), JSON.stringify({ hero: { headline: "Hello" } }));
       await mkdir(join(root, "screenshots"), { recursive: true });
-      await writeFile(join(root, "screenshots", "home--desktop.png"), "");
+      await writeFile(join(root, "screenshots", "index--desktop.png"), "");
 
       await expect(
         generateDesignManifests(specOf(single), { cwd: root, prototypeRoot: root }),
@@ -106,27 +164,21 @@ describe("generateDesignManifests", () => {
 });
 
 describe("design manifest selection", () => {
-  it("requires a page manifest for non-home pages and allows the home legacy fallback", async () => {
+  it("always resolves the canonical page manifest", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "manifest-select-"));
     try {
       await mkdir(join(worktree, ".workflow"), { recursive: true });
-      await writeFile(join(worktree, LEGACY_DESIGN_MANIFEST_PATH), "{}");
+      await mkdir(join(worktree, ".workflow", "design-manifests"), { recursive: true });
+      await writeFile(join(worktree, pageDesignManifestPath("index")), "{}");
 
-      expect(selectDesignManifestPath(worktree, "about")).toBe(pageDesignManifestPath("about"));
-      expect(selectDesignManifestPath(worktree, "home")).toBe(LEGACY_DESIGN_MANIFEST_PATH);
-
-      await mkdir(join(worktree, ".workflow", "design-manifests"), {
-        recursive: true,
-      });
-      await writeFile(join(worktree, pageDesignManifestPath("about")), "{}");
-
-      expect(selectDesignManifestPath(worktree, "about")).toBe(
-        ".workflow/design-manifests/about.json",
+      expect(selectDesignManifestPath(worktree, "index")).toBe(
+        ".workflow/design-manifests/index.json",
       );
-      expect(resolveDesignManifestPath(worktree, "about")).toBe(
-        ".workflow/design-manifests/about.json",
+      expect(selectDesignManifestPath(worktree)).toBe(".workflow/design-manifests/index.json");
+      expect(resolveDesignManifestPath(worktree, "index")).toBe(
+        ".workflow/design-manifests/index.json",
       );
-      expect(resolveDesignManifestPath(worktree, "home")).toBe(LEGACY_DESIGN_MANIFEST_PATH);
+      expect(resolveDesignManifestPath(worktree, "about")).toBeUndefined();
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -139,7 +191,7 @@ describe("design manifest selection", () => {
         ".workflow/design-manifests/about.json",
       );
       expect(resolveDesignManifestPath(worktree, "about")).toBeUndefined();
-      expect(selectDesignManifestPath(worktree)).toBe(LEGACY_DESIGN_MANIFEST_PATH);
+      expect(selectDesignManifestPath(worktree)).toBe(".workflow/design-manifests/index.json");
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -147,7 +199,7 @@ describe("design manifest selection", () => {
 });
 
 describe("writeTaskBrief", () => {
-  it("records the page route, locale and page manifest", async () => {
+  it("records the page route, locale, canonical page manifest and exclusive generated files", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "task-brief-"));
     try {
       const path = await writeTaskBrief(worktree, {
@@ -175,6 +227,8 @@ describe("writeTaskBrief", () => {
         designManifestPath?: string;
         localization: { mode: string; locales: string[] };
         quality: { gate: string; rules: string[] };
+        generated: string[];
+        missingSpecScope: string;
       };
 
       expect(path).toBe(join(worktree, ".workflow", "task.json"));
@@ -186,6 +240,12 @@ describe("writeTaskBrief", () => {
       });
       expect(brief.quality.gate).toBe("npm run check:code-quality");
       expect(brief.quality.rules.join(" ")).toContain("never read, copy or transcribe prototype");
+      expect(brief.generated).toEqual([
+        "src/styles/global.css",
+        "src/config/site.ts",
+        "src/static-data/pages.ts",
+      ]);
+      expect(brief.missingSpecScope).toContain("block this task");
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -201,33 +261,44 @@ describe("copyDesignArtifacts", () => {
       await mkdir(join(source, ".workflow", "design-manifests"), {
         recursive: true,
       });
-      await mkdir(join(source, ".workflow", "prototype-screenshots", "home"), { recursive: true });
+      await mkdir(join(source, ".workflow", "prototype-screenshots", "index"), {
+        recursive: true,
+      });
       await writeFile(
-        join(source, ".workflow", "design-manifests", "home.json"),
-        '{"page":"home"}',
+        join(source, ".workflow", "design-manifests", "index.json"),
+        '{"page":"index"}',
       );
       await writeFile(
-        join(source, ".workflow", "prototype-screenshots", "home", "home--desktop.png"),
+        join(source, ".workflow", "prototype-screenshots", "index", "index--desktop.png"),
         "png",
       );
       await writeFile(
         join(source, ".workflow", "design-report.json"),
         '{"qualityGateResult":"pass"}',
       );
+      await writeFile(join(source, ".workflow", "design-manifest.json"), '{"legacy":true}');
+      await writeFile(
+        join(source, ".workflow", "design-manifests", "home.json"),
+        '{"legacy":true}',
+      );
 
       await copyDesignArtifacts(source, worktree);
 
       expect(
-        await readFile(join(worktree, ".workflow", "design-manifests", "home.json"), "utf8"),
-      ).toBe('{"page":"home"}');
+        await readFile(join(worktree, ".workflow", "design-manifests", "index.json"), "utf8"),
+      ).toBe('{"page":"index"}');
       expect(
         await readFile(
-          join(worktree, ".workflow", "prototype-screenshots", "home", "home--desktop.png"),
+          join(worktree, ".workflow", "prototype-screenshots", "index", "index--desktop.png"),
           "utf8",
         ),
       ).toBe("png");
       expect(await readFile(join(worktree, ".workflow", "design-report.json"), "utf8")).toContain(
         "qualityGateResult",
+      );
+      expect(existsSync(join(worktree, ".workflow", "design-manifest.json"))).toBe(false);
+      expect(existsSync(join(worktree, ".workflow", "design-manifests", "home.json"))).toBe(
+        false,
       );
     } finally {
       await rm(source, { recursive: true, force: true });

@@ -16,32 +16,23 @@ export type GateBox = {
 };
 
 export const DESIGN_MANIFESTS_DIR = ".workflow/design-manifests";
-export const LEGACY_DESIGN_MANIFEST_PATH = ".workflow/design-manifest.json";
 
 export function pageDesignManifestPath(pageId: string): string {
   return `${DESIGN_MANIFESTS_DIR}/${pageId}.json`;
 }
 
 /**
- * Picks the manifest for a task's page, falling back to the legacy single-page
- * manifest. When nothing exists yet, returns the path that would be expected so
- * warnings point at the right file.
+ * Returns the canonical per-page manifest path. The legacy single manifest is
+ * no longer read: every page owns `.workflow/design-manifests/<pageId>.json`.
  */
 export function selectDesignManifestPath(
   worktreePath: string,
   pageId?: string,
 ): string {
-  if (pageId) {
-    const pagePath = pageDesignManifestPath(pageId);
-    if (existsSync(join(worktreePath, pagePath))) return pagePath;
-    if (pageId !== "home") return pagePath;
-  }
-
-  if (existsSync(join(worktreePath, LEGACY_DESIGN_MANIFEST_PATH))) {
-    return LEGACY_DESIGN_MANIFEST_PATH;
-  }
-
-  return pageId ? pageDesignManifestPath(pageId) : LEGACY_DESIGN_MANIFEST_PATH;
+  const resolvedPageId = pageId ?? "index";
+  const pagePath = pageDesignManifestPath(resolvedPageId);
+  if (existsSync(join(worktreePath, pagePath))) return pagePath;
+  return pagePath;
 }
 
 /** Like `selectDesignManifestPath`, but only returns a path that exists. */
@@ -196,7 +187,7 @@ export function resolveScreenshotCandidates(
   const section = resolveTargetSection(pageSpec, input.pageId, input.sectionId);
   const onlyPage =
     pageSpec.content.pages.length === 1 ? pageSpec.content.pages[0] : undefined;
-  const pageId = input.pageId ?? onlyPage?.id ?? "home";
+  const pageId = input.pageId ?? onlyPage?.id ?? "index";
 
   if (pageSpec.designReference.type === "image") {
     if (!section?.boundingBox) return [];

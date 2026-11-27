@@ -181,15 +181,17 @@ function reconcilePage(
   for (const section of target.sections) {
     const rule = rulesById.get(section.id);
     const inPrototype = prototypeIds.has(section.id);
+    const { copy: inlineCopy, ...sectionWithoutInlineCopy } = section;
     const deterministic: ContentSectionV2 = {
-      ...section,
+      ...sectionWithoutInlineCopy,
       ...(rule ? { type: rule.type, order: rule.order } : {}),
       ...(target.prototype ? { source: target.prototype.file } : {}),
     };
 
-    if (section.copy) {
-      result.push(deterministic);
-      continue;
+    if (inlineCopy) {
+      warnings.push(
+        `Generated section "${section.id}" carries inline copy; v2 requires a copyKey and inline copy was ignored.`,
+      );
     }
 
     const copyKey = resolveCopyKey(copy, deterministic, target.key, target.label, rule);
@@ -251,7 +253,9 @@ function reconcilePage(
     result.push({ ...section, copyKey });
   }
 
-  return result.sort((first, second) => first.order - second.order);
+  return result
+    .sort((first, second) => first.order - second.order)
+    .map((section, order) => ({ ...section, order }));
 }
 
 function notFoundFor(

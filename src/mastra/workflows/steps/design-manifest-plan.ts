@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { extractDesignManifest } from "../../../../scripts/design/extract-manifest";
 import {
@@ -7,8 +7,14 @@ import {
 } from "../../../../scripts/design/prototype-markup";
 import { validatePrototypePackage } from "../../../../scripts/design/prototype-package";
 import { EngineFailureError } from "../../../engine/failures/failure";
-import type { PageSpecV2 } from "../../../engine/schemas";
-import { DESIGN_MANIFESTS_DIR, LEGACY_DESIGN_MANIFEST_PATH } from "./visual-gate-plan";
+import { CANONICAL_INDEX_PAGE_ID } from "../../../engine/normalizers/page-spec-v2";
+import {
+  DesignManifestSchema,
+  type ContentSectionV2,
+  type DesignManifest,
+  type PageSpecV2,
+} from "../../../engine/schemas";
+import { DESIGN_MANIFESTS_DIR } from "./visual-gate-plan";
 
 export const PROTOTYPE_SCREENSHOTS_DIR = ".workflow/prototype-screenshots";
 
@@ -22,7 +28,6 @@ export type DesignManifestTarget = {
 
 export type DesignManifestResult = {
   targets: DesignManifestTarget[];
-  legacyManifestPath?: string;
   warnings: string[];
 };
 
@@ -51,17 +56,13 @@ export function planDesignManifests(spec: PageSpecV2): DesignManifestTarget[] {
           pageId: page.id,
           entry: cleanRelative(page.source!),
         }))
-      : [{ pageId: "home", entry: spec.designReference.entry }];
+      : [{ pageId: CANONICAL_INDEX_PAGE_ID, entry: spec.designReference.entry }];
 
   return entries.map((entry) => ({
     ...entry,
     manifestPath: `${DESIGN_MANIFESTS_DIR}/${entry.pageId}.json`,
     screenshotDir: `${PROTOTYPE_SCREENSHOTS_DIR}/${entry.pageId}`,
   }));
-}
-
-export function shouldWriteLegacyManifest(targets: DesignManifestTarget[]): boolean {
-  return targets.length === 1;
 }
 
 function formatPackageErrors(
@@ -84,6 +85,71 @@ function sectionIdsForPage(spec: PageSpecV2, pageId: string): string[] {
 
   const page = spec.content.pages.find((candidate) => candidate.id === pageId);
   return page ? page.sections.map((section) => section.id) : [];
+}
+
+export function sectionsForPage(spec: PageSpecV2, pageId: string): ContentSectionV2[] {
+  if (spec.content.pages.length === 0) {
+    return [...spec.content.sections].sort((first, second) => first.order - second.order);
+  }
+
+  const page = spec.content.pages.find((candidate) => candidate.id === pageId);
+  return page ? [...page.sections].sort((first, second) => first.order - second.order) : [];
+}
+
+/**
+ * Adds the PageSpec copy keys and fonts to a freshly extracted manifest. The
+ * manifest stays the visual source of truth while the PageSpec owns section
+ * identity and copy ownership.
+ */
+export function enrichDesignManifest(
+  manifest: DesignManifest,
+  sections: readonly ContentSectionV2[],
+  fonts: DesignManifest["fonts"],
+): DesignManifest {
+  const byId = new Map(manifest.sections.map((section) => [section.id, section]));
+
+  return {
+    ...manifest,
+    fonts,
+    sections: sections.flatMap((specSection) => {
+      const section = byId.get(specSection.id);
+      if (!section) return [];
+      const copyKeys = [...section.copyKeys];
+      if (specSection.copyKey && !copyKeys.includes(specSection.copyKey)) {
+        copyKeys.push(specSection.copyKey);
+      }
+      return [{ ...section, copyKeys }];
+    }),
+  };
+}
+
+export function validateManifestAgainstSpec(
+  manifest: DesignManifest,
+  sections: readonly ContentSectionV2[],
+): string[] {
+  const issues: string[] = [];
+  const expectedIds = sections.map((section) => section.id);
+  const actualIds = manifest.sections.map((section) => section.id);
+
+  if (expectedIds.join(",") !== actualIds.join(",")) {
+    issues.push(
+      `Manifest sections [${actualIds.join(", ")}] do not match PageSpec sections [${expectedIds.join(", ")}] in order.`,
+    );
+  }
+
+  const byId = new Map(manifest.sections.map((section) => [section.id, section]));
+  for (const section of sections) {
+    if (!section.copyKey) continue;
+    const manifestSection = byId.get(section.id);
+    if (!manifestSection) continue;
+    if (!manifestSection.copyKeys.includes(section.copyKey)) {
+      issues.push(
+        `Manifest section "${section.id}" is missing PageSpec copy key "${section.copyKey}".`,
+      );
+    }
+  }
+
+  return issues;
 }
 
 async function collectMarkupErrors(
@@ -165,15 +231,33 @@ export async function generateDesignManifests(
       captureScreenshots: true,
       screenshotDir,
     });
+
+    const extracted = DesignManifestSchema.parse(
+      JSON.parse(await readFile(outputPath, "utf8")),
+    );
+    const enriched = enrichDesignManifest(
+      extracted,
+      sectionsForPage(spec, target.pageId),
+      spec.designReference.fonts,
+    );
+    const issues = validateManifestAgainstSpec(
+      enriched,
+      sectionsForPage(spec, target.pageId),
+    );
+    if (issues.length > 0) {
+      throw new Error(
+        `Design manifest for page "${target.pageId}" does not match the PageSpec:\n${issues
+          .map((issue) => `- ${issue}`)
+          .join("\n")}`,
+      );
+    }
+
+    await writeFile(outputPath, `${JSON.stringify(enriched, null, 2)}\n`, "utf8");
   }
 
-  let legacyManifestPath: string | undefined;
-  if (shouldWriteLegacyManifest(targets)) {
-    legacyManifestPath = LEGACY_DESIGN_MANIFEST_PATH;
-    const destination = join(cwd, legacyManifestPath);
-    await mkdir(dirname(destination), { recursive: true });
-    await copyFile(join(cwd, targets[0]!.manifestPath), destination);
+  if (targets.some((target) => target.pageId === CANONICAL_INDEX_PAGE_ID)) {
+    await rm(join(cwd, DESIGN_MANIFESTS_DIR, "home.json"), { force: true });
   }
 
-  return { targets, legacyManifestPath, warnings: verification.warnings };
+  return { targets, warnings: verification.warnings };
 }

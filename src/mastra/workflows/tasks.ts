@@ -14,6 +14,7 @@ import {
   type WorkflowTask,
 } from "../../engine/schemas";
 import { pageLocaleForPath } from "../../engine/normalizers/page-spec-v2";
+import { auditorReportPath, GENERATED_OUTPUTS } from "../../engine/planner/task-scope";
 
 const execFileAsync = promisify(execFile);
 
@@ -229,6 +230,11 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     },
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
+    generated: [...GENERATED_OUTPUTS],
+    fonts:
+      pageSpec.designReference.type === "prototype" ? pageSpec.designReference.fonts : [],
+    missingSpecScope:
+      "List only inputs or evidence that block this task. Record gaps owned by later tasks in deviations.",
     copyPath:
       pageSpec.designReference.type === "prototype"
         ? `${pageSpec.designReference.root}/${pageSpec.designReference.copy}`
@@ -245,7 +251,7 @@ export async function copyDesignArtifacts(sourceRoot: string, worktreePath: stri
   const targetDir = join(worktreePath, ".workflow");
   await mkdir(targetDir, { recursive: true });
 
-  for (const name of ["design-manifest.json", "design-report.json"]) {
+  for (const name of ["design-report.json"]) {
     const source = join(sourceRoot, ".workflow", name);
     if (existsSync(source)) {
       await copyFile(source, join(targetDir, name));
@@ -258,6 +264,9 @@ export async function copyDesignArtifacts(sourceRoot: string, worktreePath: stri
       await cp(source, join(targetDir, name), { recursive: true, force: true });
     }
   }
+
+  await rm(join(targetDir, "design-manifest.json"), { force: true });
+  await rm(join(targetDir, "design-manifests", "home.json"), { force: true });
 }
 
 export async function readHandoff(worktreePath: string): Promise<HandoffResult> {
@@ -278,6 +287,42 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
   } catch (error) {
     return { success: false, error: `handoff.json is invalid JSON: ${(error as Error).message}` };
   }
+}
+
+export type AuditorHandoffResult =
+  | { success: true; handoff: Handoff; path: string }
+  | { success: false; error: string };
+
+/**
+ * Auditors only write `.workflow/<role>-report.json`. The engine derives the
+ * handoff so the workflow contract stays identical for every role.
+ */
+export async function writeAuditorHandoff(
+  worktreePath: string,
+  task: WorkflowTask,
+): Promise<AuditorHandoffResult> {
+  const reportPath = auditorReportPath(task.agent);
+  if (!reportPath) {
+    return { success: false, error: `Task ${task.id} is not an audit task.` };
+  }
+
+  if (!existsSync(join(worktreePath, reportPath))) {
+    return { success: false, error: `${reportPath} was not written by the auditor.` };
+  }
+
+  const handoff: Handoff = {
+    taskId: task.id,
+    status: "done",
+    filesChanged: [reportPath],
+    verification: [],
+    deviations: [],
+    missingSpec: [],
+  };
+  const path = join(worktreePath, ".workflow", "handoff.json");
+  await mkdir(join(worktreePath, ".workflow"), { recursive: true });
+  await writeFile(path, `${JSON.stringify(handoff, null, 2)}\n`, "utf8");
+
+  return { success: true, handoff, path };
 }
 
 export async function ensureAgentWorkspace(

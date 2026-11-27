@@ -46,4 +46,51 @@ describe("normalizePageSpec", () => {
     if (result.success) return;
     expect(result.errors.length).toBeGreaterThan(0);
   });
+
+  it("renames the legacy home page id to index", () => {
+    const input = structuredClone(validV2) as unknown as {
+      project: { siteType: string };
+      content: { pages: Array<Record<string, unknown>> };
+      acceptance: { routes: string[] };
+    };
+    input.project.siteType = "institutional";
+    input.content = {
+      pages: [
+        {
+          id: "home",
+          path: "/",
+          name: "Home",
+          type: "institutional",
+          source: "index.html",
+          sections: [{ id: "hero", type: "hero", order: 0, copyKey: "hero" }],
+        },
+      ],
+    };
+    input.acceptance.routes = ["/"];
+
+    const result = normalizePageSpec(input);
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.content.pages[0]?.id).toBe("index");
+  });
+
+  it("reindexes sections to 0..N-1 in declared order", () => {
+    const input = structuredClone(validV2) as unknown as {
+      content: { sections: Array<Record<string, unknown>> };
+    };
+    input.content.sections = [
+      { id: "hero", type: "hero", order: 4, copyKey: "hero" },
+      { id: "features", type: "features", order: 9, copyKey: "features" },
+    ];
+
+    const result = normalizePageSpec(input);
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.content.sections.map((section) => [section.id, section.order])).toEqual([
+      ["hero", 0],
+      ["features", 1],
+    ]);
+  });
 });

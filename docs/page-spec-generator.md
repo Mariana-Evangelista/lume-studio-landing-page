@@ -35,12 +35,12 @@ npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json --forc
 The command:
 
 1. Fails clearly when `rules.md` or the prototype package is missing.
-2. Validates the prototype package with the same root-layout validator used by `design:verify`.
-3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/` and the optional `design-report.json`.
+2. Validates the prototype package with the same root-layout validator used by `design:verify`, then inspects `@font-face`, font binaries and support files. A referenced local font file that does not exist fails the command before any output is written.
+3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/`, the optional `design-report.json` and normalized font families/files.
 4. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
 5. Calls the `page-spec-generator` agent through the ACP workflow adapter.
 6. Parses only JSON, then applies deterministic facts from `rules.md`: project, locales, routes, SEO, libraries, deployment and acceptance.
-7. Reconciles prototype and rules sections against visible copy, and adds standard behaviors for known prototype data attributes.
+7. Reconciles prototype and rules sections against visible copy, adds standard behaviors for known prototype data attributes, normalizes the home page id to `index` and reindexes sections to `0..N-1`.
 8. Validates with `PageSpecV2Schema`, `validatePageSpecV2` and `validateSpecContent`.
 9. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
 
@@ -121,12 +121,12 @@ The command:
 
 | id    | path    | name  | source     |
 | ----- | ------- | ----- | ---------- |
-| home  | /       | Home  | index.html |
+| index | /       | Home  | index.html |
 | about | /about/ | About | about.html |
 
 ## Sections
 
-### home
+### index
 
 | id   | type | order | copyKey |
 | ---- | ---- | ----- | ------- |
@@ -192,6 +192,8 @@ The command:
 ### Rules of thumb
 
 - State routes once, in the same localized form the site serves: default locale unprefixed, other locales under `/<locale>/...`.
+- The home page id is always `index`; the command rewrites a legacy `home` id and reindexes section `order` values to `0..N-1`.
+- Fonts are evidence, not copy: declare them with `@font-face` or `--font-*` variables in the prototype. The command records `designReference.fonts`; local binaries must exist before generation.
 - Every `copyKey` must resolve to visible copy in `prototype/copy.json`. Guidance-only entries are never valid copy keys. Do not describe copy values in `rules.md`.
 - `source` is relative to the prototype root: `index.html`, `about.html`, `pt-br/index.html`.
 - State project, locale, route, SEO, library and deployment facts once in their dedicated sections. The command is authoritative for those fields.
@@ -206,8 +208,10 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 - The written file starts with `"$schema": "./page-spec.schema.json"` and `"schemaVersion": 2`.
 - The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
 - The normalized, defaulted document is what gets written.
+- Page ids use the canonical `index` for the home page; section order is always `0..N-1`.
 - Project, locale, route, SEO, library, deployment and acceptance facts stated in `rules.md` override the agent response. Section type, order and source come from the `## Sections` table and the matching prototype page.
-- After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command.
+- After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command. Inline `copy` on a section is ignored; only visible `copyKey` values are written.
+- `designReference.fonts` records the families observed in the prototype. Local font files are copied to `public/fonts` by `npm run content:materialize`, which also writes the matching `@font-face` rules into `src/styles/global.css`.
 - Known prototype signals are converted to standard behaviors: `[data-faq-btn]`, `[data-drop-toggle]`, `[data-menu-btn]`, `[data-video-ctrl]` and `[data-hero-video]`. URLs in `rules.md` described as opening in a new tab also become standard behaviors. Custom behaviors remain agent-authored.
 - The command adds `notFound` from `DEFAULT_NOT_FOUND_COPY` (merged with `rules.md` and any existing value) when `src/pages/404.astro` exists. The materializer writes that copy into `site-content`, so the 404 page works without builder edits.
 - Copy values are never added to the PageSpec. Sections reference `copyKey` only.
@@ -215,10 +219,10 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 
 Exit codes:
 
-| Code | Cause                                                                                                                               |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | File written, or dry-run printed a valid document.                                                                                  |
-| `1`  | Missing rules or prototype, invalid prototype, existing output without `--force`, invalid JSON, missing facts, or invalid PageSpec. |
+| Code | Cause                                                                                                                                                      |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | File written, or dry-run printed a valid document.                                                                                                         |
+| `1`  | Missing rules or prototype, invalid prototype, missing font evidence, existing output without `--force`, invalid JSON, missing facts, or invalid PageSpec. |
 
 Error output lists every detail, for example:
 

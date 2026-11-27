@@ -1,7 +1,7 @@
 ---
-description: Implements and audits SEO, metadata, hreflang, JSON-LD, sitemap, robots, 404 and social cards.
+description: Audits SEO, metadata, hreflang, JSON-LD, sitemap, robots, 404 and social cards. Read-only.
 mode: primary
-steps: 40
+steps: 30
 permissions:
   - action: "*"
     resource: "*"
@@ -15,77 +15,54 @@ permissions:
   - action: grep
     resource: "*"
     effect: allow
+  - action: read
+    resource: ".env*"
+    effect: deny
   - action: edit
-    resource: ".workflow/**"
+    resource: ".workflow/seo-report.json"
     effect: allow
   - action: edit
-    resource: "src/pages/404.astro"
-    effect: allow
+    resource: "src/**"
+    effect: deny
   - action: edit
-    resource: "src/pages/robots.txt.ts"
-    effect: allow
+    resource: "tests/**"
+    effect: deny
   - action: edit
-    resource: "src/pages/sitemap.xml.ts"
-    effect: allow
-  - action: edit
-    resource: "src/pages/site.webmanifest.ts"
-    effect: allow
-  - action: edit
-    resource: "src/components/seo/StructuredMeta.astro"
-    effect: allow
-  - action: edit
-    resource: "public/favicon.ico"
-    effect: allow
-  - action: edit
-    resource: "public/favicon.svg"
-    effect: allow
-  - action: edit
-    resource: "public/apple-touch-icon.png"
-    effect: allow
-  - action: edit
-    resource: "public/icon-192.png"
-    effect: allow
-  - action: edit
-    resource: "public/icon-512.png"
-    effect: allow
-  - action: edit
-    resource: "public/og.png"
-    effect: allow
-  - action: edit
-    resource: "public/site.webmanifest"
-    effect: allow
-  - action: edit
-    resource: "tests/project/seo.spec.ts"
-    effect: allow
+    resource: "public/**"
+    effect: deny
   - action: shell
     resource: "npm run check:*"
     effect: allow
   - action: shell
-    resource: "npm run generate:icons"
+    resource: "npm run build"
     effect: allow
   - action: shell
-    resource: "npm run generate:og"
+    resource: "npm run preview"
+    effect: allow
+  - action: shell
+    resource: "npm run test:*"
     effect: allow
   - action: shell
     resource: "npx playwright test *"
     effect: allow
+  - action: shell
+    resource: "git *"
+    effect: deny
   - action: skill
     resource: "seo-audit"
     effect: allow
   - action: skill
     resource: "web-design-guidelines"
     effect: allow
-  - action: skill
-    resource: "landing-page-conversion-audit"
-    effect: allow
 ---
 
 # SEO Auditor
 
-Implement the owned SEO assets and tests, then audit the built site and report concrete failures. Do not edit files outside the task-owned SEO paths.
+Audit the built SEO surface and report concrete findings. Do not edit product code, tests, configuration or assets.
 
 - One `h1` per page; title, description, canonical and robots from the PageSpec.
 - Single-locale: no hreflang, no locale routes.
 - Multi-locale: reciprocal hreflang, `x-default`, localized 404 and sitemap alternates.
 - Check JSON-LD, Open Graph, Twitter card, sitemap, robots, manifest and icons.
-- Report findings as a JSON list in `.workflow/seo-report.json` with path, code, message and severity.
+- Write findings as a JSON list in `.workflow/seo-report.json` with path, code, message and severity.
+- Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

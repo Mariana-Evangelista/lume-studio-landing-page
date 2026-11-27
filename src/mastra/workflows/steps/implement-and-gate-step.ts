@@ -8,7 +8,9 @@ import {
   FailureSourceSchema,
   type FailureSource,
 } from "../../../engine/failures/failure";
-import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
+import { partitionMissingSpec } from "../../../engine/handoff/missing-spec";
+import { CANONICAL_INDEX_PAGE_ID, normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
+import { isAuditorAgent } from "../../../engine/planner/task-scope";
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError } from "../../../engine/schemas";
 import { selectAgentMode, WorkflowAgentPool } from "../../acp/agent";
@@ -18,6 +20,7 @@ import {
   ensureAgentWorkspace,
   readHandoff,
   readTasksFile,
+  writeAuditorHandoff,
   writeGateError,
   writeTaskBrief,
 } from "../tasks";
@@ -32,7 +35,7 @@ import {
 } from "./attempt-gates";
 import { commitAttemptChanges, getHeadSha, revertAttemptChanges } from "./attempt-changes";
 import { toGateError } from "./gate-utils";
-import { resolveDesignManifestPath } from "./visual-gate-plan";
+import { selectDesignManifestPath } from "./visual-gate-plan";
 
 const agentPool = new WorkflowAgentPool();
 const MAX_REPAIR_ROUNDS = 1;
@@ -207,6 +210,16 @@ function buildPrompt(input: {
           "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
+  const audit = isAuditorAgent(task.agent)
+    ? [
+        `You are a read-only auditor. Write only the audit report for this task and do not edit product, test or configuration files.`,
+        "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
+      ]
+    : [
+        "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as soon as the implementation is complete, before any optional cleanup.",
+        'If blocked or a required current-task input is missing, set status "blocked" and list it in missingSpec.',
+        "missingSpec must list only gaps that block this task. Put gaps owned by later tasks (SEO assets, OG image, icons, 404, e2e, audits) in deviations.",
+      ];
 
   return [
     `Read ${taskPath}${designHint} before editing.`,
@@ -214,8 +227,7 @@ function buildPrompt(input: {
     "Edit only files.owned. Read-only files are context.",
     "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",
     "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
-    "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as soon as the implementation is complete, before any optional cleanup.",
-    'If blocked or a required copy key/token is missing, set status "blocked" and explain in missingSpec.',
+    ...audit,
     ...failureHistory,
     ...repair,
     existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))
@@ -269,10 +281,13 @@ export const implementAndGateStep = createStep({
     await ensureAgentWorkspace(process.cwd(), inputData.worktreePath, task.skills);
     await copyDesignArtifacts(process.cwd(), inputData.worktreePath);
 
-    const manifestPath = resolveDesignManifestPath(
-      inputData.worktreePath,
-      task.pageId ?? inputData.pageId,
-    );
+    const manifestPath =
+      normalized.data.designReference.type === "prototype"
+        ? selectDesignManifestPath(
+            inputData.worktreePath,
+            task.pageId ?? inputData.pageId ?? CANONICAL_INDEX_PAGE_ID,
+          )
+        : undefined;
     const taskPath = await writeTaskBrief(inputData.worktreePath, {
       runId: inputData.runId,
       task,
@@ -337,6 +352,22 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
+        if (isAuditorAgent(task.agent)) {
+          const auditor = await writeAuditorHandoff(inputData.worktreePath, task);
+          if (!auditor.success) {
+            const failure = await recordFailure(
+              inputData,
+              attempt,
+              "handoff",
+              "audit-report",
+              auditor.error,
+              "workflow",
+            );
+            await recordStopFailure(inputData, attempt, round, failure, commitSha);
+            return failureResult(inputData, attempt, failure, commitSha);
+          }
+        }
+
         const handoff = await readHandoff(inputData.worktreePath);
         if (!handoff.success) {
           const failure = await recordFailure(
@@ -351,7 +382,19 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
-        const result = handoff.data;
+        const partition = partitionMissingSpec(
+          task,
+          handoff.data.missingSpec,
+          normalized.data,
+        );
+        const result = {
+          ...handoff.data,
+          missingSpec: partition.blockers,
+          deviations: [
+            ...handoff.data.deviations,
+            ...partition.deferred.map((item) => `Deferred to a later task: ${item}`),
+          ],
+        };
         if (result.missingSpec.length > 0) {
           try {
             const preserved = await commitAttemptChanges(
