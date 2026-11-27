@@ -215,7 +215,7 @@ Landing pages keep using `content.sections`. For a simple institutional site, se
   "content": {
     "pages": [
       {
-        "id": "home",
+        "id": "index",
         "path": "/",
         "name": "Home",
         "type": "institutional",
@@ -228,7 +228,7 @@ Landing pages keep using `content.sections`. For a simple institutional site, se
             "id": "hero",
             "type": "hero",
             "order": 0,
-            "copy": { "headline": "Build with ACME" }
+            "copyKey": "pages.index.sections.hero"
           }
         ]
       },
@@ -242,7 +242,7 @@ Landing pages keep using `content.sections`. For a simple institutional site, se
             "id": "hero",
             "type": "hero",
             "order": 0,
-            "copy": { "headline": "About ACME" }
+            "copyKey": "pages.about.sections.hero"
           }
         ]
       }
@@ -352,6 +352,114 @@ Without an adapter, use `preview: { "mode": "build", "origin": "https://preview.
 
 ---
 
+## 🚦 Initial Run: From rules.md to the First Pull Request
+
+Use this order for a new project or after replacing the prototype. Do not run the workflow until every artifact below is validated.
+
+### 1. Prerequisites and environment
+
+```bash
+npm install
+gh auth login
+```
+
+Create `.env` with the OpenCode credentials and the optional Sanity values:
+
+```env
+OPENROUTER_API_KEY=your_api_key_here
+# Windows only, when OpenCode is not on PATH:
+OPENCODE_BIN=C:\Users\YourUser\AppData\Roaming\npm\opencode.cmd
+# Only when integrations.sanity is present:
+SANITY_READ_TOKEN=
+SANITY_WRITE_TOKEN=
+SANITY_PREVIEW_SECRET=
+```
+
+### 2. Add the prototype package and rules
+
+The prototype is evidence, not product source. It must contain `index.html`, `copy.json`, `screenshots/`, and optionally `styles.css`, `app.js`, `assets/` and `design-report.json`. See [`docs/prototype-contract.md`](docs/prototype-contract.md). Write the project facts, routes, sections, SEO and acceptance criteria in `rules.md`; see [`rules.example.md`](rules.example.md).
+
+### 3. Generate and normalize `page-spec.json`
+
+```bash
+npm run page-spec:generate -- --dry-run
+npm run page-spec:generate -- --force
+```
+
+If npm consumes the flag, run the generator directly:
+
+```bash
+npx tsx scripts/page-spec/generate.ts --force
+```
+
+The command validates the prototype package and copy, inspects fonts, normalizes the home page id to `index`, reindexes sections to `0..N-1`, keeps only visible `copyKey` values and writes `page-spec.json` only after validation. A missing local font file or failed remote font download stops generation as an engine error.
+
+### 4. Localize remote Google Fonts
+
+When the prototype links Google Fonts, `page-spec:generate` fetches the Google CSS, downloads every woff2/woff face, verifies the binaries and rewrites `designReference.fonts` to local `public/fonts/<family>/...` paths. It also caches them under `.workflow/fonts-cache/`. Network access is required for this step; generation fails rather than leaving a remote dependency.
+
+Inspect the result:
+
+```bash
+node -e "const s=require('./page-spec.json'); console.log(s.designReference.fonts)"
+```
+
+Every font must have `source: "local"`, at least one file under `public/fonts`, and no `url` field.
+
+### 5. Materialize copy, tokens, config and fonts
+
+```bash
+npm run content:materialize
+```
+
+On a regeneration where generated files already exist, use the sanctioned CLI directly:
+
+```bash
+npx tsx scripts/design/materialize-content.ts --force
+```
+
+This writes `src/static-data/site-content.ts`, `src/static-data/pages.ts`, `src/config/site.ts`, `src/styles/global.css` and `public/fonts/**`. The CSS receives local `@font-face` rules with `unicode-range`; it must not contain a Google Fonts `@import` or URL. These files are read-only for agents.
+
+### 6. Validate artifacts and tasks before the worktree
+
+- `page-spec.json` uses the canonical `index` page id, contiguous section orders and only visible copy keys.
+- `designReference.fonts` is fully local.
+- `.workflow/design-manifests/index.json` exists and includes section copy keys and fonts. Remove stale `.workflow/design-manifests/home.json` and `.workflow/design-manifest.json` if present.
+- The OpenSpec task plan has exactly one task per PageSpec section, no stale section names, and read-only auditor tasks write only `.workflow/*-report.json`.
+
+Check the task plan against the normalized PageSpec:
+
+```bash
+npx tsx -e "import { readFileSync } from 'node:fs'; import { normalizePageSpec } from './src/engine/normalizers/page-spec-v2.ts'; import { validateTaskPlanAgainstSpec } from './src/engine/planner/task-plan-validation.ts'; const spec=normalizePageSpec(JSON.parse(readFileSync('page-spec.json','utf8'))); if(!spec.success) throw new Error(JSON.stringify(spec.errors)); const tasks=JSON.parse(readFileSync('openspec/changes/add-<project>-<siteType>/tasks.json','utf8')); console.log(validateTaskPlanAgainstSpec(spec.data,tasks));"
+```
+
+The command prints `[]` when the plan matches. The engine repeats the same checks in `validate-spec`, `design-manifest` and `create-change` before creating a worktree.
+
+### 7. Run the engine
+
+```bash
+npm run engine:cleanup
+npm run engine:run
+```
+
+Preflight validates the PageSpec, prototype, copy, fonts/assets, Git base ref, `origin` remote and `gh` authentication. The workflow then validates the spec, generates the canonical design manifests, validates or regenerates tasks, creates a worktree and runs the implementation/audit slices. Save the **Mastra Run ID** printed in the terminal.
+
+### 8. Review the Pull Request and resume
+
+Open the generated PR, review the code and preview, then merge it. Resume with:
+
+```bash
+npm run engine:resume <MASTRA_RUN_ID> <TASK_INDEX>
+```
+
+The task index starts at `0` and advances as tasks complete. Each merge/resume starts the next slice and pauses again when a new PR is open.
+
+### 9. Cleanup on failure
+
+Engine and workflow failures are cleaned automatically: open PRs are closed, the worktree and task branch are removed, and the Mastra run row is deleted. Code failures are kept in place for inspection. Use `npm run engine:cleanup` to remove local worktrees, engine branches, reports, `.workflow` artifacts and run databases manually.
+
+---
+
 ## 🤖 Running the Engine
 
 The engine operates in cycles. It generates code, opens a Pull Request, and pauses while waiting for your review.
@@ -367,11 +475,11 @@ npm run engine:run
 
 ### What happens during execution?
 
-1. Preflight validates `page-spec.json`, the prototype package and per-locale copy, the design inputs, the Git base ref, the `origin` remote, and `gh` authentication before any workflow step runs.
-2. The `spec-planner` reads `page-spec.json` and creates tasks in OpenSpec.
-3. The engine creates an isolated Git Worktree for the first task and generates the design manifests and prototype screenshots for each page.
-4. The `astro-builder` generates the code from the task brief, design manifest, `src/static-data` and repository source.
-5. The engine validates the implementation (Self-Healing up to three attempts) and runs the SEO, Behavior, and Visual Gates.
+1. Preflight validates `page-spec.json`, the prototype package and per-locale copy, fonts/assets, the design inputs, the Git base ref, the `origin` remote, and `gh` authentication before any workflow step runs.
+2. `validate-spec` revalidates the PageSpec, prototype, copy and fonts. `design-manifest` writes canonical `.workflow/design-manifests/<pageId>.json` files with PageSpec copy keys. `create-change` validates or regenerates the deterministic task plan from the PageSpec.
+3. The engine creates an isolated Git Worktree for the first task and copies the design manifests, prototype screenshots and localized font cache.
+4. `astro-builder` implements UI, SEO assets/404 and e2e/visual test code from the task brief, design manifest, `src/static-data` and repository source. Read-only `seo-auditor`, `qa-reviewer` and `cro-auditor` tasks write only `.workflow/*-report.json`.
+5. The engine validates the implementation (Self-Healing up to three attempts) and runs the static, runtime, Behavior and Visual gates.
 6. The engine pushes the branch, opens a **Pull Request**, and **SUSPENDS**.
 
 > **Save the Mastra Run ID** displayed in the terminal.
@@ -401,30 +509,32 @@ The `0` represents the task index within the task array. If the engine advances 
 
 ## 🧪 Available Scripts
 
-| Command                      | Description                                                                                                   |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `npm run dev`                | Starts the local Astro development server.                                                                    |
-| `npm run build`              | Builds the production output.                                                                                 |
-| `npm run engine:run`         | Starts the AI engine using `page-spec.json`.                                                                  |
-| `npm run engine:resume`      | Resumes the engine after a Pull Request has been merged.                                                      |
-| `npm run engine:cleanup`     | Removes local worktrees, branches, and databases.                                                             |
-| `npm run page-spec:generate` | Generates and validates `page-spec.json` from `rules.md` and the prototype (optional).                        |
-| `npm run test:unit`          | Runs unit tests (Vitest).                                                                                     |
-| `npm run test:integration`   | Runs integration tests (Git adapter, SQLite, etc.).                                                           |
-| `npm run test:e2e`           | Runs end-to-end tests (Playwright).                                                                           |
-| `npm run test:e2e:visual`    | Runs only the `@visual` Playwright snapshots.                                                                 |
-| `npm run generate:schema`    | Regenerates `page-spec.schema.json` from the Zod schema.                                                      |
-| `npm run generate:icons`     | Regenerates favicon/apple-touch/manifest PNGs.                                                                |
-| `npm run generate:og`        | Regenerates the 1200x630 Open Graph image.                                                                    |
-| `npm run check:imports`      | Verifies imports against `libraries.allowed`.                                                                 |
-| `npm run check:security`     | Verifies CSP, security headers and cache policy.                                                              |
-| `npm run check:code-quality` | Blocks copied, commented, pixel-based or non-Astro product output, and suggests canonical Tailwind utilities. |
-| `npm run suggest:tailwind`   | Resolves a class string to its canonical Tailwind utility.                                                    |
-| `npm run check:eject-ready`  | Verifies product code has no workflow dependencies.                                                           |
-| `npm run format`             | Formats product code, tests, docs and configs with Prettier.                                                  |
-| `npm run format:check`       | Verifies Prettier formatting and Tailwind class order.                                                        |
-| `npm run lint`               | Runs ESLint across the project.                                                                               |
-| `npm run typecheck`          | Runs TypeScript and Astro type checking.                                                                      |
+| Command                       | Description                                                                                                   |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                 | Starts the local Astro development server.                                                                    |
+| `npm run build`               | Builds the production output.                                                                                 |
+| `npm run engine:run`          | Starts the AI engine using `page-spec.json`.                                                                  |
+| `npm run engine:resume`       | Resumes the engine after a Pull Request has been merged.                                                      |
+| `npm run engine:cleanup`      | Removes local worktrees, engine branches, `.workflow` artifacts and databases.                                |
+| `npm run page-spec:generate`  | Generates and validates `page-spec.json` from `rules.md` and the prototype (optional).                        |
+| `npm run content:materialize` | Writes copy, page definitions, site config, local fonts and `@font-face` rules to product files.              |
+| `npm run design:manifest`     | Extracts a design manifest from a prototype page.                                                             |
+| `npm run test:unit`           | Runs unit tests (Vitest).                                                                                     |
+| `npm run test:integration`    | Runs integration tests (Git adapter, SQLite, etc.).                                                           |
+| `npm run test:e2e`            | Runs end-to-end tests (Playwright).                                                                           |
+| `npm run test:e2e:visual`     | Runs only the `@visual` Playwright snapshots.                                                                 |
+| `npm run generate:schema`     | Regenerates `page-spec.schema.json` from the Zod schema.                                                      |
+| `npm run generate:icons`      | Regenerates favicon/apple-touch/manifest PNGs.                                                                |
+| `npm run generate:og`         | Regenerates the 1200x630 Open Graph image.                                                                    |
+| `npm run check:imports`       | Verifies imports against `libraries.allowed`.                                                                 |
+| `npm run check:security`      | Verifies CSP, security headers and cache policy.                                                              |
+| `npm run check:code-quality`  | Blocks copied, commented, pixel-based or non-Astro product output, and suggests canonical Tailwind utilities. |
+| `npm run suggest:tailwind`    | Resolves a class string to its canonical Tailwind utility.                                                    |
+| `npm run check:eject-ready`   | Verifies product code has no workflow dependencies.                                                           |
+| `npm run format`              | Formats product code, tests, docs and configs with Prettier.                                                  |
+| `npm run format:check`        | Verifies Prettier formatting and Tailwind class order.                                                        |
+| `npm run lint`                | Runs ESLint across the project.                                                                               |
+| `npm run typecheck`           | Runs TypeScript and Astro type checking.                                                                      |
 
 ---
 
@@ -465,7 +575,8 @@ If the agent introduces a TypeScript error or violates a project rule (such as u
      - **Visual:** The engine captures the generated Astro page and compares each section against the prototype screenshots from the design manifest at desktop, laptop, tablet and mobile. If the difference exceeds `visualTolerance`, the Visual Gate fails.
 
 3. **Cleanup**
-   - If the agent still fails after three attempts, the engine aborts the workflow, deletes the worktree and branch, and restores the environment so the issue can be investigated.
+   - Engine and workflow failures are cleaned automatically: open PRs are closed, the worktree and branch are removed, and the Mastra run record is deleted.
+   - Code failures are kept so the failing implementation and gate reports can be inspected. Use `npm run engine:cleanup` to remove local artifacts manually. Never commit secrets or generated run state.
 
 ---
 

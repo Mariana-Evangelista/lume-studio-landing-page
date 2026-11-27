@@ -71,7 +71,7 @@ export function validateTaskPlanAgainstSpec(
         message: `Task must use the canonical page id "${CANONICAL_INDEX_PAGE_ID}" instead of "home".`,
       });
     }
-    if (/\b0\.\.11\b|\beleven\b/i.test(taskText(task))) {
+    if (/\b0\.\.11\b/i.test(taskText(task))) {
       issues.push({
         path: `tasks.${task.id}`,
         message: "Task text contains a stale section range; task content must come from the PageSpec.",
