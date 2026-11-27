@@ -289,7 +289,16 @@ export const implementAndGateStep = createStep({
     try {
       await selectAgentMode(agent, task.agent);
     } catch (error) {
-      console.warn(`⚠️ [implement-and-gate] session/set_mode unavailable: ${errorText(error)}`);
+      const failure = await recordFailure(
+        inputData,
+        attempt,
+        "agent-mode",
+        "selectAgentMode",
+        error,
+        "engine",
+      );
+      await recordStopFailure(inputData, attempt, 0, failure);
+      return failureResult(inputData, attempt, failure);
     }
 
     let commitSha: string | undefined;

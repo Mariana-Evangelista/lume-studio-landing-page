@@ -140,7 +140,7 @@ export async function cleanupFailedRun(
   const run = options.domainRunId ? repo.findById(options.domainRunId) : undefined;
   const source = run?.failureSource ?? options.source;
 
-  if (run && source !== "engine" && source !== "workflow") {
+  if (run && source === "code") {
     repo.close();
     return {
       cleaned: false,

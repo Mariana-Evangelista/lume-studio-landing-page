@@ -57,7 +57,11 @@ async function main() {
 
       if (result.status === "failed") {
         process.exitCode = 1;
-        const cleanup = await cleanupFailedRun({ domainRunId, mastraRunId });
+        const cleanup = await cleanupFailedRun({
+          domainRunId,
+          mastraRunId,
+          source: "workflow",
+        });
 
         if (cleanup.cleaned) {
           console.warn("\n🧹 Engine/workflow failure artifacts were cleaned automatically.");

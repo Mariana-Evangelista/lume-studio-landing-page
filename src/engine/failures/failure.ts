@@ -50,6 +50,10 @@ const ENGINE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
     reason: "The agent exhausted its step budget before completing the task contract.",
   },
   {
+    pattern: /Internal service failure|session\/set_mode/i,
+    reason: "The agent service failed before the task could run.",
+  },
+  {
     pattern: /\bmissing spec\b/i,
     reason: "The page specification or copy contract is incomplete for this task.",
   },

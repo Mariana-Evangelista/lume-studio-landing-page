@@ -189,6 +189,7 @@ async function main() {
     const cleanup = await cleanupFailedRun({
       domainRunId: state.payload?.runId,
       mastraRunId: runId,
+      source: "workflow",
     });
     if (cleanup.cleaned) {
       console.warn("🧹 Engine/workflow failure artifacts were cleaned automatically.");
@@ -313,7 +314,11 @@ async function main() {
       }
     } else if (result.status === "failed") {
       process.exitCode = 1;
-      const cleanup = await cleanupFailedRun({ domainRunId, mastraRunId: runId });
+      const cleanup = await cleanupFailedRun({
+        domainRunId,
+        mastraRunId: runId,
+        source: "workflow",
+      });
 
       if (cleanup.cleaned) {
         console.warn("\n🧹 Engine/workflow failure artifacts were cleaned automatically.");
@@ -330,6 +335,7 @@ async function main() {
     const cleanup = await cleanupFailedRun({
       domainRunId,
       mastraRunId: runId,
+      source: "workflow",
     });
     if (cleanup.cleaned) {
       console.warn("🧹 Engine/workflow failure artifacts were cleaned automatically.");
