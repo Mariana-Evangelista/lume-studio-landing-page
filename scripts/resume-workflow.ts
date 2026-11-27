@@ -311,6 +311,17 @@ async function main() {
       } else {
         console.warn("\n🏁 No pending tasks left. The project is complete!");
       }
+    } else if (result.status === "failed") {
+      process.exitCode = 1;
+      const cleanup = await cleanupFailedRun({ domainRunId, mastraRunId: runId });
+
+      if (cleanup.cleaned) {
+        console.warn("\n🧹 Engine/workflow failure artifacts were cleaned automatically.");
+      }
+
+      for (const cleanupError of cleanup.errors) {
+        console.warn(`⚠️ Cleanup: ${cleanupError}`);
+      }
     }
   } catch (error) {
     console.error("\n❌ Failed to resume workflow:", (error as Error).message);

@@ -54,6 +54,19 @@ async function main() {
       console.warn(`npx tsx scripts/resume-workflow.ts ${mastraRunId}`);
     } else {
       console.warn("\n✅ Workflow finished with status:", result.status);
+
+      if (result.status === "failed") {
+        process.exitCode = 1;
+        const cleanup = await cleanupFailedRun({ domainRunId, mastraRunId });
+
+        if (cleanup.cleaned) {
+          console.warn("\n🧹 Engine/workflow failure artifacts were cleaned automatically.");
+        }
+
+        for (const error of cleanup.errors) {
+          console.warn(`⚠️ Cleanup: ${error}`);
+        }
+      }
     }
   } catch (err) {
     console.error("\n❌ Workflow failed:");

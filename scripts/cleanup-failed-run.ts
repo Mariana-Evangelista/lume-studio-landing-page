@@ -140,13 +140,31 @@ export async function cleanupFailedRun(
   const run = options.domainRunId ? repo.findById(options.domainRunId) : undefined;
   const source = run?.failureSource ?? options.source;
 
-  if (source !== "engine" && source !== "workflow") {
+  if (run && source !== "engine" && source !== "workflow") {
     repo.close();
     return {
       cleaned: false,
       reason: source
         ? `Failure source is ${source}; the run is kept for inspection.`
         : "No engine or workflow failure was recorded.",
+      errors,
+    };
+  }
+
+  if (!run && options.source && options.source !== "engine" && options.source !== "workflow") {
+    repo.close();
+    return {
+      cleaned: false,
+      reason: `Failure source is ${options.source}; the run is kept for inspection.`,
+      errors,
+    };
+  }
+
+  if (!run && !options.mastraRunId) {
+    repo.close();
+    return {
+      cleaned: false,
+      reason: "No run artifacts were found to clean.",
       errors,
     };
   }

@@ -33,7 +33,7 @@ function pagesFor(spec: PageSpecV2): PageV2[] {
 
   return [
     {
-      id: "home",
+      id: "index",
       path: "/",
       name: spec.project.name,
       type: "landing",
