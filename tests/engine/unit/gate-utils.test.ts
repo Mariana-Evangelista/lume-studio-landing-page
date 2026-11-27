@@ -126,4 +126,18 @@ describe("scanCode product scope", () => {
       },
     ]);
   });
+
+  it("ignores generated CSS imports and test tooling imports", async () => {
+    await mkdir(join(worktree, "src", "styles"), { recursive: true });
+    await mkdir(join(worktree, "tests", "project", "visual"), { recursive: true });
+    await writeFile(join(worktree, "src", "styles", "global.css"), '@import "tailwindcss";\n');
+    await writeFile(
+      join(worktree, "tests", "project", "visual", "homepage.spec.ts"),
+      'import { test } from "@playwright/test";\ntest("home", () => {});\n',
+    );
+
+    const violations = await scanCode(worktree, ["astro"]);
+
+    expect(violations).toEqual([]);
+  });
 });

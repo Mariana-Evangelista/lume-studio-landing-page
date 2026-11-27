@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   gateFailure,
+  handoffFailureSource,
   writeGateReport,
   type GateResult,
 } from "../../../../src/mastra/workflows/steps/attempt-gates";
@@ -49,6 +50,24 @@ describe("attempt gate reports", () => {
     expect(failure?.summary).toContain("lint failed");
     expect(failure?.summary).toContain("build failed");
     expect(failure?.summary).not.toContain("skipped");
+  });
+
+  it("keeps a blocked handoff as a code failure when code already failed", () => {
+    expect(handoffFailureSource(results)).toBe("code");
+  });
+
+  it("keeps a blocked handoff as a workflow failure without a code failure", () => {
+    expect(
+      handoffFailureSource([
+        {
+          gate: "build",
+          command: "npm run build",
+          status: "failed",
+          summary: "build failed",
+          source: "engine",
+        },
+      ]),
+    ).toBe("workflow");
   });
 
   it("writes the latest report and the round report", async () => {

@@ -9,7 +9,10 @@ import {
   type FailureSource,
 } from "../../../engine/failures/failure";
 import { partitionMissingSpec } from "../../../engine/handoff/missing-spec";
-import { CANONICAL_INDEX_PAGE_ID, normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
+import {
+  CANONICAL_INDEX_PAGE_ID,
+  normalizePageSpec,
+} from "../../../engine/normalizers/page-spec-v2";
 import { isAuditorAgent } from "../../../engine/planner/task-scope";
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError } from "../../../engine/schemas";
@@ -27,6 +30,7 @@ import {
 import {
   failedGateResults,
   gateFailure,
+  handoffFailureSource,
   renderGateFailures,
   runRuntimeGates,
   runStaticGates,
@@ -217,7 +221,8 @@ function buildPrompt(input: {
       ]
     : [
         "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as soon as the implementation is complete, before any optional cleanup.",
-        'If blocked or a required current-task input is missing, set status "blocked" and list it in missingSpec.',
+        'If a required current-task input is missing, set status "blocked" and list it in missingSpec.',
+        'Do not use status "blocked" for a failed code gate. Keep status "done" and let the engine validate and repair the code.',
         "missingSpec must list only gaps that block this task. Put gaps owned by later tasks (SEO assets, OG image, icons, 404, e2e, audits) in deviations.",
       ];
 
@@ -382,11 +387,7 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
-        const partition = partitionMissingSpec(
-          task,
-          handoff.data.missingSpec,
-          normalized.data,
-        );
+        const partition = partitionMissingSpec(task, handoff.data.missingSpec, normalized.data);
         const result = {
           ...handoff.data,
           missingSpec: partition.blockers,
@@ -438,15 +439,18 @@ export const implementAndGateStep = createStep({
           ]
             .filter(Boolean)
             .join("\n");
+          const source = handoffFailureSource(previousResults);
           const failure = await recordFailure(
             inputData,
             attempt,
             "handoff",
             "handoff.json",
             message || "The agent reported no changed files.",
-            "workflow",
+            source,
           );
-          await recordStopFailure(inputData, attempt, round, failure, commitSha);
+          if (source !== "code") {
+            await recordStopFailure(inputData, attempt, round, failure, commitSha);
+          }
           return failureResult(inputData, attempt, failure, commitSha);
         }
 

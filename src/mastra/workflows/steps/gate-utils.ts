@@ -16,6 +16,8 @@ export type ScanViolation = {
 };
 
 const GATE_OUTPUT_LIMIT = 8000;
+const IMPORT_SCAN_EXTENSIONS = /\.(astro|ts|tsx|js|jsx)$/;
+const TOOLING_LIBRARIES = new Set(["@playwright/test", "tailwindcss", "vitest"]);
 
 export type GateErrorInput = {
   gate: string;
@@ -193,12 +195,15 @@ export async function scanCode(
   const violations: ScanViolation[] = [];
 
   for (const file of files) {
+    if (!IMPORT_SCAN_EXTENSIONS.test(file)) continue;
     const content = await readFile(file, "utf8");
     const relative = relativeToWorktree(worktreePath, file);
 
     for (const ref of extractImports(content, file)) {
       const pkg = getPackageName(ref.specifier);
-      if (!pkg || allowed.has(pkg) || pkg.startsWith("astro")) continue;
+      if (!pkg || allowed.has(pkg) || pkg.startsWith("astro") || TOOLING_LIBRARIES.has(pkg)) {
+        continue;
+      }
       violations.push({
         file: relative,
         rule: "unapproved-library",

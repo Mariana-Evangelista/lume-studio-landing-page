@@ -12,6 +12,12 @@ import { runVisualGate } from "./visual-gate";
 const execFileAsync = promisify(execFile);
 const OUTPUT_LIMIT = 8000;
 
+export function handoffFailureSource(previousResults?: GateResult[]): FailureSource {
+  return previousResults?.some((result) => result.status === "failed" && result.source === "code")
+    ? "code"
+    : "workflow";
+}
+
 export type GateStatus = "passed" | "failed" | "skipped";
 
 export type GateResult = {
