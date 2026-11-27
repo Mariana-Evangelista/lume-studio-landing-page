@@ -49,7 +49,7 @@ describe("writeAuditorHandoff", () => {
     try {
       const result = await writeAuditorHandoff(
         worktree,
-        auditTask("cro-auditor", "08-cro-review"),
+        auditTask("cro-auditor", "08-cro-audit"),
       );
 
       expect(result.success).toBe(false);

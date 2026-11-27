@@ -615,7 +615,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
   });
 
   if (spec.project.siteType === "landing") {
-    const croId = taskId(index, "cro-review");
+    const croId = taskId(index, "cro-audit");
     entries.push({
       pageId: mainPageId,
       sectionId: "global",

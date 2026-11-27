@@ -31,7 +31,7 @@ describe("buildTaskPlan", () => {
       "05-e2e-and-gates",
       "06-seo-audit",
       "07-qa-audit",
-      "08-cro-review",
+      "08-cro-audit",
     ]);
     expect(tasks.tasks[1]).toMatchObject({
       agent: "astro-builder",
