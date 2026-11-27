@@ -235,6 +235,10 @@ function buildPrompt(input: {
     implicitLandingPage && !isAuditorAgent(task.agent)
       ? 'The landing page is implicit: pageId "index" renders content.sections at "/". Do not report the empty content.pages as missingSpec; the visual gate resolves this page.'
       : "";
+  const prototypeHint =
+    task.agent === "astro-builder"
+      ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior and assets, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; copy assets into product asset folders."
+      : "";
 
   return [
     `Read ${taskPath}${designHint} before editing.`,
@@ -244,6 +248,7 @@ function buildPrompt(input: {
     "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
     ...audit,
     pageResolutionHint,
+    prototypeHint,
     ...failureHistory,
     ...repair,
     existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))

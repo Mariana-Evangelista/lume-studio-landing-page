@@ -200,6 +200,18 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
   const page = task.pageId
     ? pageSpec.content.pages.find((candidate) => candidate.id === task.pageId)
     : undefined;
+  const reference = pageSpec.designReference;
+  const prototype =
+    reference.type === "prototype"
+      ? {
+          root: reference.root,
+          entry: `${reference.root}/${reference.entry}`,
+          report: `${reference.root}/${reference.report}`,
+          copy: `${reference.root}/${reference.copy}`,
+          screenshots: `${reference.root}/${reference.screenshots}`,
+          assets: `${reference.root}/assets/**`,
+        }
+      : undefined;
   const brief = {
     runId: input.runId,
     taskId: task.id,
@@ -230,8 +242,9 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     },
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
+    prototype,
     generated: [...GENERATED_OUTPUTS],
-    fonts: pageSpec.designReference.type === "prototype" ? pageSpec.designReference.fonts : [],
+    fonts: reference.type === "prototype" ? reference.fonts : [],
     missingSpecScope:
       "List only inputs or evidence that block this task. Record gaps owned by later tasks in deviations.",
     copyPath:

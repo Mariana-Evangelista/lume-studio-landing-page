@@ -127,6 +127,24 @@ describe("scanCode product scope", () => {
     ]);
   });
 
+  it("flags runtime prototype references in product code", async () => {
+    await writeFile(
+      join(worktree, "src", "components", "hero", "Hero.astro"),
+      '---\nimport logo from "../../prototype/assets/logo.svg";\n---\n<img src={logo} alt="Logo" />\n',
+    );
+
+    const violations = await scanCode(worktree, ["astro"]);
+
+    expect(violations).toEqual([
+      {
+        file: "src/components/hero/Hero.astro",
+        rule: "prototype-runtime-reference",
+        line: 2,
+        snippet: 'from "../../prototype/',
+      },
+    ]);
+  });
+
   it("ignores generated CSS imports and test tooling imports", async () => {
     await mkdir(join(worktree, "src", "styles"), { recursive: true });
     await mkdir(join(worktree, "tests", "project", "visual"), { recursive: true });

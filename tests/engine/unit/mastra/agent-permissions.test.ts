@@ -70,6 +70,8 @@ describe("agent role separation", () => {
     expect(denies("astro-builder", "edit", "src/styles/global.css")).toBe(true);
     expect(denies("astro-builder", "edit", "src/config/site.ts")).toBe(true);
     expect(denies("astro-builder", "edit", "src/static-data/pages.ts")).toBe(true);
+    expect(denies("astro-builder", "read", "prototype/**")).toBe(false);
+    expect(denies("astro-builder", "edit", "prototype/**")).toBe(true);
   });
 
   it("keeps seo, qa and cro auditors read-only except for their report", () => {

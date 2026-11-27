@@ -7,9 +7,9 @@ metadata:
 
 # Prototype to Astro
 
-Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`. Do not inspect, read or import the prototype.
+Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`.
 
-The prototype is evidence, not source. Rewrite every component, style and script for the Astro product. Never copy, paste, transcribe or mechanically translate prototype HTML, CSS or JavaScript.
+Read the raw prototype under `prototype/` as read-only reference. Inspect the relevant `[data-section]` slice and its CSS for structure, spacing, grid, responsive behavior and assets, then rewrite the result in Astro, Tailwind and TypeScript. Never import or serve prototype CSS/JavaScript, and never reference `/prototype/...` at runtime.
 
 ## Inputs
 
@@ -43,6 +43,6 @@ The prototype is evidence, not source. Rewrite every component, style and script
 
 ## Guardrails
 
-- Do not read `prototype/**`; do not edit `page-spec*`, configs, engine or workflow scripts.
+- `prototype/**` is read-only evidence; do not edit `page-spec*`, configs, engine or workflow scripts.
 - Do not change UI to satisfy a test. Fix the implementation or the test expectation.
 - If a manifest section, token or copy key is missing, stop and report it in the handoff.

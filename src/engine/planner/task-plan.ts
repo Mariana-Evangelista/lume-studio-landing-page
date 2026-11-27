@@ -2,11 +2,7 @@ import { EngineFailureError } from "../failures/failure";
 import { CANONICAL_INDEX_PAGE_ID } from "../normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../schemas/page-spec-v2";
 import { TasksFileSchema, type TasksFile, type WorkflowTask } from "../schemas/workflow-task";
-import {
-  auditorReportPath,
-  GENERATED_OUTPUTS,
-  isAuditorAgent,
-} from "./task-scope";
+import { auditorReportPath, GENERATED_OUTPUTS, isAuditorAgent } from "./task-scope";
 
 const COMMON_QUALITY = [
   "No comments in product code.",
@@ -142,6 +138,7 @@ function sectionOwnedFiles(page: PageTarget, sectionId: string, pageCount: numbe
 function sectionReadOnlyFiles(page: PageTarget): string[] {
   return [
     "page-spec.json",
+    "prototype/**",
     `.workflow/design-manifests/${page.pageId}.json`,
     "src/layouts/**",
     "src/static-data/**",
@@ -235,7 +232,9 @@ function assertCoverage(
         issues.push(`Section "${page.pageId}:${section.id}" has no dedicated task.`);
       }
       if (count > 1) {
-        issues.push(`Section "${page.pageId}:${section.id}" has ${count} tasks; exactly one is allowed.`);
+        issues.push(
+          `Section "${page.pageId}:${section.id}" has ${count} tasks; exactly one is allowed.`,
+        );
       }
     }
   }
@@ -352,11 +351,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "src/components/sections/**",
           "tests/project/fixtures/**",
         ],
-        readOnly: [
-          "page-spec.json",
-          "prototype/**",
-          ...GENERATED_READ_ONLY,
-        ],
+        readOnly: ["page-spec.json", "prototype/**", ...GENERATED_READ_ONLY],
       },
       acceptance: [
         "The project builds with npm run build.",
