@@ -1,3 +1,4 @@
+import { CANONICAL_INDEX_PAGE_ID } from "../normalizers/page-spec-v2";
 import type { PageSpecV2 } from "../schemas/page-spec-v2";
 import type { WorkflowTask } from "../schemas/workflow-task";
 
@@ -25,9 +26,7 @@ function foreignIdentifiers(task: WorkflowTask, pageSpec: PageSpecV2): string[] 
   const pages = pageSpec.content.pages;
   const pageIds = pages.map((page) => page.id);
   const sectionIds = pages.flatMap((page) => page.sections.map((section) => section.id));
-  const copyKeys = pages.flatMap((page) =>
-    page.sections.map((section) => section.copyKey ?? ""),
-  );
+  const copyKeys = pages.flatMap((page) => page.sections.map((section) => section.copyKey ?? ""));
   const globalSections = pageSpec.content.sections.map((section) => section.id);
   const globalCopyKeys = pageSpec.content.sections.map((section) => section.copyKey ?? "");
 
@@ -43,8 +42,7 @@ function foreignIdentifiers(task: WorkflowTask, pageSpec: PageSpecV2): string[] 
 function mentions(value: string, identifiers: readonly string[]): boolean {
   const normalized = value.toLowerCase();
   return identifiers.some(
-    (identifier) =>
-      identifier.length > 0 && normalized.includes(identifier.toLowerCase()),
+    (identifier) => identifier.length > 0 && normalized.includes(identifier.toLowerCase()),
   );
 }
 
@@ -75,6 +73,24 @@ function isLaterTaskGap(task: WorkflowTask, item: string): boolean {
   return LATER_TASK_MARKERS.some((marker) => normalized.includes(marker));
 }
 
+function isImplicitLandingPageGap(task: WorkflowTask, pageSpec: PageSpecV2, item: string): boolean {
+  if (
+    pageSpec.project.siteType !== "landing" ||
+    pageSpec.content.pages.length !== 0 ||
+    task.pageId !== CANONICAL_INDEX_PAGE_ID
+  ) {
+    return false;
+  }
+
+  const normalized = item.toLowerCase();
+  return (
+    normalized.includes("content.pages") &&
+    (normalized.includes("content.sections") ||
+      normalized.includes("landing") ||
+      normalized.includes("implicit"))
+  );
+}
+
 /**
  * Separates blockers for the current task from gaps that belong to a later
  * section or page. Unknown items stay blockers so the agent cannot hide a real
@@ -96,6 +112,10 @@ export function partitionMissingSpec(
   const deferred: string[] = [];
 
   for (const item of missingSpec) {
+    if (isImplicitLandingPageGap(task, pageSpec, item)) {
+      deferred.push(item);
+      continue;
+    }
     if (mentions(item, own)) {
       blockers.push(item);
       continue;

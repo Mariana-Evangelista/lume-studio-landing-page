@@ -19,6 +19,8 @@ import {
   resolveGateViewports,
   resolveManifestSection,
   resolveScreenshotCandidates,
+  resolveTargetPage,
+  resolveTargetSections,
   resolveVisualReferenceMode,
 } from "../../../src/mastra/workflows/steps/visual-gate-plan";
 
@@ -158,6 +160,26 @@ describe("visual gate mode selection", () => {
 
   it("selects legacy image mode for a v1 spec normalized to v2", async () => {
     expect(resolveVisualReferenceMode(await imageSpec()).mode).toBe("image");
+  });
+});
+
+describe("target page resolution", () => {
+  it("resolves the implicit landing page from content.sections", async () => {
+    const spec = await prototypeSpec();
+
+    expect(spec.content.pages).toEqual([]);
+    expect(resolveTargetPage(spec, "index")).toMatchObject({
+      id: "index",
+      path: "/",
+      name: spec.project.name,
+      type: "landing",
+    });
+    expect(resolveTargetPage(spec, "index")?.sections).toEqual(spec.content.sections);
+    expect(resolveTargetSections(spec, "index")).toEqual(spec.content.sections);
+  });
+
+  it("does not invent a page for an unknown id", async () => {
+    expect(resolveTargetPage(await prototypeSpec(), "missing-page")).toBeUndefined();
   });
 });
 
@@ -345,6 +367,47 @@ describe("visual gate skip behavior", () => {
     });
 
     expect(result).toMatchObject({ ok: true, status: "skipped" });
+  });
+
+  it("resolves the implicit landing page before comparing content", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "visual-gate-implicit-page-"));
+
+    try {
+      await mkdir(join(worktree, ".workflow", "design-manifests"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "design-manifests", "index.json"),
+        JSON.stringify(await manifest()),
+      );
+
+      const result = await runVisualGate({
+        worktreePath: worktree,
+        pageSpec: await prototypeSpec(),
+        pageId: "index",
+        sectionId: "hero",
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.summary).not.toContain("was not found");
+      if (!result.ok) {
+        expect(result.gateError.source).toBe("engine");
+        expect(result.summary).toContain("no reference screenshots");
+      }
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("classifies an unknown page as an engine failure", async () => {
+    const result = await runVisualGate({
+      worktreePath: join(tmpdir(), "does-not-exist"),
+      pageSpec: await prototypeSpec(),
+      pageId: "missing-page",
+      sectionId: "hero",
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.summary).toContain("was not found");
+    if (!result.ok) expect(result.gateError.source).toBe("engine");
   });
 
   it("reads the canonical manifest for the task page", async () => {

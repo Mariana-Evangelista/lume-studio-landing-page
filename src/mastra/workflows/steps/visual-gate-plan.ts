@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
+import { CANONICAL_INDEX_PAGE_ID } from "../../../engine/normalizers/page-spec-v2";
 import type {
   ContentSectionV2,
   DesignManifest,
   ManifestSection,
   NamedViewport,
   PageSpecV2,
+  PageV2,
 } from "../../../engine/schemas";
 
 export type GateBox = {
@@ -25,10 +27,7 @@ export function pageDesignManifestPath(pageId: string): string {
  * Returns the canonical per-page manifest path. The legacy single manifest is
  * no longer read: every page owns `.workflow/design-manifests/<pageId>.json`.
  */
-export function selectDesignManifestPath(
-  worktreePath: string,
-  pageId?: string,
-): string {
+export function selectDesignManifestPath(worktreePath: string, pageId?: string): string {
   const resolvedPageId = pageId ?? "index";
   const pagePath = pageDesignManifestPath(resolvedPageId);
   if (existsSync(join(worktreePath, pagePath))) return pagePath;
@@ -89,16 +88,30 @@ export function resolveGateViewports(
   return viewports.map((viewport) => ({ ...viewport }));
 }
 
-export function resolveTargetPage(pageSpec: PageSpecV2, pageId?: string) {
-  return pageId
-    ? (pageSpec.content.pages ?? []).find((page) => page.id === pageId)
-    : undefined;
+export function resolveTargetPage(pageSpec: PageSpecV2, pageId?: string): PageV2 | undefined {
+  if (!pageId) return undefined;
+
+  const explicit = (pageSpec.content.pages ?? []).find((page) => page.id === pageId);
+  if (explicit) return explicit;
+
+  if (
+    pageId === CANONICAL_INDEX_PAGE_ID &&
+    pageSpec.content.pages.length === 0 &&
+    pageSpec.project.siteType === "landing"
+  ) {
+    return {
+      id: CANONICAL_INDEX_PAGE_ID,
+      path: "/",
+      name: pageSpec.project.name,
+      type: "landing",
+      sections: pageSpec.content.sections,
+    };
+  }
+
+  return undefined;
 }
 
-export function resolveTargetSections(
-  pageSpec: PageSpecV2,
-  pageId?: string,
-): ContentSectionV2[] {
+export function resolveTargetSections(pageSpec: PageSpecV2, pageId?: string): ContentSectionV2[] {
   const page = resolveTargetPage(pageSpec, pageId);
   return page ? page.sections : (pageSpec.content.sections ?? []);
 }
@@ -108,9 +121,7 @@ export function resolveTargetSection(
   pageId: string | undefined,
   sectionId: string,
 ): ContentSectionV2 | undefined {
-  return resolveTargetSections(pageSpec, pageId).find(
-    (section) => section.id === sectionId,
-  );
+  return resolveTargetSections(pageSpec, pageId).find((section) => section.id === sectionId);
 }
 
 export function resolveManifestSection(
@@ -185,8 +196,7 @@ export function resolveScreenshotCandidates(
 ): VisualScreenshotCandidate[] {
   const { pageSpec, manifest, viewport } = input;
   const section = resolveTargetSection(pageSpec, input.pageId, input.sectionId);
-  const onlyPage =
-    pageSpec.content.pages.length === 1 ? pageSpec.content.pages[0] : undefined;
+  const onlyPage = pageSpec.content.pages.length === 1 ? pageSpec.content.pages[0] : undefined;
   const pageId = input.pageId ?? onlyPage?.id ?? "index";
 
   if (pageSpec.designReference.type === "image") {
@@ -224,8 +234,7 @@ export function resolveScreenshotCandidates(
     source: "page-section",
   });
 
-  const crop =
-    manifestSection?.boundingBoxes?.[viewport.name] ?? section?.boundingBox;
+  const crop = manifestSection?.boundingBoxes?.[viewport.name] ?? section?.boundingBox;
   candidates.push({
     relativePath: posix.join(
       cleanRoot(reference.root),

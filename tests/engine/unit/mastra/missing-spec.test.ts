@@ -53,6 +53,20 @@ describe("partitionMissingSpec", () => {
     expect(result.deferred).toHaveLength(1);
   });
 
+  it("defers an implicit landing page note", () => {
+    const header = task({ id: "02-header", sectionId: "header" });
+    const result = partitionMissingSpec(
+      header,
+      [
+        'page-spec.json has no content.pages entry for the task page "index"; the landing page uses content.sections and the visual gate resolves it.',
+      ],
+      spec(),
+    );
+
+    expect(result.blockers).toEqual([]);
+    expect(result.deferred).toHaveLength(1);
+  });
+
   it("keeps SEO, OG, icon and 404 gaps out of the foundation blockers", () => {
     const foundation = task({
       id: "01-foundation",

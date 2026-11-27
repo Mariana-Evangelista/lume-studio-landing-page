@@ -317,6 +317,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
         gate: "visual",
         command: "prototype-section-compare",
         summary,
+        source: "engine",
       }),
     };
   }
@@ -333,6 +334,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
         gate: "visual",
         command: "prototype-section-compare",
         summary,
+        source: "engine",
       }),
     };
   }
@@ -357,6 +359,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
           gate: "visual",
           command: "prototype-section-compare",
           summary,
+          source: "engine",
         }),
       };
     }
@@ -406,6 +409,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
         gate: "visual",
         command: "prototype-section-compare",
         summary,
+        source: "engine",
       }),
     };
   }

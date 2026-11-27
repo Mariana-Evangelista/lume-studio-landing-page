@@ -23,6 +23,7 @@ metadata:
 - Never edit package files, configs, `prototype/**`, `page-spec*`, engine, Mastra, OpenSpec or workflow scripts.
 - Generated outputs (`src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to the sanctioned materializers; never edit them by hand. Remote Google Fonts are downloaded during `page-spec:generate` and installed locally by `npm run content:materialize`; never add a remote font link or `@import`.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
+- For landing projects, `content.pages` may be empty: pageId `index` is the implicit page backed by `content.sections` at `/`. Do not report the empty `content.pages` as missing spec; the visual gate resolves it.
 - If an input that blocks the current task is missing, set `status: "blocked"` and list it in `missingSpec`. Put gaps owned by later tasks in `deviations`.
 - Do not use `status: "blocked"` for a failed code gate. Keep `status: "done"` and let the engine validate and repair the code.
 - Audit roles (`seo-auditor`, `qa-reviewer`, `cro-auditor`) are read-only: write only their `.workflow/*-report.json`. The engine derives the handoff for audits.

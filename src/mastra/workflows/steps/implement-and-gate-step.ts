@@ -15,7 +15,7 @@ import {
 } from "../../../engine/normalizers/page-spec-v2";
 import { isAuditorAgent } from "../../../engine/planner/task-scope";
 import { getTaskRunRepository } from "../../../engine/registry";
-import { GateErrorSchema, type GateError } from "../../../engine/schemas";
+import { GateErrorSchema, type GateError, type PageSpecV2 } from "../../../engine/schemas";
 import { selectAgentMode, WorkflowAgentPool } from "../../acp/agent";
 import { writeStopFailureReport } from "../failure-report";
 import {
@@ -185,6 +185,7 @@ function failureResult(
 
 function buildPrompt(input: {
   inputData: Input;
+  pageSpec: PageSpecV2;
   task: Task;
   taskPath: string;
   manifestPath?: string;
@@ -192,7 +193,8 @@ function buildPrompt(input: {
   round: number;
   previousResults?: GateResult[];
 }): string {
-  const { inputData, task, taskPath, manifestPath, attempt, round, previousResults } = input;
+  const { inputData, pageSpec, task, taskPath, manifestPath, attempt, round, previousResults } =
+    input;
   const designHint = manifestPath ? ` and ${manifestPath}` : "";
   const failureHistory =
     inputData.gateErrors.length > 0
@@ -225,6 +227,14 @@ function buildPrompt(input: {
         'Do not use status "blocked" for a failed code gate. Keep status "done" and let the engine validate and repair the code.',
         "missingSpec must list only gaps that block this task. Put gaps owned by later tasks (SEO assets, OG image, icons, 404, e2e, audits) in deviations.",
       ];
+  const implicitLandingPage =
+    task.pageId === CANONICAL_INDEX_PAGE_ID &&
+    pageSpec.project.siteType === "landing" &&
+    pageSpec.content.pages.length === 0;
+  const pageResolutionHint =
+    implicitLandingPage && !isAuditorAgent(task.agent)
+      ? 'The landing page is implicit: pageId "index" renders content.sections at "/". Do not report the empty content.pages as missingSpec; the visual gate resolves this page.'
+      : "";
 
   return [
     `Read ${taskPath}${designHint} before editing.`,
@@ -233,6 +243,7 @@ function buildPrompt(input: {
     "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",
     "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
     ...audit,
+    pageResolutionHint,
     ...failureHistory,
     ...repair,
     existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))
@@ -329,6 +340,7 @@ export const implementAndGateStep = createStep({
         const roundHead = await getHeadSha(inputData.worktreePath);
         const prompt = buildPrompt({
           inputData,
+          pageSpec: normalized.data,
           task,
           taskPath,
           manifestPath,
