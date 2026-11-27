@@ -312,7 +312,7 @@ When `integrations.sanity` is present, the site also owns a prerendered editoria
 To connect the Studio once real credentials exist:
 
 1. Create the Sanity project and dataset, then set `SANITY_PROJECT_ID` and `SANITY_DATASET` (and `SANITY_API_VERSION` if it differs from the PageSpec) in the deployment environment. Set them locally in `.env` for `npm run dev`.
-2. Add the site origin, for example `https://lumestudio.mevangelista.com`, to the Sanity project's CORS origins so the browser Studio can authenticate.
+2. Add the site origin, for example `https://your-domain.com`, to the Sanity project's CORS origins so the browser Studio can authenticate.
 3. Set `SANITY_READ_TOKEN` when the dataset is private. It stays server-side; the Studio never receives it.
 4. Open `/admin`, publish the single `siteCopy` document and upload any supporting images. Missing or cleared values keep the PageSpec default.
 

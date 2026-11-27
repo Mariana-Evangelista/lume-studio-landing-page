@@ -6,10 +6,10 @@ import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with {
 const RULES = [
   "## Project",
   "",
-  "- id: lume-studio",
-  "- name: Lume Studio - Pilates",
+  "- id: acme-studio",
+  "- name: Acme Studio",
   "- siteType: landing",
-  "- baseUrl: https://lumestudio.mevangelista.com",
+  "- baseUrl: https://studio.example.com",
   "",
   "## Locales",
   "",
@@ -22,9 +22,9 @@ const RULES = [
   "",
   "## SEO",
   "",
-  "- title: Lume Studio - Pilates",
-  "- description: Pilates that meets you where you are.",
-  "- canonical: https://lumestudio.mevangelista.com",
+  "- title: Acme Studio",
+  "- description: A sample studio site.",
+  "- canonical: https://studio.example.com",
   "- robots: noindex,follow",
   "",
   "## Libraries",
@@ -53,18 +53,18 @@ describe("parseRulesFacts", () => {
   it("reads project, locale, route, SEO, library, deployment and acceptance facts", () => {
     expect(parseRulesFacts(RULES)).toEqual({
       project: {
-        id: "lume-studio",
-        name: "Lume Studio - Pilates",
+        id: "acme-studio",
+        name: "Acme Studio",
         siteType: "landing",
-        baseUrl: "https://lumestudio.mevangelista.com",
+        baseUrl: "https://studio.example.com",
         defaultLocale: "en",
         locales: ["en"],
       },
       routes: ["/"],
       seo: {
-        title: "Lume Studio - Pilates",
-        description: "Pilates that meets you where you are.",
-        canonical: "https://lumestudio.mevangelista.com",
+        title: "Acme Studio",
+        description: "A sample studio site.",
+        canonical: "https://studio.example.com",
         robots: "noindex,follow",
       },
       libraries: {
@@ -95,9 +95,9 @@ describe("applyRulesFacts", () => {
     const result = applyRulesFacts(input, parseRulesFacts(RULES));
 
     expect(result.project).toMatchObject({
-      id: "lume-studio",
-      name: "Lume Studio - Pilates",
-      baseUrl: "https://lumestudio.mevangelista.com",
+      id: "acme-studio",
+      name: "Acme Studio",
+      baseUrl: "https://studio.example.com",
       defaultLocale: "en",
       locales: ["en"],
     });
