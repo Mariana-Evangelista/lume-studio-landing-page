@@ -231,8 +231,7 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
     generated: [...GENERATED_OUTPUTS],
-    fonts:
-      pageSpec.designReference.type === "prototype" ? pageSpec.designReference.fonts : [],
+    fonts: pageSpec.designReference.type === "prototype" ? pageSpec.designReference.fonts : [],
     missingSpecScope:
       "List only inputs or evidence that block this task. Record gaps owned by later tasks in deviations.",
     copyPath:
@@ -298,8 +297,7 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
 }
 
 export type AuditorHandoffResult =
-  | { success: true; handoff: Handoff; path: string }
-  | { success: false; error: string };
+  { success: true; handoff: Handoff; path: string } | { success: false; error: string };
 
 /**
  * Auditors only write `.workflow/<role>-report.json`. The engine derives the
@@ -340,10 +338,14 @@ export async function ensureAgentWorkspace(
 ): Promise<void> {
   const target = join(worktreePath, ".opencode");
   await mkdir(target, { recursive: true });
-  await cp(join(sourceRoot, ".opencode", "agents"), join(target, "agents"), {
-    recursive: true,
-    force: true,
-  });
+  const agentsTarget = join(target, "agents");
+  const agentsSource = join(sourceRoot, ".opencode", "agents");
+  if (existsSync(agentsSource) && !existsSync(agentsTarget)) {
+    await cp(agentsSource, agentsTarget, {
+      recursive: true,
+      force: true,
+    });
+  }
 
   const requested = new Set([
     "prototype-to-astro",
@@ -354,8 +356,9 @@ export async function ensureAgentWorkspace(
   for (const skill of requested) {
     if (!/^[a-z0-9-]+$/.test(skill)) continue;
     const source = join(sourceRoot, ".opencode", "skills", skill);
-    if (!existsSync(source)) continue;
-    await cp(source, join(target, "skills", skill), {
+    const destination = join(target, "skills", skill);
+    if (!existsSync(source) || existsSync(destination)) continue;
+    await cp(source, destination, {
       recursive: true,
       force: true,
     });
