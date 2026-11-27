@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeBranchName, resolveBaseRef } from "../../../../src/engine/git/base-ref";
-import {
-  createTempRepo,
-  setOriginHead,
-  setRemoteRef,
-  type TempRepo,
-} from "./helpers";
+import { createTempRepo, setOriginHead, setRemoteRef, type TempRepo } from "./helpers";
 
 const repos: TempRepo[] = [];
 
@@ -34,6 +29,22 @@ describe("resolveBaseRef", () => {
       ref: "origin/develop",
       branch: "develop",
       source: "env",
+    });
+  });
+
+  it("maps a local BASE_REF to its origin branch", async () => {
+    const { root } = await repo();
+    await setRemoteRef(root, "main");
+
+    const base = await resolveBaseRef({
+      repoRoot: root,
+      env: { BASE_REF: "main" },
+    });
+
+    expect(base).toEqual({
+      ref: "origin/main",
+      branch: "main",
+      source: "remote",
     });
   });
 
@@ -79,9 +90,9 @@ describe("resolveBaseRef", () => {
   it("fails clearly when no base ref can be resolved", async () => {
     const { root } = await repo("feature");
 
-    await expect(
-      resolveBaseRef({ repoRoot: root, env: {} }),
-    ).rejects.toThrow(/Unable to resolve the base ref/i);
+    await expect(resolveBaseRef({ repoRoot: root, env: {} })).rejects.toThrow(
+      /Unable to resolve the base ref/i,
+    );
   });
 
   it("normalizes remote and refs prefixes", () => {

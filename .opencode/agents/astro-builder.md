@@ -178,7 +178,7 @@ Implement only the files owned by the current task. Read `.workflow/task.json` a
 - Multi-locale projects use `src/i18n` only for routing and locale resolution; copy stays in `src/static-data/<locale>`.
 - Never run git. Never edit package/config/prototype/page-spec/engine/Mastra/OpenSpec files.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
-- Run `npm run format`, then `npm run check:code-quality` before writing the handoff. The quality gate prints the canonical class to use for each arbitrary value.
-- Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items before optional cleanup. Reserve enough steps for the handoff, and write it immediately if you are close to the step limit.
+- Run `npm run format`, `npm run lint`, `npm run typecheck`, `npm run build` and `npm run check:code-quality` when the task needs them, before writing the handoff. `npm run` is allowed; do not infer that shell is unavailable from a denied `echo`, `true` or `Get-ChildItem` probe. The quality gate prints the canonical class to use for each arbitrary value.
+- Write `.workflow/handoff.json` with status, files changed, verification commands, deviations and missing spec items as the final action. After writing it, make no more tool calls and stop. Reserve enough steps for the handoff.
 - `missingSpec` is only for inputs that block this task. Put gaps owned by later tasks (OG image, icons, robots, sitemap, 404, e2e, audits) in `deviations`.
 - If blocked, set `status: "blocked"` and explain; do not guess.

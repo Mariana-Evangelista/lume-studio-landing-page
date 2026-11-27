@@ -47,21 +47,15 @@ function createBaseRef(ref: string, source: BaseRefSource): BaseRef {
 /**
  * Resolves the branch a task worktree should start from.
  *
- * Priority: `BASE_REF`, `origin/HEAD`, `origin/main`, `origin/master`,
- * local `main`, local `master`. The explicit failure keeps the workflow from
- * silently branching from whatever branch happens to be checked out.
+ * Priority: `BASE_REF` (preferring its `origin/<branch>` when available),
+ * `origin/HEAD`, `origin/main`, `origin/master`, local `main`, local `master`.
+ * The explicit failure keeps the workflow from silently branching from
+ * whatever branch happens to be checked out.
  */
-export async function resolveBaseRef(
-  options: ResolveBaseRefOptions = {},
-): Promise<BaseRef> {
+export async function resolveBaseRef(options: ResolveBaseRefOptions = {}): Promise<BaseRef> {
   const repoRoot = options.repoRoot ?? process.cwd();
   const env = options.env ?? process.env;
   const git = options.git ?? defaultGit;
-
-  const envRef = env.BASE_REF?.trim();
-  if (envRef) {
-    return createBaseRef(envRef, "env");
-  }
 
   const run = async (args: string[]): Promise<string | null> => {
     try {
@@ -72,11 +66,21 @@ export async function resolveBaseRef(
     }
   };
 
-  const originHead = await run([
-    "symbolic-ref",
-    "--short",
-    "refs/remotes/origin/HEAD",
-  ]);
+  const envRef = env.BASE_REF?.trim();
+  if (envRef) {
+    const isExplicitRemote = /^(origin|refs\/remotes)\//.test(envRef);
+    const isCommit = /^[0-9a-f]{7,40}$/i.test(envRef);
+    if (!isExplicitRemote && !isCommit) {
+      const branch = normalizeBranchName(envRef);
+      const remote = await run(["rev-parse", "--verify", "--quiet", `origin/${branch}^{commit}`]);
+      if (remote) {
+        return createBaseRef(`origin/${branch}`, "remote");
+      }
+    }
+    return createBaseRef(envRef, "env");
+  }
+
+  const originHead = await run(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
   if (originHead) {
     return createBaseRef(originHead, "origin-head");
   }

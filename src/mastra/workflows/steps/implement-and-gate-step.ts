@@ -222,10 +222,12 @@ function buildPrompt(input: {
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
-        "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as soon as the implementation is complete, before any optional cleanup.",
+        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
+        "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as the final action. After writing it, make no more tool calls and stop so the engine can validate the commit.",
         'If a required current-task input is missing, set status "blocked" and list it in missingSpec.',
         'Do not use status "blocked" for a failed code gate. Keep status "done" and let the engine validate and repair the code.',
         "missingSpec must list only gaps that block this task. Put gaps owned by later tasks (SEO assets, OG image, icons, 404, e2e, audits) in deviations.",
+        "Copy prototype assets into owned product folders with read/write. Never import or reference prototype/ at runtime.",
       ];
   const implicitLandingPage =
     task.pageId === CANONICAL_INDEX_PAGE_ID &&
@@ -354,20 +356,10 @@ export const implementAndGateStep = createStep({
           previousResults,
         });
 
+        let maxStepReached = false;
         try {
           const response = await agent.generate(prompt);
-          if (/Maximum steps for this agent/i.test(agentResponseText(response))) {
-            const failure = await recordFailure(
-              inputData,
-              attempt,
-              "agent-step-limit",
-              "agent.generate",
-              new Error("The agent reached its maximum step limit before completing the handoff."),
-              "engine",
-            );
-            await recordStopFailure(inputData, attempt, round, failure, commitSha);
-            return failureResult(inputData, attempt, failure, commitSha);
-          }
+          maxStepReached = /Maximum steps for this agent/i.test(agentResponseText(response));
         } catch (error) {
           const failure = await recordFailure(inputData, attempt, "agent", task.agent, error);
           await recordStopFailure(inputData, attempt, round, failure, commitSha);
@@ -392,16 +384,33 @@ export const implementAndGateStep = createStep({
 
         const handoff = await readHandoff(inputData.worktreePath);
         if (!handoff.success) {
-          const failure = await recordFailure(
-            inputData,
-            attempt,
-            "handoff",
-            "readHandoff",
-            handoff.error,
-            "workflow",
-          );
+          const failure = maxStepReached
+            ? await recordFailure(
+                inputData,
+                attempt,
+                "agent-step-limit",
+                "agent.generate",
+                new Error(
+                  "The agent reached its maximum step limit before completing the handoff.",
+                ),
+                "engine",
+              )
+            : await recordFailure(
+                inputData,
+                attempt,
+                "handoff",
+                "readHandoff",
+                handoff.error,
+                "workflow",
+              );
           await recordStopFailure(inputData, attempt, round, failure, commitSha);
           return failureResult(inputData, attempt, failure, commitSha);
+        }
+
+        if (maxStepReached) {
+          console.warn(
+            `⚠️ [implement-and-gate] The agent reached its step limit after writing a handoff; continuing with the handoff and engine gates.`,
+          );
         }
 
         const partition = partitionMissingSpec(task, handoff.data.missingSpec, normalized.data);

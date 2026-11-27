@@ -148,6 +148,42 @@ export async function checkRepositoryPreflight(
     return { errors, warnings };
   }
 
+  const localHead = await tryGit(
+    git,
+    ["rev-parse", "--verify", `refs/heads/${baseRef.branch}^{commit}`],
+    cwd,
+  );
+  const remoteHead = await tryGit(
+    git,
+    ["rev-parse", "--verify", `origin/${baseRef.branch}^{commit}`],
+    cwd,
+  );
+
+  if (localHead && remoteHead && localHead !== remoteHead) {
+    const mergeBase = await tryGit(git, ["merge-base", localHead, remoteHead], cwd);
+    if (mergeBase === localHead) {
+      errors.push({
+        code: "base_branch_behind",
+        message: `Local branch "${baseRef.branch}" is behind origin/${baseRef.branch}.`,
+        detail: `Fast-forward the local branch before engine:run: git pull --ff-only origin ${baseRef.branch}.`,
+      });
+    } else if (mergeBase === remoteHead) {
+      warnings.push({
+        code: "base_branch_ahead",
+        message: `Local branch "${baseRef.branch}" has commits that are not on origin yet.`,
+        detail:
+          "The worktree starts from origin, so push the local commits before running to include them.",
+      });
+    } else {
+      errors.push({
+        code: "base_branch_diverged",
+        message: `Local branch "${baseRef.branch}" has diverged from origin/${baseRef.branch}.`,
+        detail:
+          "Reconcile the branches explicitly before engine:run; the workflow will not guess a stale base.",
+      });
+    }
+  }
+
   const commit = await tryGit(git, ["rev-parse", "--verify", `${baseRef.ref}^{commit}`], cwd);
   if (commit === null) {
     errors.push({

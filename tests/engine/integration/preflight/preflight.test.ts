@@ -186,6 +186,50 @@ describe("runEnginePreflight", () => {
     expect(result.errors.some((error) => error.code === "gh_auth_missing")).toBe(true);
   });
 
+  it("fails when the local base branch is behind origin", async () => {
+    const repo = await createValidRepo();
+    const localBase = await git(repo.root, ["rev-parse", "HEAD"]);
+    await writeFile(join(repo.root, "origin-ahead.txt"), "origin\n");
+    await commitAll(repo.root, "origin ahead");
+    const remoteHead = await git(repo.root, ["rev-parse", "HEAD"]);
+    await git(repo.root, ["update-ref", "refs/remotes/origin/main", remoteHead]);
+    await git(repo.root, ["reset", "--hard", localBase]);
+
+    const result = await runEnginePreflight({
+      cwd: repo.root,
+      env: {},
+      checkGhAuth: ghAuthenticated,
+    });
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors.some((error) => error.code === "base_branch_behind")).toBe(true);
+  });
+
+  it("fails when the local base branch has diverged from origin", async () => {
+    const repo = await createValidRepo();
+    const base = await git(repo.root, ["rev-parse", "HEAD"]);
+    await writeFile(join(repo.root, "local.txt"), "local\n");
+    await commitAll(repo.root, "local work");
+    const localHead = await git(repo.root, ["rev-parse", "HEAD"]);
+    await git(repo.root, ["reset", "--hard", base]);
+    await writeFile(join(repo.root, "remote.txt"), "remote\n");
+    await commitAll(repo.root, "remote work");
+    const remoteHead = await git(repo.root, ["rev-parse", "HEAD"]);
+    await git(repo.root, ["update-ref", "refs/remotes/origin/main", remoteHead]);
+    await git(repo.root, ["reset", "--hard", localHead]);
+
+    const result = await runEnginePreflight({
+      cwd: repo.root,
+      env: {},
+      checkGhAuth: ghAuthenticated,
+    });
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors.some((error) => error.code === "base_branch_diverged")).toBe(true);
+  });
+
   it("fails when the base ref cannot be resolved", async () => {
     const repo = await createRepo("feature");
     await installPrototype(repo.root);

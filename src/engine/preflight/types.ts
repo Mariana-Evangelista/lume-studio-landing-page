@@ -10,6 +10,7 @@ export type PreflightError = {
 export type PreflightWarning = {
   code: string;
   message: string;
+  detail?: string;
 };
 
 export type PreflightFailure = {
