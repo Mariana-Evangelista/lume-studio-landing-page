@@ -93,6 +93,15 @@ export const openPrStep = createStep({
     const prAdapter = getPrAdapter();
     const repo = getTaskRunRepository();
 
+    const markFailed = (summary: string, source = inputData.failureSource) => {
+      repo.updateStatus(inputData.runId, "failed", {
+        attempts: inputData.attempts,
+        lastError: summary,
+        failureSource: source,
+        failureHistory: inputData.gateErrors,
+      });
+    };
+
     if (resumeData) {
       const taskRun = repo.findById(inputData.runId);
       if (!taskRun?.pullRequestNumber || !taskRun?.pullRequestUrl) {
@@ -151,12 +160,7 @@ export const openPrStep = createStep({
           ? `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
           : `Workflow failure after ${inputData.attempts} attempt(s). No pull request was created because the workflow stopped before review. Inspect the failure report before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`;
 
-      repo.updateStatus(inputData.runId, "failed", {
-        attempts: inputData.attempts,
-        lastError: inputData.gateError,
-        failureSource: source,
-        failureHistory: inputData.gateErrors,
-      });
+      markFailed(inputData.gateError, source);
 
       if (source === "engine") {
         throw new EngineFailureError({
@@ -209,12 +213,7 @@ export const openPrStep = createStep({
         }
       } catch (error) {
         const summary = `Could not compare the branch with "${inputData.baseBranch}": ${(error as Error).message}`;
-        repo.updateStatus(inputData.runId, "failed", {
-          attempts: inputData.attempts,
-          lastError: inputData.gateError ?? summary,
-          failureSource: "engine",
-          failureHistory: inputData.gateErrors,
-        });
+        markFailed(inputData.gateError ?? summary, "engine");
         throw new EngineFailureError({ gate: "git", summary, cause: error });
       }
     }
@@ -223,12 +222,7 @@ export const openPrStep = createStep({
       const summary =
         inputData.gateError ??
         "No commit was produced. A pull request cannot be created from an unchanged branch.";
-      repo.updateStatus(inputData.runId, "failed", {
-        attempts: inputData.attempts,
-        lastError: summary,
-        failureSource: inputData.failureSource,
-        failureHistory: inputData.gateErrors,
-      });
+      markFailed(summary);
       throw new Error(
         `No pull request was created because the task produced no commit. The worktree and branch were kept for inspection.\n\n${summary}`,
       );
@@ -247,22 +241,12 @@ export const openPrStep = createStep({
       }
     } catch (error) {
       if ((error as Error).message.includes("has no commits ahead")) {
-        repo.updateStatus(inputData.runId, "failed", {
-          attempts: inputData.attempts,
-          lastError: inputData.gateError ?? (error as Error).message,
-          failureSource: inputData.failureSource,
-          failureHistory: inputData.gateErrors,
-        });
+        markFailed(inputData.gateError ?? (error as Error).message);
         throw error;
       }
 
       const summary = `Could not compare the branch with "${inputData.baseBranch}": ${(error as Error).message}`;
-      repo.updateStatus(inputData.runId, "failed", {
-        attempts: inputData.attempts,
-        lastError: inputData.gateError ?? summary,
-        failureSource: "engine",
-        failureHistory: inputData.gateErrors,
-      });
+      markFailed(inputData.gateError ?? summary, "engine");
       throw new EngineFailureError({ gate: "git", summary, cause: error });
     }
 
@@ -273,12 +257,7 @@ export const openPrStep = createStep({
       });
     } catch (error) {
       const summary = `Could not push branch "${inputData.branch}" to origin: ${(error as Error).message}`;
-      repo.updateStatus(inputData.runId, "failed", {
-        attempts: inputData.attempts,
-        lastError: inputData.gateError ?? summary,
-        failureSource: "engine",
-        failureHistory: inputData.gateErrors,
-      });
+      markFailed(inputData.gateError ?? summary, "engine");
       throw new EngineFailureError({ gate: "git", summary, cause: error });
     }
 
@@ -297,12 +276,7 @@ export const openPrStep = createStep({
       }
     } catch (error) {
       const summary = `The pushed branch could not be verified: ${(error as Error).message}`;
-      repo.updateStatus(inputData.runId, "failed", {
-        attempts: inputData.attempts,
-        lastError: inputData.gateError ?? summary,
-        failureSource: "engine",
-        failureHistory: inputData.gateErrors,
-      });
+      markFailed(inputData.gateError ?? summary, "engine");
       throw new EngineFailureError({ gate: "git", summary, cause: error });
     }
 

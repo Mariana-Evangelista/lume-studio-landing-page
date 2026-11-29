@@ -113,29 +113,36 @@ async function runCommandGate(
   }
 }
 
-async function scanCodeGate(worktreePath: string, allowedLibraries: string[]): Promise<GateResult> {
+async function runScanGate<T>(options: {
+  gate: string;
+  command: string;
+  run: () => Promise<T>;
+  passed: (value: T) => boolean;
+  passedSummary: (value: T) => string;
+  failedSummary: (value: T) => string;
+}): Promise<GateResult> {
   try {
-    const violations = await scanCode(worktreePath, allowedLibraries);
-    if (violations.length === 0) {
+    const value = await options.run();
+    if (options.passed(value)) {
       return {
-        gate: "code-quality",
-        command: "scanCode",
+        gate: options.gate,
+        command: options.command,
         status: "passed",
-        summary: "Product imports and code quality passed.",
+        summary: options.passedSummary(value),
       };
     }
     return {
-      gate: "code-quality",
-      command: "scanCode",
+      gate: options.gate,
+      command: options.command,
       status: "failed",
-      summary: `Code quality gate failed: ${JSON.stringify(violations)}`,
+      summary: options.failedSummary(value),
       source: "code",
     };
   } catch (error) {
     const output = errorOutput(error);
     return {
-      gate: "code-quality",
-      command: "scanCode",
+      gate: options.gate,
+      command: options.command,
       status: "failed",
       summary: output.message,
       stdout: output.stdout,
@@ -145,68 +152,38 @@ async function scanCodeGate(worktreePath: string, allowedLibraries: string[]): P
   }
 }
 
-async function scanSeoGate(worktreePath: string, pageSpec: PageSpecV2): Promise<GateResult> {
-  try {
-    const violations = await scanSeo(worktreePath, pageSpec);
-    if (violations.length === 0) {
-      return {
-        gate: "seo",
-        command: "scanSeo",
-        status: "passed",
-        summary: "SEO gate passed.",
-      };
-    }
-    return {
-      gate: "seo",
-      command: "scanSeo",
-      status: "failed",
-      summary: `SEO gate failed: ${JSON.stringify(violations)}`,
-      source: "code",
-    };
-  } catch (error) {
-    const output = errorOutput(error);
-    return {
-      gate: "seo",
-      command: "scanSeo",
-      status: "failed",
-      summary: output.message,
-      stdout: output.stdout,
-      stderr: output.stderr,
-      source: "engine",
-    };
-  }
+function scanCodeGate(worktreePath: string, allowedLibraries: string[]): Promise<GateResult> {
+  return runScanGate({
+    gate: "code-quality",
+    command: "scanCode",
+    run: () => scanCode(worktreePath, allowedLibraries),
+    passed: (violations) => violations.length === 0,
+    passedSummary: () => "Product imports and code quality passed.",
+    failedSummary: (violations) => `Code quality gate failed: ${JSON.stringify(violations)}`,
+  });
 }
 
-async function scanAiTraceGate(worktreePath: string, pageSpec: PageSpecV2): Promise<GateResult> {
-  try {
-    const result = await scanAiTraces(worktreePath, pageSpec);
-    if (result.findings.length === 0) {
-      return {
-        gate: "ai-trace",
-        command: "scanAiTraces",
-        status: "passed",
-        summary: `AI trace gate passed for ${result.scanned.length} product files.`,
-      };
-    }
-    return {
-      gate: "ai-trace",
-      command: "scanAiTraces",
-      status: "failed",
-      summary: `AI trace gate failed: ${JSON.stringify(result.findings)}`,
-      source: "code",
-    };
-  } catch (error) {
-    const output = errorOutput(error);
-    return {
-      gate: "ai-trace",
-      command: "scanAiTraces",
-      status: "failed",
-      summary: output.message,
-      stdout: output.stdout,
-      stderr: output.stderr,
-      source: "engine",
-    };
-  }
+function scanSeoGate(worktreePath: string, pageSpec: PageSpecV2): Promise<GateResult> {
+  return runScanGate({
+    gate: "seo",
+    command: "scanSeo",
+    run: () => scanSeo(worktreePath, pageSpec),
+    passed: (violations) => violations.length === 0,
+    passedSummary: () => "SEO gate passed.",
+    failedSummary: (violations) => `SEO gate failed: ${JSON.stringify(violations)}`,
+  });
+}
+
+function scanAiTraceGate(worktreePath: string, pageSpec: PageSpecV2): Promise<GateResult> {
+  return runScanGate({
+    gate: "ai-trace",
+    command: "scanAiTraces",
+    run: () => scanAiTraces(worktreePath, pageSpec),
+    passed: (result) => result.findings.length === 0,
+    passedSummary: (result) =>
+      `AI trace gate passed for ${result.scanned.length} product files.`,
+    failedSummary: (result) => `AI trace gate failed: ${JSON.stringify(result.findings)}`,
+  });
 }
 
 export async function runStaticGates(

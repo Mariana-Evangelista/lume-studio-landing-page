@@ -1,9 +1,8 @@
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
-import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { getMergeCommitSha } from "../../../engine/git/get-merge-commit-sha";
-import { cleanupWorktree } from "../../../engine/lifecycles/cleanup-worktree";
+import { cleanupRunWorktree } from "./cleanup-run";
 import type { PullRequestAdapter } from "../../../engine/adapters/pr-adapter";
 import type { TaskRunRepository } from "../../../engine/persistence/task-run-repository";
 
@@ -172,13 +171,7 @@ export const verifyMergeStep = createStep({
       prAdapter: getPrAdapter(),
       repo,
       getMergeSha: getMergeCommitSha,
-      cleanup: async (runId) => {
-        const { adapter } = await createWorktreeAdapter();
-        await cleanupWorktree(runId, adapter, repo, {
-          preserveLogs: process.env.WORKFLOW_PRESERVE_ARTIFACTS !== "false",
-          artifactsDir: process.env.WORKFLOW_ARTIFACTS_DIR ?? "data/artifacts",
-        });
-      },
+      cleanup: cleanupRunWorktree,
     });
 
     if (result.status === "not-merged") {

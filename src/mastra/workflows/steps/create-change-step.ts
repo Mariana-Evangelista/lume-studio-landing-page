@@ -8,13 +8,13 @@ import { z } from "zod";
 import { EngineFailureError } from "../../../engine/failures/failure";
 import { restoreArchivedChange } from "../../../engine/lifecycles/openspec-change";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
+import { buildTaskPlan } from "../../../engine/planner/task-plan";
 import {
   reconcileTaskPlan,
   validateTaskPlanAgainstSpec,
 } from "../../../engine/planner/task-plan-validation";
 import { persistTaskState, readTasksFile, writeTasksFile, writeTasksMarkdown } from "../tasks";
 import { planDesignManifests } from "./design-manifest-plan";
-import { planTasks } from "./spec-planner-plan";
 
 const execAsync = promisify(exec);
 
@@ -62,7 +62,7 @@ export const createChangeStep = createStep({
       }
     }
 
-    const expectedTasks = await planTasks(spec, changeId);
+    const expectedTasks = buildTaskPlan(spec, changeId);
     const structuralIssues = validateTaskPlanAgainstSpec(spec, expectedTasks);
     if (structuralIssues.length > 0) {
       throw new EngineFailureError({

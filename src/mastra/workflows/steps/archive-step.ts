@@ -1,20 +1,19 @@
 import { createStep } from "@mastra/core/workflows";
 import { exec } from "node:child_process";
 import { promisify } from "node:util";
-import { access, readFile } from "node:fs/promises";
-import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
-import { cleanupWorktree } from "../../../engine/lifecycles/cleanup-worktree";
+import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { constants } from "node:fs";
 import { z } from "zod";
 import { getTaskRunRepository } from "../../../engine/registry";
+import { readTasksFile } from "../tasks";
+import { cleanupRunWorktree } from "./cleanup-run";
 
 const execAsync = promisify(exec);
 
-async function cleanupRunWorktree(runId: string): Promise<void> {
+async function cleanupRunWorktreeSafely(runId: string): Promise<void> {
   try {
-    const { adapter } = await createWorktreeAdapter();
-    await cleanupWorktree(runId, adapter, getTaskRunRepository());
+    await cleanupRunWorktree(runId);
   } catch (error: unknown) {
     console.warn(`⚠️ Worktree cleanup failed for ${runId}: ${(error as Error).message}`);
   }
@@ -49,21 +48,25 @@ export const archiveStep = createStep({
     }
 
     const changePath = join(process.cwd(), "openspec", "changes", run.changeId);
-    const tasksPath = join(changePath, "tasks.md");
 
     try {
       let hasPendingTasks = false;
       try {
-        const content = await readFile(tasksPath, "utf-8");
-        hasPendingTasks = /^[-*]\s+\[\s*\]/m.test(content);
-      } catch {
-        hasPendingTasks = false;
+        const tasks = await readTasksFile(changePath);
+        hasPendingTasks = tasks.tasks.some((task) => task.status !== "done");
+      } catch (error: unknown) {
+        hasPendingTasks = true;
+        console.warn(
+          `⚠️ [archive] Could not read tasks for "${run.changeId}": ${(error as Error).message}`,
+        );
       }
 
       if (hasPendingTasks) {
-        console.warn(`⏭️ [archive] Ainda há tasks pendentes. O arquivamento será feito apenas na última task.`);
+        console.warn(
+          `⏭️ [archive] Pending tasks remain. Archiving will run after the final task.`,
+        );
         repo.updateStatus(inputData.runId, "completed", { commitSha: inputData.commitSha });
-        await cleanupRunWorktree(inputData.runId);
+        await cleanupRunWorktreeSafely(inputData.runId);
         return {
           runId: inputData.runId,
           status: "completed" as const,
@@ -76,7 +79,6 @@ export const archiveStep = createStep({
         cwd: process.cwd(),
       });
       console.warn(`✅ [archive] Change "${run.changeId}" archived.`);
-
     } catch (err) {
       const error = err as NodeJS.ErrnoException;
       if (error.code === "ENOENT") {
@@ -89,7 +91,7 @@ export const archiveStep = createStep({
     repo.updateStatus(inputData.runId, "completed", {
       commitSha: inputData.commitSha,
     });
-    await cleanupRunWorktree(inputData.runId);
+    await cleanupRunWorktreeSafely(inputData.runId);
 
     return {
       runId: inputData.runId,

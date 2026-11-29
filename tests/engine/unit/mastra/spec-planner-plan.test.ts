@@ -5,7 +5,6 @@ import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-
 import { EngineFailureError } from "../../../../src/engine/failures/failure";
 import type { PageSpecV2 } from "../../../../src/engine/schemas";
 import { buildTaskPlan } from "../../../../src/engine/planner/task-plan";
-import { planTasks } from "../../../../src/mastra/workflows/steps/spec-planner-plan";
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 
 const CHANGE_ID = "add-acme-landing";
@@ -184,14 +183,5 @@ describe("buildTaskPlan", () => {
 
     expect(() => buildTaskPlan(broken, CHANGE_ID)).toThrow(EngineFailureError);
     expect(() => buildTaskPlan(broken, CHANGE_ID)).toThrow(/no copyKey and no inline copy/);
-  });
-});
-
-describe("planTasks", () => {
-  it("uses the deterministic planner", async () => {
-    const tasks = await planTasks(spec(), CHANGE_ID);
-
-    expect(tasks.tasks[0]?.id).toBe("01-foundation");
-    expect(tasks.tasks.every((task) => task.status === "pending")).toBe(true);
   });
 });
