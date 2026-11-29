@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorktreeAdapter } from "../adapters/worktree-adapter";
 import type { TaskRunRepository } from "../persistence/task-run-repository";
@@ -11,6 +11,56 @@ export type CleanupOptions = {
 
 /** Statuses that are safe to clean: the PR has merged or the task completed. */
 const CLEANUP_READY_STATUSES = new Set(["merged", "completed"]);
+
+const REMOVE_ATTEMPTS = 5;
+const REMOVE_RETRY_DELAY_MS = 500;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function removeWorktreeDirectory(worktreePath: string): Promise<void> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt += 1) {
+    try {
+      await rm(worktreePath, {
+        recursive: true,
+        force: true,
+        maxRetries: 3,
+        retryDelay: 200,
+      });
+      return;
+    } catch (error: unknown) {
+      lastError = error;
+      if (attempt < REMOVE_ATTEMPTS) {
+        await wait(REMOVE_RETRY_DELAY_MS * attempt);
+      }
+    }
+  }
+
+  const quarantinePath = `${worktreePath}.delete-${Date.now()}`;
+  try {
+    await rename(worktreePath, quarantinePath);
+  } catch {
+    throw new Error(
+      `Could not remove worktree "${worktreePath}": ${(lastError as Error).message}`,
+    );
+  }
+
+  try {
+    await rm(quarantinePath, {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+      retryDelay: 200,
+    });
+  } catch (error: unknown) {
+    console.warn(
+      `⚠️ Worktree moved to "${quarantinePath}" but could not be deleted: ${(error as Error).message}`,
+    );
+  }
+}
 
 export async function cleanupWorktree(
   runId: string,
@@ -32,6 +82,13 @@ export async function cleanupWorktree(
   }
 
   if (!existsSync(run.worktreePath)) {
+    if (adapter.prune) {
+      try {
+        await adapter.prune();
+      } catch (error: unknown) {
+        console.warn(`⚠️ Failed to prune worktree metadata: ${(error as Error).message}`);
+      }
+    }
     console.warn(`ℹ️ Worktree already removed: ${run.worktreePath}`);
     return;
   }
@@ -67,7 +124,15 @@ export async function cleanupWorktree(
   }
 
   if (existsSync(run.worktreePath)) {
-    await rm(run.worktreePath, { recursive: true, force: true });
+    await removeWorktreeDirectory(run.worktreePath);
+  }
+
+  if (adapter.prune) {
+    try {
+      await adapter.prune();
+    } catch (error: unknown) {
+      console.warn(`⚠️ Failed to prune worktree metadata: ${(error as Error).message}`);
+    }
   }
 
   console.warn(`✅ Removed Worktree: ${run.worktreePath}`);

@@ -14,4 +14,5 @@ export type WorktreeCreateResult = {
 export interface WorktreeAdapter {
   create(input: WorktreeCreateInput): Promise<WorktreeCreateResult>;
   remove(worktreePath: string): Promise<void>;
+  prune?(): Promise<void>;
 }
