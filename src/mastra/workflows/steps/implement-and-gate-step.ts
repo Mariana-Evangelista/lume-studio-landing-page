@@ -651,7 +651,7 @@ export const implementAndGateStep = createStep({
           return {
             ...failureResult(inputData, attempt, recorded, commitSha),
             runtimeValidated,
-            retryable: !visualOnly,
+            retryable: true,
           };
         }
 
