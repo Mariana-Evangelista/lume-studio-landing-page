@@ -19,7 +19,7 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function removeWorktreeDirectory(worktreePath: string): Promise<void> {
+export async function removeWorktreeDirectory(worktreePath: string): Promise<void> {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt += 1) {
@@ -56,8 +56,9 @@ async function removeWorktreeDirectory(worktreePath: string): Promise<void> {
       retryDelay: 200,
     });
   } catch (error: unknown) {
-    console.warn(
-      `⚠️ Worktree moved to "${quarantinePath}" but could not be deleted: ${(error as Error).message}`,
+    throw new Error(
+      `Worktree moved to "${quarantinePath}" but could not be deleted: ${(error as Error).message}`,
+      { cause: error },
     );
   }
 }

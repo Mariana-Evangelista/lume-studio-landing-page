@@ -222,8 +222,9 @@ function buildPrompt(input: {
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
-        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
-        "Write .workflow/handoff.json with status, filesChanged, verification, deviations and missingSpec as the final action. After writing it, make no more tool calls and stop so the engine can validate the commit.",
+        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build, npm run check:imports and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
+        'Write .workflow/handoff.json as the final action with this exact shape: {"taskId":"<id>","status":"done","filesChanged":["<path>"],"verification":[{"command":"npm run check:code-quality","exitCode":0}],"deviations":[],"missingSpec":[]}. Every verification item must include an integer exitCode; only list commands you actually ran. After writing it, make no more tool calls and stop so the engine can validate the commit.',
+        "If this task owns tests/project/visual/*.spec.ts, write a thin Playwright spec using waitForVisualStability from tests/utils/stability.ts. Do not add pixelmatch, pngjs, sharp or any screenshot dependency.",
         'If a required current-task input is missing, set status "blocked" and list it in missingSpec.',
         'Do not use status "blocked" for a failed code gate. Keep status "done" and let the engine validate and repair the code.',
         "missingSpec must list only gaps that block this task. Put gaps owned by later tasks (SEO assets, OG image, icons, 404, e2e, audits) in deviations.",

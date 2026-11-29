@@ -1,6 +1,13 @@
 {
   "tailwindCSS.files.exclude": [
     "**/tests/engine/fixtures/**",
-    "**/prototype/**"
-  ]
+    "**/prototype/**",
+    "**/worktrees/**"
+  ],
+  "files.watcherExclude": {
+    "**/worktrees/**": true
+  },
+  "search.exclude": {
+    "**/worktrees/**": true
+  }
 }

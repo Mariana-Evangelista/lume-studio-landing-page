@@ -52,6 +52,7 @@ export class GitHeadlessAdapter implements WorktreeAdapter {
   async remove(worktreePath: string): Promise<void> {
     try {
       await execFileAsync("git", [
+        "-c", "core.longpaths=true",
         "worktree", "remove", "--force", worktreePath,
       ], { cwd: this.repoRoot });
     } catch (error) {

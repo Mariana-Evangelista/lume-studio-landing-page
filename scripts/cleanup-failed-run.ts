@@ -1,10 +1,11 @@
-import { execFile, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import Database from "better-sqlite3";
+import { GitHeadlessAdapter } from "../src/engine/adapters/git-headless-adapter";
 import type { FailureSource } from "../src/engine/failures/failure";
+import { removeWorktreeDirectory } from "../src/engine/lifecycles/cleanup-worktree";
 import { TaskRunRepository } from "../src/engine/persistence/task-run-repository";
 
 const execFileAsync = promisify(execFile);
@@ -72,36 +73,33 @@ async function closeOpenPullRequest(branch: string, errors: string[]): Promise<v
   if (error) errors.push(`close PR #${number}: ${error}`);
 }
 
-async function removeWorktree(worktreePath: string, errors: string[]): Promise<void> {
-  if (!existsSync(worktreePath)) return;
+async function removeWorktree(worktreePath: string, errors: string[]): Promise<boolean> {
+  if (!existsSync(worktreePath)) return true;
 
-  const removeError = await run("git", ["worktree", "remove", "--force", worktreePath]);
-  if (!removeError) {
-    await run("git", ["worktree", "prune"]);
-    return;
+  const adapter = new GitHeadlessAdapter(process.cwd());
+  try {
+    await adapter.remove(worktreePath);
+  } catch (error) {
+    errors.push(
+      `git worktree remove: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  if (existsSync(worktreePath)) {
+    try {
+      await removeWorktreeDirectory(worktreePath);
+    } catch (error) {
+      errors.push(`remove worktree: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   try {
-    rmSync(worktreePath, { recursive: true, force: true, maxRetries: 3 });
-    await run("git", ["worktree", "prune"]);
-    return;
-  } catch {
-    const empty = mkdtempSync(join(tmpdir(), "cleanup-worktree-"));
-    spawnSync(
-      "robocopy",
-      [empty, worktreePath, "/MIR", "/NFL", "/NDL", "/NJH", "/NJS", "/NC", "/NS", "/NP"],
-      { windowsHide: true, stdio: "ignore" },
-    );
-    try {
-      rmSync(worktreePath, { recursive: true, force: true, maxRetries: 3 });
-    } catch (error) {
-      errors.push(
-        `remove worktree: ${error instanceof Error ? error.message : String(error)}; ${removeError}`,
-      );
-    }
-    rmSync(empty, { recursive: true, force: true });
-    await run("git", ["worktree", "prune"]);
+    await adapter.prune();
+  } catch (error) {
+    errors.push(`prune worktrees: ${error instanceof Error ? error.message : String(error)}`);
   }
+
+  return !existsSync(worktreePath);
 }
 
 async function deleteBranches(branch: string, errors: string[]): Promise<void> {
@@ -172,8 +170,20 @@ export async function cleanupFailedRun(
   let cleaned = false;
 
   if (run) {
+    const worktreeRemoved = await removeWorktree(run.worktreePath, errors);
+    if (!worktreeRemoved) {
+      repo.updateStatus(run.runId, "failed", {
+        lastError: `Cleanup failed: ${errors.join("; ")}`,
+      });
+      repo.close();
+      return {
+        cleaned: false,
+        reason: "The worktree could not be removed; the run was kept for inspection.",
+        errors,
+      };
+    }
+
     await closeOpenPullRequest(run.branch, errors);
-    await removeWorktree(run.worktreePath, errors);
     await deleteBranches(run.branch, errors);
     try {
       repo.delete(run.runId);

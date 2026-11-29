@@ -310,7 +310,12 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
     if (!parsed.success) {
       return {
         success: false,
-        error: `handoff.json is invalid: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
+        error: `handoff.json is invalid: ${parsed.error.issues
+          .map((issue) => {
+            const path = issue.path.length > 0 ? issue.path.join(".") : "handoff";
+            return `${path}: ${issue.message}`;
+          })
+          .join("; ")}`,
       };
     }
     return { success: true, data: parsed.data };
