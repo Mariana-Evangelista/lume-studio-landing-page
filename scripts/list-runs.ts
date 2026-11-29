@@ -1,130 +1,140 @@
 import "dotenv/config";
-import Database from "better-sqlite3";
-import v8 from "node:v8";
+import { existsSync } from "node:fs";
+import { mastra } from "../src/mastra";
+import { TaskRunRepository } from "../src/engine/persistence/task-run-repository";
+import type { TaskRun } from "../src/engine/types/task-run";
 
-interface SnapshotRow {
-  run_id: string;
-  workflow_name: string;
-  created_at: number | string;
-  snapshot: unknown;
-}
-
-interface SnapshotState {
-  status?: string;
+interface SuspendedRun {
+  runId: string;
+  workflowName: string;
+  updatedAt: Date;
+  steps: string[];
+  domainRunId?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function findTaskId(value: unknown): string | null {
-  if (!isRecord(value)) return null;
+function readSnapshot(raw: unknown): Record<string, unknown> | null {
+  let value = raw;
 
-  if (typeof value.taskId === "string" && value.taskId.startsWith("task-")) {
-    return value.taskId;
-  }
-
-  for (const key of Object.keys(value)) {
-    const result = findTaskId(value[key]);
-    if (result) return result;
-  }
-  return null;
-}
-
-function parseSnapshot(raw: unknown): SnapshotState | null {
-  try {
-    let parsed: unknown;
-    if (typeof raw === "string") {
-      parsed = JSON.parse(raw);
-    } else if (Buffer.isBuffer(raw)) {
-      parsed = v8.deserialize(raw);
-    } else if (raw instanceof Uint8Array) {
-      parsed = v8.deserialize(Buffer.from(raw));
-    } else {
-      parsed = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
     }
-
-    if (typeof parsed === "string") {
-      try {
-        const inner = JSON.parse(parsed);
-        return isRecord(inner) ? (inner as SnapshotState) : null;
-      } catch { void 0; }
-    }
-    return isRecord(parsed) ? (parsed as SnapshotState) : null;
-  } catch {
-    return null;
   }
+
+  return isRecord(value) ? value : null;
 }
 
-function formatDate(value: number | string): string {
-  return new Date(value).toLocaleString();
+function readDomainRunId(snapshot: Record<string, unknown>): string | undefined {
+  const context = snapshot.context;
+  if (!isRecord(context)) return undefined;
+
+  const input = context.input;
+  if (!isRecord(input)) return undefined;
+
+  return typeof input.runId === "string" && input.runId.length > 0 ? input.runId : undefined;
 }
 
-async function main(): Promise<void> {
-  const db = new Database("data/mastra.db");
+function readSuspendedSteps(snapshot: Record<string, unknown>): string[] {
+  const paths = snapshot.suspendedPaths;
+  if (!isRecord(paths)) return [];
 
-  let rows: SnapshotRow[];
+  return Object.entries(paths)
+    .filter(([, indexes]) => Array.isArray(indexes) && indexes.length > 0)
+    .map(([step]) => step);
+}
 
-  try {
-    rows = db.prepare(`
-      SELECT
-        run_id,
-        workflow_name,
-        "createdAt" AS created_at,
-        json(snapshot) AS snapshot
-      FROM mastra_workflow_snapshot
-      ORDER BY "createdAt" DESC
-      LIMIT 20
-    `).all() as SnapshotRow[];
-  } catch {
-    console.error("❌ Failed to query the database. Actual schema:\n");
-    const schema = db.prepare("PRAGMA table_info(mastra_workflow_snapshot)").all();
-    console.warn(schema);
-    db.close();
-    return;
-  }
+async function collectSuspendedRuns(): Promise<SuspendedRun[]> {
+  const workflow = mastra.getWorkflow("websites-workflow");
+  const { runs } = await workflow.listWorkflowRuns({ perPage: false });
 
-  if (rows.length === 0) {
-    console.warn("No runs found in the database.");
-    db.close();
-    return;
-  }
+  const suspended: SuspendedRun[] = [];
 
-  console.warn("🛑 Suspended runs found:\n");
+  for (const run of runs) {
+    const snapshot = readSnapshot(run.snapshot);
 
-  let found = 0;
-
-  for (const row of rows) {
-    const snapshot = parseSnapshot(row.snapshot);
     if (!snapshot) {
-      console.warn(`⚠️ Failed to decode the snapshot for run ${row.run_id}`);
+      console.warn(`⚠️ Failed to decode the snapshot for run ${run.runId}`);
       continue;
     }
 
-    const status = snapshot.status ?? "unknown";
-    if (status !== "suspended") continue;
+    if (snapshot.status !== "suspended") continue;
 
-    const taskId = findTaskId(snapshot);
-    if (!taskId) continue;
-
-    found++;
-
-    console.warn(`- Run ID: ${row.run_id}`);
-    console.warn(`  Workflow: ${row.workflow_name}`);
-    console.warn(`  Status: ${status}`);
-    console.warn(`  Date: ${formatDate(row.created_at)}`);
-    console.warn(`  Task ID: ${taskId}`);
-
-    console.warn(`\n  💡 To resume, run:`);
-    console.warn(`  npm run engine:resume ${row.run_id}`);
-    console.warn("");
+    suspended.push({
+      runId: run.runId,
+      workflowName: run.workflowName,
+      updatedAt: new Date(run.updatedAt),
+      steps: readSuspendedSteps(snapshot),
+      domainRunId: readDomainRunId(snapshot),
+    });
   }
 
-  if (found === 0) {
-    console.warn("No suspended runs with valid task IDs were found.");
-  }
-
-  db.close();
+  return suspended.sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
 }
 
-void main();
+function formatTaskRun(task: TaskRun): string[] {
+  const pullRequest = task.pullRequestNumber
+    ? `#${task.pullRequestNumber} ${task.pullRequestUrl ?? ""}`.trim()
+    : "none";
+
+  return [
+    `  Task: ${task.taskId} - ${task.taskTitle}`,
+    `  Change: ${task.changeId}`,
+    `  PR: ${pullRequest}`,
+    `  Task run status: ${task.status}`,
+  ];
+}
+
+function formatMissingTaskRun(domainRunId?: string): string[] {
+  return domainRunId
+    ? [`  Task run: ${domainRunId} (no row in data/task-runs.db)`]
+    : ["  Task run: unknown"];
+}
+
+function formatRun(run: SuspendedRun, task?: TaskRun): string {
+  return [
+    `- Run ID: ${run.runId}`,
+    `  Workflow: ${run.workflowName}`,
+    "  Status: suspended",
+    `  Suspended at: ${run.steps.join(", ") || "unknown"}`,
+    `  Updated: ${run.updatedAt.toLocaleString()}`,
+    ...(task ? formatTaskRun(task) : formatMissingTaskRun(run.domainRunId)),
+    "",
+    "  💡 To resume, run:",
+    `  npm run engine:resume ${run.runId}`,
+  ].join("\n");
+}
+
+async function main(): Promise<void> {
+  const suspendedRuns = await collectSuspendedRuns();
+
+  if (suspendedRuns.length === 0) {
+    console.warn("No suspended runs were found.");
+    return;
+  }
+
+  const dbPath = process.env.TASK_RUN_DB_PATH ?? "data/task-runs.db";
+  const repository = existsSync(dbPath) ? new TaskRunRepository(dbPath) : null;
+
+  try {
+    console.warn("🛑 Suspended runs found:\n");
+
+    for (const run of suspendedRuns) {
+      const task = run.domainRunId ? repository?.findById(run.domainRunId) : undefined;
+      console.warn(formatRun(run, task));
+      console.warn("");
+    }
+  } finally {
+    repository?.close();
+  }
+}
+
+void main().catch((error) => {
+  console.error(`❌ Failed to list workflow runs: ${(error as Error).message}`);
+  process.exitCode = 1;
+});
