@@ -16,6 +16,11 @@ export const runBehaviorGateStep = createStep({
       return inputData;
     }
 
+    if (inputData.runtimeValidated) {
+      console.warn("⏭️ [run-behavior-gate] Skipping: runtime gates already passed in implement-and-gate.");
+      return inputData;
+    }
+
     const task = await readTaskForRun(inputData.changeId, inputData.taskId);
     if (task?.reportOnly) {
       console.warn("⏭️ [run-behavior-gate] Skipping: report-only task.");

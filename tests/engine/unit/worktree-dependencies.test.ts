@@ -41,7 +41,7 @@ describe("worktree dependency bootstrap", () => {
 
     expect(resolveDependencyCommand(worktree)).toEqual({
       command: "npm",
-      args: ["ci", "--no-audit", "--no-fund", "--include=dev"],
+      args: ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
     });
   });
 
@@ -51,7 +51,7 @@ describe("worktree dependency bootstrap", () => {
 
     expect(resolveDependencyCommand(worktree)).toEqual({
       command: "npm",
-      args: ["install", "--no-audit", "--no-fund", "--include=dev"],
+      args: ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
     });
   });
 
@@ -69,7 +69,7 @@ describe("worktree dependency bootstrap", () => {
     expect(calls).toEqual([
       {
         command: "npm",
-        args: ["ci", "--no-audit", "--no-fund", "--include=dev"],
+        args: ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
         cwd: worktree,
       },
     ]);
@@ -87,7 +87,7 @@ describe("worktree dependency bootstrap", () => {
       name: "EngineFailureError",
       source: "engine",
       gate: "dependencies",
-      command: "npm ci --no-audit --no-fund --include=dev",
+      command: "npm ci --no-audit --no-fund --include=dev --prefer-offline",
     });
   });
 

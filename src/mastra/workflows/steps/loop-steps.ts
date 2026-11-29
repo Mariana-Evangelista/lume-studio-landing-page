@@ -137,6 +137,8 @@ export const FinalGateSchema = z.object({
   gateError: z.string().optional(),
   gateErrors: z.array(GateErrorSchema).default([]),
   failureSource: FailureSourceSchema.optional(),
+  runtimeValidated: z.boolean().optional(),
+  retryable: z.boolean().optional(),
   changeId: z.string(),
   taskId: z.string(),
   // Default keeps runs suspended by older builds resumable.
@@ -162,6 +164,8 @@ export const FinalCheckInputSchema = z.object({
   gateError: z.string().optional(),
   gateErrors: z.array(GateErrorSchema).default([]),
   failureSource: FailureSourceSchema.optional(),
+  runtimeValidated: z.boolean().optional(),
+  retryable: z.boolean().optional(),
   commitSha: z.string().optional(),
 });
 
@@ -202,6 +206,8 @@ export const finalCheckStep = createStep({
       gateError: inputData.gateError,
       gateErrors: inputData.gateErrors,
       failureSource: inputData.failureSource,
+      runtimeValidated: inputData.runtimeValidated,
+      retryable: inputData.retryable,
       pageId: inputData.pageId,
       sectionId: inputData.sectionId,
       changeId: inputData.changeId,

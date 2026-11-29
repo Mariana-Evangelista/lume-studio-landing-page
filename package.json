@@ -21,6 +21,8 @@
     "check:integrations": "npx tsx scripts/checks/check-integrations.ts",
     "check:security": "npx tsx scripts/checks/check-security.ts",
     "check:code-quality": "npx tsx scripts/checks/check-code-quality.ts",
+    "check:handoff": "npx tsx scripts/checks/check-handoff.ts",
+    "check:ai-traces": "npx tsx scripts/checks/check-ai-traces.ts",
     "suggest:tailwind": "npx tsx scripts/checks/suggest-tailwind.ts",
     "check:eject-ready": "npx tsx scripts/checks/check-eject-ready.ts",
     "design:verify": "npx tsx scripts/design/verify.ts",
@@ -64,6 +66,7 @@
   "dependencies": {
     "@astrojs/node": "^11.1.9",
     "@astrojs/react": "^7.1.1",
+    "@astrojs/vercel": "^11.0.22",
     "@mastra/acp": "^0.4.3",
     "@mastra/core": "^1.79.0",
     "@mastra/duckdb": "^1.15.0",

@@ -41,6 +41,7 @@ export const websitesWorkflow = createWorkflow({
     implementAndGateStep,
     async ({ inputData }) =>
       !!inputData.gateError &&
+      inputData.retryable !== false &&
       shouldRetryFailure({
         attempts: inputData.attempts,
         failureSource: inputData.failureSource,

@@ -26,7 +26,7 @@ const executeCommand: DependencyExecutor = async (command, args, options) => {
 };
 
 export function resolveDependencyCommand(worktreePath: string): DependencyCommand {
-  const sharedArgs = ["--no-audit", "--no-fund", "--include=dev"];
+  const sharedArgs = ["--no-audit", "--no-fund", "--include=dev", "--prefer-offline"];
   const command = existsSync(join(worktreePath, "package-lock.json")) ? "ci" : "install";
   return { command: "npm", args: [command, ...sharedArgs] };
 }

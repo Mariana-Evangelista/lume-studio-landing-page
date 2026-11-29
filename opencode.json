@@ -12,7 +12,7 @@
     { "action": "skill", "resource": "*", "effect": "deny" }
   ],
   "compaction": { "auto": true },
-  "acp": { "max_file_read_lines": 100, "send_diff_only": true },
+  "acp": { "max_file_read_lines": 250, "send_diff_only": true },
   "watcher": {
     "ignore": [
       "node_modules/**",

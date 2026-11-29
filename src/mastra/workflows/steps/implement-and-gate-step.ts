@@ -43,6 +43,12 @@ import { selectDesignManifestPath } from "./visual-gate-plan";
 
 const agentPool = new WorkflowAgentPool();
 const MAX_REPAIR_ROUNDS = 1;
+const MAX_VISUAL_REPAIR_ROUNDS = 2;
+
+function isVisualOnlyFailure(results: GateResult[]): boolean {
+  const failed = failedGateResults(results);
+  return failed.length > 0 && failed.every((result) => result.gate === "visual");
+}
 
 const inputSchema = z.object({
   runId: z.string(),
@@ -61,11 +67,15 @@ const inputSchema = z.object({
   gateError: z.string().optional(),
   gateErrors: z.array(GateErrorSchema).default([]),
   failureSource: FailureSourceSchema.optional(),
+  runtimeValidated: z.boolean().optional(),
+  retryable: z.boolean().optional(),
 });
 
 const outputSchema = inputSchema.extend({
   attempts: z.number(),
   commitSha: z.string().optional(),
+  runtimeValidated: z.boolean().optional(),
+  retryable: z.boolean().optional(),
 });
 
 type Input = z.infer<typeof inputSchema>;
@@ -216,14 +226,22 @@ function buildPrompt(input: {
           "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
+  const continuation =
+    attempt > 1
+      ? [
+          `This is attempt ${attempt}. The worktree already contains the previous attempt.`,
+          "Do not recreate the page or revalidate the entire execution from scratch.",
+          "Start from the current files and focus only on the failures listed below. Re-run only the checks needed to prove the fix, then write the handoff.",
+        ]
+      : [];
   const audit = isAuditorAgent(task.agent)
     ? [
         `You are a read-only auditor. Write only the audit report for this task and do not edit product, test or configuration files.`,
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
-        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build, npm run check:imports and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
-        'Write .workflow/handoff.json as the final action with this exact shape: {"taskId":"<id>","status":"done","filesChanged":["<path>"],"verification":[{"command":"npm run check:code-quality","exitCode":0}],"deviations":[],"missingSpec":[]}. Every verification item must include an integer exitCode; only list commands you actually ran. After writing it, make no more tool calls and stop so the engine can validate the commit.',
+        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build, npm run check:imports, npm run check:ai-traces and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
+        'Write .workflow/handoff.json with this exact shape: {"taskId":"<id>","status":"done","filesChanged":["<path>"],"verification":[{"command":"npm run check:code-quality","exitCode":0}],"deviations":[],"missingSpec":[]}. Every verification item must include an integer exitCode; only list commands you actually ran. Then run npm run check:handoff, fix any reported field error, and stop after it passes.',
         "If this task owns tests/project/visual/*.spec.ts, write a thin Playwright spec using waitForVisualStability from tests/utils/stability.ts. Do not add pixelmatch, pngjs, sharp or any screenshot dependency.",
         "If the visual gate fails, inspect test-results/visual/reference-*.png, actual-*.png and diff-*.png for the failing viewport, then fix the layout. Do not raise visualTolerance, create a custom visual spec, or add screenshot dependencies.",
         'If a required current-task input is missing, set status "blocked" and list it in missingSpec.',
@@ -253,6 +271,7 @@ function buildPrompt(input: {
     ...audit,
     pageResolutionHint,
     prototypeHint,
+    ...continuation,
     ...failureHistory,
     ...repair,
     existsSync(join(inputData.worktreePath, ".workflow", "gate-errors.json"))
@@ -345,7 +364,7 @@ export const implementAndGateStep = createStep({
     let previousResults: GateResult[] | undefined;
 
     try {
-      for (let round = 0; round <= MAX_REPAIR_ROUNDS; round++) {
+      for (let round = 0; ; round++) {
         const roundHead = await getHeadSha(inputData.worktreePath);
         const prompt = buildPrompt({
           inputData,
@@ -567,18 +586,18 @@ export const implementAndGateStep = createStep({
         }
 
         const staticResults = await runStaticGates(inputData.worktreePath, normalized.data);
-        const results =
-          failedGateResults(staticResults).length === 0
-            ? [
-                ...staticResults,
-                ...(await runRuntimeGates({
-                  worktreePath: inputData.worktreePath,
-                  pageSpec: normalized.data,
-                  pageId: inputData.pageId,
-                  sectionId: inputData.sectionId,
-                })),
-              ]
-            : staticResults;
+        const runtimeValidated = failedGateResults(staticResults).length === 0;
+        const results = runtimeValidated
+          ? [
+              ...staticResults,
+              ...(await runRuntimeGates({
+                worktreePath: inputData.worktreePath,
+                pageSpec: normalized.data,
+                pageId: inputData.pageId,
+                sectionId: inputData.sectionId,
+              })),
+            ]
+          : staticResults;
 
         await writeGateReport(inputData.worktreePath, {
           attempt,
@@ -604,6 +623,8 @@ export const implementAndGateStep = createStep({
             gateError: undefined,
             gateErrors: inputData.gateErrors,
             failureSource: undefined,
+            runtimeValidated,
+            retryable: undefined,
           };
         }
 
@@ -624,8 +645,14 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, recorded, commitSha);
         }
 
-        if (round >= MAX_REPAIR_ROUNDS) {
-          return failureResult(inputData, attempt, recorded, commitSha);
+        const visualOnly = isVisualOnlyFailure(results);
+        const repairLimit = visualOnly ? MAX_VISUAL_REPAIR_ROUNDS : MAX_REPAIR_ROUNDS;
+        if (round >= repairLimit) {
+          return {
+            ...failureResult(inputData, attempt, recorded, commitSha),
+            runtimeValidated,
+            retryable: !visualOnly,
+          };
         }
 
         previousResults = results;
