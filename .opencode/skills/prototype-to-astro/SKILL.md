@@ -20,20 +20,22 @@ Read the raw prototype under `prototype/` as read-only reference. Inspect the re
 
 ## Mapping
 
-1. One Astro section component per manifest section, under `src/components/<pageId?>/<sectionId>/index.astro`.
+1. One Astro section per manifest section: `src/components/sections/<sectionId>/index.astro` for a landing page, or `src/components/<pageId>/<sectionId>/index.astro` for an institutional page. Keep only `index.astro` at that root; rendered subcomponents go in `components/`, and TypeScript modules go in `scripts/`.
 2. Root element gets `id="<sectionId>"` and the same landmark/aria role as the manifest.
 3. Map computed tokens to `@theme` tokens in `src/styles/global.css`: colors, fonts, radii, spacing, shadows. This is the only product CSS file.
 4. Use canonical Tailwind utilities and relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`). Never write `px` or arbitrary values that contain `px`. Replace arbitrary values that match a canonical utility: `w-[32rem]` -> `w-lg`, `max-w-[32rem]` -> `max-w-lg`, `p-[2rem]` -> `p-8`, `text-[0.875rem]` -> `text-sm`, `rounded-[0.5rem]` -> `rounded-lg`. Variants and negatives keep their prefix.
 5. Recreate animations with utilities or a small typed script; respect `prefers-reduced-motion`.
-6. Implement interactions with semantic elements, accessible state (`aria-expanded`, `hidden`, focus management) and a script module under `src/scripts`. Split each script by functionality and import it only on the page or island that needs it.
+6. Implement interactions with semantic elements, accessible state (`aria-expanded`, `hidden`, focus management) and a script module under the section's `scripts/` directory. Use `src/scripts` only for behavior shared across pages. Split each script by functionality and load it only where it is needed.
 7. Copy comes from `src/static-data` through typed props. Never hardcode visible text in the component.
-8. Add a Playwright behavior test for each interaction and a visual snapshot at desktop, laptop, tablet and mobile.
+8. Put section media in `src/assets/<sectionId>/` and media used by multiple sections in `src/assets/shared/`; never keep images, video or fonts under `src/components`. Use `astro:assets` `Image` for local images.
+9. Add a Playwright behavior test for each interaction and a visual snapshot at desktop, laptop, tablet and mobile.
 
 ## Product quality
 
 - No comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project` or `tests/utils`.
 - Identifiers, variables and functions are English and semantic.
-- No `<style>` tags, `style` attributes, extra CSS files, `set:html`, inline scripts or inline event handlers.
+- No `<style>` tags, `style` attributes, extra CSS files, `*-styles.ts` modules, `set:html`, inline scripts or inline event handlers.
+- Reuse primitives from `src/components/ui` with variants. Use `CtaLink` for link CTAs (`solid`, `outline` or `text`, with `tone`, `size` and `fullWidth`) instead of duplicating CTA markup.
 - Static Astro output by default. React only for interactive islands; never hydrate a display-only component.
 - Use `astro:assets` `Image` for local images and accessible landmarks.
 - Prefer small cohesive modules over arbitrary line-count targets. Keep private helpers with their owner; split when there is a second reason to change, real reuse or distinct state. Avoid one-function files and mixed unrelated utilities.

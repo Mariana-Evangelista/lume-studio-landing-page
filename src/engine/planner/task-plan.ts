@@ -130,6 +130,7 @@ function sectionOwnedFiles(page: PageTarget, sectionId: string, pageCount: numbe
   const name = sectionTaskName(page, sectionId, pageCount);
   return [
     `src/components/sections/${sectionId}/**`,
+    `src/assets/${sectionId}/**`,
     `tests/project/visual/${name}.spec.ts`,
     `tests/project/visual/${name}.spec.ts-snapshots/**`,
   ];
@@ -141,6 +142,8 @@ function sectionReadOnlyFiles(page: PageTarget): string[] {
     "prototype/**",
     `.workflow/design-manifests/${page.pageId}.json`,
     "src/layouts/**",
+    "src/components/ui/**",
+    "src/assets/shared/**",
     "src/static-data/**",
     pagePath(page.pageId, page.path),
     ...GENERATED_READ_ONLY,
@@ -349,6 +352,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "src/static-data/index.ts",
           "src/components/seo/**",
           "src/components/sections/**",
+          "src/components/ui/**",
+          "src/assets/shared/**",
           "tests/project/fixtures/**",
         ],
         readOnly: ["page-spec.json", "prototype/**", ...GENERATED_READ_ONLY],
@@ -358,6 +363,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         `Sections render in PageSpec order: ${allSectionIds.join(", ")}.`,
         "Visible copy resolves from src/static-data for every copyKey.",
         "Global theme tokens, copy and fonts are generated with npm run content:materialize; do not edit src/styles/global.css, src/config/site.ts or src/static-data/pages.ts directly.",
+        "Reusable primitives live in src/components/ui and shared brand assets in src/assets/shared.",
         "Fonts declared in PageSpec designReference.fonts are installed under public/fonts and @font-face rules are written to src/styles/global.css by the materializer.",
         "SEO head renders title and description from the PageSpec.",
         "OG image, icons, robots, sitemap and 404 belong to the SEO task; do not report them as missing spec.",
@@ -396,6 +402,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           acceptance: [
             `Section "${section.id}" renders the copy for copyKey "${section.copyKey ?? section.id}".`,
             "Markup is semantic and responsive for the configured viewports.",
+            "Reusable UI is imported from src/components/ui instead of duplicated.",
+            `Section-only media lives in src/assets/${section.id}; shared media lives in src/assets/shared.`,
             "Desktop, tablet and mobile visual snapshots are committed.",
             "The section is covered by the page e2e route test.",
             "npm run check:code-quality passes for the touched files.",

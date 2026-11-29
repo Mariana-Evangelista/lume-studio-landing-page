@@ -396,4 +396,58 @@ export const query = "https://example.com/a/*not-a-comment*/c";
       expect(files).not.toContain("src/static-data/pt-br/site-content.ts");
     });
   });
+
+  describe("component structure", () => {
+    it("accepts index.astro, components and scripts inside a section", async () => {
+      const root = await fixture({
+        "src/components/sections/hero/index.astro": "<section></section>\n",
+        "src/components/sections/hero/components/Heading.astro": "<h1>Hello</h1>\n",
+        "src/components/sections/hero/scripts/hero-content.ts":
+          "export const heroContent = { label: 'Hello' };\n",
+        "src/components/ui/CtaLink.astro": '<a href="/">Home</a>\n',
+        "src/components/sections/SectionPlaceholder.astro": "<section></section>\n",
+      });
+
+      const result = await scanCodeQuality({ root });
+
+      expect(result.success).toBe(true);
+      expect(result.violations).toEqual([]);
+    });
+
+    it("rejects misplaced section files and media", async () => {
+      const root = await fixture({
+        "src/components/sections/hero/index.astro": "<section></section>\n",
+        "src/components/sections/hero/Sub.astro": "<div></div>\n",
+        "src/components/sections/hero/content.ts": "export const content = {};\n",
+        "src/components/sections/hero/components/Helper.ts": "export const helper = {};\n",
+        "src/components/sections/hero/poster.jpg": "binary",
+        "src/components/sections/hero/navigation-styles.ts": "export const nav = '';\n",
+        "src/components/ui/hero.png": "binary",
+      });
+
+      const result = await scanCodeQuality({ root });
+      const found = rules(result.violations);
+
+      expect(result.success).toBe(false);
+      expect(found).toEqual(
+        expect.arrayContaining([
+          "section-structure",
+          "section-script-location",
+          "component-asset-location",
+          "no-style-module",
+        ]),
+      );
+    });
+
+    it("runs the structural check even when files is provided", async () => {
+      const root = await fixture({
+        "src/components/sections/hero/poster.jpg": "binary",
+      });
+
+      const result = await scanCodeQuality({ root, files: [] });
+
+      expect(result.success).toBe(false);
+      expect(rules(result.violations)).toContain("component-asset-location");
+    });
+  });
 });

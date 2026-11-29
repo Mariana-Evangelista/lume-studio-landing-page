@@ -109,6 +109,25 @@ const IMAGE_TAG_PATTERN = /<img\b[^>]*>/i;
 const ATTRIBUTE_NAME_PATTERN = /\s([a-zA-Z_][\w:-]*)\s*=/g;
 const CLASS_OR_ID_PATTERN = /\s(?:class|id)\s*=\s*["']([^"']+)["']/gi;
 const COPY_FILE_PATTERN = /^src\/static-data\/(?:[^/]+\/)?site-content\.ts$/;
+const SECTION_FILE_PATTERN = /^src\/components\/sections\/([^/]+)\/(.+)$/;
+const STYLE_MODULE_PATTERN = /^src\/components\/(?:.+\/)?[^/]+-styles?\.(?:ts|tsx|js|jsx)$/;
+const MEDIA_EXTENSIONS = new Set([
+  ".avif",
+  ".gif",
+  ".ico",
+  ".jpeg",
+  ".jpg",
+  ".mov",
+  ".mp4",
+  ".otf",
+  ".png",
+  ".svg",
+  ".ttf",
+  ".webm",
+  ".webp",
+  ".woff",
+  ".woff2",
+]);
 
 type Locator = (offset: number) => { line: number; column: number };
 
@@ -456,7 +475,7 @@ function scanTags(
         push(
           "no-inline-script",
           tag.start,
-          "Do not inline scripts; move behavior into a module under src/scripts and import it.",
+          "Do not inline scripts; move behavior into the component's scripts/ directory or a cross-page module under src/scripts.",
         );
       }
     }
@@ -473,7 +492,7 @@ function scanTags(
       push(
         "no-inline-event-handler",
         tag.start,
-        "Do not use inline event handlers; add an accessible module listener under src/scripts.",
+        "Do not use inline event handlers; add an accessible module listener under the component's scripts/ directory or src/scripts.",
       );
     }
 
@@ -637,6 +656,112 @@ async function readTheme(root: string): Promise<TailwindTheme> {
   return parseThemeCss(content);
 }
 
+function structureViolation(file: string, rule: string, message: string): CodeQualityViolation {
+  return { file, rule, line: 1, column: 1, message, snippet: "" };
+}
+
+async function scanComponentStructure(root: string): Promise<CodeQualityViolation[]> {
+  const files = await fg("src/components/**/*", {
+    cwd: root,
+    absolute: true,
+    onlyFiles: true,
+    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**", ".workflow/**"],
+  });
+  const violations: CodeQualityViolation[] = [];
+
+  for (const file of files) {
+    const relativePath = relativeFile(root, file);
+    if (relativePath === "src/components/sections/SectionPlaceholder.astro") continue;
+
+    const extension = relativePath.slice(relativePath.lastIndexOf("."));
+
+    if (MEDIA_EXTENSIONS.has(extension)) {
+      violations.push(
+        structureViolation(
+          relativePath,
+          "component-asset-location",
+          "Move media out of src/components: use src/assets/<section>/ for section assets or src/assets/shared/ for assets shared by multiple sections.",
+        ),
+      );
+      continue;
+    }
+
+    if (STYLE_MODULE_PATTERN.test(relativePath)) {
+      violations.push(
+        structureViolation(
+          relativePath,
+          "no-style-module",
+          "Do not create style modules; keep Tailwind classes in the component or use tokens in src/styles/global.css.",
+        ),
+      );
+      continue;
+    }
+
+    if (extension === ".css") {
+      violations.push(
+        structureViolation(
+          relativePath,
+          "no-extra-css",
+          "src/styles/global.css is the only product CSS file. Move styles to it or use Tailwind utilities.",
+        ),
+      );
+      continue;
+    }
+
+    const match = SECTION_FILE_PATTERN.exec(relativePath);
+    if (!match) continue;
+
+    const sectionId = match[1]!;
+    const rest = match[2]!;
+    const folder = rest.includes("/") ? rest.slice(0, rest.indexOf("/")) : "";
+
+    if (!folder) {
+      if (rest === "index.astro") continue;
+      if (extension === ".astro") {
+        violations.push(
+          structureViolation(
+            relativePath,
+            "section-structure",
+            `Keep only index.astro at the root of src/components/sections/${sectionId}; move ${rest} into components/.`,
+          ),
+        );
+        continue;
+      }
+      if (TS_EXTENSIONS.has(extension)) {
+        violations.push(
+          structureViolation(
+            relativePath,
+            "section-script-location",
+            `Move ${rest} into src/components/sections/${sectionId}/scripts/.`,
+          ),
+        );
+      }
+      continue;
+    }
+
+    if (TS_EXTENSIONS.has(extension) && folder !== "scripts") {
+      violations.push(
+        structureViolation(
+          relativePath,
+          "section-script-location",
+          `Move TypeScript modules into src/components/sections/${sectionId}/scripts/; components/ is for rendered subcomponents.`,
+        ),
+      );
+    }
+  }
+
+  return violations;
+}
+
+function dedupeViolations(violations: CodeQualityViolation[]): CodeQualityViolation[] {
+  const seen = new Map<string, CodeQualityViolation>();
+  for (const violation of violations) {
+    const key = [violation.file, violation.rule, violation.line, violation.column].join("\0");
+    if (!seen.has(key)) seen.set(key, violation);
+  }
+  return [...seen.values()];
+}
+
 export async function scanCodeQuality(
   options: CodeQualityOptions = {},
 ): Promise<CodeQualityResult> {
@@ -750,15 +875,19 @@ export async function scanCodeQuality(
     }
   }
 
+  violations.push(...(await scanComponentStructure(root)));
+
   const order = (left: CodeQualityViolation, right: CodeQualityViolation): number =>
     left.file.localeCompare(right.file) ||
     left.line - right.line ||
     left.column - right.column ||
     left.rule.localeCompare(right.rule);
 
+  const uniqueViolations = dedupeViolations(violations);
+
   return {
-    success: violations.length === 0,
-    violations: violations.sort(order),
+    success: uniqueViolations.length === 0,
+    violations: uniqueViolations.sort(order),
     warnings: warnings.sort(order),
     scanned: [...new Set(scanned)].sort((left, right) => left.localeCompare(right)),
     excluded: [...new Set(excluded)].sort((left, right) => left.localeCompare(right)),

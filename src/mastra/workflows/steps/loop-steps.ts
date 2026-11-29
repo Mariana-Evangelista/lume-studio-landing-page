@@ -1,8 +1,85 @@
 import { createStep } from "@mastra/core/workflows";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { z } from "zod";
 import { FailureSourceSchema } from "../../../engine/failures/failure";
 import { GateErrorSchema } from "../../../engine/schemas";
 import { normalizeBranchName } from "../../../engine/git/base-ref";
+import { readHandoff } from "../tasks";
+
+const execFileAsync = promisify(execFile);
+
+type PullRequestBodyInput = {
+  taskId: string;
+  taskTitle: string;
+  taskDescription: string;
+  changeId: string;
+  pageId?: string;
+  sectionId: string;
+  branch: string;
+  baseRef: string;
+  worktreePath: string;
+};
+
+async function changedFiles(worktreePath: string, baseRef: string): Promise<string[]> {
+  try {
+    const { stdout } = await execFileAsync(
+      "git",
+      ["diff", "--name-status", `${baseRef}..HEAD`],
+      { cwd: worktreePath },
+    );
+    return stdout.trim().split("\n").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function markdownList(items: readonly string[], empty: string): string {
+  return items.length > 0 ? items.map((item) => `- ${item}`).join("\n") : `- ${empty}`;
+}
+
+async function buildPullRequestBody(input: PullRequestBodyInput): Promise<string> {
+  const handoff = await readHandoff(input.worktreePath);
+  const handoffData = handoff.success ? handoff.data : undefined;
+  const files = await changedFiles(input.worktreePath, input.baseRef);
+  const verification = handoffData?.verification ?? [];
+  const deviations = handoffData?.deviations ?? [];
+  const missingSpec = handoffData?.missingSpec ?? [];
+
+  const sections = [
+    "## Summary",
+    input.taskDescription || input.taskTitle || `Implement ${input.taskId}.`,
+    "## Implementation",
+    markdownList(
+      [
+        `Task: \`${input.taskId}\`${input.taskTitle ? ` (${input.taskTitle})` : ""}`,
+        `Change: \`${input.changeId}\``,
+        `Section: \`${input.sectionId}\`${input.pageId ? ` on page \`${input.pageId}\`` : ""}`,
+        `Branch: \`${input.branch}\` targeting \`${normalizeBranchName(input.baseRef)}\``,
+      ],
+      "No implementation details reported.",
+    ),
+    "## Files",
+    files.length > 0
+      ? ["```text", ...files, "```"].join("\n")
+      : markdownList(handoffData?.filesChanged ?? [], "No changed files detected."),
+    "## Verification",
+    markdownList(
+      verification.map((item) => `\`${item.command}\` — exit ${item.exitCode}`),
+      "No verification commands reported.",
+    ),
+  ];
+
+  if (deviations.length > 0) {
+    sections.push("## Deviations", markdownList(deviations, "None."));
+  }
+
+  if (missingSpec.length > 0) {
+    sections.push("## Missing spec", markdownList(missingSpec, "None."));
+  }
+
+  return sections.join("\n\n");
+}
 
 export const initLoopStep = createStep({
   id: "init-loop",
@@ -94,7 +171,17 @@ export const finalCheckStep = createStep({
   outputSchema: FinalGateSchema,
   execute: async ({ inputData }) => {
     const title = `feat(${inputData.projectId}): ${inputData.taskId}`;
-    const body = `Change: ${inputData.changeId}\nTask: ${inputData.taskId}`;
+    const body = await buildPullRequestBody({
+      taskId: inputData.taskId,
+      taskTitle: inputData.taskTitle,
+      taskDescription: inputData.taskDescription,
+      changeId: inputData.changeId,
+      pageId: inputData.pageId,
+      sectionId: inputData.sectionId,
+      branch: inputData.branch,
+      baseRef: inputData.baseRef,
+      worktreePath: inputData.worktreePath,
+    });
 
     if (inputData.gateError) {
       console.warn(

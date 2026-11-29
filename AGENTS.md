@@ -41,13 +41,19 @@
 
 - Separate rendering, copy/i18n, routing, SEO, assets, and tests. Do not mix layout markup with SEO metadata or copy lookup.
 
-- Shared UI belongs in `src/components/ui`; shared social behavior in `src/components/social`; section-specific helpers and sub-components stay inside the section folder.
+- Landing sections live in `src/components/sections/<section>/`: keep only `index.astro` at the section root, put rendered subcomponents in `components/`, and put behavior, copy and helper modules in `scripts/`. Do not place other `.astro` files or TypeScript modules at the section root.
+
+- Reusable UI primitives belong in `src/components/ui` and must be reused with variants instead of duplicated markup. `CtaLink` is the canonical link CTA: choose `solid`, `outline` or `text`, with `tone`, `size` and `fullWidth` variants as needed.
+
+- Section media belongs in `src/assets/<section>/`; media shared by more than one section belongs in `src/assets/shared/`. Never keep images, video or fonts under `src/components`.
+
+- Section-specific helpers and subcomponents stay inside the section folder (`scripts/` and `components/`); cross-page behavior goes in `src/scripts`. Do not create `*-styles.ts` modules: keep Tailwind classes in the component or tokens in `src/styles/global.css`.
 
 - Keep files focused and readable. Prefer early returns, explicit names, and small helpers over deep nesting.
 
 - Structure by responsibility, not line count. There is no line-count quota: avoid one-function files and modules that mix unrelated state, helpers or behavior. Split when a module has a second reason to change, real reuse or distinct state; keep private helpers with their owner.
 
-- Split behavior scripts by functionality and load each script only where it is needed.
+- Split behavior scripts by functionality and load each script only where it is needed. Section behavior lives in the section's `scripts/`; `src/scripts` is only for cross-page behavior.
 
 - No dead code, unused exports, commented-out code, or duplicated markup.
 

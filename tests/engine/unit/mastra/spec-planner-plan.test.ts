@@ -40,8 +40,13 @@ describe("buildTaskPlan", () => {
       dependsOn: ["01-foundation"],
     });
     expect(tasks.tasks[1]?.files.owned).toContain("src/components/sections/hero/**");
+    expect(tasks.tasks[1]?.files.owned).toContain("src/assets/hero/**");
+    expect(tasks.tasks[1]?.files.readOnly).toContain("src/components/ui/**");
+    expect(tasks.tasks[1]?.files.readOnly).toContain("src/assets/shared/**");
     expect(tasks.tasks[1]?.files.readOnly).toContain("prototype/**");
     expect(tasks.tasks[0]?.files.owned).not.toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.files.owned).toContain("src/components/ui/**");
+    expect(tasks.tasks[0]?.files.owned).toContain("src/assets/shared/**");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/config/site.ts");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/static-data/pages.ts");
