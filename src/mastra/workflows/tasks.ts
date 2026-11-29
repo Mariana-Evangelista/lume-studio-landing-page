@@ -4,6 +4,7 @@ import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 import {
+  ArchitectureReportSchema,
   GateErrorSchema,
   HandoffSchema,
   TasksFileSchema,
@@ -47,6 +48,15 @@ export async function readTasksFile(changeDir: string): Promise<TasksFile> {
 export async function writeTasksFile(changeDir: string, tasks: TasksFile): Promise<void> {
   await mkdir(changeDir, { recursive: true });
   await writeFile(join(changeDir, "tasks.json"), `${JSON.stringify(tasks, null, 2)}\n`, "utf8");
+}
+
+export async function readTaskForRun(
+  changeId: string,
+  taskId: string,
+): Promise<WorkflowTask | undefined> {
+  const changeDir = join(process.cwd(), "openspec", "changes", changeId);
+  const tasks = await readTasksFile(changeDir);
+  return tasks.tasks.find((task) => task.id === taskId);
 }
 
 export function renderTasksMarkdown(tasks: TasksFile): string {
@@ -327,6 +337,35 @@ export async function writeAuditorHandoff(
 
   if (!existsSync(join(worktreePath, reportPath))) {
     return { success: false, error: `${reportPath} was not written by the auditor.` };
+  }
+
+  if (task.agent === "architecture-reviewer") {
+    try {
+      const parsed = ArchitectureReportSchema.safeParse(
+        JSON.parse(await readFile(join(worktreePath, reportPath), "utf8")),
+      );
+      if (!parsed.success) {
+        return {
+          success: false,
+          error: `${reportPath} is invalid: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
+        };
+      }
+      const errors = parsed.data.findings.filter((finding) => finding.severity === "error");
+      if (parsed.data.status === "changes-required" || errors.length > 0) {
+        const findings = errors
+          .map((finding) => `${finding.rule} at ${finding.file}: ${finding.evidence}`)
+          .join("; ");
+        return {
+          success: false,
+          error: `Architecture review blocked the workflow: ${parsed.data.summary}${findings ? ` (${findings})` : ""}`,
+        };
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: `${reportPath} is invalid JSON: ${(error as Error).message}`,
+      };
+    }
   }
 
   const handoff: Handoff = {

@@ -264,6 +264,23 @@ function assertCoverage(
     issues.push("Routes are declared but the plan has no qa-reviewer audit task.");
   }
 
+  const architectureAudits = entries.filter(
+    (entry) => entry.task.agent === "architecture-reviewer",
+  );
+  if (architectureAudits.length !== 1) {
+    issues.push("The plan must contain exactly one architecture-reviewer task.");
+  }
+
+  for (const entry of entries) {
+    const task = entry.task;
+    if (isAuditorAgent(task.agent) && !task.reportOnly) {
+      issues.push(`Auditor task "${task.id}" must be report-only.`);
+    }
+    if (task.reportOnly && !isAuditorAgent(task.agent)) {
+      issues.push(`Task "${task.id}" is report-only but is not an auditor task.`);
+    }
+  }
+
   for (const entry of entries) {
     const task = entry.task;
     if (task.pageId && !pageIds.has(task.pageId)) {
@@ -558,6 +575,80 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     },
   });
 
+  const architectureRefactorId = taskId(index, "architecture-refactor");
+  index += 1;
+  entries.push({
+    pageId: mainPageId,
+    sectionId: "global",
+    task: {
+      id: architectureRefactorId,
+      title: `[${mainPageId}] Architecture and reuse refactor`,
+      description: `Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for ${spec.project.name} without changing content, routes, SEO, behavior or visual design.`,
+      agent: "astro-builder",
+      pageId: mainPageId,
+      sectionId: "global",
+      files: {
+        owned: ["src/components/**", "src/assets/**"],
+        readOnly: [
+          "page-spec.json",
+          "prototype/**",
+          "src/layouts/**",
+          "src/pages/**",
+          "src/static-data/**",
+          "src/config/**",
+          "src/styles/**",
+          "tests/project/**",
+          "public/**",
+          pagePath(pages[0]!.pageId, pages[0]!.path),
+          ...GENERATED_READ_ONLY,
+        ],
+      },
+      acceptance: [
+        "Review reuse and architecture before editing: CTA duplication, shared UI, cross-section imports, asset and script placement, and dead code.",
+        "Refactor only the issues found; keep existing behavior and markup responsibilities intact.",
+        "Do not change copy, routes, SEO, interactions or visual design; visual baselines stay unchanged.",
+        "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
+        "If no refactor is needed, complete without producing a pull request.",
+      ],
+      behaviors: [],
+      skills: ["building-components", "astro-production", "frontend-design"],
+      quality: quality(),
+      dependsOn: [e2eId],
+      allowEmpty: true,
+      status: "pending",
+    },
+  });
+
+  const architectureAuditId = taskId(index, "architecture-audit");
+  index += 1;
+  entries.push({
+    pageId: mainPageId,
+    sectionId: "global",
+    task: {
+      id: architectureAuditId,
+      title: `[${mainPageId}] Architecture audit`,
+      description: `Audit component reuse, section boundaries, asset placement and script ownership for ${spec.project.name}.`,
+      agent: "architecture-reviewer",
+      pageId: mainPageId,
+      sectionId: "global",
+      files: {
+        owned: [".workflow/architecture-report.json"],
+        readOnly: auditorReadOnlyFiles(pages[0]!),
+      },
+      acceptance: [
+        "Review CTA reuse and src/components/ui variants, cross-section imports, asset placement, section scripts, copy/layout/behavior separation and dead code.",
+        "Findings include file, line when applicable, evidence, recommendation, severity and risk.",
+        "Write .workflow/architecture-report.json; errors block the workflow and no product file is edited.",
+      ],
+      behaviors: [],
+      skills: ["building-components", "astro-production", "web-design-guidelines"],
+      quality: quality(),
+      dependsOn: [architectureRefactorId],
+      reportOnly: true,
+      status: "pending",
+    },
+  });
+
   const seoAuditId = taskId(index, "seo-audit");
   index += 1;
   entries.push({
@@ -582,7 +673,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
       behaviors: [],
       skills: ["seo-audit", "web-design-guidelines"],
       quality: quality(),
-      dependsOn: [e2eId],
+      dependsOn: [architectureAuditId],
+      reportOnly: true,
       status: "pending",
     },
   });
@@ -613,6 +705,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
       skills: ["playwright-cli", "web-design-guidelines"],
       quality: quality(),
       dependsOn: [e2eId],
+      reportOnly: true,
       status: "pending",
     },
   });
@@ -641,6 +734,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         skills: ["landing-page-conversion-audit"],
         quality: quality(),
         dependsOn: [qaAuditId],
+        reportOnly: true,
         status: "pending",
       },
     });

@@ -54,6 +54,27 @@ const input = {
 };
 
 describe("verifyMergeLogic", () => {
+  it("completes a report-only task without a PR and cleans the worktree", async () => {
+    const cleanup = vi.fn().mockResolvedValue(undefined);
+    const { deps, updateStatus } = makeDeps({ cleanup });
+
+    const result = await verifyMergeLogic(
+      { ...input, prNumber: undefined, prUrl: undefined, completedWithoutPr: true },
+      deps,
+    );
+
+    expect(result).toEqual({
+      runId: "r1",
+      status: "merged",
+      commitSha: "no-commit",
+      changeId: input.changeId,
+      taskId: input.taskId,
+    });
+    expect(cleanup).toHaveBeenCalledWith("r1");
+    expect(updateStatus).not.toHaveBeenCalled();
+    expect(deps.prAdapter.getState).not.toHaveBeenCalled();
+  });
+
   it("returns not-merged when PR is OPEN so the step can suspend again", async () => {
     const { deps, updateStatus } = makeDeps({ state: "OPEN" });
 

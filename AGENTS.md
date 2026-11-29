@@ -113,7 +113,9 @@
 
 - Plan production work explicitly when the PageSpec requires it: locale routes, canonical/hreflang, Open Graph, JSON-LD, sitemap/robots, 404, manifest/icons, security headers, and cache.
 
-- `astro-builder` implements UI, SEO assets/404 and e2e/visual test code. `seo-auditor`, `qa-reviewer` and `cro-auditor` are read-only auditors that write only `.workflow/*-report.json`.
+- `astro-builder` implements UI, SEO assets/404 and e2e/visual test code. `architecture-reviewer`, `seo-auditor`, `qa-reviewer` and `cro-auditor` are read-only auditors that write only `.workflow/*-report.json`. Auditor tasks are `reportOnly`: they complete without a PR, and their reports are preserved under `data/artifacts/<runId>/.workflow`.
+
+- After `e2e-and-gates`, the plan runs a bounded `architecture-refactor` task and then an independent `architecture-audit`, before SEO, QA and CRO. The refactor may only address reuse, section boundaries, asset placement and dead code; it must not change copy, routes, SEO, interactions or visual baselines. The audit reports `error` findings that block the workflow before any PR is created.
 
 - Tests must never change the UI to satisfy an assertion. Fix the test or the implementation instead.
 

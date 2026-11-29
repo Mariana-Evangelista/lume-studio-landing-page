@@ -40,6 +40,12 @@ describe("worktree removal after merge", () => {
       "report\n",
       "utf8",
     );
+    await mkdir(join(worktree.worktreePath, ".workflow"), { recursive: true });
+    await writeFile(
+      join(worktree.worktreePath, ".workflow", "architecture-report.json"),
+      JSON.stringify({ status: "clean", summary: "No findings.", findings: [] }),
+      "utf8",
+    );
 
     const repo = new TaskRunRepository(join(temp.root, "data", "task-runs.db"));
     opened.push(repo);
@@ -99,6 +105,9 @@ describe("worktree removal after merge", () => {
     expect(existsSync(worktree.worktreePath)).toBe(false);
     expect(
       existsSync(join(temp.root, "artifacts", "run-1", "playwright-report", "index.html")),
+    ).toBe(true);
+    expect(
+      existsSync(join(temp.root, "artifacts", "run-1", ".workflow", "architecture-report.json")),
     ).toBe(true);
 
     const branches = await git(temp.root, ["branch", "--list", branch]);

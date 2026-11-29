@@ -29,9 +29,11 @@ describe("buildTaskPlan", () => {
       "03-features",
       "04-seo-assets-404",
       "05-e2e-and-gates",
-      "06-seo-audit",
-      "07-qa-audit",
-      "08-cro-audit",
+      "06-architecture-refactor",
+      "07-architecture-audit",
+      "08-seo-audit",
+      "09-qa-audit",
+      "10-cro-audit",
     ]);
     expect(tasks.tasks[1]).toMatchObject({
       agent: "astro-builder",
@@ -68,20 +70,37 @@ describe("buildTaskPlan", () => {
       "tests/project/e2e/**",
     ]);
     expect(tasks.tasks[5]).toMatchObject({
-      agent: "seo-auditor",
+      agent: "astro-builder",
+      sectionId: "global",
+      allowEmpty: true,
       dependsOn: ["05-e2e-and-gates"],
     });
-    expect(tasks.tasks[5]?.files.owned).toEqual([".workflow/seo-report.json"]);
+    expect(tasks.tasks[5]?.files.owned).toEqual(["src/components/**", "src/assets/**"]);
     expect(tasks.tasks[6]).toMatchObject({
+      agent: "architecture-reviewer",
+      sectionId: "global",
+      reportOnly: true,
+      dependsOn: ["06-architecture-refactor"],
+    });
+    expect(tasks.tasks[6]?.files.owned).toEqual([".workflow/architecture-report.json"]);
+    expect(tasks.tasks[7]).toMatchObject({
+      agent: "seo-auditor",
+      reportOnly: true,
+      dependsOn: ["07-architecture-audit"],
+    });
+    expect(tasks.tasks[7]?.files.owned).toEqual([".workflow/seo-report.json"]);
+    expect(tasks.tasks[8]).toMatchObject({
       agent: "qa-reviewer",
+      reportOnly: true,
       dependsOn: ["05-e2e-and-gates"],
     });
-    expect(tasks.tasks[6]?.files.owned).toEqual([".workflow/qa-report.json"]);
-    expect(tasks.tasks[7]).toMatchObject({
+    expect(tasks.tasks[8]?.files.owned).toEqual([".workflow/qa-report.json"]);
+    expect(tasks.tasks[9]).toMatchObject({
       agent: "cro-auditor",
-      dependsOn: ["07-qa-audit"],
+      reportOnly: true,
+      dependsOn: ["09-qa-audit"],
     });
-    expect(tasks.tasks[7]?.files.owned).toEqual([".workflow/cro-report.json"]);
+    expect(tasks.tasks[9]?.files.owned).toEqual([".workflow/cro-report.json"]);
     for (const task of tasks.tasks) {
       expect(task.files.owned.length).toBeGreaterThan(0);
       expect(task.files.owned.join(" ")).not.toContain("src/engine/");

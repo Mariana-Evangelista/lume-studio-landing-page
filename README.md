@@ -428,7 +428,7 @@ This writes `src/static-data/site-content.ts`, `src/static-data/pages.ts`, `src/
 - `page-spec.json` uses the canonical `index` page id, contiguous section orders and only visible copy keys.
 - `designReference.fonts` is fully local.
 - `.workflow/design-manifests/index.json` exists and includes section copy keys and fonts. Remove stale `.workflow/design-manifests/home.json` and `.workflow/design-manifest.json` if present.
-- The OpenSpec task plan has exactly one task per PageSpec section, no stale section names, and read-only auditor tasks write only `.workflow/*-report.json`.
+- The OpenSpec task plan has exactly one task per PageSpec section, no stale section names, a bounded `architecture-refactor` followed by `architecture-audit`, and read-only auditor tasks that write only `.workflow/*-report.json`.
 
 Check the task plan against the normalized PageSpec:
 
@@ -481,9 +481,10 @@ npm run engine:run
 1. Preflight validates `page-spec.json`, the prototype package and per-locale copy, fonts/assets, the design inputs, the Git base ref, the `origin` remote, and `gh` authentication before any workflow step runs.
 2. `validate-spec` revalidates the PageSpec, prototype, copy and fonts. `design-manifest` writes canonical `.workflow/design-manifests/<pageId>.json` files with PageSpec copy keys. `create-change` validates or regenerates the deterministic task plan from the PageSpec.
 3. The engine creates an isolated Git Worktree for the first task and copies the design manifests, prototype screenshots and localized font cache.
-4. `astro-builder` implements UI, SEO assets/404 and e2e/visual test code from the task brief, design manifest, `src/static-data` and repository source. Read-only `seo-auditor`, `qa-reviewer` and `cro-auditor` tasks write only `.workflow/*-report.json`.
+4. `astro-builder` implements UI, SEO assets/404 and e2e/visual test code from the task brief, design manifest, `src/static-data` and repository source. A bounded `architecture-refactor` task then removes reuse and architecture findings without changing copy, routes, SEO, interactions or visual baselines.
 5. The engine validates the implementation (Self-Healing up to three attempts) and runs the static, runtime, Behavior and Visual gates.
-6. The engine pushes the branch, opens a **Pull Request**, and **SUSPENDS**.
+6. Read-only `architecture-reviewer`, `seo-auditor`, `qa-reviewer` and `cro-auditor` tasks write only `.workflow/*-report.json`. They complete without a PR; an architecture `error` finding blocks the run before any PR.
+7. The engine pushes the branch, opens a **Pull Request**, and **SUSPENDS**.
 
 > **Save the Mastra Run ID** displayed in the terminal.
 

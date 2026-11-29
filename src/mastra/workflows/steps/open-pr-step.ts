@@ -5,7 +5,7 @@ import { z } from "zod";
 import { EngineFailureError, FailureSourceSchema } from "../../../engine/failures/failure";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError } from "../../../engine/schemas";
-import { clearGateError } from "../tasks";
+import { clearGateError, readTaskForRun } from "../tasks";
 import { writeStopFailureReport } from "../failure-report";
 
 const execFileAsync = promisify(execFile);
@@ -79,8 +79,9 @@ export const openPrStep = createStep({
   inputSchema: OpenPrInputSchema,
   outputSchema: z.object({
     runId: z.string(),
-    prNumber: z.number(),
-    prUrl: z.string(),
+    prNumber: z.number().optional(),
+    prUrl: z.string().optional(),
+    completedWithoutPr: z.boolean().default(false),
     changeId: z.string(),
     taskId: z.string(),
   }),
@@ -117,6 +118,7 @@ export const openPrStep = createStep({
         runId: inputData.runId,
         prNumber: taskRun.pullRequestNumber,
         prUrl: taskRun.pullRequestUrl,
+        completedWithoutPr: false,
         changeId: inputData.changeId,
         taskId: inputData.taskId,
       };
@@ -164,6 +166,57 @@ export const openPrStep = createStep({
       }
 
       throw new Error(summary);
+    }
+
+    const task = await readTaskForRun(inputData.changeId, inputData.taskId);
+
+    const completeWithoutPr = async () => {
+      await clearGateError(inputData.worktreePath);
+      repo.updateStatus(inputData.runId, "completed", {
+        attempts: inputData.attempts,
+        ...(inputData.commitSha ? { commitSha: inputData.commitSha } : {}),
+        lastError: null,
+        failureSource: null,
+        failureHistory: null,
+      });
+      return {
+        runId: inputData.runId,
+        completedWithoutPr: true,
+        changeId: inputData.changeId,
+        taskId: inputData.taskId,
+      };
+    };
+
+    if (task?.reportOnly) {
+      console.warn(
+        `ℹ️ [open-pr] Task ${inputData.taskId} is report-only. Completing without a pull request.`,
+      );
+      return await completeWithoutPr();
+    }
+
+    if (!inputData.commitSha && task?.allowEmpty) {
+      try {
+        const { stdout } = await execFileAsync(
+          "git",
+          ["rev-list", "--count", `origin/${inputData.baseBranch}..HEAD`],
+          { cwd: inputData.worktreePath },
+        );
+        if (Number(stdout.trim()) === 0) {
+          console.warn(
+            `ℹ️ [open-pr] Task ${inputData.taskId} produced no changes. Completing without a pull request.`,
+          );
+          return await completeWithoutPr();
+        }
+      } catch (error) {
+        const summary = `Could not compare the branch with "${inputData.baseBranch}": ${(error as Error).message}`;
+        repo.updateStatus(inputData.runId, "failed", {
+          attempts: inputData.attempts,
+          lastError: inputData.gateError ?? summary,
+          failureSource: "engine",
+          failureHistory: inputData.gateErrors,
+        });
+        throw new EngineFailureError({ gate: "git", summary, cause: error });
+      }
     }
 
     if (!inputData.commitSha) {
@@ -359,6 +412,7 @@ export const openPrStep = createStep({
       reason: "awaiting-review",
       prNumber,
       prUrl,
+      completedWithoutPr: false,
       instructions: "Review the PR and resume with decision: approve | request_changes | reject.",
     });
   },

@@ -458,7 +458,10 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
-        if (result.status !== "done" || result.filesChanged.length === 0) {
+        if (
+          result.status !== "done" ||
+          (result.filesChanged.length === 0 && !task.allowEmpty)
+        ) {
           const message = [
             `Handoff status: ${result.status}`,
             result.deviations.length > 0 ? `Deviations: ${result.deviations.join("; ")}` : "",
@@ -500,61 +503,65 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
-        try {
-          const attemptChanges = await commitAttemptChanges(
-            inputData.worktreePath,
-            roundHead,
-            round === 0
-              ? `feat(${inputData.taskId}): attempt ${attempt}`
-              : `fix(${inputData.taskId}): attempt ${attempt} repair ${round}`,
-            result.filesChanged,
-          );
-          commitSha = attemptChanges.head;
+        const canCompleteEmpty = task.allowEmpty && result.filesChanged.length === 0;
 
-          if (attemptChanges.protectedFiles.length > 0) {
-            await revertAttemptChanges(inputData.worktreePath, roundHead);
-            const summary = `Protected files changed: ${attemptChanges.protectedFiles.join(", ")}`;
+        if (!canCompleteEmpty) {
+          try {
+            const attemptChanges = await commitAttemptChanges(
+              inputData.worktreePath,
+              roundHead,
+              round === 0
+                ? `feat(${inputData.taskId}): attempt ${attempt}`
+                : `fix(${inputData.taskId}): attempt ${attempt} repair ${round}`,
+              result.filesChanged,
+            );
+            commitSha = attemptChanges.head;
+
+            if (attemptChanges.protectedFiles.length > 0) {
+              await revertAttemptChanges(inputData.worktreePath, roundHead);
+              const summary = `Protected files changed: ${attemptChanges.protectedFiles.join(", ")}`;
+              const failure = await recordFailure(
+                inputData,
+                attempt,
+                "protected-paths",
+                "git diff",
+                summary,
+                "engine",
+              );
+              await recordStopFailure(inputData, attempt, round, failure);
+              return failureResult(inputData, attempt, failure);
+            }
+          } catch (error) {
+            const message = errorText(error);
+            const noChanges = /produced no file changes|nothing to commit|listed no files/i.test(
+              message,
+            );
             const failure = await recordFailure(
               inputData,
               attempt,
-              "protected-paths",
-              "git diff",
-              summary,
-              "engine",
+              "commit",
+              "git commit",
+              error,
+              noChanges && round > 0 ? "code" : noChanges ? "workflow" : "engine",
             );
-            await recordStopFailure(inputData, attempt, round, failure);
-            return failureResult(inputData, attempt, failure);
+            if (failure.failureSource !== "code") {
+              await recordStopFailure(inputData, attempt, round, failure, commitSha);
+              return failureResult(inputData, attempt, failure, commitSha);
+            }
+            if (round >= MAX_REPAIR_ROUNDS) {
+              return failureResult(inputData, attempt, failure, commitSha);
+            }
+            previousResults = [
+              {
+                gate: "commit",
+                command: "git commit",
+                status: "failed",
+                summary: message,
+                source: "code",
+              },
+            ];
+            continue;
           }
-        } catch (error) {
-          const message = errorText(error);
-          const noChanges = /produced no file changes|nothing to commit|listed no files/i.test(
-            message,
-          );
-          const failure = await recordFailure(
-            inputData,
-            attempt,
-            "commit",
-            "git commit",
-            error,
-            noChanges && round > 0 ? "code" : noChanges ? "workflow" : "engine",
-          );
-          if (failure.failureSource !== "code") {
-            await recordStopFailure(inputData, attempt, round, failure, commitSha);
-            return failureResult(inputData, attempt, failure, commitSha);
-          }
-          if (round >= MAX_REPAIR_ROUNDS) {
-            return failureResult(inputData, attempt, failure, commitSha);
-          }
-          previousResults = [
-            {
-              gate: "commit",
-              command: "git commit",
-              status: "failed",
-              summary: message,
-              source: "code",
-            },
-          ];
-          continue;
         }
 
         const staticResults = await runStaticGates(inputData.worktreePath, normalized.data);

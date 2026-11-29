@@ -58,6 +58,7 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 - Every behavior in the PageSpec needs a trigger, expected result and accessibility assertion.
 - Visual checks cover desktop, laptop, tablet and mobile.
 - Review cohesion by responsibility, not raw line count: reject files that mix unrelated state or behavior, one-function files, unrelated utilities in one module, and scripts that should load on demand.
+- Reuse and section boundaries are owned by the `architecture-reviewer`; report only when a QA finding is caused by duplicated behavior that also breaks accessibility or testability.
 - Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
 - Write `.workflow/qa-report.json` with status, failures and artifact paths.

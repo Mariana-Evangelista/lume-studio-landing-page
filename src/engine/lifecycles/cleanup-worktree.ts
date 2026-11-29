@@ -41,6 +41,7 @@ export async function cleanupWorktree(
     await mkdir(destination, { recursive: true });
 
     const pathsToPreserve = [
+      ".workflow",
       "playwright-report",
       "test-results",
       "logs",

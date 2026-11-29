@@ -57,4 +57,73 @@ describe("writeAuditorHandoff", () => {
       await rm(worktree, { recursive: true, force: true });
     }
   });
+
+  it("accepts a clean architecture report", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-architecture-"));
+    try {
+      const task = auditTask("architecture-reviewer", "07-architecture-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "architecture-report.json"),
+        JSON.stringify({ status: "clean", summary: "No findings.", findings: [] }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(true);
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("blocks the workflow when the architecture report has an error", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-architecture-error-"));
+    try {
+      const task = auditTask("architecture-reviewer", "07-architecture-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "architecture-report.json"),
+        JSON.stringify({
+          status: "changes-required",
+          summary: "Duplicate CTA markup.",
+          findings: [
+            {
+              severity: "error",
+              rule: "cta-reuse",
+              file: "src/components/sections/hero/index.astro",
+              line: 42,
+              evidence: "Inline CTA link duplicates CtaLink.",
+              recommendation: "Use CtaLink with the solid variant.",
+              risk: "medium",
+            },
+          ],
+        }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/Architecture review blocked the workflow/);
+        expect(result.error).toMatch(/cta-reuse/);
+      }
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects an invalid architecture report", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-architecture-invalid-"));
+    try {
+      const task = auditTask("architecture-reviewer", "07-architecture-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(join(worktree, ".workflow", "architecture-report.json"), "{}");
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(false);
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
 });

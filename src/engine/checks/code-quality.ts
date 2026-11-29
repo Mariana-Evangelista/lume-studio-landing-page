@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import fg from "fast-glob";
 import ts from "typescript";
 import { collectClassStrings } from "./class-strings";
@@ -660,6 +660,52 @@ function structureViolation(file: string, rule: string, message: string): CodeQu
   return { file, rule, line: 1, column: 1, message, snippet: "" };
 }
 
+const SECTION_IMPORT_PATTERN =
+  /(?:import|export)\s+(?:[^"'`]*?\s+from\s+)?["'](\.[^"'`]+)["']/g;
+
+async function scanSectionImports(root: string): Promise<CodeQualityViolation[]> {
+  const files = await fg("src/components/**/*", {
+    cwd: root,
+    absolute: true,
+    onlyFiles: true,
+    ignore: ["node_modules/**", "dist/**", ".astro/**", ".mastra/**", ".workflow/**"],
+  });
+  const violations: CodeQualityViolation[] = [];
+
+  for (const file of files) {
+    const relativePath = relativeFile(root, file);
+    const match = SECTION_FILE_PATTERN.exec(relativePath);
+    if (!match) continue;
+
+    const sectionId = match[1]!;
+    const extension = relativePath.slice(relativePath.lastIndexOf("."));
+    if (!TS_EXTENSIONS.has(extension) && extension !== ".astro") continue;
+
+    const content = await readFile(file, "utf8");
+    SECTION_IMPORT_PATTERN.lastIndex = 0;
+    let imported: RegExpExecArray | null;
+    while ((imported = SECTION_IMPORT_PATTERN.exec(content)) !== null) {
+      const specifier = imported[1]!;
+      const target = relative(root, resolve(dirname(file), specifier)).replaceAll("\\", "/");
+      const targetSection = /^src\/components\/sections\/([^/]+)\//.exec(target)?.[1];
+      if (!targetSection || targetSection === sectionId) continue;
+
+      const line = content.slice(0, imported.index).split("\n").length;
+      violations.push({
+        file: relativePath,
+        rule: "section-boundary",
+        line,
+        column: 1,
+        message:
+          "Do not import another section's internals. Move shared code to src/components/ui or shared media to src/assets/shared.",
+        snippet: imported[0],
+      });
+    }
+  }
+
+  return violations;
+}
+
 async function scanComponentStructure(root: string): Promise<CodeQualityViolation[]> {
   const files = await fg("src/components/**/*", {
     cwd: root,
@@ -876,6 +922,7 @@ export async function scanCodeQuality(
   }
 
   violations.push(...(await scanComponentStructure(root)));
+  violations.push(...(await scanSectionImports(root)));
 
   const order = (left: CodeQualityViolation, right: CodeQualityViolation): number =>
     left.file.localeCompare(right.file) ||

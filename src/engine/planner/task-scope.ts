@@ -11,7 +11,12 @@ export const GENERATED_OUTPUTS = [
   "src/static-data/pages.ts",
 ] as const;
 
-export const AUDITOR_AGENTS = ["seo-auditor", "qa-reviewer", "cro-auditor"] as const;
+export const AUDITOR_AGENTS = [
+  "seo-auditor",
+  "qa-reviewer",
+  "cro-auditor",
+  "architecture-reviewer",
+] as const;
 
 export type AuditorAgentId = (typeof AUDITOR_AGENTS)[number];
 
@@ -19,6 +24,7 @@ export const AUDITOR_REPORT_PATHS: Record<AuditorAgentId, string> = {
   "seo-auditor": ".workflow/seo-report.json",
   "qa-reviewer": ".workflow/qa-report.json",
   "cro-auditor": ".workflow/cro-report.json",
+  "architecture-reviewer": ".workflow/architecture-report.json",
 };
 
 export function isAuditorAgent(agent: WorkflowAgentId): agent is AuditorAgentId {

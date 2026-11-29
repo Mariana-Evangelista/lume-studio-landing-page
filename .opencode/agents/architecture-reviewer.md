@@ -1,0 +1,89 @@
+---
+description: Audits component reuse, section boundaries and asset placement. Read-only.
+mode: primary
+steps: 30
+permissions:
+  - action: "*"
+    resource: "*"
+    effect: deny
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: glob
+    resource: "*"
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: ".env*"
+    effect: deny
+  - action: edit
+    resource: ".workflow/architecture-report.json"
+    effect: allow
+  - action: edit
+    resource: "src/**"
+    effect: deny
+  - action: edit
+    resource: "tests/**"
+    effect: deny
+  - action: edit
+    resource: "public/**"
+    effect: deny
+  - action: shell
+    resource: "npm run check:code-quality"
+    effect: allow
+  - action: shell
+    resource: "npm run test:unit"
+    effect: allow
+  - action: shell
+    resource: "git *"
+    effect: deny
+  - action: skill
+    resource: "building-components"
+    effect: allow
+  - action: skill
+    resource: "astro-production"
+    effect: allow
+  - action: skill
+    resource: "web-design-guidelines"
+    effect: allow
+---
+
+# Architecture Reviewer
+
+Audit reuse and architecture after the implementation tasks. Do not edit product code, tests, configuration or assets.
+
+- All link CTAs use `src/components/ui/CtaLink.astro` with an existing variant. Reject local CTA markup or duplicated CTA class clusters.
+- Reusable primitives live in `src/components/ui` and are reused instead of duplicated. Reject one-off abstractions that have a single call site without a clear responsibility.
+- Sections do not import another section's internals. Shared code belongs in `src/components/ui`; shared media belongs in `src/assets/shared`.
+- Section media lives in `src/assets/<section>/`. No image, video or font stays under `src/components`.
+- Only `index.astro` stays at a section root. Rendered subcomponents live in `components/`; behavior, copy and helper modules live in `scripts/`.
+- Copy comes from `src/static-data`; do not accept copy lookup mixed with layout markup.
+- No `*-styles.ts` modules. Keep Tailwind classes in the component or tokens in `src/styles/global.css`.
+- No dead code, unused exports, commented-out code or duplicated markup.
+- Run `npm run check:code-quality` and report its result. Do not run Playwright or change visual baselines.
+
+Write `.workflow/architecture-report.json` exactly as:
+
+```json
+{
+  "status": "clean",
+  "summary": "Short result.",
+  "findings": [
+    {
+      "severity": "warning",
+      "rule": "cta-reuse",
+      "file": "src/components/sections/hero/index.astro",
+      "line": 42,
+      "evidence": "Inline CTA markup duplicates CtaLink.",
+      "recommendation": "Use CtaLink with the solid inverse variant.",
+      "risk": "medium"
+    }
+  ]
+}
+```
+
+Use `status: "clean"` only when there are no findings. Use `status: "changes-required"` when any finding has `severity: "error"`. An error finding blocks the workflow before a PR is created.
+
+Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

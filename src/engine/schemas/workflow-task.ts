@@ -6,6 +6,7 @@ export const WorkflowAgentIdSchema = z.enum([
   "seo-auditor",
   "qa-reviewer",
   "cro-auditor",
+  "architecture-reviewer",
 ]);
 
 export const WorkflowTaskStatusSchema = z.enum([
@@ -33,6 +34,8 @@ export const WorkflowTaskSchema = z.object({
   skills: z.array(z.string().min(1)).default([]),
   quality: z.array(z.string().min(1)).optional(),
   dependsOn: z.array(z.string().min(1)).default([]),
+  reportOnly: z.boolean().optional(),
+  allowEmpty: z.boolean().optional(),
   status: WorkflowTaskStatusSchema.default("pending"),
 });
 

@@ -71,7 +71,7 @@ describe("validateTaskPlanAgainstSpec", () => {
     audit.files.owned = ["src/pages/404.astro"];
 
     expect(validateTaskPlanAgainstSpec(pageSpec, tasks).map((issue) => issue.message)).toContain(
-      'Auditor task "06-seo-audit" must own only ".workflow/seo-report.json".',
+      `Auditor task "${audit.id}" must own only ".workflow/seo-report.json".`,
     );
   });
 });

@@ -9,8 +9,9 @@ import type { TaskRunRepository } from "../../../engine/persistence/task-run-rep
 
 type VerifyMergeInput = {
   runId: string;
-  prNumber: number;
-  prUrl: string;
+  prNumber?: number;
+  prUrl?: string;
+  completedWithoutPr?: boolean;
   changeId: string;
   taskId: string;
 };
@@ -41,6 +42,33 @@ export async function verifyMergeLogic(
   const run = deps.repo.findById(input.runId);
   if (!run) {
     throw new Error(`TaskRun not found: ${input.runId}`);
+  }
+
+  if (input.completedWithoutPr) {
+    if (deps.cleanup) {
+      try {
+        await deps.cleanup(input.runId);
+      } catch (error) {
+        console.warn(
+          `⚠️ [verify-merge] Could not remove the worktree after completion: ${(error as Error).message}`,
+        );
+        deps.repo.update(input.runId, {
+          lastError: `worktree-cleanup-failed: ${(error as Error).message}`,
+        });
+      }
+    }
+
+    return {
+      runId: input.runId,
+      status: "merged",
+      commitSha: run.commitSha ?? "no-commit",
+      changeId: input.changeId,
+      taskId: input.taskId,
+    };
+  }
+
+  if (input.prNumber === undefined || !input.prUrl) {
+    throw new Error(`Pull request data is required for run ${input.runId}.`);
   }
 
   const state = await deps.prAdapter.getState({
@@ -117,8 +145,9 @@ export const verifyMergeStep = createStep({
   id: "verify-merge",
   inputSchema: z.object({
     runId: z.string(),
-    prNumber: z.number(),
-    prUrl: z.string(),
+    prNumber: z.number().optional(),
+    prUrl: z.string().optional(),
+    completedWithoutPr: z.boolean().default(false),
     changeId: z.string(),
     taskId: z.string(),
   }),
@@ -153,6 +182,9 @@ export const verifyMergeStep = createStep({
     });
 
     if (result.status === "not-merged") {
+      if (inputData.prNumber === undefined || inputData.prUrl === undefined) {
+        throw new Error("PR details are missing for a task that still needs review.");
+      }
       const message =
         result.prState === "OPEN"
           ? `PR #${inputData.prNumber} is still open. Merge it on GitHub and resume this run; verify-merge will recheck the PR state.`

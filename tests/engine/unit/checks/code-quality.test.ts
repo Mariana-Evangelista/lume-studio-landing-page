@@ -450,4 +450,45 @@ export const query = "https://example.com/a/*not-a-comment*/c";
       expect(rules(result.violations)).toContain("component-asset-location");
     });
   });
+
+  describe("section imports", () => {
+    it("allows imports from the same section, ui and assets", async () => {
+      const root = await fixture({
+        "src/components/sections/hero/index.astro": [
+          "---",
+          'import Heading from "./components/Heading.astro";',
+          'import CtaLink from "../../ui/CtaLink.astro";',
+          'import poster from "../../../assets/hero/poster.jpg";',
+          "---",
+          "<section><Heading /><CtaLink href=\"/\" label=\"Home\" /></section>",
+          "",
+        ].join("\n"),
+        "src/components/sections/hero/components/Heading.astro": "<h1>Hello</h1>\n",
+        "src/components/ui/CtaLink.astro": '<a href="/">Home</a>\n',
+        "src/assets/hero/poster.jpg": "binary",
+      });
+
+      const result = await scanCodeQuality({ root });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("rejects imports from another section", async () => {
+      const root = await fixture({
+        "src/components/sections/hero/index.astro": [
+          "---",
+          'import Card from "../features/components/Card.astro";',
+          "---",
+          "<section><Card /></section>",
+          "",
+        ].join("\n"),
+        "src/components/sections/features/components/Card.astro": "<article></article>\n",
+      });
+
+      const result = await scanCodeQuality({ root, files: [] });
+
+      expect(result.success).toBe(false);
+      expect(rules(result.violations)).toContain("section-boundary");
+    });
+  });
 });

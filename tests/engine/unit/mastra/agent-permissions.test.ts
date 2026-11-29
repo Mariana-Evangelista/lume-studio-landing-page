@@ -74,8 +74,9 @@ describe("agent role separation", () => {
     expect(denies("astro-builder", "edit", "prototype/**")).toBe(true);
   });
 
-  it("keeps seo, qa and cro auditors read-only except for their report", () => {
+  it("keeps auditors read-only except for their report", () => {
     const auditors = [
+      ["architecture-reviewer", ".workflow/architecture-report.json"],
       ["seo-auditor", ".workflow/seo-report.json"],
       ["qa-reviewer", ".workflow/qa-report.json"],
       ["cro-auditor", ".workflow/cro-report.json"],

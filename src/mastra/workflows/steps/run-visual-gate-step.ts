@@ -3,7 +3,7 @@ import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas/gate-error";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
 import { FinalGateSchema } from "./loop-steps";
-import { writeGateError } from "../tasks";
+import { writeGateError, readTaskForRun } from "../tasks";
 import { toGateError } from "./gate-utils";
 import { runVisualGate } from "./visual-gate";
 
@@ -18,8 +18,9 @@ export const runVisualGateStep = createStep({
       return inputData;
     }
 
-    if (inputData.sectionId === "global") {
-      console.warn("⏭️ [run-visual-gate] Skipping: global task.");
+    const task = await readTaskForRun(inputData.changeId, inputData.taskId);
+    if (task?.reportOnly) {
+      console.warn("⏭️ [run-visual-gate] Skipping: report-only task.");
       return inputData;
     }
 

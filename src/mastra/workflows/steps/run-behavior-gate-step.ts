@@ -2,7 +2,7 @@ import { createStep } from "@mastra/core/workflows";
 import { getTaskRunRepository } from "../../../engine/registry";
 import { runBehaviorGate } from "./behavior-gate";
 import { FinalGateSchema } from "./loop-steps";
-import { writeGateError } from "../tasks";
+import { writeGateError, readTaskForRun } from "../tasks";
 import { toGateError } from "./gate-utils";
 
 export const runBehaviorGateStep = createStep({
@@ -13,6 +13,12 @@ export const runBehaviorGateStep = createStep({
   execute: async ({ inputData }) => {
     if (inputData.gateError) {
       console.warn("⏭️ [run-behavior-gate] Skipping tests due to previous code failures.");
+      return inputData;
+    }
+
+    const task = await readTaskForRun(inputData.changeId, inputData.taskId);
+    if (task?.reportOnly) {
+      console.warn("⏭️ [run-behavior-gate] Skipping: report-only task.");
       return inputData;
     }
 
