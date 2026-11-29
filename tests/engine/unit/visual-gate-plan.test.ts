@@ -564,4 +564,34 @@ describe("screenshot comparison", () => {
     expect(comparison.resized).toBe(true);
     expect(comparison.diffRatio).toBe(0);
   });
+
+  it("pads a taller actual image and reports the height delta", async () => {
+    const reference = await sharp({
+      create: {
+        width: 24,
+        height: 16,
+        channels: 3,
+        background: { r: 255, g: 0, b: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const tallerActual = await sharp({
+      create: {
+        width: 24,
+        height: 32,
+        channels: 3,
+        background: { r: 0, g: 0, b: 255 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const comparison = await comparePngImages(reference, tallerActual);
+
+    expect(comparison.resized).toBe(true);
+    expect(comparison.height).toBe(32);
+    expect(comparison.heightDeltaRatio).toBe(1);
+    expect(comparison.diffRatio).toBeGreaterThan(0.4);
+  });
 });

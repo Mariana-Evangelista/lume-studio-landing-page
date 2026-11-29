@@ -44,6 +44,7 @@ export type VisualGateComparison = {
   actual: string;
   diff: string;
   diffRatio: number;
+  heightDeltaRatio: number;
 };
 
 export type VisualGateResult =
@@ -246,6 +247,7 @@ async function captureSection(
     },
     deviceScaleFactor: input.viewport.deviceScaleFactor ?? 1,
     isMobile: input.viewport.isMobile,
+    reducedMotion: "reduce",
   });
 
   try {
@@ -268,6 +270,54 @@ async function captureSection(
     }
 
     await element.scrollIntoViewIfNeeded();
+    await element.evaluate(async (target) => {
+      await document.fonts.ready;
+
+      const waitForImage = (image: HTMLImageElement) =>
+        new Promise<void>((resolve) => {
+          const finish = () => {
+            void image
+              .decode()
+              .catch(() => undefined)
+              .finally(resolve);
+          };
+          if (image.complete) {
+            finish();
+            return;
+          }
+          image.addEventListener("load", finish, { once: true });
+          image.addEventListener("error", () => resolve(), { once: true });
+        });
+
+      await Promise.all(Array.from(document.images).map(waitForImage));
+
+      for (const video of Array.from(document.querySelectorAll("video"))) {
+        try {
+          video.pause();
+          video.currentTime = 0;
+        } catch {
+          continue;
+        }
+      }
+
+      for (const node of Array.from(document.querySelectorAll("[data-visual-ignore]"))) {
+        if (node instanceof HTMLElement) node.style.visibility = "hidden";
+      }
+
+      for (const node of Array.from(document.querySelectorAll("body *"))) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (target.contains(node) || node.contains(target)) continue;
+        const style = window.getComputedStyle(node);
+        if (style.position === "fixed" || style.position === "sticky") {
+          node.style.visibility = "hidden";
+        }
+      }
+
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+    });
+
     return await element.screenshot({
       path: input.outputPath,
       animations: "disabled",
@@ -510,19 +560,24 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
         actual: relative(actualPath),
         diff: relative(diffPath),
         diffRatio: comparison.diffRatio,
+        heightDeltaRatio: comparison.heightDeltaRatio,
       });
 
+      const heightNote =
+        comparison.heightDeltaRatio > 0.001
+          ? ` (height delta ${(comparison.heightDeltaRatio * 100).toFixed(2)}%)`
+          : "";
       console.warn(
         `📊 [visual-gate] ${viewport.name}: ${(comparison.diffRatio * 100).toFixed(
           2,
-        )}% difference${comparison.resized ? " (screenshot scaled proportionally)" : ""}`,
+        )}% difference${comparison.resized ? " (screenshot resized to reference width)" : ""}${heightNote}`,
       );
 
       if (comparison.diffRatio > tolerance) {
         failures.push(
           `${viewport.name}: ${(comparison.diffRatio * 100).toFixed(2)}% > ${(
             tolerance * 100
-          ).toFixed(2)}% (${relative(diffPath)})`,
+          ).toFixed(2)}% (${relative(diffPath)})${heightNote}`,
         );
       }
     }
