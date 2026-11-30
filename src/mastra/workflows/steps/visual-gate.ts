@@ -18,6 +18,7 @@ import { comparePngImages, isUsableReference } from "./visual-compare";
 import {
   resolveExistingScreenshot,
   resolveGateViewports,
+  resolveManifestSection,
   resolveScreenshotCandidates,
   resolveTargetPage,
   resolveTargetSection,
@@ -25,6 +26,7 @@ import {
   selectDesignManifestPath,
   type GateBox,
 } from "./visual-gate-plan";
+import { checkManifestTexts, type VisualGateTextCheck } from "./visual-text";
 
 const execAsync = promisify(exec);
 
@@ -57,6 +59,7 @@ export type VisualGateResult =
       summary: string;
       warnings: string[];
       comparisons: VisualGateComparison[];
+      textChecks?: VisualGateTextCheck[];
     }
   | {
       ok: false;
@@ -64,6 +67,7 @@ export type VisualGateResult =
       summary: string;
       warnings: string[];
       comparisons: VisualGateComparison[];
+      textChecks?: VisualGateTextCheck[];
       gateError: GateError;
     };
 
@@ -248,6 +252,12 @@ function sectionLocator(page: Page, sectionId: string) {
   return page.locator(`[id="${cssString(sectionId)}"]`).first();
 }
 
+type CapturedSection = {
+  screenshot: Buffer;
+  sectionText: string;
+  pageText: string;
+};
+
 async function captureSection(
   browser: Browser,
   input: {
@@ -261,7 +271,7 @@ async function captureSection(
     sectionId: string;
     outputPath: string;
   },
-): Promise<Buffer> {
+): Promise<CapturedSection> {
   const context = await browser.newContext({
     viewport: {
       width: input.viewport.width,
@@ -375,10 +385,16 @@ async function captureSection(
       );
     }
 
-    return await element.screenshot({
-      path: input.outputPath,
-      animations: "disabled",
-    });
+    const [sectionText, pageText, screenshot] = await Promise.all([
+      element.innerText(),
+      page.locator("body").innerText(),
+      element.screenshot({
+        path: input.outputPath,
+        animations: "disabled",
+      }),
+    ]);
+
+    return { screenshot, sectionText, pageText };
   } finally {
     await context.close();
   }
@@ -593,8 +609,12 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
   const tolerance = pageSpec.acceptance?.visualTolerance ?? 0.1;
   const artifactsDir = join(input.worktreePath, "test-results", "visual");
   const comparisons: VisualGateComparison[] = [];
+  const textChecks: VisualGateTextCheck[] = [];
   const failures: string[] = [];
   const writtenArtifacts: string[] = [];
+  const manifestSection = manifest
+    ? resolveManifestSection(manifest, input.pageId ?? "index", input.sectionId)
+    : undefined;
 
   let preview: PreviewHandle | undefined;
   let browser: Browser | undefined;
@@ -615,14 +635,14 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
 
       await writeFile(referencePath, reference);
       writtenArtifacts.push(relative(referencePath));
-      const actual = await captureSection(browser, {
+      const captured = await captureSection(browser, {
         url: pageUrl,
         viewport,
         sectionId: input.sectionId,
         outputPath: actualPath,
       });
       writtenArtifacts.push(relative(actualPath));
-      const comparison = await comparePngImages(reference, actual);
+      const comparison = await comparePngImages(reference, captured.screenshot);
 
       await writeFile(diffPath, comparison.diff);
       writtenArtifacts.push(relative(diffPath));
@@ -635,6 +655,45 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
         diffRatio: comparison.diffRatio,
         heightDeltaRatio: comparison.heightDeltaRatio,
       });
+
+      if (manifestSection) {
+        const sectionCheck = checkManifestTexts({
+          viewport: viewport.name,
+          sectionId: input.sectionId,
+          expected: manifestSection.texts[viewport.name] ?? [],
+          actualText: captured.sectionText,
+        });
+        textChecks.push(sectionCheck);
+        failures.push(
+          ...sectionCheck.missing.map(
+            (text) => `${viewport.name}: missing text "${text}" in section "${input.sectionId}"`,
+          ),
+        );
+        warnings.push(
+          ...sectionCheck.truncated.map(
+            (text) => `${viewport.name}: prototype text "${text}" is truncated.`,
+          ),
+        );
+
+        const pageExpected = manifest?.pageTexts[viewport.name] ?? [];
+        if (pageExpected.length > 0) {
+          const pageCheck = checkManifestTexts({
+            viewport: viewport.name,
+            sectionId: "page",
+            expected: pageExpected,
+            actualText: captured.pageText,
+          });
+          textChecks.push(pageCheck);
+          failures.push(
+            ...pageCheck.missing.map((text) => `${viewport.name}: missing page text "${text}"`),
+          );
+          warnings.push(
+            ...pageCheck.truncated.map(
+              (text) => `${viewport.name}: prototype page text "${text}" is truncated.`,
+            ),
+          );
+        }
+      }
 
       const heightNote =
         comparison.heightDeltaRatio > 0.001
@@ -663,6 +722,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
       summary,
       warnings,
       comparisons,
+      textChecks,
       gateError: toGateError({
         gate: "visual",
         command: "prototype-section-compare",
@@ -683,6 +743,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
       summary: `Visual gate skipped: no usable prototype screenshot for section "${input.sectionId}".`,
       warnings,
       comparisons,
+      textChecks,
     };
   }
 
@@ -695,6 +756,7 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
       summary,
       warnings,
       comparisons,
+      textChecks,
       gateError: toGateError({
         gate: "visual",
         command: "prototype-section-compare",
@@ -712,5 +774,6 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
       .join(", ")}.`,
     warnings,
     comparisons,
+    textChecks,
   };
 }

@@ -544,7 +544,7 @@ The engine fast-forwards the local base branch, marks the task as done and pause
 
 ## 🧼 Clean Astro Output
 
-Prototypes are evidence, not source. The builder must not read `prototype/**`; it rewrites the design from `.workflow/task.json`, the design manifest/report, `src/static-data` and repository source. Product code is never copied, pasted, transcribed or mechanically translated from prototype HTML, CSS or JavaScript.
+Prototypes are evidence, not source. The builder reads `prototype/**` as read-only evidence for structure, spacing, grid, responsive behavior, assets and visible text, then rewrites the design from `.workflow/task.json`, the design manifest/report, `src/static-data` and repository source. Product code is never imported, served, copied, pasted, transcribed or mechanically translated from prototype HTML, CSS or JavaScript.
 
 `npm run check:code-quality` is a blocking gate in `implement-and-gate` and `engine:finalize`. It enforces:
 
@@ -578,7 +578,7 @@ If the agent introduces a TypeScript error or violates a project rule (such as u
    - Even if the code compiles successfully, the engine validates:
      - **SEO:** Meta tags, headings (`<h1>`), and image `alt` attributes.
      - **Behavior:** Playwright verifies browser console errors and layout stability.
-     - **Visual:** The engine captures the generated Astro page and compares each section against the prototype screenshots from the design manifest at desktop, laptop, tablet and mobile. If the difference exceeds `visualTolerance`, the Visual Gate fails.
+     - **Visual:** The engine captures the generated Astro page and compares each section against the prototype screenshots from the design manifest at desktop, laptop, tablet and mobile. If the difference exceeds `visualTolerance`, or any manifest text is missing from the built section, the Visual Gate fails. Truncated manifest text is reported as a warning; `data-truncate-allowed` silences it.
 
 3. **Cleanup**
    - Engine and workflow failures are cleaned automatically: open PRs are closed, the worktree and branch are removed, and the Mastra run record is deleted.

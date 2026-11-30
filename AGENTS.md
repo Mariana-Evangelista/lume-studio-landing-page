@@ -211,6 +211,8 @@
 
 - Every new section must ship a Playwright visual snapshot in `tests/project/visual/<section>.spec.ts`, tagged `@visual`, covering desktop, tablet, and mobile.
 
+- The visual gate also verifies every text extracted into the design manifest appears in the built section. Missing text fails even when the pixel diff is within tolerance; truncation is a warning unless `data-truncate-allowed` is set. Never remove visible text because a prototype screenshot crop hid it.
+
 - The snapshot is part of the section's acceptance criteria; update the committed images when the section UI changes.
 
 - Capture against the production preview, never the Astro dev server.

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    Page level note
     <header class="site-header" data-section="nav" data-testid="nav">
       <a class="brand" href="/" data-copy="nav.brand">ACME</a>
       <nav aria-label="Main navigation">
@@ -36,6 +37,13 @@
         <p class="lede" data-copy="hero.subheadline">
           The platform for teams that want to deliver faster.
         </p>
+        <p class="truncated" data-copy="hero.note">
+          This note is intentionally longer than the visible line.
+        </p>
+        <p class="truncated" data-copy="hero.allowedNote" data-truncate-allowed="true">
+          Short allowed note
+        </p>
+        <p hidden>Hidden note</p>
         <div class="actions">
           <a class="button" href="#pricing" data-copy="hero.primaryCta">Start free</a>
           <a class="link" href="#product" data-copy="hero.secondaryCta">See how it works</a>
@@ -56,6 +64,10 @@
         </div>
       </section>
     </main>
+
+    <footer class="site-footer" data-testid="footer">
+      <p data-copy="footer.note">Built with care.</p>
+    </footer>
 
     <script src="app.js"></script>
   </body>

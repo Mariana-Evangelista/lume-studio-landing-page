@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -50,6 +50,59 @@ describe("writeTaskBrief", () => {
         assets: "prototype/assets/**",
       });
       expect(brief.files.readOnly).toContain("prototype/**");
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("passes the manifest texts for the task section to the brief", async () => {
+    const normalized = normalizePageSpec(single);
+    if (!normalized.success) throw new Error(JSON.stringify(normalized.errors));
+
+    const worktree = await mkdtemp(join(tmpdir(), "task-brief-texts-"));
+
+    try {
+      await mkdir(join(worktree, ".workflow", "design-manifests"), {
+        recursive: true,
+      });
+      await writeFile(
+        join(worktree, ".workflow", "design-manifests", "index.json"),
+        JSON.stringify({
+          version: 1,
+          generatedAt: "2026-01-01T00:00:00.000Z",
+          prototypeHash: "sha256:test",
+          viewports: [
+            {
+              name: "desktop",
+              width: 1440,
+              height: 1024,
+              deviceScaleFactor: 1,
+              isMobile: false,
+            },
+          ],
+          sections: [
+            {
+              id: "hero",
+              selector: '[data-section="hero"]',
+              texts: {
+                desktop: [{ text: "Ship faster", tag: "h1", role: "heading" }],
+              },
+            },
+          ],
+        }),
+      );
+
+      const path = await writeTaskBrief(worktree, {
+        runId: "run-id",
+        task: task(),
+        pageSpec: normalized.data,
+        designManifestPath: ".workflow/design-manifests/index.json",
+      });
+      const brief = JSON.parse(await readFile(path, "utf8")) as {
+        taskTexts?: Record<string, string[]>;
+      };
+
+      expect(brief.taskTexts).toEqual({ desktop: ["Ship faster"] });
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }

@@ -5,6 +5,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { promisify } from "node:util";
 import {
   ArchitectureReportSchema,
+  DesignManifestSchema,
   GateErrorSchema,
   HandoffSchema,
   TasksFileSchema,
@@ -27,7 +28,7 @@ import { auditorReportPath, GENERATED_OUTPUTS } from "../../engine/planner/task-
 const execFileAsync = promisify(execFile);
 
 export const TASK_QUALITY_RULES = [
-  "Treat prototype/** as read-only evidence for structure, spacing, grid, responsive behavior, assets and visible text.",
+  "Treat prototype/** as read-only evidence for structure, spacing, grid, responsive behavior, assets and every visible text block.",
   "No comments in product code; use English, semantic identifiers.",
   "No px and no arbitrary Tailwind px values; use relative units or canonical utilities.",
   "src/styles/global.css is the only product CSS file; no style tags or style attributes.",
@@ -334,6 +335,42 @@ export function withTaskStatus(
   };
 }
 
+async function readTaskTexts(
+  worktreePath: string,
+  manifestPath: string | undefined,
+  pageId: string | undefined,
+  sectionId: string | undefined,
+): Promise<Record<string, string[]> | undefined> {
+  if (!manifestPath || !sectionId) return undefined;
+
+  const path = join(worktreePath, manifestPath);
+  if (!existsSync(path)) return undefined;
+
+  try {
+    const parsed = DesignManifestSchema.safeParse(JSON.parse(await readFile(path, "utf8")));
+    if (!parsed.success) return undefined;
+
+    const resolvedPageId = pageId ?? "index";
+    const section =
+      parsed.data.sections.find((candidate) => candidate.id === sectionId) ??
+      parsed.data.sections.find(
+        (candidate) => candidate.id === `${resolvedPageId}--${sectionId}`,
+      ) ??
+      parsed.data.sections.find((candidate) => candidate.id.endsWith(`--${sectionId}`));
+    if (!section) return undefined;
+
+    const texts: Record<string, string[]> = {};
+    for (const [viewport, entries] of Object.entries(section.texts)) {
+      const values = entries.map((entry) => entry.text);
+      if (values.length > 0) texts[viewport] = values;
+    }
+
+    return Object.keys(texts).length > 0 ? texts : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput): Promise<string> {
   const { task, pageSpec } = input;
   const mode = pageSpec.project.locales.length > 1 ? "multi" : "single";
@@ -341,6 +378,12 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     ? pageSpec.content.pages.find((candidate) => candidate.id === task.pageId)
     : undefined;
   const reference = pageSpec.designReference;
+  const taskTexts = await readTaskTexts(
+    worktreePath,
+    input.designManifestPath,
+    task.pageId,
+    task.sectionId,
+  );
   const prototype =
     reference.type === "prototype"
       ? {
@@ -388,6 +431,7 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
       : {}),
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
+    ...(taskTexts ? { taskTexts } : {}),
     prototype,
     generated: [...GENERATED_OUTPUTS],
     fonts: reference.type === "prototype" ? reference.fonts : [],

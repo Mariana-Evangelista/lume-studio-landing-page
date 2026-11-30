@@ -20,7 +20,11 @@ describe("extractDesignManifest", () => {
         outputPath: join(outputDir, "design-manifest.json"),
       });
 
-      expect(result.manifest.sections.map((section) => section.id)).toEqual(["nav", "hero", "features"]);
+      expect(result.manifest.sections.map((section) => section.id)).toEqual([
+        "nav",
+        "hero",
+        "features",
+      ]);
       expect(result.manifest.viewports.map((viewport) => viewport.name)).toEqual([
         "desktop",
         "laptop",
@@ -28,8 +32,41 @@ describe("extractDesignManifest", () => {
         "mobile",
       ]);
       expect(result.manifest.globalTokens["--color-accent"]).toBe("#2563eb");
-      expect(result.manifest.sections.find((section) => section.id === "hero")?.animations).toHaveLength(1);
-      expect(result.manifest.sections.find((section) => section.id === "nav")?.interactions[0]?.trigger).toBe("click");
+      expect(
+        result.manifest.sections.find((section) => section.id === "hero")?.animations,
+      ).toHaveLength(1);
+      expect(
+        result.manifest.sections.find((section) => section.id === "nav")?.interactions[0]?.trigger,
+      ).toBe("click");
+
+      const heroTexts =
+        result.manifest.sections.find((section) => section.id === "hero")?.texts.desktop ?? [];
+      expect(heroTexts.find((text) => text.text === "Build faster with ACME")?.role).toBe(
+        "heading",
+      );
+      expect(heroTexts.find((text) => text.text === "Start free")?.role).toBe("link");
+      expect(
+        heroTexts.find(
+          (text) => text.text === "This note is intentionally longer than the visible line.",
+        )?.truncated,
+      ).toBe(true);
+      expect(heroTexts.find((text) => text.text === "Short allowed note")?.allowedTruncation).toBe(
+        true,
+      );
+      expect(heroTexts.map((text) => text.text)).not.toContain("Hidden note");
+
+      const featuresTexts =
+        result.manifest.sections.find((section) => section.id === "features")?.texts.desktop ?? [];
+      expect(featuresTexts.find((text) => text.text === "Built with care.")?.assignedFrom).toBe(
+        "geometry",
+      );
+
+      const pageText = result.manifest.pageTexts.desktop?.find(
+        (text) => text.text === "Page level note",
+      );
+      expect(pageText?.assignedFrom).toBe("page");
+      expect(result.manifest.notes.join(" ")).toContain("Built with care.");
+
       expect(Object.keys(result.manifest.sections[0]?.screenshots ?? {})).toEqual([
         "desktop",
         "laptop",

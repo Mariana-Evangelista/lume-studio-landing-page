@@ -103,11 +103,13 @@ describe("design manifest spec contract", () => {
         interactions: [],
         screenshots: {},
         copyKeys: [],
+        texts: {},
       },
     ],
     globalTokens: {},
     fonts: [],
     notes: [],
+    pageTexts: {},
   };
 
   it("adds PageSpec copy keys and fonts to the manifest", () => {

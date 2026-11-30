@@ -40,6 +40,15 @@ export const DEFAULT_VIEWPORTS: ManifestViewport[] = [
   { name: "mobile", width: 375, height: 812, isMobile: true },
 ];
 
+type ExtractedText = {
+  text: string;
+  tag: string;
+  role: "heading" | "body" | "link" | "button" | "label" | "other";
+  truncated: boolean;
+  allowedTruncation: boolean;
+  assignedFrom: "section" | "geometry" | "page";
+};
+
 type ExtractedSection = {
   id: string;
   selector: string;
@@ -49,12 +58,15 @@ type ExtractedSection = {
   animations: DesignManifest["sections"][number]["animations"];
   interactions: DesignManifest["sections"][number]["interactions"];
   copyKeys: string[];
+  texts: ExtractedText[];
 };
 
 type ViewportExtraction = {
   viewport: string;
   sections: ExtractedSection[];
   globalTokens: Record<string, string>;
+  pageTexts: ExtractedText[];
+  notes: string[];
 };
 
 function normalizeViewports(viewports: ManifestViewport[] | undefined): ManifestViewport[] {
@@ -82,16 +94,57 @@ async function hashPrototype(root: string): Promise<string> {
   return `sha256:${hash.digest("hex")}`;
 }
 
+async function settlePage(page: import("@playwright/test").Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise<void>((resolve) => window.setTimeout(resolve, 5_000)),
+    ]);
+
+    await Promise.race([
+      Promise.all(
+        document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+      ),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 5_000)),
+    ]);
+
+    const images = Array.from(document.images);
+    for (const image of images) {
+      image.loading = "eager";
+    }
+
+    await Promise.all(
+      images.map(
+        (image) =>
+          new Promise<void>((resolve) => {
+            const timer = window.setTimeout(resolve, 5_000);
+            const finish = () => {
+              window.clearTimeout(timer);
+              void image
+                .decode()
+                .catch(() => undefined)
+                .finally(resolve);
+            };
+
+            if (image.complete) {
+              finish();
+              return;
+            }
+
+            image.addEventListener("load", finish, { once: true });
+            image.addEventListener("error", finish, { once: true });
+          }),
+      ),
+    );
+  });
+}
+
 async function extractViewport(
   page: import("@playwright/test").Page,
   viewport: string,
 ): Promise<ViewportExtraction> {
   await installEsbuildNameShim(page);
-
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    return true;
-  });
+  await settlePage(page);
 
   return page.evaluate((viewportName) => {
     const parseTime = (value: string): number | undefined => {
@@ -143,6 +196,260 @@ async function extractViewport(
       return interactions;
     };
 
+    const textBlockSelector =
+      "h1,h2,h3,h4,h5,h6,p,li,a,button,label,figcaption,blockquote,td,th,dt,dd,summary,[data-text-block]";
+    const skippedTextSelector = "script,style,noscript,template,svg";
+
+    const normalizeText = (value: string): string =>
+      value
+        .replace(/\u00a0/g, " ")
+        .replace(/[\u200b-\u200d\ufeff]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const isHiddenElement = (element: Element | null): boolean => {
+      let current = element;
+      while (current) {
+        if (current.hasAttribute("hidden")) return true;
+        const style = window.getComputedStyle(current);
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          style.visibility === "collapse" ||
+          Number.parseFloat(style.opacity) === 0
+        ) {
+          return true;
+        }
+        current = current.parentElement;
+      }
+      return false;
+    };
+
+    const closestTextBlock = (node: Node): HTMLElement | null => {
+      let element = node.parentElement;
+      while (element && element !== document.documentElement) {
+        if (element.matches(textBlockSelector)) return element as HTMLElement;
+        if (element === document.body) break;
+        element = element.parentElement;
+      }
+
+      element = node.parentElement;
+      while (element && element !== document.body) {
+        const display = window.getComputedStyle(element).display;
+        if (display && !display.startsWith("inline") && display !== "contents") {
+          return element;
+        }
+        element = element.parentElement;
+      }
+
+      return node.parentElement;
+    };
+
+    const visibleText = (element: Element): string => {
+      const chunks: string[] = [];
+      for (const child of Array.from(element.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          chunks.push(child.nodeValue ?? "");
+          continue;
+        }
+        if (!(child instanceof Element)) continue;
+        if (
+          child.matches(textBlockSelector) ||
+          child.matches(skippedTextSelector) ||
+          child.matches("[data-section]") ||
+          isHiddenElement(child)
+        ) {
+          continue;
+        }
+        chunks.push(visibleText(child));
+      }
+      return normalizeText(chunks.join(" "));
+    };
+
+    const roleFor = (tag: string): ExtractedText["role"] => {
+      if (/^h[1-6]$/.test(tag)) return "heading";
+      if (tag === "a") return "link";
+      if (tag === "button") return "button";
+      if (tag === "label") return "label";
+      if (
+        ["p", "li", "td", "th", "dt", "dd", "blockquote", "figcaption", "summary"].includes(tag)
+      ) {
+        return "body";
+      }
+      return "other";
+    };
+
+    const isTruncated = (element: HTMLElement): boolean => {
+      const style = window.getComputedStyle(element);
+      const clips =
+        style.overflowX === "hidden" ||
+        style.overflowX === "clip" ||
+        style.overflowY === "hidden" ||
+        style.overflowY === "clip" ||
+        style.textOverflow === "ellipsis";
+      if (!clips) return false;
+      return (
+        element.scrollWidth > element.clientWidth + 1 ||
+        element.scrollHeight > element.clientHeight + 1
+      );
+    };
+
+    const allowsTruncation = (element: HTMLElement): boolean => {
+      const marker = element.closest("[data-truncate-allowed]");
+      return Boolean(marker && marker.getAttribute("data-truncate-allowed") !== "false");
+    };
+
+    const sectionEntries = Array.from(document.querySelectorAll("[data-section]")).map(
+      (element) => ({
+        id: element.getAttribute("data-section") ?? "",
+        element,
+      }),
+    );
+
+    const assignSection = (element: HTMLElement): { sectionId: string | null; reason: string } => {
+      if (element === document.body) {
+        return { sectionId: null, reason: "page" };
+      }
+
+      const rect = element.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const entries = sectionEntries.map((entry) => ({
+        id: entry.id,
+        rect: entry.element.getBoundingClientRect(),
+      }));
+
+      const containing = entries
+        .filter(
+          ({ rect: sectionRect }) =>
+            centerX >= sectionRect.left &&
+            centerX <= sectionRect.right &&
+            centerY >= sectionRect.top &&
+            centerY <= sectionRect.bottom,
+        )
+        .sort(
+          (left, right) =>
+            left.rect.width * left.rect.height - right.rect.width * right.rect.height,
+        )[0];
+      if (containing) {
+        return { sectionId: containing.id, reason: "containing the text center" };
+      }
+
+      let bestOverlap: { id: string; area: number } | undefined;
+      for (const { id, rect: sectionRect } of entries) {
+        const width = Math.max(
+          0,
+          Math.min(rect.right, sectionRect.right) - Math.max(rect.left, sectionRect.left),
+        );
+        const height = Math.max(
+          0,
+          Math.min(rect.bottom, sectionRect.bottom) - Math.max(rect.top, sectionRect.top),
+        );
+        const area = width * height;
+        if (area > 0 && (!bestOverlap || area > bestOverlap.area)) {
+          bestOverlap = { id, area };
+        }
+      }
+      if (bestOverlap) {
+        return { sectionId: bestOverlap.id, reason: "greatest overlap" };
+      }
+
+      let nearest: { id: string; distance: number } | undefined;
+      for (const { id, rect: sectionRect } of entries) {
+        const distance =
+          centerY < sectionRect.top
+            ? sectionRect.top - centerY
+            : centerY > sectionRect.bottom
+              ? centerY - sectionRect.bottom
+              : 0;
+        if (!nearest || distance < nearest.distance) {
+          nearest = { id, distance };
+        }
+      }
+      if (nearest) {
+        return { sectionId: nearest.id, reason: "nearest section" };
+      }
+
+      return { sectionId: null, reason: "page" };
+    };
+
+    const textsBySection = new Map<string, ExtractedText[]>();
+    const seenBySection = new Map<string, Set<string>>();
+    const pageTexts: ExtractedText[] = [];
+    const seenPageTexts = new Set<string>();
+    const textNotes: string[] = [];
+    const processedBlocks = new Set<HTMLElement>();
+
+    const addSectionText = (sectionId: string, entry: ExtractedText): void => {
+      const key = `${entry.tag}\u0000${entry.text}`;
+      const seen = seenBySection.get(sectionId) ?? new Set<string>();
+      if (seen.has(key)) return;
+      seen.add(key);
+      seenBySection.set(sectionId, seen);
+      const list = textsBySection.get(sectionId) ?? [];
+      list.push(entry);
+      textsBySection.set(sectionId, list);
+    };
+
+    const addPageText = (entry: ExtractedText): void => {
+      const key = `${entry.tag}\u0000${entry.text}`;
+      if (seenPageTexts.has(key)) return;
+      seenPageTexts.add(key);
+      pageTexts.push(entry);
+    };
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let textNode = walker.nextNode();
+    while (textNode) {
+      const value = textNode.nodeValue ?? "";
+      const parent = textNode.parentElement;
+      if (
+        value.trim() &&
+        parent &&
+        !parent.closest(skippedTextSelector) &&
+        !isHiddenElement(parent)
+      ) {
+        const block = closestTextBlock(textNode);
+        if (block && !processedBlocks.has(block) && !isHiddenElement(block)) {
+          processedBlocks.add(block);
+          const text = visibleText(block);
+          if (text) {
+            const tag = block.tagName.toLowerCase();
+            const entry: ExtractedText = {
+              text,
+              tag,
+              role: roleFor(tag),
+              truncated: isTruncated(block),
+              allowedTruncation: allowsTruncation(block),
+              assignedFrom: "section",
+            };
+            const ownSection = block.closest("[data-section]");
+            if (ownSection) {
+              addSectionText(ownSection.getAttribute("data-section") ?? "", entry);
+            } else {
+              const assignment = assignSection(block);
+              if (assignment.sectionId) {
+                entry.assignedFrom = "geometry";
+                addSectionText(assignment.sectionId, entry);
+                if (textNotes.length < 20) {
+                  textNotes.push(
+                    `Text "${text}" outside [data-section] was assigned to "${assignment.sectionId}" (${assignment.reason}).`,
+                  );
+                }
+              } else {
+                entry.assignedFrom = "page";
+                addPageText(entry);
+                if (textNotes.length < 20) {
+                  textNotes.push(`Text "${text}" outside [data-section] was kept at page scope.`);
+                }
+              }
+            }
+          }
+        }
+      }
+      textNode = walker.nextNode();
+    }
+
     const tokenProperties = [
       "display",
       "position",
@@ -161,8 +468,7 @@ async function extractViewport(
       "box-shadow",
     ];
 
-    const sections = Array.from(document.querySelectorAll("[data-section]")).map((element) => {
-      const id = element.getAttribute("data-section") ?? "";
+    const sections = sectionEntries.map(({ element, id }) => {
       const selector = `[data-section="${id.replace(/"/g, '\\"')}"]`;
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -215,6 +521,7 @@ async function extractViewport(
         animations,
         interactions: readInteractions(element),
         copyKeys,
+        texts: textsBySection.get(id) ?? [],
       };
     });
 
@@ -233,7 +540,7 @@ async function extractViewport(
       }
     }
 
-    return { viewport: viewportName, sections, globalTokens };
+    return { viewport: viewportName, sections, globalTokens, pageTexts, notes: textNotes };
   }, viewport);
 }
 
@@ -252,6 +559,7 @@ function mergeSections(extractions: ViewportExtraction[]): DesignManifest["secti
         interactions: [],
         screenshots: {},
         copyKeys: [],
+        texts: {},
       };
 
       existing.boundingBoxes[extraction.viewport] = section.boundingBox;
@@ -259,6 +567,7 @@ function mergeSections(extractions: ViewportExtraction[]): DesignManifest["secti
       if (Object.keys(existing.aria).length === 0) existing.aria = section.aria;
       if (existing.animations.length === 0) existing.animations = section.animations;
       if (existing.interactions.length === 0) existing.interactions = section.interactions;
+      existing.texts[extraction.viewport] = section.texts;
       for (const key of section.copyKeys) {
         if (!existing.copyKeys.includes(key)) existing.copyKeys.push(key);
       }
@@ -311,10 +620,7 @@ export async function extractDesignManifest(
             content:
               "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;}",
           });
-          await page.evaluate(async () => {
-            await document.fonts.ready;
-            return true;
-          });
+          await settlePage(page);
 
           const fullPagePath = join(screenshotDir, `${pageId}--${viewport.name}.png`);
           await page.screenshot({ path: fullPagePath, fullPage: true });
@@ -337,6 +643,17 @@ export async function extractDesignManifest(
       throw new Error(`No sections found in ${pageUrl}. Add [data-section] attributes.`);
     }
 
+    const pageTexts = Object.fromEntries(
+      extractions.map((extraction) => [extraction.viewport, extraction.pageTexts]),
+    );
+    const notes = [
+      ...new Set(
+        extractions.flatMap((extraction) =>
+          extraction.notes.map((note) => `${extraction.viewport}: ${note}`),
+        ),
+      ),
+    ];
+
     if (captureScreenshots) {
       for (const section of sections) {
         for (const viewport of viewports) {
@@ -355,7 +672,8 @@ export async function extractDesignManifest(
       viewports,
       sections,
       globalTokens: extractions[0]?.globalTokens ?? {},
-      notes: [],
+      notes,
+      pageTexts,
     });
 
     if (options.outputPath) {

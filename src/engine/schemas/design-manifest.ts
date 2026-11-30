@@ -26,6 +26,15 @@ export const ManifestInteractionSchema = z.object({
   accessibilityAssertion: z.string().optional(),
 });
 
+export const ManifestTextSchema = z.object({
+  text: z.string().min(1),
+  tag: z.string().min(1),
+  role: z.enum(["heading", "body", "link", "button", "label", "other"]).default("other"),
+  truncated: z.boolean().default(false),
+  allowedTruncation: z.boolean().default(false),
+  assignedFrom: z.enum(["section", "geometry", "page"]).default("section"),
+});
+
 export const ManifestSectionSchema = z.object({
   id: z.string().min(1),
   selector: z.string().min(1),
@@ -36,6 +45,7 @@ export const ManifestSectionSchema = z.object({
   interactions: z.array(ManifestInteractionSchema).default([]),
   screenshots: z.record(z.string(), z.string()).default({}),
   copyKeys: z.array(z.string().min(1)).default([]),
+  texts: z.record(z.string(), z.array(ManifestTextSchema)).default({}),
 });
 
 export const DesignManifestSchema = z.object({
@@ -47,10 +57,12 @@ export const DesignManifestSchema = z.object({
   globalTokens: z.record(z.string(), z.string()).default({}),
   fonts: z.array(FontAssetSchema).default([]),
   notes: z.array(z.string()).default([]),
+  pageTexts: z.record(z.string(), z.array(ManifestTextSchema)).default({}),
 });
 
 export type ManifestBoundingBox = z.infer<typeof ManifestBoundingBoxSchema>;
 export type ManifestAnimation = z.infer<typeof ManifestAnimationSchema>;
 export type ManifestInteraction = z.infer<typeof ManifestInteractionSchema>;
+export type ManifestText = z.infer<typeof ManifestTextSchema>;
 export type ManifestSection = z.infer<typeof ManifestSectionSchema>;
 export type DesignManifest = z.infer<typeof DesignManifestSchema>;

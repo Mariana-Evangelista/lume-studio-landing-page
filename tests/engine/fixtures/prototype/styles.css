@@ -66,6 +66,19 @@ h1 {
   font-size: 1.25rem;
 }
 
+.truncated {
+  width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-footer {
+  width: min(70rem, calc(100% - 3rem));
+  margin-inline: auto;
+  padding-block: 2rem;
+}
+
 .actions {
   display: flex;
   align-items: center;
