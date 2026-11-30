@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { promisify } from "node:util";
 import type { PullRequestAdapter, PullRequestResult } from "./pr-adapter";
 
@@ -50,10 +51,11 @@ export class GitHubPrAdapter implements PullRequestAdapter {
     worktreePath: string;
     number: number;
   }): Promise<PullRequestResult> {
+    const cwd = existsSync(input.worktreePath) ? input.worktreePath : process.cwd();
     const { stdout } = await execFileAsync(
       "gh",
       ["pr", "view", String(input.number), "--json", "number,url,state"],
-      { cwd: input.worktreePath },
+      { cwd },
     );
 
     return JSON.parse(stdout) as PullRequestResult;

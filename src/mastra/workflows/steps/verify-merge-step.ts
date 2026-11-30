@@ -1,4 +1,5 @@
 import { createStep } from "@mastra/core/workflows";
+import { existsSync } from "node:fs";
 import { z } from "zod";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { getMergeCommitSha } from "../../../engine/git/get-merge-commit-sha";
@@ -70,8 +71,9 @@ export async function verifyMergeLogic(
     throw new Error(`Pull request data is required for run ${input.runId}.`);
   }
 
+  const cwd = existsSync(run.worktreePath) ? run.worktreePath : process.cwd();
   const state = await deps.prAdapter.getState({
-    worktreePath: run.worktreePath,
+    worktreePath: cwd,
     number: input.prNumber,
   });
 
@@ -99,7 +101,7 @@ export async function verifyMergeLogic(
     };
   }
 
-  const commitSha = await deps.getMergeSha(input.prNumber, run.worktreePath);
+  const commitSha = await deps.getMergeSha(input.prNumber, cwd);
   if (!commitSha) {
     deps.repo.updateStatus(input.runId, "awaiting-review", {
       lastError: "merged-without-commit-sha",

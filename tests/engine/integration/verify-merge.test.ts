@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 
 import type { TaskRunRepository } from "../../../src/engine/persistence/task-run-repository";
@@ -132,6 +134,29 @@ describe("verifyMergeLogic", () => {
       changeId: input.changeId,
       taskId: input.taskId,
     });
+  });
+
+  it("uses the repository cwd when the task worktree no longer exists", async () => {
+    const cleanup = vi.fn().mockResolvedValue(undefined);
+    const { deps } = makeDeps({
+      state: "MERGED",
+      mergeSha: "abc123",
+      cleanup,
+      run: {
+        runId: "r1",
+        worktreePath: join(tmpdir(), "missing-worktree-0cfaf239"),
+        status: "approved",
+      },
+    });
+
+    const result = await verifyMergeLogic(input, deps);
+
+    expect(result.status).toBe("merged");
+    expect(deps.prAdapter.getState).toHaveBeenCalledWith({
+      worktreePath: process.cwd(),
+      number: 1,
+    });
+    expect(deps.getMergeSha).toHaveBeenCalledWith(1, process.cwd());
   });
 
   it("fails clearly when the PR was closed without merging", async () => {
