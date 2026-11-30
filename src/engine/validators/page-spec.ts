@@ -13,8 +13,7 @@ export type ValidatePageSpecOptions = {
 };
 
 export type PageSpecValidationResult =
-  | { success: true; data: PageSpec }
-  | { success: false; errors: PageSpecValidationError[] };
+  { success: true; data: PageSpec } | { success: false; errors: PageSpecValidationError[] };
 
 export function validatePageSpec(
   input: unknown,
@@ -81,7 +80,7 @@ export function validatePageSpec(
   if (data.content.pages.length > 0 && data.project.siteType !== "institutional") {
     errors.push({
       path: "project.siteType",
-      message: "project.siteType must be \"institutional\" when content.pages is defined.",
+      message: 'project.siteType must be "institutional" when content.pages is defined.',
       code: "site_type_mismatch",
     });
   }
@@ -94,13 +93,10 @@ export function validatePageSpec(
     });
   }
 
-  if (
-    data.content.pages.length > 0 &&
-    !data.content.pages.some((page) => page.path === "/")
-  ) {
+  if (data.content.pages.length > 0 && !data.content.pages.some((page) => page.path === "/")) {
     errors.push({
       path: "content.pages",
-      message: "Institutional sites must include a page with path \"/\".",
+      message: 'Institutional sites must include a page with path "/".',
       code: "home_page_missing",
     });
   }
@@ -111,7 +107,7 @@ export function validatePageSpec(
   if (sanityEnabled && !allowedLibraries.has("@sanity/client")) {
     errors.push({
       path: "libraries.allowed",
-      message: "Sanity integration requires \"@sanity/client\" in libraries.allowed.",
+      message: 'Sanity integration requires "@sanity/client" in libraries.allowed.',
       code: "sanity_library_missing",
     });
   }
@@ -138,18 +134,5 @@ export function validatePageSpec(
     });
   }
 
-  return errors.length === 0
-    ? { success: true, data }
-    : { success: false, errors };
-}
-
-export function parsePageSpecOrThrow(input: unknown): PageSpec {
-  const result = validatePageSpec(input);
-  if (!result.success) {
-    const summary = result.errors
-      .map((e) => `- [${e.path}] ${e.message}`)
-      .join("\n");
-    throw new Error(`PageSpec inválido:\n${summary}`);
-  }
-  return result.data;
+  return errors.length === 0 ? { success: true, data } : { success: false, errors };
 }

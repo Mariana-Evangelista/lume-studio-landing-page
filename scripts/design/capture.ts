@@ -6,7 +6,6 @@ type CaptureCliOptions = {
   pageId: string;
   outputDir: string;
   outputPath: string;
-  force: boolean;
 };
 
 function parseArgs(argv: string[]): CaptureCliOptions {
@@ -16,7 +15,6 @@ function parseArgs(argv: string[]): CaptureCliOptions {
     pageId: "index",
     outputDir: ".workflow/prototype-screenshots",
     outputPath: ".workflow/design-manifests/index.json",
-    force: false,
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -36,8 +34,6 @@ function parseArgs(argv: string[]): CaptureCliOptions {
     } else if (arg === "--manifest") {
       options.outputPath = argv[index + 1] ?? options.outputPath;
       index += 1;
-    } else if (arg === "--force") {
-      options.force = true;
     }
   }
 
@@ -55,9 +51,7 @@ async function main(): Promise<void> {
     screenshotDir: options.outputDir,
   });
 
-  console.warn(
-    `captured ${result.manifest.sections.length} sections to ${result.screenshotDir} (force=${options.force})`,
-  );
+  console.warn(`captured ${result.manifest.sections.length} sections to ${result.screenshotDir}`);
 }
 
 main().catch((error: unknown) => {

@@ -7,7 +7,7 @@ metadata:
 
 # Prototype to Astro
 
-Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Multi-page builds write `.workflow/design-manifests/<pageId>.json`; single-page builds also keep `.workflow/design-manifest.json`.
+Use the manifest named in `.workflow/task.json` (`designManifestPath`) as the contract. Every build writes `.workflow/design-manifests/<pageId>.json`.
 
 Read the raw prototype under `prototype/` as read-only reference. Inspect the relevant `[data-section]` slice and its CSS for structure, spacing, grid, responsive behavior and assets, then rewrite the result in Astro, Tailwind and TypeScript. Never import or serve prototype CSS/JavaScript, and never reference `/prototype/...` at runtime.
 

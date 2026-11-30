@@ -96,29 +96,28 @@ Screenshots are named `<page-id>--<viewport>.png`; section screenshots are `<pag
 
 ## Multi-page manifests
 
-Every page in `content.pages` with a `source` gets its own manifest. `source` is relative to the prototype root, so `"source": "about.html"` reads `prototype/about.html` and `"source": "pt-br/index.html"` reads `prototype/pt-br/index.html`. A spec without `content.pages` is treated as one `home` page that uses `designReference.entry`.
+Every page in `content.pages` with a `source` gets its own manifest. `source` is relative to the prototype root, so `"source": "about.html"` reads `prototype/about.html` and `"source": "pt-br/index.html"` reads `prototype/pt-br/index.html`. A spec without `content.pages` is treated as one `index` page that uses `designReference.entry`.
 
 ```text
 .workflow/
 |-- design-manifests/
-|   |-- home.json
+|   |-- index.json
 |   `-- about.json
-|-- prototype-screenshots/
-|   |-- home/
-|   |   |-- home--desktop.png
-|   |   `-- home--desktop--hero.png
-|   `-- about/
-|       |-- about--desktop.png
-|       `-- about--desktop--about.png
-`-- design-manifest.json   # single-page legacy copy only
+`-- prototype-screenshots/
+    |-- index/
+    |   |-- index--desktop.png
+    |   `-- index--desktop--hero.png
+    `-- about/
+        |-- about--desktop.png
+        `-- about--desktop--about.png
 ```
 
-The workflow verifies the prototype package once, then generates one manifest per page. The full `design-manifests/` directory and `prototype-screenshots/` tree are copied into each task worktree, and the task brief points at `.workflow/design-manifests/<page-id>.json`. If a page manifest is absent, the visual gate and task brief fall back to `.workflow/design-manifest.json`; a single-page prototype still writes both files.
+The workflow verifies the prototype package once, then generates one manifest per page. The full `design-manifests/` directory and `prototype-screenshots/` tree are copied into each task worktree, and the task brief points at `.workflow/design-manifests/<page-id>.json`. The legacy `.workflow/design-manifest.json` is not written or read.
 
 ## Commands
 
 - `npm run design:verify` validates the package. `--strict` requires screenshots. Pass `--locales en,pt-br --default-locale en` to validate per-locale copy.
-- `npm run design:manifest` writes one manifest for the entry it is given (default `.workflow/design-manifest.json`).
+- `npm run design:manifest` writes one manifest for the entry it is given (default `.workflow/design-manifests/index.json`).
 - `npm run design:capture` writes fullPage and section screenshots.
 
 ## Guarantees

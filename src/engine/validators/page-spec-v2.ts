@@ -22,9 +22,7 @@ function isLocaleRoute(route: string, locale: string): boolean {
   return route === `/${locale}` || route.startsWith(`/${locale}/`);
 }
 
-function findDuplicateSectionIds(
-  sections: ReadonlyArray<{ id: string }>,
-): string[] {
+function findDuplicateSectionIds(sections: ReadonlyArray<{ id: string }>): string[] {
   const seen = new Set<string>();
   const duplicates = new Set<string>();
 
@@ -58,9 +56,7 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
     }
   }
 
-  const duplicateTopLevelSections = findDuplicateSectionIds(
-    data.content.sections,
-  );
+  const duplicateTopLevelSections = findDuplicateSectionIds(data.content.sections);
   for (const sectionId of duplicateTopLevelSections) {
     errors.push({
       path: "content.sections",
@@ -120,7 +116,7 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
   if (data.content.pages.length > 0 && data.project.siteType !== "institutional") {
     errors.push({
       path: "project.siteType",
-      message: "project.siteType must be \"institutional\" when content.pages is defined.",
+      message: 'project.siteType must be "institutional" when content.pages is defined.',
       code: "site_type_mismatch",
     });
   }
@@ -133,13 +129,10 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
     });
   }
 
-  if (
-    data.content.pages.length > 0 &&
-    !data.content.pages.some((page) => page.path === "/")
-  ) {
+  if (data.content.pages.length > 0 && !data.content.pages.some((page) => page.path === "/")) {
     errors.push({
       path: "content.pages",
-      message: "Institutional sites must include a page with path \"/\".",
+      message: 'Institutional sites must include a page with path "/".',
       code: "home_page_missing",
     });
   }
@@ -222,7 +215,7 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
   if (sanityEnabled && !allowedLibraries.has("@sanity/client")) {
     errors.push({
       path: "libraries.allowed",
-      message: "Sanity integration requires \"@sanity/client\" in libraries.allowed.",
+      message: 'Sanity integration requires "@sanity/client" in libraries.allowed.',
       code: "sanity_library_missing",
     });
   }
@@ -235,18 +228,5 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
     });
   }
 
-  return errors.length === 0
-    ? { success: true, data, sourceVersion }
-    : { success: false, errors };
-}
-
-export function parsePageSpecV2OrThrow(input: unknown): PageSpecV2 {
-  const result = validatePageSpecV2(input);
-  if (!result.success) {
-    const summary = result.errors
-      .map((error) => `- [${error.path}] ${error.message}`)
-      .join("\n");
-    throw new Error(`PageSpec v2 inválido:\n${summary}`);
-  }
-  return result.data;
+  return errors.length === 0 ? { success: true, data, sourceVersion } : { success: false, errors };
 }

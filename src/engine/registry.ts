@@ -20,9 +20,3 @@ export function getPrAdapter(): PullRequestAdapter {
   }
   return prAdapterInstance;
 }
-
-
-export function resetRegistry(): void {
-  taskRunRepositoryInstance = null;
-  prAdapterInstance = null;
-}

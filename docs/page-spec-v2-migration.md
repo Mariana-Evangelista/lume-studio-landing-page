@@ -72,7 +72,7 @@ v1 remains accepted during the migration. The v2 workflow consumes v2 from Phase
 
 - `content.pages` is the page inventory. Each page needs a unique `id`, a `path` listed in `acceptance.routes`, and (for prototypes) a `source` relative to the prototype root.
 - Page-scoped tasks must set `pageId`. The task brief records the page path and resolved locale, and points at `.workflow/design-manifests/<pageId>.json`.
-- The workflow writes one manifest and one screenshot directory per page. See `docs/prototype-contract.md` for the layout. A single-page spec also writes the legacy `.workflow/design-manifest.json`.
+- The workflow writes one manifest and one screenshot directory per page. See `docs/prototype-contract.md` for the layout.
 - `prototype/copy.json` may be shared or keyed by locale. A per-locale file must define every `project.locales` entry as an object; missing entries fail before materialization.
 
 ```json

@@ -1,15 +1,11 @@
 import "dotenv/config";
-import { AcpAgent } from "@mastra/acp";
+import { createWorkflowAgent } from "../../src/mastra/acp/agent";
 
-const agent = new AcpAgent({
-  id: "smoke",
-  name: "Smoke",
-  description: "ACP smoke test",
-  command: "cmd.exe", 
-  args: ["/c", "opencode", "acp"],
-  cwd: process.cwd(),
-  persistSession: false
-});
+const agent = createWorkflowAgent({ agentId: "smoke", cwd: process.cwd() });
 
-const res = await agent.generate("Say 'ok' and nothing else.");
-console.warn("Resposta:", res.text);
+try {
+  const res = await agent.generate("Say 'ok' and nothing else.");
+  console.warn("Resposta:", res.text);
+} finally {
+  agent.connection.disconnect();
+}

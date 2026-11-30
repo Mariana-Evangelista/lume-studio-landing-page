@@ -8,6 +8,19 @@ export type WorkflowAgentOptions = {
   cwd: string;
 };
 
+export type AcpLaunch = {
+  command: string;
+  args: string[];
+};
+
+export function resolveAcpLaunch(platform: NodeJS.Platform = process.platform): AcpLaunch {
+  if (platform === "win32") {
+    return { command: "cmd.exe", args: ["/c", "opencode", "acp"] };
+  }
+
+  return { command: "opencode", args: ["acp"] };
+}
+
 type InnerConnection = {
   setSessionMode?: (request: { sessionId: string; modeId: string }) => Promise<unknown>;
 };
@@ -45,13 +58,14 @@ export function ensureDefaultAgent(cwd: string, agentId: string): void {
 
 export function createWorkflowAgent(options: WorkflowAgentOptions): AcpAgent {
   ensureDefaultAgent(options.cwd, options.agentId);
+  const launch = resolveAcpLaunch();
 
   return new AcpAgent({
     id: options.agentId,
     name: options.agentId,
     description: `Workflow agent for ${options.agentId}`,
-    command: "cmd.exe",
-    args: ["/c", "opencode", "acp"],
+    command: launch.command,
+    args: launch.args,
     cwd: options.cwd,
     persistSession: true,
     onPermissionRequest: rejectAskPermission,

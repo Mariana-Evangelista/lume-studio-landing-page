@@ -3,12 +3,11 @@ import { mastra } from "../../src/mastra";
 
 async function main() {
   const runId = process.argv[2];
-  const taskIndex = process.argv[3] ? parseInt(process.argv[3], 10) : undefined;
 
   if (!runId) {
     console.error("❌ Usage: npx tsx scripts/smokes/smoke-resume-workflow.ts <runId>");
     console.error(
-      "Example: npx tsx scripts/smokes/smoke-resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285"
+      "Example: npx tsx scripts/smokes/smoke-resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285",
     );
     process.exit(1);
   }
@@ -16,7 +15,6 @@ async function main() {
   console.warn(`🔄 Resuming workflow ${runId} with the 'approve' decision...`);
 
   const workflow = mastra.getWorkflow("websites-workflow");
-
   const state = await workflow.getWorkflowRunById(runId);
 
   if (!state) {
@@ -26,7 +24,7 @@ async function main() {
 
   console.warn(`📊 Current status of the run: ${state.status}`);
 
-  const run = await workflow.createRun({ runId })
+  const run = await workflow.createRun({ runId });
 
   if (!run) {
     console.error(`❌ Run not found: ${runId}`);
@@ -36,10 +34,9 @@ async function main() {
   try {
     const result = await run.resume({
       step: "open-pr",
-      forEachIndex: taskIndex,
       resumeData: {
         decision: "approve",
-        comment: "LGTM! The generated code looks correct."
+        comment: "LGTM! The generated code looks correct.",
       },
     });
 
@@ -51,6 +48,7 @@ async function main() {
     }
   } catch (err) {
     console.error("\n❌ Error while resuming the workflow:", (err as Error).message);
+    process.exitCode = 1;
   }
 }
 

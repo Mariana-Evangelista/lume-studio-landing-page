@@ -7,11 +7,15 @@ import {
   createWorkflowAgent,
   ensureDefaultAgent,
   rejectAskPermission,
+  resolveAcpLaunch,
   WorkflowAgentPool,
 } from "../../../../src/mastra/acp/agent";
 
 function permissionRequest(
-  options: Array<{ kind: "allow_once" | "allow_always" | "reject_once" | "reject_always"; optionId: string }>,
+  options: Array<{
+    kind: "allow_once" | "allow_always" | "reject_once" | "reject_always";
+    optionId: string;
+  }>,
 ): RequestPermissionRequest {
   return {
     options: options.map((option) => ({ ...option, name: option.kind })),
@@ -21,6 +25,17 @@ function permissionRequest(
 }
 
 describe("ACP workflow agent", () => {
+  it("uses the platform ACP launch command", () => {
+    expect(resolveAcpLaunch("win32")).toEqual({
+      command: "cmd.exe",
+      args: ["/c", "opencode", "acp"],
+    });
+    expect(resolveAcpLaunch("linux")).toEqual({
+      command: "opencode",
+      args: ["acp"],
+    });
+  });
+
   it("selects reject_once before reject_always", async () => {
     const response = await rejectAskPermission(
       permissionRequest([
@@ -72,8 +87,11 @@ describe("ACP workflow agent", () => {
     const cwd = await mkdtemp(join(tmpdir(), "acp-create-"));
     try {
       const agent = createWorkflowAgent({ agentId: "astro-builder", cwd });
+      const launch = resolveAcpLaunch();
 
       expect(agent.id).toBe("astro-builder");
+      expect(agent.connection.options.command).toBe(launch.command);
+      expect(agent.connection.options.args).toEqual(launch.args);
       expect(agent.connection.options.persistSession).toBe(true);
       expect(agent.connection.options.onPermissionRequest).toBe(rejectAskPermission);
       expect(agent.connection.options.cwd).toBe(cwd);

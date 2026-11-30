@@ -1,16 +1,8 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import ts from "typescript";
 
-export const SOURCE_EXTENSIONS = new Set([
-  ".astro",
-  ".cjs",
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".ts",
-  ".tsx",
-]);
+export const SOURCE_EXTENSIONS = new Set([".astro", ".cjs", ".js", ".jsx", ".mjs", ".ts", ".tsx"]);
 
 function scriptKindFor(file: string): ts.ScriptKind {
   if (file.endsWith(".tsx")) return ts.ScriptKind.TSX;
@@ -74,9 +66,7 @@ function extractFromAstro(content: string): string[] {
 }
 
 export function extractImportSpecifiers(file: string, content: string): string[] {
-  return file.endsWith(".astro")
-    ? extractFromAstro(content)
-    : extractFromAst(file, content);
+  return file.endsWith(".astro") ? extractFromAstro(content) : extractFromAst(file, content);
 }
 
 /**
@@ -109,10 +99,6 @@ export async function walkSourceFiles(
   } catch {
     return [];
   }
-}
-
-export async function readImportSpecifiers(file: string): Promise<string[]> {
-  return extractImportSpecifiers(file, await readFile(file, "utf8"));
 }
 
 export function isRelativeOrAlias(specifier: string): boolean {

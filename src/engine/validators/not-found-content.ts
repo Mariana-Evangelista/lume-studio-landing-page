@@ -7,17 +7,6 @@ export const DEFAULT_NOT_FOUND_COPY = {
   backHome: "Back to home",
 } as const;
 
-export function notFoundCopyForLocale(
-  notFound: PageSpecV2["notFound"],
-  locale: string,
-  defaultLocale: string,
-): Record<string, string> {
-  const copy = notFound?.copy ?? {};
-  const localized = copy[locale] ?? copy[defaultLocale] ?? {};
-
-  return { ...DEFAULT_NOT_FOUND_COPY, ...localized };
-}
-
 export function withNotFoundContent(
   copy: Record<string, unknown>,
   notFound: PageSpecV2["notFound"],
