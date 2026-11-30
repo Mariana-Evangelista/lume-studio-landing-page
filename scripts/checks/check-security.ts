@@ -24,8 +24,7 @@ function extractCsp(html: string): string | undefined {
     }
 
     const content =
-    tag.match(/content\s*=\s*"([^"]*)"/i)?.[1] ??
-    tag.match(/content\s*=\s*'([^']*)'/i)?.[1];
+      tag.match(/content\s*=\s*"([^"]*)"/i)?.[1] ?? tag.match(/content\s*=\s*'([^']*)'/i)?.[1];
     if (content) {
       return content;
     }
@@ -47,6 +46,37 @@ function isPrivateRoute(relativePath: string): boolean {
   );
 }
 
+function isAdminRoute(relativePath: string): boolean {
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^dist\//, "");
+  return normalized === "admin.html" || normalized === "admin/index.html";
+}
+
+function directives(csp: string): Map<string, string> {
+  const result = new Map<string, string>();
+  for (const part of csp.split(";")) {
+    const [name, ...values] = part.trim().split(/\s+/);
+    if (name) result.set(name.toLowerCase(), values.join(" "));
+  }
+  return result;
+}
+
+function directiveValue(map: Map<string, string>, name: string): string {
+  return map.get(name) ?? map.get("default-src") ?? "";
+}
+
+function headerBlock(headers: string, route: string): string {
+  const lines = headers.split(/\r?\n/);
+  const start = lines.findIndex((line) => {
+    const value = line.trim();
+    return value === route || value === `${route}/*`;
+  });
+  if (start < 0) return "";
+
+  let end = start + 1;
+  while (end < lines.length && !/^\S/.test(lines[end] ?? "")) end += 1;
+  return lines.slice(start + 1, end).join("\n");
+}
+
 function hasRobotsNoindex(html: string): boolean {
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     if (!/name\s*=\s*["']robots["']/i.test(tag)) continue;
@@ -61,9 +91,20 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
   const errors: SecurityError[] = [];
   const warnings: string[] = [];
 
-  const htmlFiles = existsSync(dist)
-    ? await fg("**/*.html", { cwd: dist, absolute: true })
-    : [];
+  let sanityEnabled = false;
+  const specPath = join(root, "page-spec.json");
+  if (existsSync(specPath)) {
+    try {
+      const spec = JSON.parse(await readFile(specPath, "utf8")) as {
+        integrations?: { sanity?: unknown } | null;
+      };
+      sanityEnabled = Boolean(spec.integrations?.sanity);
+    } catch {
+      sanityEnabled = false;
+    }
+  }
+
+  const htmlFiles = existsSync(dist) ? await fg("**/*.html", { cwd: dist, absolute: true }) : [];
 
   if (htmlFiles.length === 0) {
     errors.push({
@@ -77,6 +118,7 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
     const html = await readFile(file, "utf8");
     const relative = file.slice(root.length + 1);
     const csp = extractCsp(html);
+    const adminRoute = isAdminRoute(relative);
 
     if (!csp) {
       errors.push({
@@ -87,10 +129,22 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
       continue;
     }
 
-    if (/unsafe-inline/i.test(csp)) {
+    const cspDirectives = directives(csp);
+    const scriptSource = directiveValue(cspDirectives, "script-src");
+    const styleSource = directiveValue(cspDirectives, "style-src");
+
+    if (/unsafe-inline/i.test(scriptSource)) {
       errors.push({
         path: relative,
-        message: "CSP contains 'unsafe-inline'.",
+        message: "CSP script-src contains 'unsafe-inline'.",
+        code: "csp_unsafe_inline",
+      });
+    }
+
+    if (!adminRoute && /unsafe-inline/i.test(styleSource)) {
+      errors.push({
+        path: relative,
+        message: "CSP style-src contains 'unsafe-inline' outside the editorial route.",
         code: "csp_unsafe_inline",
       });
     }
@@ -117,6 +171,28 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
         message: "Preview and editorial routes must render a noindex robots directive.",
         code: "private_route_indexable",
       });
+    }
+
+    if (adminRoute) {
+      if (!/unsafe-inline/i.test(styleSource)) {
+        errors.push({
+          path: relative,
+          message: "The editorial route must allow the Studio inline styles in style-src.",
+          code: "csp_admin_styles",
+        });
+      }
+      if (
+        !/sanity\.io/i.test(directiveValue(cspDirectives, "connect-src")) ||
+        !/sanity\.io/i.test(directiveValue(cspDirectives, "img-src")) ||
+        !/sanity\.io/i.test(scriptSource)
+      ) {
+        errors.push({
+          path: relative,
+          message:
+            "The editorial route CSP must allow the Sanity API, CDN images and Studio scripts.",
+          code: "csp_admin_sanity",
+        });
+      }
     }
   }
 
@@ -161,6 +237,20 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
         path: "public/_headers",
         message: "Missing no-cache policy for HTML.",
         code: "cache_html",
+      });
+    }
+
+    const adminHeaders = headerBlock(headers, "/admin");
+    const hasAdminRoute = htmlFiles.some((file) => isAdminRoute(file.slice(root.length + 1)));
+    if (
+      (sanityEnabled || hasAdminRoute) &&
+      (!/cache-control:[^\n]*no-store/i.test(adminHeaders) ||
+        !/x-robots-tag:[^\n]*noindex/i.test(adminHeaders))
+    ) {
+      errors.push({
+        path: "public/_headers",
+        message: "The editorial route must set Cache-Control: no-store and X-Robots-Tag: noindex.",
+        code: "admin_headers_missing",
       });
     }
   }

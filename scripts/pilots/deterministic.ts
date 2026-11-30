@@ -134,10 +134,7 @@ export async function runSingleLocalePilot(
       recorder.check(`generated ${file}`, await exists(join(tempRoot, file)));
     }
 
-    const content = await readFile(
-      join(tempRoot, "src/static-data/site-content.ts"),
-      "utf8",
-    );
+    const content = await readFile(join(tempRoot, "src/static-data/site-content.ts"), "utf8");
     recorder.check(
       "static data contains the prototype copy",
       content.includes("Build faster with ACME"),
@@ -237,10 +234,7 @@ export async function runMultiLocalePilot(
     }
 
     const en = await readFile(join(tempRoot, "src/static-data/en/site-content.ts"), "utf8");
-    const ptBr = await readFile(
-      join(tempRoot, "src/static-data/pt-br/site-content.ts"),
-      "utf8",
-    );
+    const ptBr = await readFile(join(tempRoot, "src/static-data/pt-br/site-content.ts"), "utf8");
     recorder.check("en content is materialized", en.includes("Build faster with ACME"));
     recorder.check("pt-br content is materialized", ptBr.includes("Build faster with ACME"));
 
@@ -251,7 +245,7 @@ export async function runMultiLocalePilot(
     );
     recorder.check(
       "routing localizes non-default paths",
-      routing.includes("localizePath") && routing.includes('`/${locale}/`'),
+      routing.includes("localizePath") && routing.includes("`/${locale}/`"),
     );
 
     const i18nContent = await readFile(join(tempRoot, "src/i18n/content.ts"), "utf8");
@@ -347,10 +341,18 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const withClient: PackageJson = {
     dependencies: { astro: "^7.4.2", "@sanity/client": "^7.0.0" },
   };
+  const withStudio: PackageJson = {
+    dependencies: {
+      astro: "^7.4.2",
+      "@sanity/client": "^7.0.0",
+      "@sanity/astro": "^3.0.0",
+    },
+  };
   const withNodeAdapter: PackageJson = {
     dependencies: {
       astro: "^7.4.2",
       "@sanity/client": "^7.0.0",
+      "@sanity/astro": "^3.0.0",
       "@astrojs/node": "^11.0.0",
     },
   };
@@ -367,6 +369,19 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   };
   const privateRoute = (prerender: boolean): string =>
     `---\nexport const prerender = ${prerender};\n---\n<meta name="robots" content="noindex">\n`;
+  const studioImport = [
+    "import",
+    "{ StudioComponent }",
+    "from",
+    '"@sanity/astro/studio/studio-component";',
+  ].join(" ");
+  const studioRoute = `---\nexport const prerender = true;\n${studioImport}\n---\n<meta name="robots" content="noindex">\n<div id="studio"></div>\n`;
+  const adminFiles = {
+    "src/pages/admin/index.astro": studioRoute,
+    "sanity.config.ts": "export default {};\n",
+    "public/_headers":
+      "/*\n  Strict-Transport-Security: max-age=31536000\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=()\n  X-Frame-Options: DENY\n\n/admin\n  Cache-Control: no-store\n  X-Robots-Tag: noindex\n",
+  };
 
   return Promise.all([
     runSanityCase({
@@ -385,8 +400,16 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
     runSanityCase({
       name: "enabled with client",
       spec: withSanity,
-      packageJson: withClient,
+      packageJson: withStudio,
+      files: adminFiles,
       expectedSuccess: true,
+    }),
+    runSanityCase({
+      name: "enabled without admin",
+      spec: withSanity,
+      packageJson: withClient,
+      expectedSuccess: false,
+      expectedCode: "admin_route_missing",
     }),
     runSanityCase({
       name: "disabled with client",
@@ -440,8 +463,14 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
     runSanityCase({
       name: "admin without noindex",
       spec: withSanity,
-      packageJson: withClient,
-      files: { "src/pages/admin/index.astro": "---\n---\n<div></div>\n" },
+      packageJson: withStudio,
+      files: {
+        ...adminFiles,
+        "src/pages/admin/index.astro": studioRoute.replace(
+          '<meta name="robots" content="noindex">',
+          "",
+        ),
+      },
       expectedSuccess: false,
       expectedCode: "admin_route_indexable",
     }),
@@ -452,7 +481,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       files: {
         "src/pages/preview/enable.ts": privateRoute(false),
         "src/pages/preview/[...path].astro": privateRoute(false),
-        "src/pages/admin/index.astro": privateRoute(true),
+        ...adminFiles,
         ".env.example": "SANITY_PREVIEW_SECRET=\n",
       },
       expectedSuccess: true,

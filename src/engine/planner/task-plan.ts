@@ -26,6 +26,8 @@ const PROTECTED_PREFIXES = [
 
 const GENERATED_OWNED_PREFIXES = ["src/styles/"];
 
+const SANITY_OWNED_PROTECTED_PATHS = new Set(["astro.config.mjs", "package.json"]);
+
 const PROTECTED_PATHS = [
   "page-spec.json",
   "page-spec.schema.json",
@@ -290,7 +292,9 @@ function assertCoverage(
       issues.push(`Task "${task.id}" owns no files.`);
     }
     for (const owned of task.files.owned) {
-      if (isProtected(owned)) {
+      const allowedSanityConfig =
+        task.agent === "sanity-integrator" && SANITY_OWNED_PROTECTED_PATHS.has(owned);
+      if (isProtected(owned) && !allowedSanityConfig) {
         issues.push(`Task "${task.id}" owns protected path "${owned}".`);
       }
       if (isGenerated(owned)) {
@@ -323,6 +327,40 @@ function assertCoverage(
       if (dependencyIndex >= taskIndex) {
         issues.push(`Task "${task.id}" must depend on an earlier task, not "${dependency}".`);
       }
+    }
+  }
+
+  if (spec.integrations.sanity) {
+    const text = entries
+      .map((entry) =>
+        [entry.task.id, entry.task.title, entry.task.description, ...entry.task.acceptance].join(
+          "\n",
+        ),
+      )
+      .join("\n");
+    const adminTask = entries.find((entry) =>
+      entry.task.files.owned.some((pattern) => pattern.includes("src/pages/admin")),
+    );
+
+    if (spec.acceptance.routes.includes("/admin")) {
+      issues.push("/admin is a private route and must not be listed in acceptance.routes.");
+    }
+    if (!adminTask) {
+      issues.push('Sanity is enabled but no task owns the mandatory "/admin" route.');
+    } else {
+      const acceptance = adminTask.task.acceptance.join("\n");
+      if (!/\/admin/.test(acceptance)) {
+        issues.push(`Task "${adminTask.task.id}" must explicitly require /admin.`);
+      }
+      if (!/studio/i.test(acceptance)) {
+        issues.push(`Task "${adminTask.task.id}" must explicitly require the embedded Studio.`);
+      }
+      if (!/noindex/i.test(acceptance)) {
+        issues.push(`Task "${adminTask.task.id}" must require noindex on /admin.`);
+      }
+    }
+    if (!text.includes("resolveSiteContent")) {
+      issues.push("Sanity is enabled but no task wires pages through resolveSiteContent.");
     }
   }
 
@@ -379,6 +417,9 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "The project builds with npm run build.",
         `Sections render in PageSpec order: ${allSectionIds.join(", ")}.`,
         "Visible copy resolves from src/static-data for every copyKey.",
+        "Section components receive resolved copy through typed props; section scripts do not import siteContent directly, so a later Sanity task can resolve content at the page boundary.",
+        "Every visible animation declared in the design manifest is implemented with a prefers-reduced-motion fallback and the content stays visible without JavaScript.",
+        "Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible new-tab hint.",
         "Global theme tokens, copy and fonts are generated with npm run content:materialize; do not edit src/styles/global.css, src/config/site.ts or src/static-data/pages.ts directly.",
         "Reusable primitives live in src/components/ui and shared brand assets in src/assets/shared.",
         "Fonts declared in PageSpec designReference.fonts are installed under public/fonts and @font-face rules are written to src/styles/global.css by the materializer.",
@@ -423,6 +464,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
             `Section-only media lives in src/assets/${section.id}; shared media lives in src/assets/shared.`,
             "Desktop, tablet and mobile visual snapshots are committed.",
             "The section is covered by the page e2e route test.",
+            "Every animation declared in the design manifest for this section is implemented, including reduced-motion and no-JavaScript fallbacks.",
+            "Every absolute external http(s) link in this section opens in a new tab with rel=noopener noreferrer and an accessible hint.",
             "npm run check:code-quality passes for the touched files.",
             ...behaviors.map(
               (behavior) => `Behavior "${behavior}" is covered by an automated test.`,
@@ -490,17 +533,20 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     },
   });
 
-  let sanityId: string | undefined;
+  const pageEntries = pages.map((page) => pagePath(page.pageId, page.path));
+  let sanityOverridesId: string | undefined;
+  let sanityAdminId: string | undefined;
   if (spec.integrations.sanity) {
-    sanityId = taskId(index, "sanity-overrides-preview");
+    const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "off") !== "off";
+    sanityOverridesId = taskId(index, "sanity-overrides");
     index += 1;
     entries.push({
       pageId: mainPageId,
       sectionId: "global",
       task: {
-        id: sanityId,
-        title: `[${mainPageId}] Sanity overrides and preview`,
-        description: `Add the server-side Sanity resolver, allowlist and on-demand preview for ${spec.project.name}.`,
+        id: sanityOverridesId,
+        title: `[${mainPageId}] Sanity overrides`,
+        description: `Wire the server-side Sanity resolver and allowlist into every page for ${spec.project.name}.`,
         agent: "sanity-integrator",
         pageId: mainPageId,
         sectionId: "global",
@@ -508,7 +554,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           owned: [
             "src/sanity/**",
             "src/pages/preview/**",
-            "src/pages/admin/**",
+            ...pageEntries,
+            "package.json",
             "tests/project/sanity-resolver.spec.ts",
           ],
           readOnly: [
@@ -517,15 +564,21 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
             "src/static-data/site-content.ts",
             "src/static-data/types.ts",
             "src/layouts/**",
-            "src/pages/index.astro",
             ...GENERATED_READ_ONLY,
           ],
         },
         acceptance: [
+          "Every public page resolves copy through resolveSiteContent({ preview: false }) before rendering sections.",
           "Sanity values are server-only and validated against the allowlist.",
           "Missing or invalid values fall back to static-data copy.",
-          "Preview is on demand and noindex when configured.",
-          "Components never query Sanity directly and no secrets reach the client.",
+          "Section components receive content through typed props and never query Sanity directly.",
+          "No Sanity token or secret reaches client JavaScript.",
+          "package.json includes @sanity/client and @sanity/astro without changing public output.",
+          ...(previewEnabled
+            ? [
+                "The preview route resolves through resolveSiteContent({ preview: true }) and stays noindex and no-store.",
+              ]
+            : []),
           "tests/project/sanity-resolver.spec.ts passes.",
           "npm run build and npm run check:imports pass.",
         ],
@@ -533,6 +586,56 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
         quality: quality(),
         dependsOn: [foundationId, seoId],
+        status: "pending",
+      },
+    });
+
+    sanityAdminId = taskId(index, "sanity-admin-studio");
+    index += 1;
+    entries.push({
+      pageId: mainPageId,
+      sectionId: "global",
+      task: {
+        id: sanityAdminId,
+        title: `[${mainPageId}] Sanity Studio at /admin`,
+        description: `Add the embedded Sanity Studio and its private editorial route for ${spec.project.name}.`,
+        agent: "sanity-integrator",
+        pageId: mainPageId,
+        sectionId: "global",
+        files: {
+          owned: [
+            "sanity.config.ts",
+            "sanity.cli.ts",
+            "src/sanity/studio/**",
+            "src/pages/admin/**",
+            "public/_headers",
+            "astro.config.mjs",
+            "tests/project/e2e/admin.spec.ts",
+          ],
+          readOnly: [
+            "page-spec.json",
+            "docs/sanity-preview.md",
+            "src/static-data/**",
+            "src/layouts/**",
+            "src/pages/index.astro",
+            "package.json",
+            ...GENERATED_READ_ONLY,
+          ],
+        },
+        acceptance: [
+          "Sanity is enabled, so /admin is mandatory regardless of preview.mode.",
+          "astro.config.mjs registers @sanity/astro with studioRouterHistory hash and studioBasePath /admin.",
+          "The embedded Studio uses @sanity/astro in hash mode with studioBasePath /admin.",
+          "The built /admin route mounts the Studio, renders noindex and is prerendered.",
+          "/admin is absent from sitemap.xml and is never linked from a public page.",
+          "public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.",
+          "The /admin CSP allows the Sanity API, CDN assets and Studio inline styles; public pages stay strict.",
+          "npm run check:integrations, npm run check:security and tests/project/e2e/admin.spec.ts pass.",
+        ],
+        behaviors: [],
+        skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
+        quality: quality(),
+        dependsOn: [foundationId, seoId, sanityOverridesId],
         status: "pending",
       },
     });
@@ -565,12 +668,20 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         `Every route in acceptance.routes has an e2e test: ${spec.acceptance.routes.join(", ")}.`,
         "Tests derive expected copy from src/static-data.",
         "Visual snapshots cover desktop, tablet and mobile for every section.",
+        "E2E tests cover animation behavior with reduced-motion and no-JavaScript fallbacks.",
+        "E2E tests verify that every absolute external link opens in a new tab with rel=noopener noreferrer and an accessible hint.",
         "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
       ],
       behaviors: [],
       skills: ["playwright-cli", "web-design-guidelines"],
       quality: quality(),
-      dependsOn: [foundationId, ...sectionTaskIds, seoId, ...(sanityId ? [sanityId] : [])],
+      dependsOn: [
+        foundationId,
+        ...sectionTaskIds,
+        seoId,
+        ...(sanityOverridesId ? [sanityOverridesId] : []),
+        ...(sanityAdminId ? [sanityAdminId] : []),
+      ],
       status: "pending",
     },
   });

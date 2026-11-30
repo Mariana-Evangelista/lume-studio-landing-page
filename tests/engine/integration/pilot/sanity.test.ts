@@ -5,13 +5,14 @@ describe("deterministic pilot: Sanity integration drift", () => {
   it("passes without Sanity and reports drift in both directions", async () => {
     const scenarios = await runSanityPilot();
 
-    expect(scenarios).toHaveLength(10);
+    expect(scenarios).toHaveLength(11);
     expect(scenarios.map((scenario) => scenario.name)).toEqual(
       expect.arrayContaining([
         "sanity:disabled without client",
         "sanity:disabled with client",
         "sanity:enabled without client",
         "sanity:enabled with client",
+        "sanity:enabled without admin",
         "sanity:disabled with sanity config",
         "sanity:preview on-demand without adapter",
         "sanity:preview adapter package missing",

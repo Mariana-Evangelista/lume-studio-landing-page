@@ -115,7 +115,9 @@ describe("buildTaskPlan", () => {
     for (const task of tasks.tasks) {
       expect(task.files.owned.length).toBeGreaterThan(0);
       expect(task.files.owned.join(" ")).not.toContain("src/engine/");
-      expect(task.files.owned.join(" ")).not.toContain("package.json");
+      if (!task.id.includes("sanity-")) {
+        expect(task.files.owned.join(" ")).not.toContain("package.json");
+      }
       for (const generated of [
         "src/styles/global.css",
         "src/config/site.ts",
@@ -174,15 +176,27 @@ describe("buildTaskPlan", () => {
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
 
     const tasks = buildTaskPlan(withSanity, CHANGE_ID);
-    const sanity = tasks.tasks.find((task) => task.agent === "sanity-integrator");
+    const overrides = tasks.tasks.find((task) => task.id.includes("sanity-overrides"));
+    const admin = tasks.tasks.find((task) => task.id.includes("sanity-admin-studio"));
 
-    expect(sanity).toBeDefined();
-    expect(sanity?.dependsOn).toContain("01-foundation");
-    expect(sanity?.dependsOn).toContain("04-seo-assets-404");
-    expect(sanity?.files.owned).toContain("src/pages/preview/**");
-    expect(sanity?.files.owned).toContain("src/pages/admin/**");
-    expect(sanity?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
-    expect(sanity?.files.owned).not.toContain("src/static-data/index.ts");
+    expect(overrides).toBeDefined();
+    expect(admin).toBeDefined();
+    expect(overrides?.dependsOn).toContain("01-foundation");
+    expect(overrides?.dependsOn).toContain("04-seo-assets-404");
+    expect(overrides?.files.owned).toContain("src/pages/preview/**");
+    expect(overrides?.files.owned).toContain("package.json");
+    expect(overrides?.files.owned).not.toContain("astro.config.mjs");
+    expect(overrides?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
+    expect(overrides?.files.owned).not.toContain("src/pages/admin/**");
+    expect(overrides?.acceptance.join(" ")).toContain("resolveSiteContent");
+    expect(admin?.dependsOn).toContain(overrides?.id);
+    expect(admin?.files.owned).toContain("src/pages/admin/**");
+    expect(admin?.files.owned).toContain("sanity.config.ts");
+    expect(admin?.files.owned).toContain("astro.config.mjs");
+    expect(admin?.files.owned).not.toContain("package.json");
+    expect(admin?.acceptance.join(" ")).toContain("/admin");
+    expect(admin?.acceptance.join(" ")).toContain("Studio");
+    expect(overrides?.files.owned).not.toContain("src/static-data/index.ts");
     expect(tasks.tasks.at(-1)?.agent).toBe("astro-builder");
     expect(tasks.tasks.at(-1)?.id).toMatch(/-remediation$/);
   });

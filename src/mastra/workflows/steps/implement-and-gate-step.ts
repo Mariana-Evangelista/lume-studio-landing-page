@@ -372,15 +372,20 @@ function buildPrompt(input: {
       : "";
   const prototypeHint =
     task.agent === "astro-builder"
-      ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior and assets, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; copy assets into product asset folders."
+      ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior, assets, data-reveal, data-drift, @keyframes, transitions and prefers-reduced-motion, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; copy assets into product asset folders. Preserve every prototype animation with a reduced-motion and no-JavaScript fallback. Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible hint."
       : "";
+
+  const packageHint =
+    task.agent === "sanity-integrator"
+      ? "Do not run git. Edit package.json and astro.config.mjs only when the task owns them, and only to add @sanity/client and @sanity/astro for the declared integration."
+      : "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.";
 
   return [
     `Read ${taskPath}${designHint} before editing.`,
     `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
     "Edit only files.owned. Read-only files are context.",
-    "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.",
-    "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing, but never edit package files or add libraries.",
+    packageHint,
+    "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing; only the Sanity Studio task may add its declared library.",
     ...audit,
     pageResolutionHint,
     prototypeHint,
@@ -818,7 +823,10 @@ export const implementAndGateStep = createStep({
           }
         }
 
-        const staticResults = await runStaticGates(inputData.worktreePath, normalized.data);
+        const staticResults = await runStaticGates(inputData.worktreePath, normalized.data, {
+          taskId: task.id,
+          sectionId: task.sectionId,
+        });
         const runtimeValidated = failedGateResults(staticResults).length === 0;
         const ledgerBefore = await readValidationLedger(inputData.worktreePath);
         const failed = failedViewports(ledgerBefore);

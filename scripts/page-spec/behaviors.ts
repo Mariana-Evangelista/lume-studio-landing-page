@@ -4,6 +4,7 @@ import type { PrototypePageSource } from "./inputs";
 type BehaviorRecipe = {
   signal: RegExp;
   behavior: Behavior;
+  scope?: "page" | "section";
 };
 
 const RECIPES: BehaviorRecipe[] = [
@@ -70,6 +71,34 @@ const RECIPES: BehaviorRecipe[] = [
       accessibilityAssertion: "The decorative film stays aria-hidden and never traps focus.",
     },
   },
+  {
+    signal: /data-reveal/,
+    scope: "section",
+    behavior: {
+      id: "section-scroll-reveal",
+      trigger: "visible",
+      target: "[data-reveal]",
+      action: "reveal-on-scroll",
+      expectedResult:
+        "Each marked block fades and translates into place once when it enters the viewport, with peers staggered.",
+      accessibilityAssertion:
+        "Content is visible immediately under prefers-reduced-motion and when JavaScript is unavailable.",
+    },
+  },
+  {
+    signal: /data-drift/,
+    scope: "section",
+    behavior: {
+      id: "image-drift",
+      trigger: "visible",
+      target: "[data-drift]",
+      action: "drift-image-on-scroll",
+      expectedResult:
+        "Each marked image settles into place with a short scale and opacity transition when it becomes visible.",
+      accessibilityAssertion:
+        "The image stays visible and static under prefers-reduced-motion and when JavaScript is unavailable.",
+    },
+  },
 ];
 
 function slug(value: string): string {
@@ -85,7 +114,7 @@ function rulesBehaviors(rules: string): Behavior[] {
 
   for (const line of rules.split(/\r?\n/)) {
     const url = line.match(/https?:\/\/[^\s,)]+/)?.[0]?.replace(/[.;:!?]+$/, "");
-    if (url && /new tab/i.test(line)) urls.add(url);
+    if (url) urls.add(url);
   }
 
   return [...urls].map((url) => ({
@@ -99,18 +128,47 @@ function rulesBehaviors(rules: string): Behavior[] {
   }));
 }
 
+function sectionChunks(html: string): Array<{ id: string; html: string }> {
+  const matches = [...html.matchAll(/data-section\s*=\s*["']([^"']+)["']/g)];
+  return matches.map((match, index) => ({
+    id: match[1] ?? "",
+    html: html.slice(match.index, matches[index + 1]?.index ?? html.length),
+  }));
+}
+
+function scopeBehavior(behavior: Behavior, sectionId: string): Behavior {
+  return {
+    ...behavior,
+    id: `${behavior.id}-${sectionId}`,
+    target: `[data-section="${sectionId}"] ${behavior.target}`,
+  };
+}
+
 export function applyBehaviorRecipes(
   existing: readonly Behavior[],
   pages: readonly PrototypePageSource[],
   rules = "",
 ): Behavior[] {
   const html = pages.map((page) => page.html).join("\n");
-  const deterministic = [
-    ...rulesBehaviors(rules),
-    ...RECIPES.filter((recipe) => recipe.signal.test(html)).map((recipe) => ({
-      ...recipe.behavior,
-    })),
-  ];
+  const sections = sectionChunks(html);
+  const deterministic = [...rulesBehaviors(rules)];
+
+  for (const recipe of RECIPES) {
+    if (recipe.scope === "section") {
+      const matched = sections.filter((section) => recipe.signal.test(section.html));
+      if (matched.length === 0) {
+        if (recipe.signal.test(html)) deterministic.push({ ...recipe.behavior });
+        continue;
+      }
+      for (const section of matched) {
+        deterministic.push(scopeBehavior(recipe.behavior, section.id));
+      }
+      continue;
+    }
+
+    if (recipe.signal.test(html)) deterministic.push({ ...recipe.behavior });
+  }
+
   const targets = new Set(deterministic.map((behavior) => behavior.target));
 
   return [...deterministic, ...existing.filter((behavior) => !targets.has(behavior.target))];

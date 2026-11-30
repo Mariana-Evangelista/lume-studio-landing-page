@@ -76,4 +76,29 @@ describe("applyBehaviorRecipes", () => {
       action: "open-external-link-in-new-tab",
     });
   });
+
+  it("scopes reveal and drift behaviors to their prototype section", () => {
+    const result = applyBehaviorRecipes(
+      [],
+      [
+        {
+          path: "index.html",
+          html: [
+            '<section data-section="hero"><h1 data-reveal>Hero</h1></section>',
+            '<section data-section="gallery"><img data-drift></section>',
+          ].join("\n"),
+        },
+      ],
+    );
+
+    expect(result).toHaveLength(2);
+    expect(result[0]).toMatchObject({
+      id: "section-scroll-reveal-hero",
+      target: '[data-section="hero"] [data-reveal]',
+    });
+    expect(result[1]).toMatchObject({
+      id: "image-drift-gallery",
+      target: '[data-section="gallery"] [data-drift]',
+    });
+  });
 });

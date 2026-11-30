@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { exec } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -189,8 +190,7 @@ function scanAiTraceGate(worktreePath: string, pageSpec: PageSpecV2): Promise<Ga
     command: "scanAiTraces",
     run: () => scanAiTraces(worktreePath, pageSpec),
     passed: (result) => result.findings.length === 0,
-    passedSummary: (result) =>
-      `AI trace gate passed for ${result.scanned.length} product files.`,
+    passedSummary: (result) => `AI trace gate passed for ${result.scanned.length} product files.`,
     failedSummary: (result) => `AI trace gate failed: ${JSON.stringify(result.findings)}`,
   });
 }
@@ -198,6 +198,7 @@ function scanAiTraceGate(worktreePath: string, pageSpec: PageSpecV2): Promise<Ga
 export async function runStaticGates(
   worktreePath: string,
   pageSpec: PageSpecV2,
+  context: { taskId?: string; sectionId?: string } = {},
 ): Promise<GateResult[]> {
   const lint = await runCommandGate("lint", "npm", ["run", "lint"], worktreePath);
   const typecheck = await runCommandGate("typecheck", "npm", ["run", "typecheck"], worktreePath);
@@ -214,8 +215,62 @@ export async function runStaticGates(
           summary: "Skipped because the build failed.",
         };
   const aiTrace = await scanAiTraceGate(worktreePath, pageSpec);
+  const adminTask = context.taskId?.includes("sanity-admin-studio") ?? false;
+  const overridesTask = context.taskId?.includes("sanity-overrides") ?? false;
+  const sectionScope =
+    context.sectionId && context.sectionId !== "global" ? context.sectionId : undefined;
+  const globalScope = context.taskId?.includes("e2e-and-gates") ?? false;
+  const integrations =
+    build.status === "passed" && (adminTask || overridesTask || globalScope)
+      ? await runCommandGate(
+          "integrations",
+          "npm",
+          ["run", "check:integrations", "--", ...(adminTask ? [] : ["--no-admin"])],
+          worktreePath,
+        )
+      : {
+          gate: "integrations",
+          command: "npm run check:integrations",
+          status: "skipped" as const,
+          skippedReason:
+            "Build failed, or the task does not own the Sanity integration or final gates.",
+          summary: "Skipped because integration output is unavailable for this task.",
+        };
+  const links =
+    build.status === "passed" && (sectionScope || globalScope)
+      ? await runCommandGate(
+          "links",
+          "npm",
+          ["run", "check:links", "--", ...(sectionScope ? ["--section", sectionScope] : [])],
+          worktreePath,
+        )
+      : {
+          gate: "links",
+          command: "npm run check:links",
+          status: "skipped" as const,
+          skippedReason: "Build failed or the task has no section scope.",
+          summary: "Skipped because link evidence is unavailable for this task.",
+        };
+  const hasMotionManifest = existsSync(
+    join(worktreePath, ".workflow", "design-manifests", "index.json"),
+  );
+  const motion =
+    build.status === "passed" && hasMotionManifest && (sectionScope || globalScope)
+      ? await runCommandGate(
+          "motion",
+          "npm",
+          ["run", "check:motion", "--", ...(sectionScope ? ["--section", sectionScope] : [])],
+          worktreePath,
+        )
+      : {
+          gate: "motion",
+          command: "npm run check:motion",
+          status: "skipped" as const,
+          skippedReason: "Build failed, no design manifest, or the task has no section scope.",
+          summary: "Skipped because motion evidence is unavailable for this task.",
+        };
 
-  return [lint, typecheck, build, code, seo, aiTrace];
+  return [lint, typecheck, build, code, seo, aiTrace, integrations, links, motion];
 }
 
 export async function runRuntimeGates(input: {
@@ -227,9 +282,7 @@ export async function runRuntimeGates(input: {
   skipBehavior?: boolean;
   skipVisual?: boolean;
 }): Promise<GateResult[]> {
-  const behavior = input.skipBehavior
-    ? undefined
-    : await runBehaviorGate(input.worktreePath);
+  const behavior = input.skipBehavior ? undefined : await runBehaviorGate(input.worktreePath);
   const behaviorResult: GateResult = input.skipBehavior
     ? {
         gate: "behavior",

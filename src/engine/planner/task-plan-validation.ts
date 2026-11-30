@@ -41,10 +41,7 @@ function taskText(task: WorkflowTask): string {
  * Verifies that an existing task file still describes the PageSpec exactly:
  * page ids, section ids, section order, copy keys and auditor ownership.
  */
-export function validateTaskPlanAgainstSpec(
-  spec: PageSpecV2,
-  tasks: TasksFile,
-): TaskPlanIssue[] {
+export function validateTaskPlanAgainstSpec(spec: PageSpecV2, tasks: TasksFile): TaskPlanIssue[] {
   const issues: TaskPlanIssue[] = [];
   const pages = pageTargets(spec);
   const pageIds = new Set(pages.map((page) => page.pageId));
@@ -74,7 +71,8 @@ export function validateTaskPlanAgainstSpec(
     if (/\b0\.\.11\b/i.test(taskText(task))) {
       issues.push({
         path: `tasks.${task.id}`,
-        message: "Task text contains a stale section range; task content must come from the PageSpec.",
+        message:
+          "Task text contains a stale section range; task content must come from the PageSpec.",
       });
     }
     if (isAuditorAgent(task.agent)) {
@@ -115,6 +113,52 @@ export function validateTaskPlanAgainstSpec(
           message: `Task does not reference the PageSpec copy key "${section.copyKey}".`,
         });
       }
+    }
+  }
+
+  if (spec.integrations.sanity) {
+    const text = tasks.tasks.map(taskText).join("\n");
+    const adminTask = tasks.tasks.find((task) =>
+      task.files.owned.some((pattern) => pattern.includes("src/pages/admin")),
+    );
+
+    if (spec.acceptance.routes.includes("/admin")) {
+      issues.push({
+        path: "acceptance.routes",
+        message: "/admin is a private route and must not be listed in acceptance.routes.",
+      });
+    }
+    if (!adminTask) {
+      issues.push({
+        path: "tasks",
+        message: 'Sanity is enabled but no task owns the mandatory "/admin" route.',
+      });
+    } else {
+      const acceptance = adminTask.acceptance.join("\n");
+      if (!/\/admin/.test(acceptance)) {
+        issues.push({
+          path: `tasks.${adminTask.id}.acceptance`,
+          message: "The Studio task must explicitly require /admin.",
+        });
+      }
+      if (!/studio/i.test(acceptance)) {
+        issues.push({
+          path: `tasks.${adminTask.id}.acceptance`,
+          message: "The Studio task must explicitly require the embedded Studio.",
+        });
+      }
+      if (!/noindex/i.test(acceptance)) {
+        issues.push({
+          path: `tasks.${adminTask.id}.acceptance`,
+          message: "The Studio task must require noindex on /admin.",
+        });
+      }
+    }
+    if (!text.includes("resolveSiteContent")) {
+      issues.push({
+        path: "tasks",
+        message: "Sanity is enabled but no task wires pages through resolveSiteContent.",
+      });
     }
   }
 

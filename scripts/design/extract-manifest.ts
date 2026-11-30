@@ -147,13 +147,6 @@ async function extractViewport(
   await settlePage(page);
 
   return page.evaluate((viewportName) => {
-    const parseTime = (value: string): number | undefined => {
-      const trimmed = value.trim();
-      if (trimmed.endsWith("ms")) return Number.parseFloat(trimmed);
-      if (trimmed.endsWith("s")) return Number.parseFloat(trimmed) * 1000;
-      return undefined;
-    };
-
     const selectorFor = (element: Element): string => {
       const testId = element.getAttribute("data-testid");
       if (testId) return `[data-testid="${testId.replace(/"/g, '\\"')}"]`;
@@ -476,22 +469,118 @@ async function extractViewport(
         tokenProperties.map((property) => [property, style.getPropertyValue(property)]),
       );
 
-      const names = style.animationName
-        .split(",")
-        .map((value) => value.trim())
-        .filter((value) => value && value !== "none");
-      const durations = style.animationDuration.split(",");
-      const delays = style.animationDelay.split(",");
-      const easings = style.animationTimingFunction.split(",");
+      const keyframesByName = new Map<string, Array<Record<string, string>>>();
+      const readKeyframes = (rules: CSSRuleList): void => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSKeyframesRule) {
+            keyframesByName.set(
+              rule.name,
+              Array.from(rule.cssRules).map((frame) => {
+                const keyframe = frame as CSSKeyframeRule;
+                return {
+                  offset: keyframe.keyText,
+                  style: keyframe.style.cssText,
+                };
+              }),
+            );
+            continue;
+          }
+          const grouping = rule as CSSGroupingRule;
+          if (grouping.cssRules) readKeyframes(grouping.cssRules);
+        }
+      };
+      let hasReducedMotion = false;
+      const readReducedMotion = (rules: CSSRuleList): void => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSMediaRule && /prefers-reduced-motion/i.test(rule.conditionText)) {
+            hasReducedMotion = true;
+          }
+          const grouping = rule as CSSGroupingRule;
+          if (grouping.cssRules) readReducedMotion(grouping.cssRules);
+        }
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          readKeyframes(sheet.cssRules);
+          readReducedMotion(sheet.cssRules);
+        } catch {
+          continue;
+        }
+      }
 
-      const animations = names.map((name, index) => ({
-        name,
-        target: selector,
-        durationMs: parseTime(durations[index % durations.length] ?? ""),
-        delayMs: parseTime(delays[index % delays.length] ?? ""),
-        easing: easings[index % easings.length]?.trim(),
-        keyframes: [],
-      }));
+      const motion = new Map<string, DesignManifest["sections"][number]["animations"][number]>();
+      const parseDuration = (value: string): number => {
+        const trimmed = value.trim();
+        if (!trimmed) return 0;
+        return trimmed.endsWith("ms")
+          ? Number.parseFloat(trimmed)
+          : Number.parseFloat(trimmed) * 1000;
+      };
+      const addMotion = (
+        animation: DesignManifest["sections"][number]["animations"][number],
+      ): void => {
+        const key = `${animation.kind ?? "keyframes"}:${animation.selector ?? animation.target}:${animation.name}`;
+        if (!motion.has(key)) motion.set(key, animation);
+      };
+      const readComputedMotion = (node: Element, baseSelector: string): void => {
+        const computed = getComputedStyle(node);
+        const nodeNames = computed.animationName
+          .split(",")
+          .map((value) => value.trim())
+          .filter((value) => value && value !== "none");
+        const nodeDurations = computed.animationDuration.split(",");
+        const nodeDelays = computed.animationDelay.split(",");
+        const nodeEasings = computed.animationTimingFunction.split(",");
+
+        nodeNames.forEach((name, index) => {
+          addMotion({
+            name,
+            target: baseSelector,
+            kind: "keyframes",
+            trigger: "load",
+            selector: baseSelector,
+            durationMs: parseDuration(nodeDurations[index % nodeDurations.length] ?? ""),
+            delayMs: parseDuration(nodeDelays[index % nodeDelays.length] ?? ""),
+            easing: nodeEasings[index % nodeEasings.length]?.trim(),
+            reducedMotion: hasReducedMotion,
+            keyframes: keyframesByName.get(name) ?? [],
+          });
+        });
+      };
+
+      readComputedMotion(element, selector);
+      for (const node of Array.from(element.querySelectorAll("*"))) {
+        const marker = node.hasAttribute("data-reveal")
+          ? "data-reveal"
+          : node.hasAttribute("data-drift")
+            ? "data-drift"
+            : undefined;
+        const nodeSelector = marker
+          ? `${selector} [${marker}]`
+          : `${selector} ${node.tagName.toLowerCase()}`;
+
+        if (marker) {
+          const computed = getComputedStyle(node);
+          addMotion({
+            name: marker === "data-reveal" ? "reveal" : "drift",
+            target: nodeSelector,
+            kind: marker === "data-reveal" ? "reveal" : "drift",
+            trigger: "visible",
+            selector: nodeSelector,
+            durationMs: parseDuration(computed.transitionDuration),
+            delayMs: parseDuration(computed.transitionDelay),
+            easing: computed.transitionTimingFunction,
+            reducedMotion: hasReducedMotion,
+            initial: marker === "data-reveal" ? { opacity: "0" } : { transform: "scale(1.04)" },
+            final: marker === "data-reveal" ? { opacity: "1" } : { transform: "scale(1)" },
+            keyframes: [],
+          });
+        }
+
+        readComputedMotion(node, nodeSelector);
+      }
+
+      const animations = Array.from(motion.values());
 
       const aria: Record<string, string> = {};
       for (const attribute of ["role", "aria-label", "aria-labelledby", "aria-describedby"]) {
@@ -565,7 +654,22 @@ function mergeSections(extractions: ViewportExtraction[]): DesignManifest["secti
       existing.boundingBoxes[extraction.viewport] = section.boundingBox;
       if (Object.keys(existing.tokens).length === 0) existing.tokens = section.tokens;
       if (Object.keys(existing.aria).length === 0) existing.aria = section.aria;
-      if (existing.animations.length === 0) existing.animations = section.animations;
+      if (existing.animations.length === 0) {
+        existing.animations = section.animations;
+      } else {
+        const seen = new Set(
+          existing.animations.map(
+            (animation) =>
+              `${animation.kind ?? "keyframes"}:${animation.selector ?? animation.target}:${animation.name}`,
+          ),
+        );
+        for (const animation of section.animations) {
+          const key = `${animation.kind ?? "keyframes"}:${animation.selector ?? animation.target}:${animation.name}`;
+          if (seen.has(key)) continue;
+          existing.animations.push(animation);
+          seen.add(key);
+        }
+      }
       if (existing.interactions.length === 0) existing.interactions = section.interactions;
       existing.texts[extraction.viewport] = section.texts;
       for (const key of section.copyKeys) {

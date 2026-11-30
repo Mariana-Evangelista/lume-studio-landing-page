@@ -11,9 +11,16 @@ export const ManifestBoundingBoxSchema = z.object({
 export const ManifestAnimationSchema = z.object({
   name: z.string().min(1),
   target: z.string().min(1),
+  kind: z.enum(["keyframes", "reveal", "drift", "transition"]).optional(),
+  trigger: z.enum(["load", "visible", "scroll", "hover"]).optional(),
+  selector: z.string().optional(),
   durationMs: z.number().nonnegative().optional(),
   delayMs: z.number().nonnegative().optional(),
+  staggerMs: z.number().nonnegative().optional(),
   easing: z.string().optional(),
+  initial: z.record(z.string(), z.unknown()).optional(),
+  final: z.record(z.string(), z.unknown()).optional(),
+  reducedMotion: z.boolean().optional(),
   keyframes: z.array(z.record(z.string(), z.unknown())).default([]),
   description: z.string().optional(),
 });

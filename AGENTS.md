@@ -119,6 +119,8 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - Draft preview follows `docs/sanity-preview.md`. It is on-demand only: every public page stays prerendered, `output` stays `"static"`, and only the preview route sets `prerender = false`. The deployment host comes from `deployment.adapter`; never hardcode a host, adapter or platform API. `preview.mode` defaults to `"off"`. `/preview` and `/admin` render `noindex` and are never linked from production pages or listed in the sitemap. Pages read copy only through `resolveSiteContent({ preview })`. The Studio mints a short-lived secret, the enable route exchanges it for a cookie scoped to the preview path, and `SANITY_PREVIEW_SECRET` is a single-owner fallback only. Never add preview artifacts without `integrations.sanity`.
 
+- When `integrations.sanity` is present, `/admin` is mandatory regardless of `preview.mode`. It mounts the embedded Studio through `@sanity/astro` in hash mode, stays prerendered, renders `noindex`, sets `no-store` and is never linked publicly. Only `/preview` is conditional on `preview.mode`. A missing `/admin` is a blocking integration error, never an acceptable deviation.
+
 - Sections without `boundingBox` are skipped by the visual gate. The behavior gate runs the e2e suite so every route can be covered.
 
 - Every path listed in `acceptance.routes` must have a Playwright e2e test; institutional sites cannot rely on the home route only.
@@ -191,6 +193,10 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - Local images use `astro:assets` `Image`. Keep semantic landmarks, labels and typed component props.
 
+- Every animation evidenced in the prototype (`@keyframes`, `data-reveal`, `data-drift`, transitions) must be extracted into the design manifest and implemented. Reveals and drifts stay gated so content is visible without JavaScript, and every motion has a `prefers-reduced-motion` fallback. Never ship a section with a prototype animation omitted.
+
+- Every absolute external `http(s)` link opens in a new tab, sets `rel="noopener noreferrer"` and announces the new tab to assistive technology. Same-origin links, `mailto:` and `tel:` stay in the same tab unless a rule says otherwise. `npm run check:links` enforces this on the built HTML.
+
 - `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and arbitrary values that duplicate a canonical utility or `@theme` token. It resolves class strings in `class`, `className`, `class:list`, `cn`, `clsx` and equivalent helpers, keeps variants and negatives, and reports non-canonical arbitrary values as warnings. Copy files (`src/static-data/site-content.ts` and localized equivalents) are excluded from these text checks.
 
 ## Commands agents must run
@@ -205,7 +211,10 @@ npm run test:unit
 npm run test:integration
 npm run test:e2e
 npm run check:imports
+npm run check:integrations
 npm run check:security
+npm run check:motion
+npm run check:links
 npm run check:brand-assets
 npm run check:code-quality
 npm run check:eject-ready

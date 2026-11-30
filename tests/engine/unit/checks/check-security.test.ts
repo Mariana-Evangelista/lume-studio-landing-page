@@ -17,17 +17,28 @@ const HEADERS = `/*
 
 /fonts/*
   Cache-Control: public, max-age=604800
+
+/admin
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
 `;
 
+const ADMIN_CSP =
+  "default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.sanity.io wss://api.sanity.io; img-src 'self' data: https://cdn.sanity.io; script-src 'self' https://cdn.sanity.io";
+
 function html(csp: string, robots?: string): string {
-  const robotsMeta = robots
-    ? `<meta name="robots" content="${robots}">`
-    : "";
+  const robotsMeta = robots ? `<meta name="robots" content="${robots}">` : "";
   return `<!doctype html><html><head>${robotsMeta}<meta http-equiv="Content-Security-Policy" content="${csp}"></head><body></body></html>`;
 }
 
 async function fixture(
-  options: { csp?: string; headers?: string; robots?: string; privateRoutes?: boolean } = {},
+  options: {
+    csp?: string;
+    adminCsp?: string;
+    headers?: string;
+    robots?: string;
+    privateRoutes?: boolean;
+  } = {},
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "security-check-"));
   await mkdir(join(root, "dist"), { recursive: true });
@@ -45,7 +56,7 @@ async function fixture(
     );
     await writeFile(
       join(root, "dist", "admin", "index.html"),
-      html("default-src 'self'; object-src 'none'", options.robots),
+      html(options.adminCsp ?? ADMIN_CSP, options.robots),
     );
   }
   if (options.headers !== "") {
@@ -53,8 +64,6 @@ async function fixture(
   }
   return root;
 }
-
-
 
 describe("checkSecurity", () => {
   it("accepts CSP meta and the static host headers", async () => {
@@ -68,12 +77,63 @@ describe("checkSecurity", () => {
   });
 
   it("rejects unsafe-inline", async () => {
-    const root = await fixture({ csp: "default-src 'self'; object-src 'none'; script-src 'unsafe-inline'" });
+    const root = await fixture({
+      csp: "default-src 'self'; object-src 'none'; script-src 'unsafe-inline'",
+    });
     try {
       const result = await checkSecurity({ root });
       expect(result.success).toBe(false);
       if (result.success) return;
       expect(result.errors.some((error) => error.code === "csp_unsafe_inline")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects inline styles on public pages", async () => {
+    const root = await fixture({
+      csp: "default-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'",
+    });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "csp_unsafe_inline")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("requires Sanity origins on the editorial CSP", async () => {
+    const root = await fixture({
+      privateRoutes: true,
+      robots: "noindex",
+      adminCsp: "default-src 'self'; object-src 'none'; style-src 'unsafe-inline'",
+    });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "csp_admin_sanity")).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("requires no-store and noindex headers for the editorial route", async () => {
+    const root = await fixture({
+      privateRoutes: true,
+      robots: "noindex",
+      headers: HEADERS.replace(
+        /\n\/admin\n\s{2}Cache-Control: no-store\n\s{2}X-Robots-Tag: noindex\n/,
+        "",
+      ),
+    });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.errors.some((error) => error.code === "admin_headers_missing")).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -92,7 +152,9 @@ describe("checkSecurity", () => {
   });
 
   it("requires immutable hashed-asset caching", async () => {
-    const root = await fixture({ headers: HEADERS.replace("public, max-age=31536000, immutable", "public, max-age=60") });
+    const root = await fixture({
+      headers: HEADERS.replace("public, max-age=31536000, immutable", "public, max-age=60"),
+    });
     try {
       const result = await checkSecurity({ root });
       expect(result.success).toBe(false);

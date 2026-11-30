@@ -64,11 +64,14 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 
 ## Studio at /admin
 
-- `/admin` is a prerendered shell that mounts the Studio as a client-only island.
+- `/admin` is mandatory whenever `integrations.sanity` exists, including when `preview.mode` is `off`.
+- It is a prerendered route that mounts the embedded Studio from `@sanity/astro` (hash history) with `studioBasePath: "/admin"` as a client-only React island.
 - It renders `<meta name="robots" content="noindex, nofollow">`, no canonical, no hreflang, no site layout and no analytics.
-- The default editorial surface is the embedded Studio. `studioUrl` is optional for a separately hosted deployment.
+- The default editorial surface is the embedded Studio. `studioUrl` is only for a separately hosted deployment.
 - `/admin` and `/preview` are excluded from `sitemap.xml` and are never linked from production pages.
+- `/admin` sets `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 - `robots.txt` does not disallow them, so the `noindex` directive stays observable.
+- The `/admin` CSP allows the Sanity API, `cdn.sanity.io`, websockets and Studio inline styles. Public pages keep the strict CSP without `unsafe-inline` in `script-src` or `style-src`.
 
 ## Draft preview flow
 
@@ -103,13 +106,14 @@ const siteContent = await resolveSiteContent({ preview: false });
 
 1. `astro.config.mjs` keeps `output: "static"`. There is no project-wide SSR.
 2. `integrations.sanity` is the only trigger. Without it: no `@sanity/client`, no `src/sanity`, no Sanity config or environment variable, no preview or admin route, no adapter.
-3. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
-4. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
-5. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"off"`.
-6. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
-7. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
-8. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
-9. No preview artifacts exist without `integrations.sanity`.
+3. With `integrations.sanity`, `/admin` is required even when `preview.mode` is `off`; only `/preview` follows the preview mode.
+4. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
+5. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
+6. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"off"`.
+7. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
+8. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
+9. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
+10. No preview artifacts exist without `integrations.sanity`.
 
 ## Static-only preview
 
@@ -149,17 +153,23 @@ npm run test:e2e
 
 `check:integrations` reports, among others:
 
-| Code                                               | Cause                                                                       |
-| -------------------------------------------------- | --------------------------------------------------------------------------- |
-| `preview_unexpected`, `admin_unexpected`           | Preview or admin artifacts exist without `integrations.sanity`.             |
-| `preview_adapter_missing`                          | `on-demand` is enabled without `deployment.adapter`.                        |
-| `preview_adapter_package_missing`                  | The adapter package for `deployment.adapter` is absent from `package.json`. |
-| `preview_build_with_adapter`                       | `build` mode declares `deployment.adapter`.                                 |
-| `preview_origin_missing`                           | `build` mode has no `preview.origin`.                                       |
-| `preview_route_prerendered`                        | The preview route is listed in `deployment.prerender`.                      |
-| `preview_route_missing`, `preview_route_indexable` | The preview route is absent or lacks `noindex`.                             |
-| `admin_route_indexable`                            | `/admin` lacks `noindex`.                                                   |
-| `preview_secret_public_prefix`                     | A preview secret is exposed with a `PUBLIC_` prefix.                        |
+| Code                                                | Cause                                                                       |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| `preview_unexpected`, `admin_unexpected`            | Preview or admin artifacts exist without `integrations.sanity`.             |
+| `preview_adapter_missing`                           | `on-demand` is enabled without `deployment.adapter`.                        |
+| `preview_adapter_package_missing`                   | The adapter package for `deployment.adapter` is absent from `package.json`. |
+| `preview_build_with_adapter`                        | `build` mode declares `deployment.adapter`.                                 |
+| `preview_origin_missing`                            | `build` mode has no `preview.origin`.                                       |
+| `preview_route_prerendered`                         | The preview route is listed in `deployment.prerender`.                      |
+| `preview_route_missing`, `preview_route_indexable`  | The preview route is absent or lacks `noindex`.                             |
+| `admin_route_missing`                               | Sanity is enabled but `/admin` is missing.                                  |
+| `admin_studio_missing`                              | `/admin` exists but does not mount the embedded Studio.                     |
+| `sanity_config_missing`                             | The root `sanity.config.*` file is missing.                                 |
+| `sanity_studio_package_missing`                     | The Studio is embedded without `@sanity/astro`.                             |
+| `admin_headers_missing`                             | `/admin` lacks `no-store` or `X-Robots-Tag: noindex`.                       |
+| `admin_in_sitemap`, `admin_linked_from_public_page` | `/admin` leaks into the sitemap or a public link.                           |
+| `admin_route_indexable`                             | `/admin` lacks `noindex`.                                                   |
+| `preview_secret_public_prefix`                      | A preview secret is exposed with a `PUBLIC_` prefix.                        |
 
 `check:security` also fails when a built `/preview` or `/admin` page lacks a `noindex` robots directive.
 

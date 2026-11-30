@@ -17,7 +17,10 @@ export const FINALIZE_STEPS: readonly FinalizeCommand[] = [
   { script: "test:e2e:visual:update", label: "Freeze final visual baselines" },
   { script: "test:e2e", label: "End-to-end and visual gates" },
   { script: "check:imports", label: "Approved import gate" },
+  { script: "check:integrations", label: "Sanity and preview integration gate" },
   { script: "check:security", label: "Security and cache gate" },
+  { script: "check:motion", label: "Prototype motion parity gate" },
+  { script: "check:links", label: "External link behavior gate" },
   { script: "check:code-quality", label: "Clean Astro output gate" },
   { script: "format:check", label: "Prettier formatting gate" },
   { script: "check:eject-ready", label: "Eject readiness gate" },
@@ -79,9 +82,7 @@ export function spawnNpmRunner(): CommandRunner {
       });
 
       child.on("error", () => resolvePromise({ ok: false, exitCode: null }));
-      child.on("close", (code) =>
-        resolvePromise({ ok: code === 0, exitCode: code }),
-      );
+      child.on("close", (code) => resolvePromise({ ok: code === 0, exitCode: code }));
     });
 }
 
@@ -90,9 +91,7 @@ export function spawnNpmRunner(): CommandRunner {
  * that the site is ready to hand off. It only reads workflow files; nothing is
  * cleaned up or deleted here.
  */
-export async function finalizeSite(
-  options: FinalizeOptions = {},
-): Promise<FinalizeResult> {
+export async function finalizeSite(options: FinalizeOptions = {}): Promise<FinalizeResult> {
   const root = resolve(options.root ?? process.cwd());
   const log = options.log ?? (() => undefined);
   const run = options.run ?? spawnNpmRunner();
@@ -103,9 +102,7 @@ export async function finalizeSite(
     ? FINALIZE_STEPS
     : FINALIZE_STEPS.filter((step) => step.script !== "test:e2e:visual:update");
 
-  const markers = FINALIZE_WORKFLOW_MARKERS.filter((path) =>
-    existsSync(resolve(root, path)),
-  );
+  const markers = FINALIZE_WORKFLOW_MARKERS.filter((path) => existsSync(resolve(root, path)));
   const stepResults: FinalizeStepResult[] = [];
   const errors: string[] = [];
 
@@ -131,25 +128,19 @@ export async function finalizeSite(
     });
 
     if (!result.ok) {
-      errors.push(
-        `${step.script} failed with exit code ${result.exitCode ?? "unknown"}`,
-      );
+      errors.push(`${step.script} failed with exit code ${result.exitCode ?? "unknown"}`);
       break;
     }
   }
 
   const readiness = await checkEjectReady({ root });
   if (!readiness.success) {
-    errors.push(
-      `check:eject-ready found ${readiness.violations.length} workflow dependency(ies)`,
-    );
+    errors.push(`check:eject-ready found ${readiness.violations.length} workflow dependency(ies)`);
   }
 
   const missingMarkers = markers.filter((path) => !existsSync(resolve(root, path)));
   if (missingMarkers.length > 0) {
-    errors.push(
-      `engine:finalize removed workflow files: ${missingMarkers.join(", ")}`,
-    );
+    errors.push(`engine:finalize removed workflow files: ${missingMarkers.join(", ")}`);
   }
 
   return {

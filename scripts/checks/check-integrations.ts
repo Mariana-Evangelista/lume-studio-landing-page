@@ -42,9 +42,11 @@ export type IntegrationsOptions = {
   spec: PageSpecLike;
   packageJson?: PackageJson;
   specPath?: string;
+  requireAdmin?: boolean;
 };
 
 const SANITY_CLIENT = "@sanity/client";
+const SANITY_ASTRO = "@sanity/astro";
 const SPEC_CANDIDATES = ["page-spec.json"];
 const DEFAULT_PREVIEW_ROUTE = "/preview";
 const ADMIN_ROUTE = "/admin";
@@ -74,9 +76,7 @@ async function hasSanityConfig(root: string): Promise<boolean> {
   if (await exists(join(root, "src", "sanity"))) return true;
 
   const entries = await readdir(root, { withFileTypes: true });
-  return entries.some(
-    (entry) => entry.isFile() && entry.name.startsWith("sanity.config."),
-  );
+  return entries.some((entry) => entry.isFile() && entry.name.startsWith("sanity.config."));
 }
 
 function hasSanityClient(packageJson: PackageJson): boolean {
@@ -140,6 +140,74 @@ async function routeSourceText(root: string, route: string): Promise<string | un
   return contents.join("\n");
 }
 
+async function hasRootSanityConfig(root: string): Promise<boolean> {
+  const entries = await readdir(root, { withFileTypes: true });
+  return entries.some((entry) => entry.isFile() && entry.name.startsWith("sanity.config."));
+}
+
+function usesEmbeddedStudio(source: string | undefined): boolean {
+  return Boolean(source && /@sanity\/astro|StudioComponent|studioBasePath/.test(source));
+}
+
+function headerBlock(headers: string, route: string): string {
+  const lines = headers.split(/\r?\n/);
+  const start = lines.findIndex((line) => {
+    const value = line.trim();
+    return value === route || value === `${route}/*`;
+  });
+  if (start < 0) return "";
+
+  let end = start + 1;
+  while (end < lines.length && !/^\S/.test(lines[end] ?? "")) end += 1;
+  return lines.slice(start + 1, end).join("\n");
+}
+
+async function hasAdminHeaders(root: string): Promise<boolean> {
+  const path = join(root, "public", "_headers");
+  if (!(await exists(path))) return false;
+
+  const block = headerBlock(await readFile(path, "utf8"), ADMIN_ROUTE);
+  return /cache-control:[^\n]*no-store/i.test(block) && /x-robots-tag:[^\n]*noindex/i.test(block);
+}
+
+async function hasAdminInSitemap(root: string): Promise<boolean> {
+  const path = join(root, "dist", "sitemap.xml");
+  if (!(await exists(path))) return false;
+
+  const sitemap = await readFile(path, "utf8");
+  return /<loc>[^<]*\/admin(?:[</]|$)/i.test(sitemap);
+}
+
+async function collectHtmlFiles(directory: string): Promise<string[]> {
+  if (!(await exists(directory))) return [];
+
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files: string[] = [];
+
+  for (const entry of entries) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await collectHtmlFiles(path)));
+      continue;
+    }
+    if (entry.name.endsWith(".html")) files.push(path);
+  }
+
+  return files;
+}
+
+async function hasPublicAdminLink(root: string): Promise<boolean> {
+  const files = await collectHtmlFiles(join(root, "dist"));
+  const publicFiles = files.filter((file) => !/[\\/]admin(?:[\\/]|\.html$)/i.test(file));
+
+  for (const file of publicFiles) {
+    const content = await readFile(file, "utf8");
+    if (/href=["'][^"']*\/admin(?:\/|["'#?])/i.test(content)) return true;
+  }
+
+  return false;
+}
+
 async function envExampleExposesPreviewSecret(root: string): Promise<boolean> {
   const path = join(root, ".env.example");
   if (!(await exists(path))) return false;
@@ -151,18 +219,14 @@ async function envExampleExposesPreviewSecret(root: string): Promise<boolean> {
  * Checks that the installed Sanity surface matches the PageSpec integration
  * declaration. It only reads local files; it never talks to the Sanity API.
  */
-export async function checkIntegrations(
-  options: IntegrationsOptions,
-): Promise<IntegrationsResult> {
+export async function checkIntegrations(options: IntegrationsOptions): Promise<IntegrationsResult> {
   const root = resolve(options.root ?? process.cwd());
   const specPath = options.specPath ?? (await findSpec(root)) ?? "PageSpec";
 
   let packageJson = options.packageJson;
   if (!packageJson) {
     try {
-      packageJson = JSON.parse(
-        await readFile(join(root, "package.json"), "utf8"),
-      ) as PackageJson;
+      packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as PackageJson;
     } catch {
       return {
         success: false,
@@ -179,8 +243,10 @@ export async function checkIntegrations(
   }
 
   const sanityEnabled = Boolean(options.spec.integrations?.sanity);
+  const requireAdmin = options.requireAdmin ?? true;
   const sanityClientInstalled = hasSanityClient(packageJson);
   const sanityConfigPresent = await hasSanityConfig(root);
+  const rootSanityConfigPresent = await hasRootSanityConfig(root);
   const preview = options.spec.integrations?.sanity?.preview;
   const previewMode = preview?.mode ?? "off";
   const previewRoute = preview?.route ?? DEFAULT_PREVIEW_ROUTE;
@@ -230,6 +296,55 @@ export async function checkIntegrations(
       code: "admin_route_indexable",
       message: `The editorial route "${ADMIN_ROUTE}" must render a noindex robots directive.`,
     });
+  }
+
+  if (sanityEnabled && requireAdmin) {
+    if (adminSource === undefined) {
+      errors.push({
+        code: "admin_route_missing",
+        message: `Sanity is enabled in ${specPath}, so the embedded Studio route "${ADMIN_ROUTE}" is required.`,
+      });
+    } else {
+      if (!usesEmbeddedStudio(adminSource)) {
+        errors.push({
+          code: "admin_studio_missing",
+          message: `The route "${ADMIN_ROUTE}" must mount the embedded Sanity Studio through @sanity/astro.`,
+        });
+      } else if (!hasPackage(packageJson, SANITY_ASTRO)) {
+        errors.push({
+          code: "sanity_studio_package_missing",
+          message: `The embedded Studio is configured but ${SANITY_ASTRO} is missing from package.json.`,
+        });
+      }
+
+      if (!rootSanityConfigPresent) {
+        errors.push({
+          code: "sanity_config_missing",
+          message: `Sanity is enabled in ${specPath} but the root sanity.config.* file is missing.`,
+        });
+      }
+
+      if (!(await hasAdminHeaders(root))) {
+        errors.push({
+          code: "admin_headers_missing",
+          message: `The route "${ADMIN_ROUTE}" must set Cache-Control: no-store and X-Robots-Tag: noindex in public/_headers.`,
+        });
+      }
+
+      if (await hasAdminInSitemap(root)) {
+        errors.push({
+          code: "admin_in_sitemap",
+          message: `The route "${ADMIN_ROUTE}" must never appear in sitemap.xml.`,
+        });
+      }
+
+      if (await hasPublicAdminLink(root)) {
+        errors.push({
+          code: "admin_linked_from_public_page",
+          message: `The route "${ADMIN_ROUTE}" must never be linked from a public page.`,
+        });
+      }
+    }
   }
 
   if (sanityEnabled && previewMode !== "off") {
@@ -300,6 +415,7 @@ export async function checkIntegrations(
 
 async function main(): Promise<void> {
   const root = process.cwd();
+  const args = process.argv.slice(2);
   const specPath = await findSpec(root);
 
   if (!specPath) {
@@ -310,10 +426,13 @@ async function main(): Promise<void> {
     return;
   }
 
-  const spec = JSON.parse(
-    await readFile(join(root, specPath), "utf8"),
-  ) as PageSpecLike;
-  const result = await checkIntegrations({ root, spec, specPath });
+  const spec = JSON.parse(await readFile(join(root, specPath), "utf8")) as PageSpecLike;
+  const result = await checkIntegrations({
+    root,
+    spec,
+    specPath,
+    requireAdmin: !args.includes("--no-admin"),
+  });
 
   if (!result.success) {
     for (const error of result.errors) console.error(`[integrations] ${error.message}`);
