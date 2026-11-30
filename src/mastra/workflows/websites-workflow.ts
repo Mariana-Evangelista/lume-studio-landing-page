@@ -45,6 +45,7 @@ export const websitesWorkflow = createWorkflow({
       shouldRetryFailure({
         attempts: inputData.attempts,
         failureSource: inputData.failureSource,
+        retryable: inputData.retryable,
       }),
   )
   .then(finalCheckStep)

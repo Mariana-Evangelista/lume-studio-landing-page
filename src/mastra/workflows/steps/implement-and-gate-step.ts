@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createStep } from "@mastra/core/workflows";
+import type { AcpAgent } from "@mastra/acp";
 import { z } from "zod";
 import { applySafeAiTraceFixes } from "../../../engine/checks/ai-traces";
 import {
@@ -18,6 +19,7 @@ import { publishWorktreeBranch } from "../../../engine/git/publish-worktree-bran
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError, type PageSpecV2 } from "../../../engine/schemas";
 import { selectAgentMode, WorkflowAgentPool } from "../../acp/agent";
+import { AgentStartupError, runAgentStartupWithRetry } from "../../acp/startup";
 import { writeStopFailureReport } from "../failure-report";
 import {
   copyDesignArtifacts,
@@ -38,11 +40,7 @@ import {
   writeGateReport,
   type GateResult,
 } from "./attempt-gates";
-import {
-  agentResponseExcerpt,
-  agentResponseText,
-  isStepLimitReached,
-} from "./agent-response";
+import { agentResponseExcerpt, agentResponseText, isStepLimitReached } from "./agent-response";
 import { commitAttemptChanges, getHeadSha, revertAttemptChanges } from "./attempt-changes";
 import { toGateError } from "./gate-utils";
 import {
@@ -465,24 +463,56 @@ export const implementAndGateStep = createStep({
     });
 
     const agentKey = `${inputData.runId}:${task.id}:${task.agent}:${inputData.worktreePath}`;
-    const agent = agentPool.get(agentKey, {
-      agentId: task.agent,
-      cwd: inputData.worktreePath,
-    });
+    let agent: AcpAgent;
 
     try {
-      await selectAgentMode(agent, task.agent);
+      const startup = await runAgentStartupWithRetry({
+        acquire: () =>
+          agentPool.get(agentKey, {
+            agentId: task.agent,
+            cwd: inputData.worktreePath,
+          }),
+        release: () => agentPool.dispose(agentKey),
+        prepare: (candidate) => selectAgentMode(candidate, task.agent),
+        agentId: task.agent,
+        onRetry: (failure) => {
+          const detail = errorText(failure.error).split("\n")[0] ?? "unknown startup error";
+          console.warn(
+            `🔁 [implement-and-gate] ACP startup failed (${failure.attempt}/${failure.attempts}) for ${inputData.taskId}: ${detail}. Retrying with a fresh connection.`,
+          );
+        },
+      });
+      agent = startup.value;
     } catch (error) {
+      const startupError = error instanceof AgentStartupError ? error : undefined;
+
+      if (startupError?.retryable && attempt < 2) {
+        console.warn(
+          `🔁 [implement-and-gate] ACP startup retries exhausted for ${inputData.taskId}; retrying the task with a fresh connection.`,
+        );
+        return {
+          ...failureResult(inputData, attempt, {
+            gateError: startupError.message,
+            gateErrors: inputData.gateErrors,
+            failureSource: "engine",
+          }),
+          retryable: true,
+        };
+      }
+
       const failure = await recordFailure(
         inputData,
         attempt,
-        "agent-mode",
+        "agent-startup",
         "selectAgentMode",
         error,
         "engine",
       );
       await recordStopFailure(inputData, attempt, 0, failure);
-      return failureResult(inputData, attempt, failure);
+      return {
+        ...failureResult(inputData, attempt, failure),
+        retryable: startupError?.retryable ?? false,
+      };
     }
 
     let commitSha: string | undefined;

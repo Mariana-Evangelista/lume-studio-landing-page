@@ -60,4 +60,8 @@ describe("step schemas tolerate legacy payloads without attempts", () => {
   it("preserves an attempts value that is present", () => {
     expect(OpenPrInputSchema.parse({ ...finalGatePayload, attempts: 2 }).attempts).toBe(2);
   });
+
+  it("preserves a retryable startup failure on the open-pr input", () => {
+    expect(OpenPrInputSchema.parse({ ...finalGatePayload, retryable: true }).retryable).toBe(true);
+  });
 });

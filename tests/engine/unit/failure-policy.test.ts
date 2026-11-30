@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyFailure, shouldRetryFailure } from "../../../src/engine/failures/failure";
+import { failureNextAction } from "../../../src/mastra/workflows/failure-report";
 
 describe("failure classification", () => {
   it("classifies missing tooling as an engine failure", () => {
@@ -77,6 +78,15 @@ describe("failure retry policy", () => {
     expect(shouldRetryFailure({ attempts: 1, failureSource: "engine" })).toBe(false);
   });
 
+  it("retries a transient engine startup failure once", () => {
+    expect(shouldRetryFailure({ attempts: 1, failureSource: "engine", retryable: true })).toBe(
+      true,
+    );
+    expect(shouldRetryFailure({ attempts: 2, failureSource: "engine", retryable: true })).toBe(
+      false,
+    );
+  });
+
   it("never retries workflow failures", () => {
     expect(shouldRetryFailure({ attempts: 1, failureSource: "workflow" })).toBe(false);
     expect(shouldRetryFailure({ attempts: 2, failureSource: "workflow" })).toBe(false);
@@ -87,5 +97,43 @@ describe("failure retry policy", () => {
     expect(shouldRetryFailure({ attempts: 1, failureSource: "code" })).toBe(true);
     expect(shouldRetryFailure({ attempts: 2, failureSource: "code" })).toBe(true);
     expect(shouldRetryFailure({ attempts: 3, failureSource: "code" })).toBe(false);
+  });
+
+  it("keeps legacy payloads on the code retry budget", () => {
+    expect(shouldRetryFailure({ attempts: 1 })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 2 })).toBe(true);
+    expect(shouldRetryFailure({ attempts: 3 })).toBe(false);
+  });
+});
+
+describe("failure next action", () => {
+  it("points a transient startup failure to a retry", () => {
+    const action = failureNextAction({
+      source: "engine",
+      gate: "agent-startup",
+      gateErrors: [
+        {
+          gate: "agent-startup",
+          command: "selectAgentMode",
+          summary: "Internal service failure",
+          artifacts: [],
+          source: "engine",
+          diagnostics: { retryable: true },
+        },
+      ],
+    });
+
+    expect(action).toContain("Retry the run");
+    expect(action).toContain("worktree");
+  });
+
+  it("points a permanent startup failure to configuration", () => {
+    const action = failureNextAction({
+      source: "engine",
+      gate: "agent-startup",
+      gateErrors: [],
+    });
+
+    expect(action).toContain("configuration");
   });
 });

@@ -66,6 +66,7 @@ export const OpenPrInputSchema = z.object({
   gateError: z.string().optional(),
   gateErrors: z.array(GateErrorSchema).default([]),
   failureSource: FailureSourceSchema.optional(),
+  retryable: z.boolean().optional(),
   pageId: z.string().optional(),
   sectionId: z.string().optional(),
   changeId: z.string(),
@@ -137,6 +138,7 @@ export const openPrStep = createStep({
       const source = inputData.failureSource === "engine" ? "engine" : "workflow";
       await closeOpenPullRequests(inputData.worktreePath, inputData.branch);
       const latest = inputData.gateErrors.at(-1);
+      const retryable = inputData.retryable === true || latest?.diagnostics?.retryable === true;
       await writeStopFailureReport({
         source,
         runId: inputData.runId,
@@ -153,11 +155,16 @@ export const openPrStep = createStep({
         stdout: latest?.stdout,
         stderr: latest?.stderr,
         artifacts: latest?.artifacts,
+        retryable,
       });
 
       const summary =
         source === "engine"
-          ? `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
+          ? retryable
+            ? `Agent startup failed after ${inputData.attempts} attempt(s). The worktree was preserved and no task work was lost because the agent never started. Retry the run when the OpenCode ACP service is reachable. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
+            : latest?.gate === "agent-startup"
+              ? `Agent startup failed after ${inputData.attempts} attempt(s). The worktree was preserved and no task work was lost because the agent never started. Fix the OpenCode ACP agent configuration before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
+              : `Engine failure after ${inputData.attempts} attempt(s). No pull request was created because this is an environment or template failure, not a product-code failure. Fix the template or task environment before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`
           : `Workflow failure after ${inputData.attempts} attempt(s). No pull request was created because the workflow stopped before review. Inspect the failure report before rerunning. Worktree: ${inputData.worktreePath}\n\n${inputData.gateError}`;
 
       markFailed(inputData.gateError, source);

@@ -114,16 +114,13 @@ export function classifyFailure(input: FailureInput): FailureClassification {
 export function shouldRetryFailure(input: {
   attempts: number;
   failureSource?: FailureSource;
+  retryable?: boolean;
 }): boolean {
-  if (input.failureSource === "engine") {
-    return false;
+  if (input.failureSource === undefined || input.failureSource === "code") {
+    return input.attempts < 3;
   }
 
-  if (input.failureSource === "workflow") {
-    return false;
-  }
-
-  return input.attempts < 3;
+  return input.retryable === true && input.attempts < 2;
 }
 
 export class EngineFailureError extends Error {

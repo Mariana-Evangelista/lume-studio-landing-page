@@ -23,11 +23,9 @@ type PullRequestBodyInput = {
 
 async function changedFiles(worktreePath: string, baseRef: string): Promise<string[]> {
   try {
-    const { stdout } = await execFileAsync(
-      "git",
-      ["diff", "--name-status", `${baseRef}..HEAD`],
-      { cwd: worktreePath },
-    );
+    const { stdout } = await execFileAsync("git", ["diff", "--name-status", `${baseRef}..HEAD`], {
+      cwd: worktreePath,
+    });
     return stdout.trim().split("\n").filter(Boolean);
   } catch {
     return [];
@@ -190,7 +188,9 @@ export const finalCheckStep = createStep({
     if (inputData.gateError) {
       console.warn(
         inputData.failureSource === "engine"
-          ? "🛠️ [final-check] Engine failure detected. This run needs a template or environment fix, not another code attempt."
+          ? inputData.retryable
+            ? "🔁 [final-check] Transient agent startup failure detected. The worktree is preserved; retry the run after the OpenCode ACP service is available."
+            : "🛠️ [final-check] Engine failure detected. This run needs a template or environment fix, not another code attempt."
           : inputData.failureSource === "workflow"
             ? "🚨 [final-check] Workflow contract failed after the last attempt. The run will be marked as failed and no PR will be created."
             : "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed.",

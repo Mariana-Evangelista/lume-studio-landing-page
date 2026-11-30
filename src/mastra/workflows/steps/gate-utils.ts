@@ -6,7 +6,12 @@ import fg from "fast-glob";
 import ts from "typescript";
 import { PRODUCT_CODE_GLOBS, scanCodeQuality } from "../../../engine/checks/code-quality";
 import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
-import type { GateError, PageSpec, PageSpecV2 } from "../../../engine/schemas";
+import type {
+  GateError,
+  GateErrorDiagnostics,
+  PageSpec,
+  PageSpecV2,
+} from "../../../engine/schemas";
 
 export type ScanViolation = {
   file: string;
@@ -27,6 +32,7 @@ export type GateErrorInput = {
   error?: unknown;
   summary?: string;
   artifacts?: string[];
+  diagnostics?: GateErrorDiagnostics;
   source?: FailureSource;
   attempt?: number;
 };
@@ -48,6 +54,7 @@ export function toGateError(input: GateErrorInput): GateError {
         message?: string;
         stdout?: string;
         stderr?: string;
+        diagnostics?: GateErrorDiagnostics;
         code?: number | string;
         status?: number;
       }
@@ -67,6 +74,7 @@ export function toGateError(input: GateErrorInput): GateError {
     command: input.command,
     message: summary,
   });
+  const diagnostics = input.diagnostics ?? value?.diagnostics;
 
   return {
     gate: input.gate,
@@ -76,6 +84,7 @@ export function toGateError(input: GateErrorInput): GateError {
     artifacts: input.artifacts ?? [],
     stdout: truncate(value?.stdout),
     stderr: truncate(value?.stderr),
+    ...(diagnostics ? { diagnostics } : {}),
     source: input.source ?? classification.source,
     attempt: input.attempt,
     recordedAt: new Date().toISOString(),
