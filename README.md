@@ -201,7 +201,7 @@ npm run page-spec:generate -- --dry-run
 npm run page-spec:generate -- --force
 ```
 
-It fails when `rules.md` or the prototype package is missing, when the model output is not a valid PageSpec v2, or when `rules.md` omits a required fact. See [`docs/page-spec-generator.md`](docs/page-spec-generator.md) for the `rules.md` format, flags and a full example, and [`rules.example.md`](rules.example.md) for a starting point.
+It fails when `rules.md` or the prototype package is missing, when the model output is not a valid PageSpec v2, or when `rules.md` omits a required fact. Mandatory facts are checked before the agent runs, and the error lists each field with the `rules.md` section to edit. See [`docs/page-spec-generator.md`](docs/page-spec-generator.md) for the `rules.md` format, flags and a full example, and [`rules.example.md`](rules.example.md) for a starting point; `## Rules` is copied into every task brief.
 
 ### Multi-page institutional sites
 

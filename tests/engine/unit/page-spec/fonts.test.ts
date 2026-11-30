@@ -8,6 +8,7 @@ import { localizeRemoteFonts, type FontFetch } from "../../../../scripts/design/
 import { inspectPrototypeFonts } from "../../../../scripts/page-spec/fonts";
 import { PageSpecGeneratorError } from "../../../../scripts/page-spec/errors";
 import { runPageSpecGeneration } from "../../../../scripts/page-spec/run";
+import { VALID_RULES } from "./valid-rules";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
 import { validateSpecAssets } from "../../../../src/engine/validators/spec-assets";
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
@@ -52,10 +53,7 @@ async function remotePrototype(): Promise<string> {
   const html = await readFile(join(root, "index.html"), "utf8");
   await writeFile(
     join(root, "index.html"),
-    html.replace(
-      "<head>",
-      `<head>\n    <link href="${GOOGLE_URL}" rel="stylesheet" />`,
-    ),
+    html.replace("<head>", `<head>\n    <link href="${GOOGLE_URL}" rel="stylesheet" />`),
     "utf8",
   );
   return root;
@@ -178,11 +176,7 @@ describe("page-spec font evidence", () => {
 
   it("writes the normalized fonts into designReference", async () => {
     const root = await workspace();
-    await writeFile(
-      join(root, "rules.md"),
-      ["# ACME", "", "- id: acme-saas", "- routes: /"].join("\n"),
-      "utf8",
-    );
+    await writeFile(join(root, "rules.md"), VALID_RULES, "utf8");
 
     const result = await runPageSpecGeneration({
       prototypeRoot: FONT_PROTOTYPE,
@@ -218,7 +212,7 @@ describe("materializeContent fonts", () => {
     expect(result.files).toContain("public/fonts/fonts/brand.woff2");
 
     const css = await readFile(join(root, "src", "styles", "global.css"), "utf8");
-    expect(css).toContain('@font-face {');
+    expect(css).toContain("@font-face {");
     expect(css).toContain('font-family: "Brand Sans";');
     expect(css).toContain('url("/fonts/fonts/brand.woff2")');
     expect(css).toContain("@theme");
@@ -290,9 +284,7 @@ describe("remote Google Fonts", () => {
       true,
     );
     expect(
-      existsSync(
-        join(root, ".workflow", "fonts-cache", "brand-sans", "400-normal-0.woff2"),
-      ),
+      existsSync(join(root, ".workflow", "fonts-cache", "brand-sans", "400-normal-0.woff2")),
     ).toBe(true);
   });
 
@@ -325,9 +317,7 @@ describe("remote Google Fonts", () => {
         status: 200,
         text: async () => GOOGLE_CSS,
         arrayBuffer: async () =>
-          url === FONT_URL
-            ? Buffer.from("<html>not a font</html>").buffer
-            : new ArrayBuffer(0),
+          url === FONT_URL ? Buffer.from("<html>not a font</html>").buffer : new ArrayBuffer(0),
       })),
     });
 
@@ -337,11 +327,7 @@ describe("remote Google Fonts", () => {
   it("writes local font paths into the generated PageSpec", async () => {
     const root = await workspace();
     const prototypeRoot = await remotePrototype();
-    await writeFile(
-      join(root, "rules.md"),
-      ["# ACME", "", "- id: acme-saas", "- routes: /"].join("\n"),
-      "utf8",
-    );
+    await writeFile(join(root, "rules.md"), VALID_RULES, "utf8");
 
     const result = await runPageSpecGeneration({
       prototypeRoot,

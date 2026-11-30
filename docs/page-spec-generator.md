@@ -37,18 +37,23 @@ The command:
 1. Fails clearly when `rules.md` or the prototype package is missing.
 2. Validates the prototype package with the same root-layout validator used by `design:verify`, then inspects `@font-face`, font binaries and Google Fonts links. Local font files must exist; remote Google Fonts CSS and woff2 files are downloaded and verified during generation. A missing local file or failed download fails the command before any output is written.
 3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/`, the optional `design-report.json` and normalized font families/files.
-4. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
-5. Calls the `page-spec-generator` agent through the ACP workflow adapter.
-6. Parses only JSON, then applies deterministic facts from `rules.md`: project, locales, routes, SEO, libraries, deployment and acceptance.
-7. Reconciles prototype and rules sections against visible copy, adds standard behaviors for known prototype data attributes, normalizes the home page id to `index` and reindexes sections to `0..N-1`.
-8. Validates with `PageSpecV2Schema`, `validatePageSpecV2` and `validateSpecContent`.
-9. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
+4. Validates that every mandatory fact is present in `rules.md` or the prototype before calling the agent. Missing facts are reported together and nothing is written.
+5. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
+6. Calls the `page-spec-generator` agent through the ACP workflow adapter.
+7. Parses only JSON, then applies deterministic facts from `rules.md`: project, locales, routes, pages, rules, SEO, integrations, behaviors, libraries, deployment and acceptance.
+8. Reconciles prototype and rules sections against visible copy, adds standard behaviors for known prototype data attributes, normalizes the home page id to `index` and reindexes sections to `0..N-1`.
+9. Validates with `PageSpecV2Schema`, `validatePageSpecV2` and `validateSpecContent`.
+10. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
 
 `--dry-run` still runs the agent and validation; it only skips the write.
 
 ## rules.md format
 
 `rules.md` is a plain Markdown brief. The generator may use only the facts written there; anything absent must be reported back as a missing field. Keep it explicit and machine-readable.
+
+`## Rules` is optional. When present, every bullet, table row with a `rule` column or non-empty paragraph becomes a string in the top-level `rules` array. Every task brief receives those strings as mandatory project rules. An empty `## Rules` section fails generation; an absent section does not.
+
+The deterministic parser reads `## Project`, `## Locales`, `## Routes`, `## Pages`, `## Sections`, `## Rules`, `## SEO`, `## Integrations`, `## Behaviors`, `## Libraries`, `## Deployment`, `## Acceptance` and `## 404`. Pages, integrations, behaviors and required selectors are applied before validation, so the agent cannot silently drop them.
 
 ### Landing site, single locale
 
@@ -77,6 +82,11 @@ The command:
 | -------- | -------- | ----- | -------- |
 | hero     | hero     | 0     | hero     |
 | features | features | 1     | features |
+
+## Rules
+
+- Never link placeholder contact details.
+- Keep the background video lightweight.
 
 ## SEO
 
@@ -199,7 +209,9 @@ The command:
 - State project, locale, route, SEO, library and deployment facts once in their dedicated sections. The command is authoritative for those fields.
 - Omit Sanity unless the site actually uses it. When present, `@sanity/client` must be allowed.
 - Omit `## 404` when the site has no localized 404 copy. The command adds the template default when `src/pages/404.astro` exists.
-- Missing facts produce an error list, not invented values.
+- Missing facts produce an error list with the exact `rules.md` section, not invented values. A missing mandatory fact fails before the agent runs.
+- `## Rules` is copied verbatim into `page-spec.json` and every task brief. Use one rule per bullet; do not rely on the agent to summarize it.
+- For institutional sites, `## Pages` must include `id`, `path`, `name` and `source`; a page without a prototype source is reported as missing.
 
 A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md).
 
@@ -209,7 +221,8 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 - The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
 - The normalized, defaulted document is what gets written.
 - Page ids use the canonical `index` for the home page; section order is always `0..N-1`.
-- Project, locale, route, SEO, library, deployment and acceptance facts stated in `rules.md` override the agent response. Section type, order and source come from the `## Sections` table and the matching prototype page.
+- Project, locale, route, page, rule, SEO, integration, behavior, library, deployment and acceptance facts stated in `rules.md` override the agent response. Section type, order and source come from the `## Sections` table and the matching prototype page.
+- The top-level `rules` array is always the exact `## Rules` list. The command ignores rule strings invented by the agent.
 - After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command. Inline `copy` on a section is ignored; only visible `copyKey` values are written.
 - `designReference.fonts` records the families observed in the prototype. Local font files are copied to `public/fonts` by `npm run content:materialize`, which also writes the matching `@font-face` rules into `src/styles/global.css`. Remote Google Fonts are downloaded to `public/fonts/<family>/...` and `.workflow/fonts-cache/<family>/...` during generation, then rewritten to local paths so generated CSS never depends on a remote stylesheet.
 - Known prototype signals are converted to standard behaviors: `[data-faq-btn]`, `[data-drop-toggle]`, `[data-menu-btn]`, `[data-video-ctrl]` and `[data-hero-video]`. URLs in `rules.md` described as opening in a new tab also become standard behaviors. Custom behaviors remain agent-authored.

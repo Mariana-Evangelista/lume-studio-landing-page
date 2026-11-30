@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseRulesNotFound, parseRulesSections } from "../../../../scripts/page-spec/rules";
+import {
+  parseRulesList,
+  parseRulesNotFound,
+  parseRulesSections,
+} from "../../../../scripts/page-spec/rules";
 
 const RULES = [
   "# Site",
@@ -55,5 +59,33 @@ describe("parseRulesNotFound", () => {
 
   it("returns undefined without a 404 block", () => {
     expect(parseRulesNotFound("# Site\n")).toBeUndefined();
+  });
+});
+
+describe("parseRulesList", () => {
+  it("parses bullet rules and preserves their order", () => {
+    expect(
+      parseRulesList(["## Rules", "", "- First rule.", "- Second rule.", "", "## SEO"].join("\n")),
+    ).toEqual({ present: true, rules: ["First rule.", "Second rule."] });
+  });
+
+  it("parses a rule table and ignores the separator", () => {
+    expect(
+      parseRulesList(
+        ["## Rules", "", "| rule |", "| --- |", "| Keep the layout stable. |"].join("\n"),
+      ),
+    ).toEqual({ present: true, rules: ["Keep the layout stable."] });
+  });
+
+  it("uses paragraphs when the section has no list or table", () => {
+    expect(parseRulesList(["## Rules", "", "No fake contact links."].join("\n"))).toEqual({
+      present: true,
+      rules: ["No fake contact links."],
+    });
+  });
+
+  it("distinguishes an absent section from an empty one", () => {
+    expect(parseRulesList("## SEO\n")).toEqual({ present: false, rules: [] });
+    expect(parseRulesList("## Rules\n\n## SEO\n")).toEqual({ present: true, rules: [] });
   });
 });

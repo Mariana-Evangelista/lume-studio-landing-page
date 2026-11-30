@@ -89,7 +89,9 @@ describe("design manifest spec contract", () => {
     version: 1,
     generatedAt: "2026-01-01T00:00:00.000Z",
     prototypeHash: "sha256:test",
-    viewports: [{ name: "desktop", width: 1440, height: 1024, deviceScaleFactor: 1, isMobile: false }],
+    viewports: [
+      { name: "desktop", width: 1440, height: 1024, deviceScaleFactor: 1, isMobile: false },
+    ],
     sections: [
       {
         id: "hero",
@@ -111,7 +113,15 @@ describe("design manifest spec contract", () => {
   it("adds PageSpec copy keys and fonts to the manifest", () => {
     const enriched = enrichDesignManifest(
       manifest,
-      [{ id: "hero", type: "hero", order: 0, copyKey: "pages.index.sections.hero", responsive: {} }],
+      [
+        {
+          id: "hero",
+          type: "hero",
+          order: 0,
+          copyKey: "pages.index.sections.hero",
+          responsive: {},
+        },
+      ],
       [
         {
           family: "Cormorant Garamond",
@@ -128,7 +138,13 @@ describe("design manifest spec contract", () => {
     expect(enriched.fonts[0]?.family).toBe("Cormorant Garamond");
     expect(
       validateManifestAgainstSpec(enriched, [
-        { id: "hero", type: "hero", order: 0, copyKey: "pages.index.sections.hero", responsive: {} },
+        {
+          id: "hero",
+          type: "hero",
+          order: 0,
+          copyKey: "pages.index.sections.hero",
+          responsive: {},
+        },
       ]),
     ).toEqual([]);
   });
@@ -240,7 +256,7 @@ describe("writeTaskBrief", () => {
         locales: ["en", "pt-br"],
       });
       expect(brief.quality.gate).toBe("npm run check:code-quality");
-      expect(brief.quality.rules.join(" ")).toContain("never read, copy or transcribe prototype");
+      expect(brief.quality.rules.join(" ")).toContain("read-only evidence");
       expect(brief.generated).toEqual([
         "src/styles/global.css",
         "src/config/site.ts",
@@ -306,9 +322,7 @@ describe("copyDesignArtifacts", () => {
         ),
       ).toBe("woff");
       expect(existsSync(join(worktree, ".workflow", "design-manifest.json"))).toBe(false);
-      expect(existsSync(join(worktree, ".workflow", "design-manifests", "home.json"))).toBe(
-        false,
-      );
+      expect(existsSync(join(worktree, ".workflow", "design-manifests", "home.json"))).toBe(false);
     } finally {
       await rm(source, { recursive: true, force: true });
       await rm(worktree, { recursive: true, force: true });

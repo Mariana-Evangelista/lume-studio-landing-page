@@ -26,15 +26,16 @@ Return `{"missing": ["<fact> is required in rules.md under <section>", ...]}` an
 Required facts:
 
 - `project.id`, `project.name`, `project.siteType`, `project.baseUrl`, `project.defaultLocale`, `project.locales`.
-- Every route and, for institutional sites, every page `id`, `path` and `name`.
+- Every route and, for institutional sites, every page `id`, `path`, `name` and `source`.
 - Every section `id`, `type`, `order` and `copyKey`.
 - `seo.title`, `seo.description`, `seo.canonical`.
 - `libraries.allowed` and the deployment mode.
 - `acceptance.routes` and any required selectors.
+- Every `## Rules` entry, when the section exists. An empty section is an error; an absent section is not.
 
 Never invent copy, copy keys, routes, locales, SEO text, integrations, behaviors, analytics events or viewport sizes. A missing fact is a failure, not a guess.
 
-The command applies deterministic facts from `rules.md` after generation: project, locales, routes, SEO, libraries, deployment and acceptance. Section type, order and source come from the `## Sections` table and the matching prototype page. Return those facts, but do not infer alternatives.
+The command applies deterministic facts from `rules.md` after generation: project, locales, routes, pages, rules, SEO, integrations, behaviors, libraries, deployment and acceptance. Section type, order and source come from the `## Sections` table and the matching prototype page. Return those facts, but do not infer alternatives. The command ignores rule strings invented by the agent.
 
 ## Top-level fields
 
@@ -45,6 +46,7 @@ The command applies deterministic facts from `rules.md` after generation: projec
 | `designReference` | Prototype mode: `type: "prototype"`, `root` (default `prototype`), `entry` (default `index.html`), `report`, `copy`, `screenshots`, optional `viewports`. |
 | `content` | `sections` and/or `pages`; at least one must be non-empty. |
 | `behaviors` | Array of interaction contracts; defaults to empty. |
+| `rules` | String array copied from `## Rules`; defaults to empty when the section is absent. |
 | `libraries` | `allowed` (at least one), `forbidden` (default empty). No overlap. |
 | `seo` | `title`, `description`, optional `canonical`; `robots` defaults to `index,follow`. |
 | `notFound` | Optional localized 404 copy. |

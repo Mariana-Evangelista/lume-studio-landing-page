@@ -17,6 +17,7 @@ export const PageSpecV2Schema = z
     designReference: DesignReferenceSchema,
     content: ContentV2Schema,
     behaviors: z.array(BehaviorSchema).default([]),
+    rules: z.array(z.string().min(1)).default([]),
     libraries: LibrariesSchema,
     seo: SeoSchema,
     notFound: NotFoundSchema.optional(),
@@ -35,7 +36,7 @@ export const PageSpecV2Schema = z
         code: "custom",
         path: ["deployment", "adapter"],
         message:
-          "deployment.adapter is required when preview mode is \"on-demand\": it identifies the deployment host.",
+          'deployment.adapter is required when preview mode is "on-demand": it identifies the deployment host.',
       });
     }
 
@@ -44,7 +45,7 @@ export const PageSpecV2Schema = z
         code: "custom",
         path: ["integrations", "sanity", "preview", "mode"],
         message:
-          "preview mode \"build\" is for static hosts and must not declare deployment.adapter.",
+          'preview mode "build" is for static hosts and must not declare deployment.adapter.',
       });
     }
 
@@ -52,7 +53,7 @@ export const PageSpecV2Schema = z
       ctx.addIssue({
         code: "custom",
         path: ["integrations", "sanity", "preview", "origin"],
-        message: "preview.origin is required when preview mode is \"build\".",
+        message: 'preview.origin is required when preview mode is "build".',
       });
     }
 

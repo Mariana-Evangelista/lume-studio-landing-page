@@ -27,7 +27,7 @@ import { auditorReportPath, GENERATED_OUTPUTS } from "../../engine/planner/task-
 const execFileAsync = promisify(execFile);
 
 export const TASK_QUALITY_RULES = [
-  "Rewrite the manifest; never read, copy or transcribe prototype code.",
+  "Treat prototype/** as read-only evidence for structure, spacing, grid, responsive behavior, assets and visible text.",
   "No comments in product code; use English, semantic identifiers.",
   "No px and no arbitrary Tailwind px values; use relative units or canonical utilities.",
   "src/styles/global.css is the only product CSS file; no style tags or style attributes.",
@@ -380,6 +380,12 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
       gate: "npm run check:code-quality",
       rules: [...TASK_QUALITY_RULES, ...(task.quality ?? [])],
     },
+    ...(pageSpec.rules.length > 0
+      ? {
+          projectRules: pageSpec.rules,
+          projectRulesInstruction: "These project rules are mandatory for this task.",
+        }
+      : {}),
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
     prototype,

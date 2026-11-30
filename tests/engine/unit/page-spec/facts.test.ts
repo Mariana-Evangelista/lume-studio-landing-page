@@ -87,6 +87,83 @@ describe("parseRulesFacts", () => {
   it("returns no facts when the rules file has no matching sections", () => {
     expect(parseRulesFacts("# ACME\n\n- id: acme")).toEqual({});
   });
+
+  it("reads rules, pages, integrations, behaviors and required selectors", () => {
+    const rules = [
+      "## Project",
+      "",
+      "- id: acme-institutional",
+      "- name: ACME Institutional",
+      "- siteType: institutional",
+      "- baseUrl: https://acme.com",
+      "",
+      "## Locales",
+      "",
+      "- defaultLocale: en",
+      "",
+      "## Pages",
+      "",
+      "| id | path | name | source | type |",
+      "| --- | --- | --- | --- | --- |",
+      "| index | / | Home | index.html | landing |",
+      "| about | /about/ | About | about.html | institutional |",
+      "",
+      "## Rules",
+      "",
+      "- Never link fake contact details.",
+      "- Keep the background video lightweight.",
+      "",
+      "## Integrations",
+      "",
+      "- sanity projectId: 8f2k1c9a",
+      "- sanity dataset: production",
+      "- sanity studioUrl: https://acme.sanity.studio",
+      "",
+      "## Behaviors",
+      "",
+      "- id: open-menu",
+      "- trigger: click",
+      "- target: '[data-menu]'",
+      "- action: Open the menu",
+      "- expectedResult: The menu is visible",
+      "",
+      "## Acceptance",
+      "",
+      '- requiredSelectors: [data-section="hero"], [data-menu]',
+    ].join("\n");
+
+    const facts = parseRulesFacts(rules);
+
+    expect(facts.pages).toEqual([
+      { id: "index", path: "/", name: "Home", source: "index.html", type: "landing" },
+      {
+        id: "about",
+        path: "/about/",
+        name: "About",
+        source: "about.html",
+        type: "institutional",
+      },
+    ]);
+    expect(facts.rules).toEqual([
+      "Never link fake contact details.",
+      "Keep the background video lightweight.",
+    ]);
+    expect(facts.integrations?.sanity).toEqual({
+      projectId: "8f2k1c9a",
+      dataset: "production",
+      studioUrl: "https://acme.sanity.studio",
+    });
+    expect(facts.behaviors).toEqual([
+      {
+        id: "open-menu",
+        trigger: "click",
+        target: "[data-menu]",
+        action: "Open the menu",
+        expectedResult: "The menu is visible",
+      },
+    ]);
+    expect(facts.acceptance?.requiredSelectors).toEqual(['[data-section="hero"]', "[data-menu]"]);
+  });
 });
 
 describe("applyRulesFacts", () => {
@@ -139,5 +216,36 @@ describe("applyRulesFacts", () => {
 
   it("does not change a spec when facts are absent", () => {
     expect(applyRulesFacts(spec(), {})).toEqual(spec());
+  });
+
+  it("applies rules, pages, integrations, behaviors and required selectors", () => {
+    const result = applyRulesFacts(spec(), {
+      project: { siteType: "institutional" },
+      pages: [{ id: "about", path: "/about/", name: "About", source: "about.html" }],
+      rules: ["Never link fake contact details."],
+      integrations: { sanity: { projectId: "acme", dataset: "production" } },
+      behaviors: [
+        {
+          id: "open-menu",
+          trigger: "click",
+          target: "[data-menu]",
+          action: "Open the menu",
+          expectedResult: "The menu is visible",
+        },
+      ],
+      acceptance: { requiredSelectors: ["[data-menu]"] },
+    });
+
+    expect(result.project.siteType).toBe("institutional");
+    expect(result.content.pages).toMatchObject([
+      { id: "about", path: "/about/", name: "About", source: "about.html" },
+    ]);
+    expect(result.rules).toEqual(["Never link fake contact details."]);
+    expect(result.integrations?.sanity).toMatchObject({
+      projectId: "acme",
+      dataset: "production",
+    });
+    expect(result.behaviors[0]?.id).toBe("open-menu");
+    expect(result.acceptance.requiredSelectors).toEqual(["[data-menu]"]);
   });
 });

@@ -1,9 +1,4 @@
-import {
-  PageSpecSchema,
-  PageSpecV2Schema,
-  type PageSpec,
-  type PageSpecV2,
-} from "../schemas";
+import { PageSpecSchema, PageSpecV2Schema, type PageSpec, type PageSpecV2 } from "../schemas";
 
 export type NormalizePageSpecError = {
   path: string;
@@ -77,15 +72,7 @@ export function isPageSpecV2(input: unknown): boolean {
 }
 
 export function normalizePageSpecV1ToV2(spec: PageSpec): PageSpecV2 {
-  const {
-    project,
-    visualReference,
-    brand,
-    assets,
-    skills,
-    content,
-    ...shared
-  } = spec;
+  const { project, visualReference, brand, assets, skills, content, ...shared } = spec;
 
   const defaultLocale = (project.language || "pt-BR").trim().toLowerCase();
 
@@ -117,6 +104,7 @@ export function normalizePageSpecV1ToV2(spec: PageSpec): PageSpecV2 {
       })),
     },
     behaviors: shared.behaviors,
+    rules: [],
     libraries: shared.libraries,
     seo: shared.seo,
     notFound: shared.notFound,

@@ -20,10 +20,16 @@ Copy this file to `rules.md` and replace every value. The generator may use only
 
 ## Sections
 
-| id | type | order | copyKey |
-| --- | --- | --- | --- |
-| hero | hero | 0 | hero |
-| features | features | 1 | features |
+| id       | type     | order | copyKey  |
+| -------- | -------- | ----- | -------- |
+| hero     | hero     | 0     | hero     |
+| features | features | 1     | features |
+
+## Rules
+
+- Never link placeholder contact details.
+- Keep the background video lightweight.
+- The primary CTA opens in a new tab.
 
 ## SEO
 

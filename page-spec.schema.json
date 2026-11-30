@@ -521,6 +521,14 @@
         ]
       }
     },
+    "rules": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "libraries": {
       "type": "object",
       "properties": {

@@ -54,4 +54,35 @@ describe("writeTaskBrief", () => {
       await rm(worktree, { recursive: true, force: true });
     }
   });
+
+  it("passes every project rule to the task brief", async () => {
+    const normalized = normalizePageSpec(single);
+    if (!normalized.success) throw new Error(JSON.stringify(normalized.errors));
+
+    const worktree = await mkdtemp(join(tmpdir(), "task-brief-rules-"));
+
+    try {
+      const pageSpec = {
+        ...normalized.data,
+        rules: ["Never link fake contact details.", "Keep the video lightweight."],
+      };
+      const path = await writeTaskBrief(worktree, {
+        runId: "run-id",
+        task: task(),
+        pageSpec,
+      });
+      const brief = JSON.parse(await readFile(path, "utf8")) as {
+        projectRules?: string[];
+        projectRulesInstruction?: string;
+      };
+
+      expect(brief.projectRules).toEqual([
+        "Never link fake contact details.",
+        "Keep the video lightweight.",
+      ]);
+      expect(brief.projectRulesInstruction).toContain("mandatory");
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
 });

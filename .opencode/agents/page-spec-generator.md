@@ -45,7 +45,8 @@ Author one PageSpec v2 JSON document from the prompt the command sends. The prom
 Rules:
 
 - Return bare PageSpec JSON, or `{"missing": ["..."]}` when `rules.md` omits a required fact. Never guess.
-- Never invent copy, copy keys, routes, SEO text, locales, integrations, analytics events or behaviors.
+- When `## Rules` exists, copy every rule string into the top-level `rules` array. Never invent a rule.
+- Never invent copy, copy keys, routes, pages, SEO text, locales, integrations, analytics events or behaviors.
 - Copy lives in `prototype/copy.json`. Sections reference `copyKey`; PageSpec never carries copy values.
 - Use the canonical page id `index` for the home page. Never emit `home`. The command reindexes sections to `0..N-1`.
 - Page `source` values are relative to the prototype root. Fonts are collected by the command; do not invent font families or files.

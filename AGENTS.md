@@ -69,7 +69,7 @@
 
 ## Copy and i18n
 
-- `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, libraries, integrations, SEO, routes, and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate, or re-type user-facing strings in components, layouts, or tests.
+- `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, project rules, libraries, integrations, SEO, routes, and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate, or re-type user-facing strings in components, layouts, or tests.
 
 - The builder may read `prototype/**` as read-only evidence and may use its HTML, CSS and JavaScript as a starting reference for structure, spacing, grid, responsive behavior and assets. The delivered code must still be rewritten as Astro, Tailwind and TypeScript with product components; never import or serve prototype CSS/JS at runtime, copy visible text outside `src/static-data`, or reference `/prototype/...` in product code.
 

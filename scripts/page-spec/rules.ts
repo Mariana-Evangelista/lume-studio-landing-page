@@ -13,6 +13,11 @@ export type RulesSections = {
 
 export type RulesNotFound = Record<string, Record<string, string>>;
 
+export type RulesList = {
+  present: boolean;
+  rules: string[];
+};
+
 function sectionBlock(rules: string, heading: string): string | undefined {
   const pattern = new RegExp(`^##\\s+${heading}\\s*$`, "im");
   const match = pattern.exec(rules);
@@ -36,6 +41,63 @@ function tableCells(line: string): string[] | undefined {
 
 function isSeparator(cells: readonly string[]): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+export function parseRulesList(rules: string): RulesList {
+  const block = sectionBlock(rules, "Rules");
+  if (block === undefined) return { present: false, rules: [] };
+
+  const entries: string[] = [];
+  const paragraph: string[] = [];
+  let header: string[] | undefined;
+
+  const flushParagraph = (): void => {
+    if (paragraph.length === 0) return;
+    entries.push(paragraph.join(" "));
+    paragraph.length = 0;
+  };
+
+  for (const line of block.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      flushParagraph();
+      continue;
+    }
+    if (trimmed.startsWith("<!--")) continue;
+
+    const cells = tableCells(trimmed);
+    if (cells) {
+      flushParagraph();
+      if (!header) {
+        header = cells.map((cell) => cell.toLowerCase());
+        continue;
+      }
+      if (isSeparator(cells)) continue;
+
+      const ruleIndex = header.indexOf("rule");
+      const value = (ruleIndex === -1 ? cells[0] : cells[ruleIndex])?.trim();
+      if (value) entries.push(value);
+      continue;
+    }
+
+    const bullet = /^(?:[-*+]|\d+\.)\s+(.+)$/.exec(trimmed);
+    if (bullet) {
+      flushParagraph();
+      entries.push(bullet[1]!.trim());
+      continue;
+    }
+
+    if (/^#{1,6}\s/.test(trimmed)) continue;
+    paragraph.push(trimmed);
+  }
+
+  flushParagraph();
+
+  const normalized = entries
+    .map((entry) => entry.replace(/\s+/g, " ").trim())
+    .filter((entry) => entry.length > 0);
+
+  return { present: true, rules: [...new Set(normalized)] };
 }
 
 function parseSectionRows(block: string): RulesSection[] {

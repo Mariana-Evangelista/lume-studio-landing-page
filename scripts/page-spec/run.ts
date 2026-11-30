@@ -10,6 +10,7 @@ import { parseGeneratorResponse, serializePageSpec, validateGeneratedPageSpec } 
 import { applyRulesFacts, parseRulesFacts } from "./facts";
 import { buildPageSpecPrompt } from "./prompt";
 import { completeGeneratedPageSpec } from "./reconcile";
+import { missingRequiredFacts } from "./required";
 import { parseRulesNotFound, parseRulesSections } from "./rules";
 
 export type PageSpecGenerationRequest = (prompt: string) => Promise<string>;
@@ -78,6 +79,15 @@ export async function runPageSpecGeneration(
   if (localizedFonts.files.length > 0) {
     warnings.push(
       `Installed ${localizedFonts.files.length} remote font file(s) under public/fonts.`,
+    );
+  }
+
+  const missingFacts = missingRequiredFacts(rules, prototype);
+  if (missingFacts.length > 0) {
+    throw new PageSpecGeneratorError(
+      "missing_fields",
+      "rules.md is missing required information. Add these facts to rules.md and re-run.",
+      missingFacts,
     );
   }
 

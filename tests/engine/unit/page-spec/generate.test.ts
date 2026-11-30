@@ -8,6 +8,7 @@ import {
   runPageSpecGeneration,
   type PageSpecGenerationOptions,
 } from "../../../../scripts/page-spec/run";
+import { VALID_RULES } from "./valid-rules";
 
 const PROTOTYPE_ROOT = join(process.cwd(), "tests", "engine", "fixtures", "prototype");
 const VALID_SPEC = JSON.parse(
@@ -17,14 +18,7 @@ const VALID_SPEC = JSON.parse(
   ),
 );
 
-const RULES = [
-  "# ACME SaaS",
-  "",
-  "- id: acme-saas",
-  "- baseUrl: https://acme.com",
-  "- defaultLocale: en",
-  "- routes: /",
-].join("\n");
+const RULES = VALID_RULES;
 
 const workspaces: string[] = [];
 
@@ -170,6 +164,27 @@ describe("runPageSpecGeneration", () => {
       expect((error as PageSpecGeneratorError).details.join("\n")).toContain("duplicate_route");
     }
 
+    expect(existsSync(join(workspace, "page-spec.json"))).toBe(false);
+  });
+
+  it("fails before the agent when rules.md omits mandatory facts", async () => {
+    const workspace = await createWorkspace("# ACME\n");
+    const requestSpec = vi.fn(async () => JSON.stringify(VALID_SPEC));
+
+    try {
+      await runPageSpecGeneration(optionsFor(workspace, requestSpec));
+      expect.unreachable();
+    } catch (error) {
+      expect(codeOf(error)).toBe("missing_fields");
+      expect((error as PageSpecGeneratorError).details).toEqual(
+        expect.arrayContaining([
+          "project.id — missing from ## Project",
+          "seo.title — missing from ## SEO",
+        ]),
+      );
+    }
+
+    expect(requestSpec).not.toHaveBeenCalled();
     expect(existsSync(join(workspace, "page-spec.json"))).toBe(false);
   });
 

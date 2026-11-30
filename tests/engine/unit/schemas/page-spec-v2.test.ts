@@ -41,7 +41,24 @@ describe("PageSpecV2Schema", () => {
 
     expect(result.success).toBe(false);
     if (result.success) return;
-    expect(result.error.issues.some((issue) => issue.path.join(".") === "project.locales")).toBe(true);
+    expect(result.error.issues.some((issue) => issue.path.join(".") === "project.locales")).toBe(
+      true,
+    );
+  });
+
+  it("defaults rules to an empty array and preserves declared rules", () => {
+    const withoutRules = PageSpecV2Schema.safeParse(validSingle);
+    expect(withoutRules.success).toBe(true);
+    if (!withoutRules.success) return;
+    expect(withoutRules.data.rules).toEqual([]);
+
+    const withRules = PageSpecV2Schema.safeParse({
+      ...validSingle,
+      rules: ["Never link fake contact details."],
+    });
+    expect(withRules.success).toBe(true);
+    if (!withRules.success) return;
+    expect(withRules.data.rules).toEqual(["Never link fake contact details."]);
   });
 
   it("defaults deployment to static when omitted", () => {
@@ -141,8 +158,8 @@ describe("PageSpecV2Schema draft preview", () => {
 
     expect(result.success).toBe(false);
     if (result.success) return;
-    expect(result.error.issues.some((issue) => issue.path.join(".") === "deployment.prerender")).toBe(
-      true,
-    );
+    expect(
+      result.error.issues.some((issue) => issue.path.join(".") === "deployment.prerender"),
+    ).toBe(true);
   });
 });
