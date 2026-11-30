@@ -46,7 +46,7 @@ const ENGINE_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
     reason: "The task environment is missing a required dependency tree.",
   },
   {
-    pattern: /Maximum steps for this agent|step limit/i,
+    pattern: /maximum (?:number of )?steps|step limit/i,
     reason: "The agent exhausted its step budget before completing the task contract.",
   },
   {

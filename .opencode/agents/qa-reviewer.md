@@ -61,5 +61,5 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 - Reuse and section boundaries are owned by the `architecture-reviewer`; report only when a QA finding is caused by duplicated behavior that also breaks accessibility or testability.
 - Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
-- Write `.workflow/qa-report.json` with status, failures and artifact paths.
+- Write `.workflow/qa-report.json` with status, failures and artifact paths before optional test runs, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

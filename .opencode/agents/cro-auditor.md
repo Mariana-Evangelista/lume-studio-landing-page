@@ -38,5 +38,5 @@ Audit the landing page for conversion leaks and return a fix list ordered by exp
 
 - Do not edit product code, tests, configuration, assets or copy.
 - Tie every recommendation to a section, a behavior and an acceptance check.
-- Write `.workflow/cro-report.json` with priority, section, issue, recommendation and expected impact.
+- Write `.workflow/cro-report.json` with priority, section, issue, recommendation and expected impact before optional verification, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

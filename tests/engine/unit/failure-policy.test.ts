@@ -35,7 +35,7 @@ describe("failure classification", () => {
     const result = classifyFailure({
       gate: "agent-step-limit",
       command: "agent.generate",
-      message: "Maximum steps for this agent have been reached.",
+      message: "The maximum number of steps for this agent have been reached.",
     });
 
     expect(result.source).toBe("engine");

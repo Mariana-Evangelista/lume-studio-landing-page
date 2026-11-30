@@ -13,7 +13,7 @@ import {
   CANONICAL_INDEX_PAGE_ID,
   normalizePageSpec,
 } from "../../../engine/normalizers/page-spec-v2";
-import { isAuditorAgent } from "../../../engine/planner/task-scope";
+import { auditorReportPath, isAuditorAgent } from "../../../engine/planner/task-scope";
 import { publishWorktreeBranch } from "../../../engine/git/publish-worktree-branch";
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError, type PageSpecV2 } from "../../../engine/schemas";
@@ -38,6 +38,11 @@ import {
   writeGateReport,
   type GateResult,
 } from "./attempt-gates";
+import {
+  agentResponseExcerpt,
+  agentResponseText,
+  isStepLimitReached,
+} from "./agent-response";
 import { commitAttemptChanges, getHeadSha, revertAttemptChanges } from "./attempt-changes";
 import { toGateError } from "./gate-utils";
 import {
@@ -210,23 +215,6 @@ function errorText(error: unknown): string {
   return [value.message, value.stdout, value.stderr].filter(Boolean).join("\n");
 }
 
-function agentResponseText(response: unknown): string {
-  if (typeof response === "string") {
-    return response;
-  }
-  if (response && typeof response === "object" && "text" in response) {
-    const text = (response as { text?: unknown }).text;
-    if (typeof text === "string") {
-      return text;
-    }
-  }
-  try {
-    return JSON.stringify(response);
-  } catch {
-    return "";
-  }
-}
-
 async function recordFailure(
   input: Input,
   attempt: number,
@@ -272,6 +260,7 @@ async function recordStopFailure(
   round: number,
   failure: RecordedFailure,
   commitSha?: string,
+  diagnostics?: { agentResponse?: string; agentSessionId?: string },
 ): Promise<void> {
   if (failure.failureSource === "code") return;
 
@@ -292,6 +281,8 @@ async function recordStopFailure(
     stdout: latest?.stdout,
     stderr: latest?.stderr,
     artifacts: latest?.artifacts,
+    agentResponse: diagnostics?.agentResponse,
+    agentSessionId: diagnostics?.agentSessionId,
   });
 }
 
@@ -354,9 +345,13 @@ function buildPrompt(input: {
           "Start from the current files and focus only on the failures listed below. Re-run only the checks needed to prove the fix, then write the handoff.",
         ]
       : [];
-  const audit = isAuditorAgent(task.agent)
+  const reportPath = auditorReportPath(task.agent);
+  const audit = reportPath
     ? [
-        `You are a read-only auditor. Write only the audit report for this task and do not edit product, test or configuration files.`,
+        "You are a read-only auditor. Your only deliverable is the audit report; do not edit product, test, configuration or asset files.",
+        `Write ${reportPath} before running any optional verification. Start from a minimal valid report with your current findings, then refine it only if you have steps left.`,
+        `Before finishing, re-read ${reportPath} and confirm it is valid JSON matching the schema in your agent instructions. Writing the report is mandatory; a missing or invalid report fails the workflow.`,
+        "Budget your steps: inspect only the files needed for this audit. If you are running low on steps, stop inspecting and write or update the report immediately.",
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
@@ -521,27 +516,61 @@ export const implementAndGateStep = createStep({
         });
 
         let maxStepReached = false;
+        let agentResponse = "";
         try {
           const response = await agent.generate(prompt);
-          maxStepReached = /Maximum steps for this agent/i.test(agentResponseText(response));
+          agentResponse = agentResponseText(response);
+          maxStepReached = isStepLimitReached(agentResponse);
         } catch (error) {
-          const failure = await recordFailure(inputData, attempt, "agent", task.agent, error);
+          const stepLimitReached = isStepLimitReached(errorText(error));
+          const failure = await recordFailure(
+            inputData,
+            attempt,
+            stepLimitReached ? "agent-step-limit" : "agent",
+            task.agent,
+            error,
+            stepLimitReached ? "engine" : undefined,
+          );
           await recordStopFailure(inputData, attempt, round, failure, commitSha);
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
+        const diagnostics = {
+          agentResponse: agentResponseExcerpt(agentResponse),
+          agentSessionId: agent.connection.sessionId ?? undefined,
+        };
+
         if (isAuditorAgent(task.agent)) {
           const auditor = await writeAuditorHandoff(inputData.worktreePath, task);
           if (!auditor.success) {
-            const failure = await recordFailure(
+            const reportPath = auditorReportPath(task.agent) ?? "the audit report";
+            const failure = maxStepReached
+              ? await recordFailure(
+                  inputData,
+                  attempt,
+                  "agent-step-limit",
+                  "agent.generate",
+                  new Error(
+                    `The agent reached its maximum step limit before producing a valid ${reportPath}: ${auditor.error}. Increase the step budget or make the report the agent's final action.\n\nFinal agent response:\n${agentResponseExcerpt(agentResponse)}`,
+                  ),
+                  "engine",
+                )
+              : await recordFailure(
+                  inputData,
+                  attempt,
+                  "handoff",
+                  "audit-report",
+                  auditor.error,
+                  "workflow",
+                );
+            await recordStopFailure(
               inputData,
               attempt,
-              "handoff",
-              "audit-report",
-              auditor.error,
-              "workflow",
+              round,
+              failure,
+              commitSha,
+              maxStepReached ? diagnostics : undefined,
             );
-            await recordStopFailure(inputData, attempt, round, failure, commitSha);
             return failureResult(inputData, attempt, failure, commitSha);
           }
         }
@@ -555,7 +584,7 @@ export const implementAndGateStep = createStep({
                 "agent-step-limit",
                 "agent.generate",
                 new Error(
-                  "The agent reached its maximum step limit before completing the handoff.",
+                  `The agent reached its maximum step limit before completing the handoff.\n\nFinal agent response:\n${agentResponseExcerpt(agentResponse)}`,
                 ),
                 "engine",
               )
@@ -567,7 +596,14 @@ export const implementAndGateStep = createStep({
                 handoff.error,
                 "workflow",
               );
-          await recordStopFailure(inputData, attempt, round, failure, commitSha);
+          await recordStopFailure(
+            inputData,
+            attempt,
+            round,
+            failure,
+            commitSha,
+            maxStepReached ? diagnostics : undefined,
+          );
           return failureResult(inputData, attempt, failure, commitSha);
         }
 

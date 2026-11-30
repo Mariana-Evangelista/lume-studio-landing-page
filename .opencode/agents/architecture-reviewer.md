@@ -1,7 +1,7 @@
 ---
 description: Audits component reuse, section boundaries and asset placement. Read-only.
 mode: primary
-steps: 30
+steps: 60
 permissions:
   - action: "*"
     resource: "*"
@@ -54,6 +54,9 @@ permissions:
 
 Audit reuse and architecture after the implementation tasks. Do not edit product code, tests, configuration or assets.
 
+- Your deliverable is `.workflow/architecture-report.json`. Write a valid report first, then refine it as you confirm findings. A missing report fails the workflow even when the audit itself is complete.
+- Audit the declared page sections and the modules they import. Do not scan engine, Mastra, OpenSpec, scripts or unrelated tooling; the code-quality gate already covers global rules.
+- Prefer `glob` and targeted `grep`. Read only the files needed to confirm a finding; do not read every file in the repository.
 - All link CTAs use `src/components/ui/CtaLink.astro` with an existing variant. Reject local CTA markup or duplicated CTA class clusters.
 - Reusable primitives live in `src/components/ui` and are reused instead of duplicated. Reject one-off abstractions that have a single call site without a clear responsibility.
 - Sections do not import another section's internals. Shared code belongs in `src/components/ui`; shared media belongs in `src/assets/shared`.
@@ -62,7 +65,8 @@ Audit reuse and architecture after the implementation tasks. Do not edit product
 - Copy comes from `src/static-data`; do not accept copy lookup mixed with layout markup.
 - No `*-styles.ts` modules. Keep Tailwind classes in the component or tokens in `src/styles/global.css`.
 - No dead code, unused exports, commented-out code or duplicated markup.
-- Run `npm run check:code-quality` and report its result. Do not run Playwright or change visual baselines.
+- Run `npm run check:code-quality` only after the report exists and only if steps allow. Report its result in the summary; do not run Playwright or change visual baselines.
+- Shell is limited to the allowlisted npm commands. Use `glob` and `grep` instead of recursive shell listings.
 
 Write `.workflow/architecture-report.json` exactly as:
 
@@ -85,5 +89,7 @@ Write `.workflow/architecture-report.json` exactly as:
 ```
 
 Use `status: "clean"` only when there are no findings. Use `status: "changes-required"` when any finding has `severity: "error"`. An error finding blocks the workflow before a PR is created.
+
+Make writing or updating the report your final action. If you are running low on steps, stop inspecting and write the report immediately.
 
 Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

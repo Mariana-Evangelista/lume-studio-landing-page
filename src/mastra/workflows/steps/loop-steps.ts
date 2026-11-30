@@ -191,7 +191,9 @@ export const finalCheckStep = createStep({
       console.warn(
         inputData.failureSource === "engine"
           ? "🛠️ [final-check] Engine failure detected. This run needs a template or environment fix, not another code attempt."
-          : "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed.",
+          : inputData.failureSource === "workflow"
+            ? "🚨 [final-check] Workflow contract failed after the last attempt. The run will be marked as failed and no PR will be created."
+            : "🚨 [final-check] Gates failed after the last attempt. The PR will be flagged and the run marked as failed.",
       );
     }
 

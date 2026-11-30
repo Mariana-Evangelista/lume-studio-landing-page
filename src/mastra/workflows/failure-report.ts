@@ -20,6 +20,8 @@ export type StopFailureReportInput = {
   stdout?: string;
   stderr?: string;
   artifacts?: string[];
+  agentResponse?: string;
+  agentSessionId?: string;
 };
 
 export type StopFailureReport = StopFailureReportInput & {
