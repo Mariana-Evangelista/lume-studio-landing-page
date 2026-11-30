@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { persistTaskState } from "../../../../src/mastra/workflows/tasks";
-import { commitAll, createTempRepo, git, type TempRepo } from "./helpers";
+import {
+  persistAndPublishTaskState,
+  persistTaskState,
+} from "../../../../src/mastra/workflows/tasks";
+import { commitAll, createBareRemote, createTempRepo, git, type TempRepo } from "./helpers";
 
 const repos: TempRepo[] = [];
 
 afterEach(async () => {
   delete process.env.WORKFLOW_COMMIT_STATE;
+  delete process.env.WORKFLOW_PUSH_STATE;
   await Promise.all(repos.splice(0).map((repo) => repo.cleanup()));
 });
 
@@ -85,5 +89,55 @@ describe("persistTaskState", () => {
     const result = await persistTaskState(temp.root, changeDir, "noop");
 
     expect(result).toEqual({ committed: false, reason: "disabled" });
+  });
+});
+
+describe("persistAndPublishTaskState", () => {
+  async function createRepoWithRemote(): Promise<TempRepo> {
+    const repo = await createTempRepo("main");
+    const remote = await createBareRemote();
+    repos.push(repo, remote);
+    await git(repo.root, ["remote", "add", "origin", remote.root]);
+    await git(repo.root, ["push", "-u", "origin", "main"]);
+    return repo;
+  }
+
+  it("commits task state and publishes it", async () => {
+    const repo = await createRepoWithRemote();
+    const changeDir = join(repo.root, "openspec", "changes", "add-demo-landing");
+    await mkdir(changeDir, { recursive: true });
+    await writeFile(join(changeDir, "tasks.json"), "{}\n", "utf8");
+
+    const result = await persistAndPublishTaskState(
+      repo.root,
+      changeDir,
+      "chore(workflow): plan add-demo-landing",
+      { env: {} },
+    );
+
+    expect(result.committed).toBe(true);
+    expect(result.pushed).toBe(true);
+    expect(await git(repo.root, ["rev-parse", "origin/main"])).toBe(
+      await git(repo.root, ["rev-parse", "HEAD"]),
+    );
+  });
+
+  it("does not commit state on a different branch", async () => {
+    const repo = await createRepoWithRemote();
+    await git(repo.root, ["checkout", "-b", "feature"]);
+
+    const changeDir = join(repo.root, "openspec", "changes", "add-demo-landing");
+    await mkdir(changeDir, { recursive: true });
+    await writeFile(join(changeDir, "tasks.json"), "{}\n", "utf8");
+
+    const result = await persistAndPublishTaskState(
+      repo.root,
+      changeDir,
+      "chore(workflow): plan add-demo-landing",
+      { env: {} },
+    );
+
+    expect(result.committed).toBe(false);
+    expect(result.reason).toContain("branch-mismatch");
   });
 });

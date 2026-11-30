@@ -1,7 +1,14 @@
 import { join } from "node:path";
 import { createStep } from "@mastra/core/workflows";
 import { z } from "zod";
-import { nextTask, persistTaskState, readTasksFile, withTaskStatus, writeTasksFile, writeTasksMarkdown } from "../tasks";
+import {
+  nextTask,
+  persistAndPublishTaskState,
+  readTasksFile,
+  withTaskStatus,
+  writeTasksFile,
+  writeTasksMarkdown,
+} from "../tasks";
 
 export const parseTasksStep = createStep({
   id: "parse-tasks",
@@ -35,7 +42,7 @@ export const parseTasksStep = createStep({
     const updated = withTaskStatus(tasks, next.task.id, "in_progress");
     await writeTasksFile(changeDir, updated);
     await writeTasksMarkdown(changeDir, updated);
-    await persistTaskState(
+    await persistAndPublishTaskState(
       process.cwd(),
       changeDir,
       `chore(workflow): start ${next.task.id} in ${inputData.changeId}`,

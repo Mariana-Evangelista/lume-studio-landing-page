@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { posix } from "node:path";
 import { promisify } from "node:util";
 import { resolveBaseRef, type BaseRef, type GitExecutor } from "../git/base-ref";
+import { isWorkflowOwnedPath, normalizeGitPath } from "../git/workflow-paths";
 import type { PageSpecV2 } from "../schemas";
 import type { GhAuthCheck, PreflightError, PreflightWarning } from "./types";
 
@@ -37,16 +38,6 @@ async function defaultCheckGhAuth(cwd: string) {
   }
 }
 
-function normalizeGitPath(value: string): string {
-  return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
-}
-
-const WORKFLOW_STATE_PATH = /^openspec\/changes\/[^/]+\/(?:tasks\.json|tasks\.md|\.openspec\.yaml)$/;
-
-export function isWorkflowStatePath(value: string): boolean {
-  return WORKFLOW_STATE_PATH.test(normalizeGitPath(value));
-}
-
 async function aheadContainsOnlyWorkflowState(
   git: GitExecutor,
   cwd: string,
@@ -61,7 +52,7 @@ async function aheadContainsOnlyWorkflowState(
     return false;
   }
   const files = output.split(/\r?\n/).map(normalizeGitPath).filter(Boolean);
-  return files.every(isWorkflowStatePath);
+  return files.every(isWorkflowOwnedPath);
 }
 
 export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
@@ -191,12 +182,18 @@ export async function checkRepositoryPreflight(
         detail: `Fast-forward the local branch before engine:run: git pull --ff-only origin ${baseRef.branch}.`,
       });
     } else if (mergeBase === remoteHead) {
-      if (!(await aheadContainsOnlyWorkflowState(git, cwd, baseRef.branch))) {
+      if (await aheadContainsOnlyWorkflowState(git, cwd, baseRef.branch)) {
         warnings.push({
+          code: "base_branch_state_unpublished",
+          message: `Workflow state on "${baseRef.branch}" has not been published to origin.`,
+          detail: `The worktree starts from origin and would not see it. Publish it with: git push origin HEAD:${baseRef.branch}`,
+        });
+      } else {
+        errors.push({
           code: "base_branch_ahead",
-          message: `Local branch "${baseRef.branch}" has commits that are not on origin yet.`,
+          message: `Local branch "${baseRef.branch}" has commits that are not on origin.`,
           detail:
-            "The worktree starts from origin, so push the local commits before running to include them.",
+            "The worktree starts from origin, so these commits would be missing from the run. Push them first, or set WORKFLOW_PUSH_STATE=always.",
         });
       }
     } else {

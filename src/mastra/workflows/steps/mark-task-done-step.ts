@@ -2,7 +2,7 @@ import { createStep } from "@mastra/core/workflows";
 import { join } from "node:path";
 import { z } from "zod";
 import {
-  persistTaskState,
+  persistAndPublishTaskState,
   readTasksFile,
   withTaskStatus,
   writeTasksFile,
@@ -44,7 +44,7 @@ export const markTaskDoneStep = createStep({
     const updated = withTaskStatus(tasks, inputData.taskId, "done");
     await writeTasksFile(changeDir, updated);
     await writeTasksMarkdown(changeDir, updated);
-    await persistTaskState(
+    await persistAndPublishTaskState(
       process.cwd(),
       changeDir,
       `chore(workflow): mark ${inputData.taskId} done in ${inputData.changeId}`,

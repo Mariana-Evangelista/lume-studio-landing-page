@@ -242,7 +242,7 @@ describe("runEnginePreflight", () => {
     expect(result.errors.some((error) => error.code === "base_branch_diverged")).toBe(true);
   });
 
-  it("does not warn when only workflow state is ahead of origin", async () => {
+  it("warns when only workflow state is ahead of origin", async () => {
     const repo = await createValidRepo();
     const base = await git(repo.root, ["rev-parse", "HEAD"]);
     await pointOriginAt(repo.root, base);
@@ -256,10 +256,12 @@ describe("runEnginePreflight", () => {
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(false);
+    expect(
+      result.warnings.some((warning) => warning.code === "base_branch_state_unpublished"),
+    ).toBe(true);
   });
 
-  it("warns when code is ahead of origin", async () => {
+  it("fails when code is ahead of origin", async () => {
     const repo = await createValidRepo();
     const base = await git(repo.root, ["rev-parse", "HEAD"]);
     await pointOriginAt(repo.root, base);
@@ -272,12 +274,12 @@ describe("runEnginePreflight", () => {
       checkGhAuth: ghAuthenticated,
     });
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
-    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(true);
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors.some((error) => error.code === "base_branch_ahead")).toBe(true);
   });
 
-  it("warns when workflow state and code are both ahead of origin", async () => {
+  it("fails when workflow state and code are both ahead of origin", async () => {
     const repo = await createValidRepo();
     const base = await git(repo.root, ["rev-parse", "HEAD"]);
     await pointOriginAt(repo.root, base);
@@ -291,9 +293,9 @@ describe("runEnginePreflight", () => {
       checkGhAuth: ghAuthenticated,
     });
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
-    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(true);
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.errors.some((error) => error.code === "base_branch_ahead")).toBe(true);
   });
 
   it("fails when the base ref cannot be resolved", async () => {

@@ -13,7 +13,12 @@ import {
   reconcileTaskPlan,
   validateTaskPlanAgainstSpec,
 } from "../../../engine/planner/task-plan-validation";
-import { persistTaskState, readTasksFile, writeTasksFile, writeTasksMarkdown } from "../tasks";
+import {
+  persistAndPublishTaskState,
+  readTasksFile,
+  writeTasksFile,
+  writeTasksMarkdown,
+} from "../tasks";
 import { planDesignManifests } from "./design-manifest-plan";
 
 const execAsync = promisify(exec);
@@ -109,7 +114,11 @@ export const createChangeStep = createStep({
         );
         await writeTasksFile(changeDir, reconciled.tasks);
         await writeTasksMarkdown(changeDir, reconciled.tasks);
-        await persistTaskState(process.cwd(), changeDir, `chore(workflow): resync ${changeId}`);
+        await persistAndPublishTaskState(
+          process.cwd(),
+          changeDir,
+          `chore(workflow): resync ${changeId}`,
+        );
       }
 
       const finalIssues = validateTaskPlanAgainstSpec(spec, reconciled.tasks);
@@ -144,7 +153,7 @@ export const createChangeStep = createStep({
     await mkdir(changeDir, { recursive: true });
     await writeTasksFile(changeDir, tasks);
     await writeTasksMarkdown(changeDir, tasks);
-    await persistTaskState(process.cwd(), changeDir, `chore(workflow): plan ${changeId}`);
+    await persistAndPublishTaskState(process.cwd(), changeDir, `chore(workflow): plan ${changeId}`);
 
     return { ...inputData, changeId, taskId: tasks.tasks[0]?.id ?? "pending" };
   },

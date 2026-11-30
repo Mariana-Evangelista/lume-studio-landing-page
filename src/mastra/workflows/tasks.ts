@@ -14,6 +14,12 @@ import {
   type TasksFile,
   type WorkflowTask,
 } from "../../engine/schemas";
+import { normalizeBranchName, resolveBaseRef } from "../../engine/git/base-ref";
+import {
+  isCommitRef,
+  publishBaseBranch,
+  type PublishResult,
+} from "../../engine/git/publish-base-branch";
 import { pageLocaleForPath } from "../../engine/normalizers/page-spec-v2";
 import { auditorReportPath, GENERATED_OUTPUTS } from "../../engine/planner/task-scope";
 
@@ -97,6 +103,7 @@ export async function writeTasksMarkdown(changeDir: string, tasks: TasksFile): P
 export type TaskStateCommitResult = {
   committed: boolean;
   reason?: string;
+  pushed?: boolean;
 };
 
 /**
@@ -107,6 +114,7 @@ export async function persistTaskState(
   repoRoot: string,
   changeDir: string,
   message: string,
+  expectedBranch?: string,
 ): Promise<TaskStateCommitResult> {
   if (process.env.WORKFLOW_COMMIT_STATE === "false") {
     return { committed: false, reason: "disabled" };
@@ -133,6 +141,21 @@ export async function persistTaskState(
       return { committed: false, reason: "outside repository" };
     }
 
+    if (expectedBranch) {
+      const current = await execFileAsync("git", ["symbolic-ref", "--short", "HEAD"], {
+        cwd: root,
+      })
+        .then(({ stdout }) => stdout.trim())
+        .catch(() => null);
+
+      if (current !== expectedBranch) {
+        return {
+          committed: false,
+          reason: `branch-mismatch: ${current ?? "detached HEAD"}`,
+        };
+      }
+    }
+
     const status = await execFileAsync("git", ["status", "--porcelain", "--", ...paths], {
       cwd: root,
     });
@@ -156,6 +179,112 @@ export async function persistTaskState(
     console.warn(`⚠️ Could not persist task state: ${(error as Error).message}`);
     return { committed: false, reason: (error as Error).message };
   }
+}
+
+function reportPublishFailure(result: PublishResult, branch: string): void {
+  if (result.reason === "push-failed" || result.reason === "fetch-failed") {
+    console.warn(`⚠️ Could not publish workflow state to origin/${branch}: ${result.detail}`);
+    console.warn(`   Push it manually with: git push origin HEAD:${branch}`);
+    return;
+  }
+
+  if (result.reason === "non-workflow-commits") {
+    console.warn(
+      `⚠️ Workflow state was not published: local commits also change ${result.detail}.`,
+    );
+    console.warn("   Push manually or set WORKFLOW_PUSH_STATE=always to publish everything.");
+  }
+}
+
+async function resolvePublishBranch(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string | null> {
+  try {
+    const base = await resolveBaseRef({ repoRoot, env });
+    return isCommitRef(base.ref, base.source) ? null : normalizeBranchName(base.branch);
+  } catch (error) {
+    console.warn(
+      `⚠️ Could not resolve the base branch; workflow state stays local: ${(error as Error).message}`,
+    );
+    return null;
+  }
+}
+
+async function publishWorkflowState(
+  repoRoot: string,
+  branch: string | null,
+  env: NodeJS.ProcessEnv,
+): Promise<boolean> {
+  if (!branch) {
+    return false;
+  }
+
+  const result = await publishBaseBranch({ repoRoot, branch, env });
+
+  if (result.pushed) {
+    console.warn(`📤 Published ${result.commits ?? 1} workflow commit(s) to origin/${branch}.`);
+    return true;
+  }
+
+  reportPublishFailure(result, branch);
+  return false;
+}
+
+export async function persistAndPublishTaskState(
+  repoRoot: string,
+  changeDir: string,
+  message: string,
+  options: { env?: NodeJS.ProcessEnv } = {},
+): Promise<TaskStateCommitResult> {
+  const env = options.env ?? process.env;
+  const branch = await resolvePublishBranch(repoRoot, env);
+  const result = await persistTaskState(repoRoot, changeDir, message, branch ?? undefined);
+
+  if (!result.committed) {
+    if (result.reason?.startsWith("branch-mismatch")) {
+      console.warn(`⚠️ Workflow state was not committed: ${result.reason}.`);
+      console.warn(`   Switch to ${branch ?? "the base branch"} before continuing.`);
+    }
+    return result;
+  }
+
+  const pushed = await publishWorkflowState(repoRoot, branch, env);
+  return { ...result, pushed };
+}
+
+export async function persistAndPublishArchive(
+  repoRoot: string,
+  changeId: string,
+  options: { env?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
+  const paths = [`openspec/changes/${changeId}`, "openspec/changes/archive", "openspec/specs"];
+  const status = await execFileAsync("git", ["status", "--porcelain", "--", ...paths], {
+    cwd: repoRoot,
+  });
+
+  if (!status.stdout.trim()) {
+    return;
+  }
+
+  await execFileAsync("git", ["add", "--", ...paths], { cwd: repoRoot });
+  const staged = await execFileAsync("git", ["diff", "--cached", "--name-only", "--", ...paths], {
+    cwd: repoRoot,
+  });
+
+  if (!staged.stdout.trim()) {
+    return;
+  }
+
+  await execFileAsync(
+    "git",
+    ["commit", "-m", `chore(workflow): archive ${changeId}`, "--", ...paths],
+    { cwd: repoRoot },
+  );
+
+  const env = options.env ?? process.env;
+  const branch = await resolvePublishBranch(repoRoot, env);
+  await publishWorkflowState(repoRoot, branch, env);
 }
 
 export function nextTask(tasks: TasksFile): { task: WorkflowTask; index: number } | undefined {

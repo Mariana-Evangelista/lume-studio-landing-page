@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { constants } from "node:fs";
 import { z } from "zod";
 import { getTaskRunRepository } from "../../../engine/registry";
-import { readTasksFile } from "../tasks";
+import { persistAndPublishArchive, readTasksFile } from "../tasks";
 import { cleanupRunWorktree } from "./cleanup-run";
 
 const execAsync = promisify(exec);
@@ -62,9 +62,7 @@ export const archiveStep = createStep({
       }
 
       if (hasPendingTasks) {
-        console.warn(
-          `⏭️ [archive] Pending tasks remain. Archiving will run after the final task.`,
-        );
+        console.warn(`⏭️ [archive] Pending tasks remain. Archiving will run after the final task.`);
         repo.updateStatus(inputData.runId, "completed", { commitSha: inputData.commitSha });
         await cleanupRunWorktreeSafely(inputData.runId);
         return {
@@ -82,11 +80,15 @@ export const archiveStep = createStep({
     } catch (err) {
       const error = err as NodeJS.ErrnoException;
       if (error.code === "ENOENT") {
-        console.warn(`⚠️ [archive] Change "${run.changeId}" has already been archived. Skipping command.`);
+        console.warn(
+          `⚠️ [archive] Change "${run.changeId}" has already been archived. Skipping command.`,
+        );
       } else {
         throw err;
       }
     }
+
+    await persistAndPublishArchive(process.cwd(), run.changeId);
 
     repo.updateStatus(inputData.runId, "completed", {
       commitSha: inputData.commitSha,

@@ -29,6 +29,18 @@ export type TempRepo = {
   cleanup: () => Promise<void>;
 };
 
+export async function createBareRemote(): Promise<TempRepo> {
+  const root = await mkdtemp(join(tmpdir(), "workflow-remote-"));
+  await git(root, ["init", "--bare"]);
+
+  return {
+    root,
+    cleanup: async () => {
+      await rm(root, { recursive: true, force: true, maxRetries: 3 });
+    },
+  };
+}
+
 export async function createTempRepo(branch = "main"): Promise<TempRepo> {
   const root = await mkdtemp(join(tmpdir(), "workflow-lifecycle-"));
 
@@ -47,18 +59,10 @@ export async function createTempRepo(branch = "main"): Promise<TempRepo> {
   };
 }
 
-export async function setRemoteRef(
-  root: string,
-  branch: string,
-  ref = "HEAD",
-): Promise<void> {
+export async function setRemoteRef(root: string, branch: string, ref = "HEAD"): Promise<void> {
   await git(root, ["update-ref", `refs/remotes/origin/${branch}`, ref]);
 }
 
 export async function setOriginHead(root: string, branch: string): Promise<void> {
-  await git(root, [
-    "symbolic-ref",
-    "refs/remotes/origin/HEAD",
-    `refs/remotes/origin/${branch}`,
-  ]);
+  await git(root, ["symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${branch}`]);
 }
