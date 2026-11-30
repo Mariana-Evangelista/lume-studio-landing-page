@@ -55,6 +55,68 @@ const agentPool = new WorkflowAgentPool();
 const MAX_REPAIR_ROUNDS = 1;
 const MAX_VISUAL_REPAIR_ROUNDS = 2;
 
+function formatRatio(value: number): string {
+  return `${(value * 100).toFixed(2)}%`;
+}
+
+function failedTargets(results: GateResult[]): string {
+  const targets = failedGateResults(results).map((result) => {
+    if (result.gate !== "visual") {
+      return result.gate;
+    }
+    const viewports = (result.details?.viewports ?? [])
+      .filter((viewport) => viewport.status === "failed")
+      .map((viewport) => viewport.viewport);
+    return viewports.length > 0 ? `visual (${[...new Set(viewports)].join(", ")})` : "visual";
+  });
+  return [...new Set(targets)].join(", ") || "the previous failure";
+}
+
+function visualSummary(result: GateResult): string {
+  const viewports = result.details?.viewports ?? [];
+  const relevant =
+    result.status === "failed"
+      ? viewports.filter((viewport) => viewport.status === "failed")
+      : viewports;
+  return relevant
+    .map((viewport) => {
+      const ratio = `${viewport.viewport} ${formatRatio(viewport.diffRatio)}`;
+      return viewport.heightDeltaRatio > 0.001
+        ? `${ratio} (height delta ${formatRatio(viewport.heightDeltaRatio)})`
+        : ratio;
+    })
+    .join(" | ");
+}
+
+function logVisualOutcome(
+  results: GateResult[],
+  attempt: number,
+  round: number,
+  label: "gate" | "confirmation" = "gate",
+): void {
+  const visual = results.find((result) => result.gate === "visual");
+  if (!visual) {
+    return;
+  }
+
+  const context = `attempt ${attempt}, round ${round}`;
+  if (visual.status === "skipped") {
+    console.warn(
+      `🎨 [implement-and-gate] Visual ${label} skipped (${context}): previously passed viewports were reused.`,
+    );
+    return;
+  }
+
+  const suffix = label === "gate" && round > 0 ? " after repair" : "";
+  console.warn(
+    `🎨 [implement-and-gate] Visual ${label} ${visual.status} (${context})${suffix}`,
+  );
+  const summary = visualSummary(visual);
+  if (summary) {
+    console.warn(`   ${summary}`);
+  }
+}
+
 function isVisualOnlyFailure(results: GateResult[]): boolean {
   const failed = failedGateResults(results);
   return failed.length > 0 && failed.every((result) => result.gate === "visual");
@@ -331,7 +393,17 @@ export const implementAndGateStep = createStep({
   retries: 0,
   execute: async ({ inputData }) => {
     const attempt = inputData.attempts + 1;
-    console.warn(`🤖 [implement-and-gate] Attempt ${attempt} for ${inputData.taskId}`);
+    if (attempt === 1) {
+      console.warn(`🚀 [implement-and-gate] Attempt 1 for ${inputData.taskId}`);
+    } else {
+      const previousFailures =
+        [...new Set(inputData.gateErrors.map((gateError) => gateError.gate))].join(", ") ||
+        "the previous attempt";
+      console.warn(
+        `🔁 [implement-and-gate] Focused retry attempt ${attempt} for ${inputData.taskId}`,
+      );
+      console.warn(`   Previous failures: ${previousFailures}`);
+    }
 
     const normalized = normalizePageSpec(inputData.pageSpec);
     if (!normalized.success) {
@@ -407,6 +479,19 @@ export const implementAndGateStep = createStep({
 
     try {
       for (let round = 0; ; round++) {
+        if (round > 0) {
+          const repairLimit =
+            previousResults && isVisualOnlyFailure(previousResults)
+              ? MAX_VISUAL_REPAIR_ROUNDS
+              : MAX_REPAIR_ROUNDS;
+          console.warn(
+            `🔧 [implement-and-gate] Starting repair round ${round}/${repairLimit} for ${inputData.taskId} (attempt ${attempt})`,
+          );
+          console.warn(
+            `   Targets: ${previousResults ? failedTargets(previousResults) : "the previous failure"}`,
+          );
+        }
+
         const roundHead = await getHeadSha(inputData.worktreePath);
         const prompt = buildPrompt({
           inputData,
@@ -656,6 +741,9 @@ export const implementAndGateStep = createStep({
           );
         }
         const results = [...staticResults, ...runtimeResults];
+        if (runtimeValidated) {
+          logVisualOutcome(runtimeResults, attempt, round);
+        }
 
         await writeGateReport(inputData.worktreePath, {
           attempt,
@@ -707,6 +795,7 @@ export const implementAndGateStep = createStep({
               confirmation,
               commitSha,
             );
+            logVisualOutcome(confirmation, attempt, round, "confirmation");
             const confirmationFailure = gateFailure(confirmation);
             if (confirmationFailure) {
               const recorded = await recordGateError(
@@ -768,6 +857,9 @@ export const implementAndGateStep = createStep({
         const visualOnly = isVisualOnlyFailure(results);
         const repairLimit = visualOnly ? MAX_VISUAL_REPAIR_ROUNDS : MAX_REPAIR_ROUNDS;
         if (round >= repairLimit) {
+          console.warn(
+            `⛔ [implement-and-gate] Repair limit reached (${repairLimit}) for ${inputData.taskId}; opening a focused retry.`,
+          );
           return {
             ...failureResult(inputData, attempt, recorded, commitSha),
             runtimeValidated,
