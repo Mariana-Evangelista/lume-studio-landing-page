@@ -41,6 +41,29 @@ function normalizeGitPath(value: string): string {
   return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
 }
 
+const WORKFLOW_STATE_PATH = /^openspec\/changes\/[^/]+\/(?:tasks\.json|tasks\.md|\.openspec\.yaml)$/;
+
+export function isWorkflowStatePath(value: string): boolean {
+  return WORKFLOW_STATE_PATH.test(normalizeGitPath(value));
+}
+
+async function aheadContainsOnlyWorkflowState(
+  git: GitExecutor,
+  cwd: string,
+  branch: string,
+): Promise<boolean> {
+  const output = await tryGit(
+    git,
+    ["log", "--format=", "--name-only", `origin/${branch}..HEAD`],
+    cwd,
+  );
+  if (output === null) {
+    return false;
+  }
+  const files = output.split(/\r?\n/).map(normalizeGitPath).filter(Boolean);
+  return files.every(isWorkflowStatePath);
+}
+
 export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
   const paths = new Set<string>(["page-spec.json"]);
   const reference = pageSpec.designReference;
@@ -168,12 +191,14 @@ export async function checkRepositoryPreflight(
         detail: `Fast-forward the local branch before engine:run: git pull --ff-only origin ${baseRef.branch}.`,
       });
     } else if (mergeBase === remoteHead) {
-      warnings.push({
-        code: "base_branch_ahead",
-        message: `Local branch "${baseRef.branch}" has commits that are not on origin yet.`,
-        detail:
-          "The worktree starts from origin, so push the local commits before running to include them.",
-      });
+      if (!(await aheadContainsOnlyWorkflowState(git, cwd, baseRef.branch))) {
+        warnings.push({
+          code: "base_branch_ahead",
+          message: `Local branch "${baseRef.branch}" has commits that are not on origin yet.`,
+          detail:
+            "The worktree starts from origin, so push the local commits before running to include them.",
+        });
+      }
     } else {
       errors.push({
         code: "base_branch_diverged",

@@ -1,4 +1,4 @@
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runEnginePreflight } from "../../../../src/engine/preflight/run-preflight";
@@ -52,6 +52,18 @@ async function createValidRepo(options: { remote?: boolean } = {}): Promise<Temp
   }
   await commitAll(repo.root, "valid fixture");
   return repo;
+}
+
+async function pointOriginAt(root: string, sha: string): Promise<void> {
+  await git(root, ["update-ref", "refs/remotes/origin/main", sha]);
+}
+
+async function commitWorkflowState(root: string): Promise<void> {
+  const changeDir = join(root, "openspec", "changes", "demo");
+  await mkdir(changeDir, { recursive: true });
+  await writeFile(join(changeDir, "tasks.json"), '{"changeId":"demo","tasks":[]}\n');
+  await writeFile(join(changeDir, "tasks.md"), "- [ ] demo\n");
+  await commitAll(root, "workflow state");
 }
 
 describe("runEnginePreflight", () => {
@@ -228,6 +240,60 @@ describe("runEnginePreflight", () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.errors.some((error) => error.code === "base_branch_diverged")).toBe(true);
+  });
+
+  it("does not warn when only workflow state is ahead of origin", async () => {
+    const repo = await createValidRepo();
+    const base = await git(repo.root, ["rev-parse", "HEAD"]);
+    await pointOriginAt(repo.root, base);
+    await commitWorkflowState(repo.root);
+
+    const result = await runEnginePreflight({
+      cwd: repo.root,
+      env: {},
+      checkGhAuth: ghAuthenticated,
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(false);
+  });
+
+  it("warns when code is ahead of origin", async () => {
+    const repo = await createValidRepo();
+    const base = await git(repo.root, ["rev-parse", "HEAD"]);
+    await pointOriginAt(repo.root, base);
+    await writeFile(join(repo.root, "notes.txt"), "local code\n");
+    await commitAll(repo.root, "local code");
+
+    const result = await runEnginePreflight({
+      cwd: repo.root,
+      env: {},
+      checkGhAuth: ghAuthenticated,
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(true);
+  });
+
+  it("warns when workflow state and code are both ahead of origin", async () => {
+    const repo = await createValidRepo();
+    const base = await git(repo.root, ["rev-parse", "HEAD"]);
+    await pointOriginAt(repo.root, base);
+    await commitWorkflowState(repo.root);
+    await writeFile(join(repo.root, "notes.txt"), "local code\n");
+    await commitAll(repo.root, "local code");
+
+    const result = await runEnginePreflight({
+      cwd: repo.root,
+      env: {},
+      checkGhAuth: ghAuthenticated,
+    });
+
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.warnings.some((warning) => warning.code === "base_branch_ahead")).toBe(true);
   });
 
   it("fails when the base ref cannot be resolved", async () => {
