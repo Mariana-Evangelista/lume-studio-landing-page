@@ -8,6 +8,8 @@ import { mastra } from "../src/mastra";
 import { join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 import { normalizeBranchName, resolveBaseRef } from "../src/engine/git/base-ref";
+import { getMergeCommitSha } from "../src/engine/git/get-merge-commit-sha";
+import { isCommitRef } from "../src/engine/git/publish-base-branch";
 import { retryPendingModuleCleanup } from "../src/engine/lifecycles/cleanup-worktree";
 import { cleanupFailedRun } from "./cleanup-failed-run";
 
@@ -116,47 +118,111 @@ function resolveSuspendedStep(state: SuspendedState): string | null {
   );
 }
 
-async function syncBaseBranch(): Promise<void> {
-  const projectRoot = process.cwd();
+async function git(args: string[], cwd: string): Promise<string> {
+  const { stdout } = await execFileAsync("git", args, { cwd });
+  return stdout.trim();
+}
 
-  let base: Awaited<ReturnType<typeof resolveBaseRef>>;
+function gitError(error: unknown): string {
+  const value = error as { stdout?: string; stderr?: string; message?: string };
+  const raw = value.stderr || value.stdout || value.message || "unknown git error";
+  return (
+    raw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0) ?? "unknown git error"
+  );
+}
+
+async function isAncestor(ancestor: string, descendant: string, cwd: string): Promise<boolean> {
   try {
-    base = await resolveBaseRef({ repoRoot: projectRoot });
-  } catch (error) {
-    console.warn(`⚠️ Could not resolve the base ref: ${(error as Error).message}`);
+    await execFileAsync("git", ["merge-base", "--is-ancestor", ancestor, descendant], { cwd });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readDivergence(
+  projectRoot: string,
+  branch: string,
+): Promise<{ ahead: number; behind: number }> {
+  const output = await git(
+    ["rev-list", "--left-right", "--count", `HEAD...origin/${branch}`],
+    projectRoot,
+  );
+  const [ahead = 0, behind = 0] = output.split(/\s+/).map((value) => Number(value));
+  return { ahead, behind };
+}
+
+async function waitForMerge(
+  sha: string | null,
+  branch: string,
+  projectRoot: string,
+): Promise<void> {
+  const deadline = Date.now() + 30_000;
+
+  while (Date.now() < deadline) {
+    try {
+      await git(["fetch", "origin", branch], projectRoot);
+    } catch (error) {
+      throw new Error(`Could not fetch origin/${branch}: ${gitError(error)}`, { cause: error });
+    }
+
+    const merged = sha
+      ? await isAncestor(sha, `origin/${branch}`, projectRoot)
+      : Number(await git(["rev-list", "--count", `HEAD..origin/${branch}`], projectRoot)) > 0;
+
+    if (merged) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  throw new Error(
+    `origin/${branch} does not contain the merge yet. Run the resume command again in a few seconds.`,
+  );
+}
+
+async function syncBaseBranch(options: { mergeSha?: string | null } = {}): Promise<void> {
+  const projectRoot = process.cwd();
+  const base = await resolveBaseRef({ repoRoot: projectRoot });
+
+  if (isCommitRef(base.ref, base.source)) {
+    await git(["fetch", "origin"], projectRoot);
+    console.warn(`ℹ️ BASE_REF points to commit ${base.ref}; no local branch to synchronize.`);
     return;
   }
 
   const branch = normalizeBranchName(base.branch);
   console.warn(`🔄 Syncing local repository with ${base.ref} (${branch})...`);
 
-  try {
-    await execFileAsync("git", ["checkout", branch], { cwd: projectRoot });
-  } catch (error) {
-    console.warn(`⚠️ Could not checkout ${branch}: ${(error as Error).message}`);
-    console.warn("   Continuing; worktrees are created from the fetched base ref.");
-    return;
+  const status = await git(["status", "--porcelain", "--untracked-files=normal"], projectRoot);
+  if (status) {
+    const lines = status.split(/\r?\n/).slice(0, 5).join("\n");
+    throw new Error(
+      `Cannot synchronize ${branch} with uncommitted changes:\n${lines}\nCommit or stash them, then run the resume command again.`,
+    );
   }
 
   try {
-    await execFileAsync("git", ["fetch", "origin", branch], { cwd: projectRoot });
+    await git(["checkout", branch], projectRoot);
   } catch (error) {
-    throw new Error(`Could not fetch origin/${branch}: ${(error as Error).message}`, {
-      cause: error,
-    });
+    throw new Error(`Could not checkout ${branch}: ${gitError(error)}`, { cause: error });
   }
 
-  const { stdout } = await execFileAsync(
-    "git",
-    ["rev-list", "--left-right", "--count", `HEAD...origin/${branch}`],
-    { cwd: projectRoot },
-  );
-  const [ahead = 0, behind = 0] = stdout
-    .trim()
-    .split(/\s+/)
-    .map((value) => Number(value));
+  try {
+    await git(["fetch", "origin", branch], projectRoot);
+  } catch (error) {
+    throw new Error(`Could not fetch origin/${branch}: ${gitError(error)}`, { cause: error });
+  }
 
-  if (behind === 0) {
+  await waitForMerge(options.mergeSha ?? null, branch, projectRoot);
+
+  const divergence = await readDivergence(projectRoot, branch);
+  const { ahead } = divergence;
+
+  if (divergence.behind === 0) {
     if (ahead > 0) {
       console.warn(`ℹ️ Local branch is ${ahead} commit(s) ahead of origin/${branch}.`);
     }
@@ -165,22 +231,22 @@ async function syncBaseBranch(): Promise<void> {
 
   try {
     if (ahead === 0) {
-      await execFileAsync("git", ["merge", "--ff-only", `origin/${branch}`], {
-        cwd: projectRoot,
-      });
+      await git(["merge", "--ff-only", `origin/${branch}`], projectRoot);
       console.warn(`✅ Fast-forwarded ${branch} to origin/${branch}.`);
-      return;
+    } else {
+      console.warn(`ℹ️ Local branch is ${ahead} commit(s) ahead; merging origin/${branch}.`);
+      await git(["merge", "--no-edit", `origin/${branch}`], projectRoot);
+      console.warn(`✅ Merged origin/${branch} into ${branch}.`);
     }
-
-    await execFileAsync("git", ["merge", "--no-edit", `origin/${branch}`], {
-      cwd: projectRoot,
-    });
-    console.warn(`✅ Merged origin/${branch} into ${branch}.`);
   } catch (error) {
-    throw new Error(
-      `Could not synchronize ${branch} with origin/${branch}: ${(error as Error).message}`,
-      { cause: error },
-    );
+    await git(["merge", "--abort"], projectRoot).catch(() => undefined);
+    throw new Error(`Could not synchronize ${branch} with origin/${branch}: ${gitError(error)}`, {
+      cause: error,
+    });
+  }
+
+  if (!(await isAncestor(`origin/${branch}`, "HEAD", projectRoot))) {
+    throw new Error(`origin/${branch} is not fully merged into ${branch}.`);
   }
 }
 
@@ -198,7 +264,9 @@ async function main() {
   try {
     await retryPendingModuleCleanup();
   } catch (error: unknown) {
-    console.warn(`⚠️ Could not retry quarantined node_modules cleanup: ${(error as Error).message}`);
+    console.warn(
+      `⚠️ Could not retry quarantined node_modules cleanup: ${(error as Error).message}`,
+    );
   }
 
   const workflow = mastra.getWorkflow("websites-workflow");
@@ -285,8 +353,6 @@ async function main() {
           await mergePR(pr.number, projectRoot);
           merged = true;
           console.warn(`✅ PR #${pr.number} merged.`);
-          console.warn("   Waiting 2s for GitHub to update the PR state...");
-          await new Promise((resolve) => setTimeout(resolve, 2000));
         } catch (error) {
           console.error(`❌ Failed to merge PR: ${(error as Error).message}`);
           console.error("   Merge manually on GitHub and run this script again.");
@@ -308,7 +374,15 @@ async function main() {
   }
 
   if (merged) {
-    await syncBaseBranch();
+    const mergeSha = await getMergeCommitSha(pr.number, projectRoot);
+    try {
+      await syncBaseBranch({ mergeSha });
+    } catch (error) {
+      console.error(`\n❌ Could not synchronize the local repository: ${(error as Error).message}`);
+      console.error("   The workflow was not resumed and no merge is in progress.");
+      process.exitCode = 1;
+      return;
+    }
   }
 
   console.warn(`\n🔄 Resuming workflow ${runId} at ${suspendedStep}...`);

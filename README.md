@@ -452,10 +452,10 @@ Preflight validates the PageSpec, prototype, copy, fonts/assets, Git base ref, `
 Open the generated PR, review the code and preview, then merge it. Resume with:
 
 ```bash
-npm run engine:resume <MASTRA_RUN_ID> <TASK_INDEX>
+npm run engine:resume <MASTRA_RUN_ID>
 ```
 
-The task index starts at `0` and advances as tasks complete. Each merge/resume starts the next slice and pauses again when a new PR is open.
+The resume command fast-forwards the local base branch to the merged PR, marks the task as done and starts the next slice automatically. Workflow state commits are published to `origin` after each step by default. Set `WORKFLOW_PUSH_STATE=always` to publish every local commit, or `WORKFLOW_PUSH_STATE=false` to keep state commits local.
 
 ### 9. Cleanup on failure
 
@@ -504,10 +504,10 @@ npm run engine:run
 After merging the Pull Request, instruct the engine to continue. It will archive the completed task and automatically start the next one (if any):
 
 ```bash
-npm run engine:resume <YOUR_MASTRA_RUN_ID> 0
+npm run engine:resume <YOUR_MASTRA_RUN_ID>
 ```
 
-The `0` represents the task index within the task array. If the engine advances to the next task, it will pause again after opening a new Pull Request. Resume it again using index `1`, then `2`, and so on.
+The engine fast-forwards the local base branch, marks the task as done and pauses again after opening the next Pull Request. Workflow state commits are published to `origin` automatically; use `WORKFLOW_PUSH_STATE=false` to disable that or `WORKFLOW_PUSH_STATE=always` to publish every local commit.
 
 ---
 
