@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const BLOCKING_STATUSES = new Set([
   "changes-required",
+  "fail",
   "failed",
   "blocked",
   "error",
@@ -41,6 +42,16 @@ const QaFailureSchema = z
     { message: "Each QA failure needs a message, actual result, selector or viewport." },
   );
 
+const QaCheckSchema = z
+  .object({
+    name: z.string().min(1),
+    status: z.enum(["pass", "fail", "skipped"]),
+    evidence: z.string().min(1),
+  })
+  .passthrough();
+
+const REQUIRED_QA_CHECKS = ["route-coverage", "visual-coverage", "accessibility"] as const;
+
 const CroIssueSchema = z
   .object({
     priority: z.union([z.string().min(1), z.number()]).optional(),
@@ -66,12 +77,62 @@ export const SeoAuditReportSchema = z
 
 export const QaAuditReportSchema = z
   .object({
-    status: z.string().min(1).optional(),
-    summary: z.string().min(1).optional(),
+    status: z.enum(["pass", "fail"]),
+    summary: z.string().min(1),
+    checks: z.array(QaCheckSchema),
     failures: z.array(QaFailureSchema),
     artifacts: z.array(z.string().min(1)).optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((report, ctx) => {
+    if (/audit in progress/i.test(report.summary)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["summary"],
+        message: "QA summary cannot be a placeholder such as 'Audit in progress'.",
+      });
+    }
+
+    const checkNames = new Set(report.checks.map((check) => check.name.toLowerCase()));
+    for (const required of REQUIRED_QA_CHECKS) {
+      if (!checkNames.has(required)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["checks"],
+          message: `QA report is missing the required "${required}" check.`,
+        });
+      }
+    }
+
+    const unfinishedChecks = report.checks.filter((check) => check.status !== "pass");
+    if (report.status === "pass") {
+      if (report.failures.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["status"],
+          message: "A passing QA report cannot contain failures.",
+        });
+      }
+      if (unfinishedChecks.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["status"],
+          message: `A passing QA report requires every check to pass; found ${unfinishedChecks
+            .map((check) => `${check.name} (${check.status})`)
+            .join(", ")}.`,
+        });
+      }
+    } else if (
+      report.failures.length === 0 &&
+      !report.checks.some((check) => check.status === "fail")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["status"],
+        message: "A failing QA report requires at least one failure or failed check.",
+      });
+    }
+  });
 
 export const CroAuditReportSchema = z
   .object({
@@ -153,13 +214,20 @@ function validateSeoReport(report: z.infer<typeof SeoAuditReportSchema>): string
 function validateQaReport(report: z.infer<typeof QaAuditReportSchema>): string[] {
   const blockers: string[] = [];
 
-  if (isBlockingStatus(report.status)) {
+  if (report.status !== "pass") {
     blockers.push(`status is ${report.status}`);
   }
 
   for (const failure of report.failures) {
-    if (failure.blocking !== false) {
-      blockers.push(describeFailure(failure));
+    blockers.push(describeFailure(failure));
+  }
+
+  for (const check of report.checks) {
+    if (check.status === "fail") {
+      blockers.push(`check ${check.name} failed: ${check.evidence}`);
+    }
+    if (check.status === "skipped") {
+      blockers.push(`check ${check.name} was skipped: ${check.evidence}`);
     }
   }
 
@@ -216,7 +284,9 @@ export function validateAuditReport(
     if (!report.success) {
       return {
         success: false,
-        error: `is invalid: ${report.error.issues.map((issue) => issue.message).join("; ")}`,
+        error: `is invalid: ${report.error.issues
+          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+          .join("; ")}`,
       };
     }
     return { success: true, blockers: validateQaReport(report.data) };

@@ -1,7 +1,7 @@
 ---
 description: Audits accessibility, Playwright route coverage and visual stability. Read-only.
 mode: primary
-steps: 30
+steps: 60
 permissions:
   - action: "*"
     resource: "*"
@@ -29,6 +29,12 @@ permissions:
     effect: deny
   - action: shell
     resource: "npm run test:*"
+    effect: allow
+  - action: shell
+    resource: "npm run test:e2e"
+    effect: allow
+  - action: shell
+    resource: "npm run test:e2e:visual"
     effect: allow
   - action: shell
     resource: "npm run check:code-quality"
@@ -61,27 +67,38 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 - Reuse and section boundaries are owned by the `architecture-reviewer`; report only when a QA finding is caused by duplicated behavior that also breaks accessibility or testability.
 - Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
-- Write `.workflow/qa-report.json` with status, failures and artifact paths before optional test runs, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
+- Run the checks first: `npm run test:e2e`, `npm run test:e2e:visual`, and targeted Playwright accessibility checks. Write `.workflow/qa-report.json` last, after the evidence exists. Update it as findings are confirmed. A missing report fails the workflow.
+- If steps run low, stop testing and write `status: "fail"` with the failures or failed checks you already confirmed. Never write a placeholder or an "in progress" summary.
 - Use this exact shape:
 
 ```json
 {
   "status": "pass",
-  "summary": "Short result.",
-  "failures": [
+  "summary": "Route coverage, visual stability and accessibility checks passed.",
+  "checks": [
     {
-      "selector": "[data-section='hero'] h1",
-      "viewport": "mobile",
-      "expected": "Visible heading",
-      "actual": "Heading is clipped",
-      "message": "Heading overflows at 375px.",
-      "severity": "error"
+      "name": "route-coverage",
+      "status": "pass",
+      "evidence": "Every acceptance route ran in tests/project/e2e."
+    },
+    {
+      "name": "visual-coverage",
+      "status": "pass",
+      "evidence": "Desktop, laptop, tablet and mobile snapshots matched."
+    },
+    {
+      "name": "accessibility",
+      "status": "pass",
+      "evidence": "No violations in the targeted accessibility checks."
     }
   ],
+  "failures": [],
   "artifacts": ["test-results/qa/hero-mobile.png"]
 }
 ```
 
-Any non-empty `failures` array blocks the workflow. Use `status: "pass"` only when `failures` is empty.
+`checks` must include `route-coverage`, `visual-coverage` and `accessibility`. Each check has `name`, `status` (`pass`, `fail` or `skipped`) and `evidence`.
+
+Use `status: "pass"` only when `failures` is empty and every check is `pass`. Use `status: "fail"` when there is at least one failure or failed check. A skipped check blocks the workflow. Any non-empty `failures` array blocks the workflow.
 
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

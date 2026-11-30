@@ -186,8 +186,13 @@ describe("writeAuditorHandoff", () => {
       await writeFile(
         join(worktree, ".workflow", "qa-report.json"),
         JSON.stringify({
-          status: "failed",
+          status: "fail",
           summary: "Heading clipped.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
+            { name: "accessibility", status: "pass", evidence: "No accessibility violations." },
+          ],
           failures: [
             {
               selector: "h1",
@@ -211,8 +216,65 @@ describe("writeAuditorHandoff", () => {
     }
   });
 
-  it("accepts a QA report with no failures", async () => {
+  it("accepts a complete QA report with all checks passing", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-clean-"));
+    try {
+      const task = auditTask("qa-reviewer", "09-qa-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "qa-report.json"),
+        JSON.stringify({
+          status: "pass",
+          summary: "All QA checks pass.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
+            { name: "accessibility", status: "pass", evidence: "No accessibility violations." },
+          ],
+          failures: [],
+        }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(true);
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a placeholder QA report", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-placeholder-"));
+    try {
+      const task = auditTask("qa-reviewer", "09-qa-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "qa-report.json"),
+        JSON.stringify({
+          status: "pass",
+          summary: "Audit in progress.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
+            { name: "accessibility", status: "pass", evidence: "No accessibility violations." },
+          ],
+          failures: [],
+        }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/placeholder/i);
+      }
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a passing QA report without checks", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-no-checks-"));
     try {
       const task = auditTask("qa-reviewer", "09-qa-audit");
       await mkdir(join(worktree, ".workflow"), { recursive: true });
@@ -223,7 +285,70 @@ describe("writeAuditorHandoff", () => {
 
       const result = await writeAuditorHandoff(worktree, task);
 
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/checks/);
+      }
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a passing QA report with failed or skipped checks", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-bad-checks-"));
+    try {
+      const task = auditTask("qa-reviewer", "09-qa-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "qa-report.json"),
+        JSON.stringify({
+          status: "pass",
+          summary: "No failures.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "fail", evidence: "Mobile screenshots missing." },
+            { name: "accessibility", status: "skipped", evidence: "Playwright was unavailable." },
+          ],
+          failures: [],
+        }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/every check to pass/);
+      }
+    } finally {
+      await rm(worktree, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a failing QA report without a failure or failed check", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-no-evidence-"));
+    try {
+      const task = auditTask("qa-reviewer", "09-qa-audit");
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
+      await writeFile(
+        join(worktree, ".workflow", "qa-report.json"),
+        JSON.stringify({
+          status: "fail",
+          summary: "QA failed.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
+            { name: "accessibility", status: "pass", evidence: "No accessibility violations." },
+          ],
+          failures: [],
+        }),
+      );
+
+      const result = await writeAuditorHandoff(worktree, task);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error).toMatch(/at least one failure or failed check/);
+      }
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
