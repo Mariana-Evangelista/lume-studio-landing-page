@@ -48,7 +48,6 @@ export const WORKFLOW_REMOVE_PATHS = [
   "scripts/doctor.ts",
   "scripts/eject.ts",
   "scripts/finalize.ts",
-  "scripts/generate-og.ts",
   "scripts/generate-spec-schema.ts",
   "scripts/list-runs.ts",
   "scripts/resume-workflow.ts",
@@ -88,6 +87,7 @@ export const PRODUCT_KEEP_PATHS = [
   "tests/project",
   "tests/utils",
   "scripts/generate-icons.ts",
+  "scripts/check-brand-assets.ts",
   "astro.config.mjs",
   "playwright.config.ts",
   "eslint.config.mjs",
@@ -123,6 +123,7 @@ export const PRODUCT_SCRIPTS = [
   "test:e2e:visual",
   "test:e2e:visual:update",
   "generate:icons",
+  "check:brand-assets",
 ] as const;
 
 /** Packages that only exist to run the workflow. */
@@ -171,7 +172,6 @@ export const WORKFLOW_SCRIPT_FILES = [
   "scripts/doctor.ts",
   "scripts/eject.ts",
   "scripts/finalize.ts",
-  "scripts/generate-og.ts",
   "scripts/generate-spec-schema.ts",
   "scripts/list-runs.ts",
   "scripts/resume-workflow.ts",
@@ -197,12 +197,7 @@ const WORKFLOW_GITIGNORE_ENTRIES = new Set([
   "!.opencode/skills/**",
 ]);
 
-const WORKFLOW_ESLINT_IGNORES = new Set([
-  ".mastra/**",
-  ".agents/**",
-  ".opencode/**",
-  "data/**",
-]);
+const WORKFLOW_ESLINT_IGNORES = new Set([".mastra/**", ".agents/**", ".opencode/**", "data/**"]);
 
 function asRecord(value: unknown): JsonRecord | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -496,9 +491,7 @@ export function rewriteOpencodeConfig(content: string): string {
   const parsed = asRecord(JSON.parse(content)) ?? {};
   const next: JsonRecord = {
     $schema:
-      typeof parsed.$schema === "string"
-        ? parsed.$schema
-        : "https://opencode.ai/config.json",
+      typeof parsed.$schema === "string" ? parsed.$schema : "https://opencode.ai/config.json",
   };
 
   if (typeof parsed.model === "string") {
@@ -513,16 +506,9 @@ export function rewriteOpencodeConfig(content: string): string {
     { action: "shell", resource: "npm run *", effect: "allow" },
   ];
   next.compaction = asRecord(parsed.compaction) ?? { auto: true };
-  next.acp =
-    asRecord(parsed.acp) ?? { max_file_read_lines: 100, send_diff_only: true };
+  next.acp = asRecord(parsed.acp) ?? { max_file_read_lines: 100, send_diff_only: true };
   next.watcher = {
-    ignore: [
-      "node_modules/**",
-      "dist/**",
-      ".astro/**",
-      "playwright-report/**",
-      "test-results/**",
-    ],
+    ignore: ["node_modules/**", "dist/**", ".astro/**", "playwright-report/**", "test-results/**"],
   };
 
   return stringifyJson(next);
@@ -649,7 +635,9 @@ export function productAgentsFile(): string {
 
 - Keep \`favicon.ico\`, \`favicon.svg\`, \`apple-touch-icon.png\` (180x180),
   \`icon-192.png\`, \`icon-512.png\`, \`site.webmanifest\`, and \`og.png\` (1200x630).
-- Regenerate icons with \`npm run generate:icons\` when branding changes.
+- \`favicon.ico\`, \`favicon.svg\` and \`og.png\` are provided manually. Compose the
+  other icons from \`public/favicon.svg\` with \`npm run generate:icons\`.
+- Run \`npm run check:brand-assets\` to verify every required asset.
 
 ### Security and caching
 
@@ -733,9 +721,7 @@ export function productReadme(options: {
   );
 
   if (features.i18n) {
-    lines.push(
-      "- Locale routing and resolution live in `src/i18n`. URLs are locale-prefixed.",
-    );
+    lines.push("- Locale routing and resolution live in `src/i18n`. URLs are locale-prefixed.");
   } else {
     lines.push("- The site is single-locale; there is no `src/i18n` folder.");
   }
@@ -778,8 +764,9 @@ export function productReadme(options: {
     "test:e2e:mobile": "Run Playwright on the mobile viewport.",
     "test:e2e:visual": "Run only the @visual snapshots.",
     "test:e2e:visual:update": "Update the @visual snapshots intentionally.",
-    "generate:icons": "Regenerate favicon and app icons.",
-    "preview:build": "Build a draft preview for a static host (`preview.mode: \"build\"`).",
+    "generate:icons": "Compose the app icons from public/favicon.svg.",
+    "check:brand-assets": "Verify the provided brand assets and composed icons.",
+    "preview:build": 'Build a draft preview for a static host (`preview.mode: "build"`).',
   };
 
   for (const script of scripts) {
@@ -834,9 +821,7 @@ async function detectFeatures(root: string, pkg: PackageJson): Promise<SiteFeatu
     i18n: await exists(join(root, "src", "i18n")),
     sanity:
       (await exists(join(root, "src", "sanity"))) ||
-      rootEntries.some(
-        (entry) => entry.isFile() && entry.name.startsWith("sanity.config."),
-      ) ||
+      rootEntries.some((entry) => entry.isFile() && entry.name.startsWith("sanity.config.")) ||
       Boolean(pkg.dependencies?.["@sanity/client"] ?? pkg.devDependencies?.["@sanity/client"]),
     assets: await exists(join(root, "src", "assets")),
   };
@@ -853,9 +838,7 @@ async function existingKeepPaths(root: string): Promise<string[]> {
     if (await exists(join(root, path))) keep.push(path);
   }
 
-  const srcEntries = await readdir(join(root, "src"), { withFileTypes: true }).catch(
-    () => [],
-  );
+  const srcEntries = await readdir(join(root, "src"), { withFileTypes: true }).catch(() => []);
   for (const entry of srcEntries) {
     if (!entry.isDirectory()) continue;
     if (entry.name === "engine" || entry.name === "mastra") continue;
@@ -905,12 +888,8 @@ export async function buildEjectPlan(root: string): Promise<EjectPlan> {
     [
       ...packageRewrite.scripts.remove.map((name) => `remove script "${name}"`),
       ...packageRewrite.dependencies.remove.map((name) => `remove dependency "${name}"`),
-      ...packageRewrite.devDependencies.remove.map(
-        (name) => `remove devDependency "${name}"`,
-      ),
-      ...packageRewrite.removedAllowScripts.map(
-        (name) => `remove allowScripts entry "${name}"`,
-      ),
+      ...packageRewrite.devDependencies.remove.map((name) => `remove devDependency "${name}"`),
+      ...packageRewrite.removedAllowScripts.map((name) => `remove allowScripts entry "${name}"`),
     ],
   );
 
@@ -918,36 +897,27 @@ export async function buildEjectPlan(root: string): Promise<EjectPlan> {
   const lockRaw = await readIfExists(lockPath);
   let lockfileRemoved: string[] = [];
   if (lockRaw !== undefined) {
-    const lockRewrite = rewriteLockfile(
-      asRecord(JSON.parse(lockRaw)) ?? {},
-      [...packageRewrite.dependencies.remove, ...packageRewrite.devDependencies.remove],
-    );
+    const lockRewrite = rewriteLockfile(asRecord(JSON.parse(lockRaw)) ?? {}, [
+      ...packageRewrite.dependencies.remove,
+      ...packageRewrite.devDependencies.remove,
+    ]);
     lockfileRemoved = lockRewrite.removedEntries;
-    pushRewrite(
-      "package-lock.json",
-      lockRaw,
-      stringifyJson(lockRewrite.lockfile),
-      [`remove ${lockRewrite.removedEntries.length} lockfile entries`],
-    );
+    pushRewrite("package-lock.json", lockRaw, stringifyJson(lockRewrite.lockfile), [
+      `remove ${lockRewrite.removedEntries.length} lockfile entries`,
+    ]);
   }
 
   const opencodePath = join(root, "opencode.json");
   const opencodeRaw = await readIfExists(opencodePath);
   if (opencodeRaw !== undefined) {
-    pushRewrite(
-      "opencode.json",
-      opencodeRaw,
-      rewriteOpencodeConfig(opencodeRaw),
-      ["drop workflow agent, plugins, and watcher paths"],
-    );
+    pushRewrite("opencode.json", opencodeRaw, rewriteOpencodeConfig(opencodeRaw), [
+      "drop workflow agent, plugins, and watcher paths",
+    ]);
   }
 
-  pushRewrite(
-    "AGENTS.md",
-    await readIfExists(join(root, "AGENTS.md")),
-    productAgentsFile(),
-    ["replace workflow rules with product site rules"],
-  );
+  pushRewrite("AGENTS.md", await readIfExists(join(root, "AGENTS.md")), productAgentsFile(), [
+    "replace workflow rules with product site rules",
+  ]);
 
   const keep = await existingKeepPaths(root);
   const keptScripts = packageRewrite.scripts.keep;
@@ -965,32 +935,23 @@ export async function buildEjectPlan(root: string): Promise<EjectPlan> {
 
   const gitignoreRaw = await readIfExists(join(root, ".gitignore"));
   if (gitignoreRaw !== undefined) {
-    pushRewrite(
-      ".gitignore",
-      gitignoreRaw,
-      rewriteGitignore(gitignoreRaw),
-      ["remove workflow ignore entries"],
-    );
+    pushRewrite(".gitignore", gitignoreRaw, rewriteGitignore(gitignoreRaw), [
+      "remove workflow ignore entries",
+    ]);
   }
 
   const envRaw = await readIfExists(join(root, ".env.example"));
   if (envRaw !== undefined) {
-    pushRewrite(
-      ".env.example",
-      envRaw,
-      productEnvExample(features),
-      ["keep product environment variables only"],
-    );
+    pushRewrite(".env.example", envRaw, productEnvExample(features), [
+      "keep product environment variables only",
+    ]);
   }
 
   const eslintRaw = await readIfExists(join(root, "eslint.config.mjs"));
   if (eslintRaw !== undefined) {
-    pushRewrite(
-      "eslint.config.mjs",
-      eslintRaw,
-      rewriteEslintConfig(eslintRaw),
-      ["remove workflow ignore entries"],
-    );
+    pushRewrite("eslint.config.mjs", eslintRaw, rewriteEslintConfig(eslintRaw), [
+      "remove workflow ignore entries",
+    ]);
   }
 
   return {

@@ -55,7 +55,7 @@
     "page-spec:generate": "npx tsx scripts/page-spec/generate.ts",
     "generate:schema": "npx tsx scripts/generate-spec-schema.ts",
     "generate:icons": "npx tsx scripts/generate-icons.ts",
-    "generate:og": "npx tsx scripts/generate-og.ts",
+    "check:brand-assets": "npx tsx scripts/check-brand-assets.ts",
     "smoke:acp": "npx tsx scripts/smokes/smoke-acp.ts",
     "smoke:acp-mode": "npx tsx scripts/smokes/smoke-acp-mode.ts",
     "smoke:worktree": "npx tsx scripts/smokes/smoke-worktree.ts",

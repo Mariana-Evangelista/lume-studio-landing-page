@@ -9,9 +9,7 @@ const roots: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    roots.splice(0).map((root) =>
-      rm(root, { recursive: true, force: true, maxRetries: 3 }),
-    ),
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 3 })),
   );
 });
 
@@ -27,7 +25,7 @@ const PACKAGE_JSON = {
     "engine:run": "tsx scripts/run-workflow.ts",
     "engine:finalize": "tsx scripts/finalize.ts",
     "engine:eject": "tsx scripts/eject.ts",
-    "generate:og": "tsx scripts/generate-og.ts",
+    "check:brand-assets": "tsx scripts/check-brand-assets.ts",
     "generate:icons": "tsx scripts/generate-icons.ts",
   },
   dependencies: {
@@ -90,7 +88,6 @@ const WORKFLOW_FILES = [
   "scripts/smokes/smoke-acp.ts",
   "scripts/page-spec/generate.ts",
   "scripts/run-workflow.ts",
-  "scripts/generate-og.ts",
   "tests/engine/unit/schema.test.ts",
   "tests/setup.ts",
   "vitest.config.ts",
@@ -117,6 +114,7 @@ const PRODUCT_FILES = [
   "tests/project/visual/home.spec.ts-snapshots/home-desktop-win32.png",
   "tests/utils/stability.ts",
   "scripts/generate-icons.ts",
+  "scripts/check-brand-assets.ts",
   "astro.config.mjs",
   "playwright.config.ts",
   "tsconfig.json",
@@ -128,9 +126,7 @@ async function write(root: string, path: string, content: string): Promise<void>
   await writeFile(absolute, content, "utf8");
 }
 
-async function createFixture(
-  overrides: Record<string, string> = {},
-): Promise<string> {
+async function createFixture(overrides: Record<string, string> = {}): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "eject-fixture-"));
   roots.push(root);
 
@@ -162,7 +158,7 @@ async function createFixture(
     "src/pages/index.astro": "---\n---\n<html></html>\n",
     "src/components/Hero.astro": "---\n---\n<section>Hero</section>\n",
     "src/config/site.ts": 'export const site = { name: "Fixture" };\n',
-    "src/styles/global.css": "@import \"tailwindcss\";\n",
+    "src/styles/global.css": '@import "tailwindcss";\n',
     "src/static-data/site-content.ts": "export const siteContent = { hero: {} };\n",
     "src/i18n/locales.ts": 'export const locales = ["en"];\n',
     "public/favicon.svg": "<svg></svg>\n",
@@ -174,6 +170,7 @@ async function createFixture(
     "tests/project/visual/home.spec.ts-snapshots/home-desktop-win32.png": "png\n",
     "tests/utils/stability.ts": "export const stabilize = (): void => undefined;\n",
     "scripts/generate-icons.ts": "export {};\n",
+    "scripts/check-brand-assets.ts": "export {};\n",
   };
 
   for (const path of WORKFLOW_FILES) {
@@ -253,9 +250,7 @@ describe("engine eject", () => {
         '---\nimport { registry } from "../engine/registry";\n---\n<section>{registry}</section>\n',
     });
 
-    await expect(eject({ root, confirm: true })).rejects.toThrow(
-      /still depends on the workflow/i,
-    );
+    await expect(eject({ root, confirm: true })).rejects.toThrow(/still depends on the workflow/i);
     expect(exists(root, "page-spec.json")).toBe(true);
     expect(exists(root, "src/engine/registry.ts")).toBe(true);
   });
@@ -315,6 +310,7 @@ describe("engine eject", () => {
 
     expect(Object.keys(pkg.scripts).sort()).toEqual([
       "build",
+      "check:brand-assets",
       "dev",
       "generate:icons",
       "test:e2e",
@@ -327,15 +323,16 @@ describe("engine eject", () => {
     expect(pkg.allowScripts).toBeUndefined();
 
     const lock = JSON.parse(await readFile(join(root, "package-lock.json"), "utf8")) as {
-      packages: Record<string, { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>;
+      packages: Record<
+        string,
+        { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
+      >;
     };
 
     expect(Object.keys(lock.packages)).not.toEqual(
       expect.arrayContaining(["node_modules/@mastra/core", "node_modules/zod"]),
     );
-    expect(Object.keys(lock.packages).some((path) => path.includes("@mastra"))).toBe(
-      false,
-    );
+    expect(Object.keys(lock.packages).some((path) => path.includes("@mastra"))).toBe(false);
     expect(lock.packages["node_modules/astro"]).toBeDefined();
     expect(lock.packages[""].dependencies).toEqual({
       astro: "^7.4.2",
@@ -347,7 +344,10 @@ describe("engine eject", () => {
     const root = await createFixture();
     await eject({ root, confirm: true, log: () => undefined });
 
-    const opencode = JSON.parse(await readFile(join(root, "opencode.json"), "utf8")) as Record<string, unknown>;
+    const opencode = JSON.parse(await readFile(join(root, "opencode.json"), "utf8")) as Record<
+      string,
+      unknown
+    >;
     expect(opencode.default_agent).toBeUndefined();
     expect(opencode.plugins).toBeUndefined();
     expect(JSON.stringify(opencode)).not.toContain("tests/engine");
@@ -405,8 +405,6 @@ describe("engine eject", () => {
     expect(exists(withSanity, "src/i18n/locales.ts")).toBe(true);
     expect(exists(withSanity, "src/sanity/client.ts")).toBe(true);
     expect(exists(withSanity, "sanity.config.ts")).toBe(true);
-    expect(await readFile(join(withSanity, ".env.example"), "utf8")).toContain(
-      "SANITY_PROJECT_ID",
-    );
+    expect(await readFile(join(withSanity, ".env.example"), "utf8")).toContain("SANITY_PROJECT_ID");
   });
 });

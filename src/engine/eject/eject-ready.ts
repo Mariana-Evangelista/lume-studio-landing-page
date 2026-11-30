@@ -1,11 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import {
-  extractImportSpecifiers,
-  getPackageName,
-  walkSourceFiles,
-} from "../checks/source-imports";
+import { extractImportSpecifiers, getPackageName, walkSourceFiles } from "../checks/source-imports";
 import {
   asPackageJson,
   PRODUCT_SCRIPTS,
@@ -45,7 +41,6 @@ const WORKFLOW_REFERENCE_TOKENS = [
   "scripts/engine",
   "scripts/run-workflow",
   "scripts/cleanup-workflow",
-  "scripts/generate-og",
   "scripts/generate-spec-schema",
   "page-spec",
   "src/engine",
@@ -82,7 +77,11 @@ function resolveSpecifier(root: string, file: string, specifier: string): string
     return normalizePath(specifier);
   }
 
-  return normalizePath(relative(root, resolve(dirname(file), specifier)).split(sep).join("/"));
+  return normalizePath(
+    relative(root, resolve(dirname(file), specifier))
+      .split(sep)
+      .join("/"),
+  );
 }
 
 function checkFile(
@@ -132,10 +131,7 @@ function checkFile(
   }
 }
 
-function checkPackageScripts(
-  pkg: PackageJson,
-  violations: EjectReadyViolation[],
-): void {
+function checkPackageScripts(pkg: PackageJson, violations: EjectReadyViolation[]): void {
   for (const [name, command] of Object.entries(pkg.scripts ?? {})) {
     if (!PRODUCT_SCRIPT_NAMES.has(name)) continue;
 
@@ -151,9 +147,10 @@ function checkPackageScripts(
   }
 }
 
-function isEjectReady(
-  result: { violations: EjectReadyViolation[]; scanned: string[] },
-): EjectReadyResult {
+function isEjectReady(result: {
+  violations: EjectReadyViolation[];
+  scanned: string[];
+}): EjectReadyResult {
   return result.violations.length === 0
     ? { success: true, violations: [], scanned: result.scanned }
     : { success: false, violations: result.violations, scanned: result.scanned };
@@ -163,9 +160,7 @@ function isEjectReady(
  * Validates that the product surface no longer depends on workflow modules,
  * assets, scripts, or tests so `engine:eject` cannot produce a broken site.
  */
-export async function checkEjectReady(
-  options: { root?: string } = {},
-): Promise<EjectReadyResult> {
+export async function checkEjectReady(options: { root?: string } = {}): Promise<EjectReadyResult> {
   const root = resolve(options.root ?? process.cwd());
   const violations: EjectReadyViolation[] = [];
   const scanned: string[] = [];

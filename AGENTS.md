@@ -139,9 +139,9 @@
 
 ### Assets
 
-- Keep `favicon.ico`, `favicon.svg` (copy of the logo), `apple-touch-icon.png` (180x180), `icon-192.png`, `icon-512.png`, `site.webmanifest`, and `og.png` (1200x630).
+- Keep `favicon.ico`, `favicon.svg`, `apple-touch-icon.png` (180x180), `icon-192.png`, `icon-512.png`, `site.webmanifest`, and `og.png` (1200x630).
 
-- Regenerate icons with `npm run generate:icons` and the Open Graph image with `npm run generate:og` when branding changes.
+- `favicon.ico`, `favicon.svg` and `og.png` are provided manually and are never generated. Regenerate only the composed icons with `npm run generate:icons`; `npm run check:brand-assets` fails when any required asset is missing or has the wrong dimensions.
 
 - `/site.webmanifest` is prerendered and reads its metadata from the PageSpec.
 
@@ -182,6 +182,8 @@
 - `npm run check:imports`
 
 - `npm run check:security`
+
+- `npm run check:brand-assets`
 
 - `npm run check:code-quality`
 

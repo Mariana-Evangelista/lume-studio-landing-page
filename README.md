@@ -528,8 +528,8 @@ The engine fast-forwards the local base branch, marks the task as done and pause
 | `npm run test:e2e`            | Runs end-to-end tests (Playwright).                                                                           |
 | `npm run test:e2e:visual`     | Runs only the `@visual` Playwright snapshots.                                                                 |
 | `npm run generate:schema`     | Regenerates `page-spec.schema.json` from the Zod schema.                                                      |
-| `npm run generate:icons`      | Regenerates favicon/apple-touch/manifest PNGs.                                                                |
-| `npm run generate:og`         | Regenerates the 1200x630 Open Graph image.                                                                    |
+| `npm run generate:icons`      | Composes `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from `public/favicon.svg`.                 |
+| `npm run check:brand-assets`  | Fails when `favicon.ico`, `favicon.svg`, `og.png` or the composed icons are missing or invalid.               |
 | `npm run check:imports`       | Verifies imports against `libraries.allowed`.                                                                 |
 | `npm run check:security`      | Verifies CSP, security headers and cache policy.                                                              |
 | `npm run check:code-quality`  | Blocks copied, commented, pixel-based or non-Astro product output, and suggests canonical Tailwind utilities. |

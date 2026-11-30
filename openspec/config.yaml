@@ -286,12 +286,13 @@ production:
       localized: true
 
   assets:
-    favicon: "public/favicon.ico + public/favicon.svg (copy of the logo)"
+    favicon: "public/favicon.ico + public/favicon.svg (provided manually)"
     apple_touch_icon: "public/apple-touch-icon.png (180x180)"
     manifest_icons: ["public/icon-192.png", "public/icon-512.png"]
     manifest: "src/pages/site.webmanifest.ts (prerendered)"
-    open_graph: "public/og.png (1200x630)"
-    generators: ["npm run generate:icons", "npm run generate:og"]
+    open_graph: "public/og.png (1200x630, provided manually)"
+    generators: ["npm run generate:icons"]
+    validator: "npm run check:brand-assets"
 
   security:
     headers:
@@ -462,7 +463,7 @@ conventions:
     - "Local product images use astro:assets Image"
     - "Prototype files are evidence; never copy them into src"
     - "Keep favicon.ico, favicon.svg, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest and og.png"
-    - "Regenerate icons with npm run generate:icons and og.png with npm run generate:og"
+    - "favicon.ico, favicon.svg and og.png are provided manually; compose the other icons with npm run generate:icons and verify them with npm run check:brand-assets"
 
   security:
     - "Treat copy, HTML, SVG, and metadata as untrusted"

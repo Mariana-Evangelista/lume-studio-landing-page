@@ -22,7 +22,7 @@ const WORKFLOW_PACKAGE: PackageJson = {
     "check:imports": "tsx scripts/smokes/check-imports.ts",
     "engine:run": "tsx scripts/run-workflow.ts",
     "engine:finalize": "tsx scripts/finalize.ts",
-    "generate:og": "tsx scripts/generate-og.ts",
+    "check:brand-assets": "tsx scripts/check-brand-assets.ts",
   },
   dependencies: {
     astro: "^7.4.2",
@@ -80,6 +80,7 @@ describe("rewritePackageJson", () => {
       dev: "astro dev",
       build: "astro build",
       "test:e2e": "playwright test",
+      "check:brand-assets": "tsx scripts/check-brand-assets.ts",
     });
     expect(rewrite.packageJson.dependencies).toEqual({
       astro: "^7.4.2",
@@ -92,9 +93,7 @@ describe("rewritePackageJson", () => {
 
     expect(rewrite.scripts.remove).toContain("engine:run");
     expect(rewrite.scripts.remove).toContain("test:unit");
-    expect(rewrite.dependencies.remove).toEqual(
-      expect.arrayContaining(["@mastra/core", "zod"]),
-    );
+    expect(rewrite.dependencies.remove).toEqual(expect.arrayContaining(["@mastra/core", "zod"]));
     expect(rewrite.devDependencies.remove).toEqual(
       expect.arrayContaining(["vitest", "@types/better-sqlite3"]),
     );
@@ -122,11 +121,7 @@ describe("rewriteLockfile", () => {
     const rewrite = rewriteLockfile(lockfile(), ["@mastra/core", "zod", "vitest"]);
     const packages = rewrite.lockfile.packages as Record<string, JsonRecord>;
 
-    expect(Object.keys(packages).sort()).toEqual([
-      "",
-      "node_modules/astro",
-      "node_modules/vite",
-    ]);
+    expect(Object.keys(packages).sort()).toEqual(["", "node_modules/astro", "node_modules/vite"]);
     expect(rewrite.removedEntries).toEqual(
       expect.arrayContaining([
         "node_modules/@mastra/core",
