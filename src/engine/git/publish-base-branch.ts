@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { GitExecutor } from "./base-ref";
+import { commandDetail } from "./command-detail";
 import { isWorkflowOwnedPath, normalizeGitPath } from "./workflow-paths";
 
 const execFileAsync = promisify(execFile);
@@ -26,17 +27,6 @@ const defaultGit: GitExecutor = async (args, cwd) => {
   const { stdout } = await execFileAsync("git", args, { cwd });
   return stdout.trim();
 };
-
-function commandDetail(error: unknown): string {
-  const value = error as { stdout?: string; stderr?: string; message?: string };
-  const raw = value.stderr || value.stdout || value.message || "unknown git error";
-  return (
-    raw
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find((line) => line.length > 0) ?? "unknown git error"
-  );
-}
 
 export function isCommitRef(ref: string, source?: string): boolean {
   return source === "env" && /^[0-9a-f]{7,40}$/i.test(ref);

@@ -5,6 +5,9 @@ import { z } from "zod";
 import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
 import { EngineFailureError } from "../../../engine/failures/failure";
 import { resolveBaseRef } from "../../../engine/git/base-ref";
+import { isCommitRef } from "../../../engine/git/publish-base-branch";
+import { publishWorktreeBranch } from "../../../engine/git/publish-worktree-branch";
+import { resolveTaskBranchStart } from "../../../engine/git/task-branch-start";
 import { buildBranchName } from "../../../engine/git/branch-naming";
 import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas";
@@ -57,18 +60,42 @@ export const createWorktreeStep = createStep({
 
     const baseRef = await resolveBaseRef({ repoRoot });
     const branch = buildBranchName(inputData.projectId, inputData.changeId, inputData.taskId);
+    const start = await resolveTaskBranchStart({
+      repoRoot,
+      branch,
+      baseRef: baseRef.ref,
+      isCommitBase: isCommitRef(baseRef.ref, baseRef.source),
+    });
+
+    if (start.reused) {
+      console.warn(
+        `↩️ [create-worktree] Reusing unpublished remote branch ${branch} (${start.ahead} commit(s) ahead of ${baseRef.ref}).`,
+      );
+    }
 
     console.warn(
-      `🌿 [create-worktree] Creating branch ${branch} from ${baseRef.ref} (${baseRef.source})...`,
+      `🌿 [create-worktree] Creating branch ${branch} from ${start.ref} (${baseRef.source})...`,
     );
 
     const { adapter } = await createWorktreeAdapter();
     const worktree = await adapter.create({
       repoId: process.env.ORCA_REPO_ID ?? "local",
       name: `${inputData.changeId}-${inputData.taskId}`,
-      baseRef: baseRef.ref,
+      baseRef: start.ref,
       branch,
     });
+
+    const published = await publishWorktreeBranch({
+      worktreePath: worktree.worktreePath,
+      branch: worktree.branch,
+    });
+    if (published.pushed) {
+      console.warn(`📤 [create-worktree] Published branch ${worktree.branch} to origin.`);
+    } else if (published.reason !== "up-to-date") {
+      console.warn(
+        `⚠️ [create-worktree] Could not publish branch ${worktree.branch}: ${published.detail ?? published.reason}. Push it manually with: git push -u origin HEAD:${worktree.branch}`,
+      );
+    }
 
     const repo = getTaskRunRepository();
     const now = new Date().toISOString();
@@ -83,7 +110,7 @@ export const createWorktreeStep = createStep({
       sectionId: inputData.sectionId,
       branch: worktree.branch,
       worktreePath: worktree.worktreePath,
-      baseRef: worktree.baseRef,
+      baseRef: baseRef.ref,
       status: "worktree-created",
       attempts: 0,
       createdAt: now,
@@ -142,7 +169,7 @@ export const createWorktreeStep = createStep({
       remainingTasks: inputData.remainingTasks,
       worktreePath: worktree.worktreePath,
       branch: worktree.branch,
-      baseRef: worktree.baseRef,
+      baseRef: baseRef.ref,
     };
   },
 });

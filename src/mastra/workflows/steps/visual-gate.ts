@@ -29,6 +29,8 @@ import {
 const execAsync = promisify(exec);
 
 const PREVIEW_TIMEOUT_MS = 30_000;
+const PAGE_TIMEOUT_MS = 30_000;
+const SECTION_SETTLE_TIMEOUT_MS = 15_000;
 
 export type VisualGateInput = {
   worktreePath: string;
@@ -72,6 +74,22 @@ type PreviewHandle = {
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 function errorMessage(error: unknown): string {
@@ -256,12 +274,18 @@ async function captureSection(
 
   try {
     const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    page.setDefaultNavigationTimeout(PAGE_TIMEOUT_MS);
     await page.goto(input.url, { waitUntil: "networkidle" });
     await installEsbuildNameShim(page);
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      return true;
-    });
+    await withTimeout(
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return true;
+      }),
+      SECTION_SETTLE_TIMEOUT_MS,
+      `Timed out waiting for fonts in section "${input.sectionId}".`,
+    );
 
     let element = sectionLocator(page, input.sectionId);
     if ((await element.count()) === 0) {
@@ -274,53 +298,82 @@ async function captureSection(
     }
 
     await element.scrollIntoViewIfNeeded();
-    await element.evaluate(async (target) => {
-      await document.fonts.ready;
+    const pendingImages = await withTimeout(
+      element.evaluate(async (target) => {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 5_000)),
+        ]);
 
-      const waitForImage = (image: HTMLImageElement) =>
-        new Promise<void>((resolve) => {
-          const finish = () => {
-            void image
-              .decode()
-              .catch(() => undefined)
-              .finally(resolve);
-          };
-          if (image.complete) {
-            finish();
-            return;
+        const images = Array.from(target.querySelectorAll("img"));
+        for (const image of images) {
+          image.loading = "eager";
+        }
+
+        const pending: string[] = [];
+        const waitForImage = (image: HTMLImageElement) =>
+          new Promise<void>((resolve) => {
+            const finish = () => {
+              window.clearTimeout(timer);
+              void image
+                .decode()
+                .catch(() => undefined)
+                .finally(resolve);
+            };
+            if (image.complete) {
+              void image
+                .decode()
+                .catch(() => undefined)
+                .finally(resolve);
+              return;
+            }
+            const timer = window.setTimeout(() => {
+              pending.push(image.currentSrc || image.src || "img");
+              resolve();
+            }, 5_000);
+            image.addEventListener("load", finish, { once: true });
+            image.addEventListener("error", finish, { once: true });
+          });
+
+        await Promise.all(images.map(waitForImage));
+
+        for (const video of Array.from(document.querySelectorAll("video"))) {
+          try {
+            video.pause();
+            video.currentTime = 0;
+          } catch {
+            continue;
           }
-          image.addEventListener("load", finish, { once: true });
-          image.addEventListener("error", () => resolve(), { once: true });
+        }
+
+        for (const node of Array.from(document.querySelectorAll("[data-visual-ignore]"))) {
+          if (node instanceof HTMLElement) node.style.visibility = "hidden";
+        }
+
+        for (const node of Array.from(document.querySelectorAll("body *"))) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (target.contains(node) || node.contains(target)) continue;
+          const style = window.getComputedStyle(node);
+          if (style.position === "fixed" || style.position === "sticky") {
+            node.style.visibility = "hidden";
+          }
+        }
+
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         });
 
-      await Promise.all(Array.from(document.images).map(waitForImage));
+        return pending;
+      }),
+      SECTION_SETTLE_TIMEOUT_MS,
+      `Timed out preparing section "${input.sectionId}" for capture.`,
+    );
 
-      for (const video of Array.from(document.querySelectorAll("video"))) {
-        try {
-          video.pause();
-          video.currentTime = 0;
-        } catch {
-          continue;
-        }
-      }
-
-      for (const node of Array.from(document.querySelectorAll("[data-visual-ignore]"))) {
-        if (node instanceof HTMLElement) node.style.visibility = "hidden";
-      }
-
-      for (const node of Array.from(document.querySelectorAll("body *"))) {
-        if (!(node instanceof HTMLElement)) continue;
-        if (target.contains(node) || node.contains(target)) continue;
-        const style = window.getComputedStyle(node);
-        if (style.position === "fixed" || style.position === "sticky") {
-          node.style.visibility = "hidden";
-        }
-      }
-
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-    });
+    if (pendingImages.length > 0) {
+      console.warn(
+        `⚠️ [visual-gate] ${input.sectionId}: ${pendingImages.length} image(s) did not load within 5s (${[...new Set(pendingImages)].slice(0, 3).join(", ")}).`,
+      );
+    }
 
     return await element.screenshot({
       path: input.outputPath,

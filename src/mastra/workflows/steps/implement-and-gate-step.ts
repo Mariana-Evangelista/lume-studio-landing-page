@@ -14,6 +14,7 @@ import {
   normalizePageSpec,
 } from "../../../engine/normalizers/page-spec-v2";
 import { isAuditorAgent } from "../../../engine/planner/task-scope";
+import { publishWorktreeBranch } from "../../../engine/git/publish-worktree-branch";
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError, type PageSpecV2 } from "../../../engine/schemas";
 import { selectAgentMode, WorkflowAgentPool } from "../../acp/agent";
@@ -54,6 +55,23 @@ import { selectDesignManifestPath } from "./visual-gate-plan";
 const agentPool = new WorkflowAgentPool();
 const MAX_REPAIR_ROUNDS = 1;
 const MAX_VISUAL_REPAIR_ROUNDS = 2;
+
+async function publishAttempt(
+  worktreePath: string,
+  branch: string,
+  attempt: number,
+): Promise<void> {
+  const result = await publishWorktreeBranch({ worktreePath, branch });
+  if (result.pushed) {
+    console.warn(`📤 [implement-and-gate] Published attempt ${attempt} to origin/${branch}.`);
+    return;
+  }
+  if (result.reason === "push-failed" || result.reason === "branch-mismatch") {
+    console.warn(
+      `⚠️ [implement-and-gate] Could not publish attempt ${attempt}: ${result.detail ?? result.reason}. Push it manually with: git push origin HEAD:${branch}`,
+    );
+  }
+}
 
 function formatRatio(value: number): string {
   return `${(value * 100).toFixed(2)}%`;
@@ -108,9 +126,7 @@ function logVisualOutcome(
   }
 
   const suffix = label === "gate" && round > 0 ? " after repair" : "";
-  console.warn(
-    `🎨 [implement-and-gate] Visual ${label} ${visual.status} (${context})${suffix}`,
-  );
+  console.warn(`🎨 [implement-and-gate] Visual ${label} ${visual.status} (${context})${suffix}`);
   const summary = visualSummary(visual);
   if (summary) {
     console.warn(`   ${summary}`);
@@ -583,6 +599,9 @@ export const implementAndGateStep = createStep({
               await revertAttemptChanges(inputData.worktreePath, roundHead);
               commitSha = undefined;
             }
+            if (commitSha) {
+              await publishAttempt(inputData.worktreePath, inputData.branch, attempt);
+            }
           } catch (error) {
             console.warn(`⚠️ [implement-and-gate] Could not preserve attempt: ${errorText(error)}`);
           }
@@ -606,10 +625,7 @@ export const implementAndGateStep = createStep({
           return failureResult(inputData, attempt, failure, commitSha);
         }
 
-        if (
-          result.status !== "done" ||
-          (result.filesChanged.length === 0 && !task.allowEmpty)
-        ) {
+        if (result.status !== "done" || (result.filesChanged.length === 0 && !task.allowEmpty)) {
           const message = [
             `Handoff status: ${result.status}`,
             result.deviations.length > 0 ? `Deviations: ${result.deviations.join("; ")}` : "",
@@ -679,6 +695,8 @@ export const implementAndGateStep = createStep({
               await recordStopFailure(inputData, attempt, round, failure);
               return failureResult(inputData, attempt, failure);
             }
+
+            await publishAttempt(inputData.worktreePath, inputData.branch, attempt);
           } catch (error) {
             const message = errorText(error);
             const noChanges = /produced no file changes|nothing to commit|listed no files/i.test(
@@ -717,8 +735,7 @@ export const implementAndGateStep = createStep({
         const ledgerBefore = await readValidationLedger(inputData.worktreePath);
         const failed = failedViewports(ledgerBefore);
         const selectedViewports = failed.length > 0 ? failed : undefined;
-        const skipBehavior =
-          ledgerBefore.behavior === "passed" && (round > 0 || attempt > 1);
+        const skipBehavior = ledgerBefore.behavior === "passed" && (round > 0 || attempt > 1);
         const skipVisual = failed.length === 0 && passedViewports(ledgerBefore).length > 0;
         const runtimeResults = runtimeValidated
           ? await runRuntimeGates({
@@ -765,10 +782,7 @@ export const implementAndGateStep = createStep({
             inputData.worktreePath,
             ledgerBefore.commitSha,
           );
-          const needsConfirmation = requiresGlobalConfirmation(
-            changedFiles,
-            inputData.sectionId,
-          );
+          const needsConfirmation = requiresGlobalConfirmation(changedFiles, inputData.sectionId);
           const confirmViewports = needsConfirmation ? skippedViewports : [];
           const confirmBehavior =
             needsConfirmation && skipBehavior && ledgerBefore.behavior === "passed";

@@ -455,7 +455,7 @@ Open the generated PR, review the code and preview, then merge it. Resume with:
 npm run engine:resume <MASTRA_RUN_ID>
 ```
 
-The resume command fast-forwards the local base branch to the merged PR, marks the task as done and starts the next slice automatically. Workflow state commits are published to `origin` after each step by default. Set `WORKFLOW_PUSH_STATE=always` to publish every local commit, or `WORKFLOW_PUSH_STATE=false` to keep state commits local.
+The resume command fast-forwards the local base branch to the merged PR, marks the task as done and starts the next slice automatically. Workflow state commits are published to `origin` after each step by default. Task branches are published as soon as they are created and after every attempt, so a stuck gate never leaves work only on the local machine; the pull request is opened only after all gates pass. Set `WORKFLOW_PUSH_STATE=always` to publish every local commit, or `WORKFLOW_PUSH_STATE=false` to keep state commits local.
 
 ### 9. Cleanup on failure
 
@@ -507,7 +507,7 @@ After merging the Pull Request, instruct the engine to continue. It will archive
 npm run engine:resume <YOUR_MASTRA_RUN_ID>
 ```
 
-The engine fast-forwards the local base branch, marks the task as done and pauses again after opening the next Pull Request. Workflow state commits are published to `origin` automatically; use `WORKFLOW_PUSH_STATE=false` to disable that or `WORKFLOW_PUSH_STATE=always` to publish every local commit.
+The engine fast-forwards the local base branch, marks the task as done and pauses again after opening the next Pull Request. Task branches are published on creation and after each attempt, so interrupted gates keep the work on `origin`. Workflow state commits are published to `origin` automatically; use `WORKFLOW_PUSH_STATE=false` to disable that or `WORKFLOW_PUSH_STATE=always` to publish every local commit.
 
 ---
 
