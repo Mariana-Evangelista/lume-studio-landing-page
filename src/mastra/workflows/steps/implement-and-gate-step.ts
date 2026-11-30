@@ -603,6 +603,28 @@ export const implementAndGateStep = createStep({
             );
             return failureResult(inputData, attempt, failure, commitSha);
           }
+
+          if (task.reportOnly) {
+            getTaskRunRepository().update(inputData.runId, {
+              attempts: attempt,
+              lastError: null,
+              failureSource: null,
+              failureHistory: null,
+            });
+            console.warn(
+              `✅ [implement-and-gate] Task ${inputData.taskId} is report-only; audit report written; skipping commit and gates.`,
+            );
+            return {
+              ...inputData,
+              attempts: attempt,
+              commitSha: undefined,
+              gateError: undefined,
+              gateErrors: inputData.gateErrors,
+              failureSource: undefined,
+              runtimeValidated: false,
+              retryable: undefined,
+            };
+          }
         }
 
         const handoff = await readHandoff(inputData.worktreePath);
