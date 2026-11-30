@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { exec } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -9,7 +9,7 @@ import { runBehaviorGate } from "./behavior-gate";
 import { scanCode, scanSeo } from "./gate-utils";
 import { runVisualGate } from "./visual-gate";
 
-const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 const OUTPUT_LIMIT = 8000;
 
 export function handoffFailureSource(previousResults?: GateResult[]): FailureSource {
@@ -94,9 +94,8 @@ async function runCommandGate(
 ): Promise<GateResult> {
   const label = [command, ...args].join(" ");
   try {
-    const result = await execFileAsync(command, args, {
+    const result = await execAsync(label, {
       cwd,
-      shell: true,
       timeout: 300_000,
       maxBuffer: 20 * 1024 * 1024,
     });

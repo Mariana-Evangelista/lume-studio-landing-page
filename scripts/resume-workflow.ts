@@ -8,6 +8,7 @@ import { mastra } from "../src/mastra";
 import { join } from "node:path";
 import { readdir, readFile } from "node:fs/promises";
 import { normalizeBranchName, resolveBaseRef } from "../src/engine/git/base-ref";
+import { retryPendingModuleCleanup } from "../src/engine/lifecycles/cleanup-worktree";
 import { cleanupFailedRun } from "./cleanup-failed-run";
 
 const execFileAsync = promisify(execFile);
@@ -140,15 +141,46 @@ async function syncBaseBranch(): Promise<void> {
   try {
     await execFileAsync("git", ["fetch", "origin", branch], { cwd: projectRoot });
   } catch (error) {
-    console.warn(`⚠️ Could not fetch origin/${branch}: ${(error as Error).message}`);
+    throw new Error(`Could not fetch origin/${branch}: ${(error as Error).message}`, {
+      cause: error,
+    });
+  }
+
+  const { stdout } = await execFileAsync(
+    "git",
+    ["rev-list", "--left-right", "--count", `HEAD...origin/${branch}`],
+    { cwd: projectRoot },
+  );
+  const [ahead = 0, behind = 0] = stdout
+    .trim()
+    .split(/\s+/)
+    .map((value) => Number(value));
+
+  if (behind === 0) {
+    if (ahead > 0) {
+      console.warn(`ℹ️ Local branch is ${ahead} commit(s) ahead of origin/${branch}.`);
+    }
+    return;
   }
 
   try {
-    await execFileAsync("git", ["merge", "--ff-only", `origin/${branch}`], {
+    if (ahead === 0) {
+      await execFileAsync("git", ["merge", "--ff-only", `origin/${branch}`], {
+        cwd: projectRoot,
+      });
+      console.warn(`✅ Fast-forwarded ${branch} to origin/${branch}.`);
+      return;
+    }
+
+    await execFileAsync("git", ["merge", "--no-edit", `origin/${branch}`], {
       cwd: projectRoot,
     });
-  } catch {
-    // Diverged workflow-state commits are expected; worktrees use origin/<branch>.
+    console.warn(`✅ Merged origin/${branch} into ${branch}.`);
+  } catch (error) {
+    throw new Error(
+      `Could not synchronize ${branch} with origin/${branch}: ${(error as Error).message}`,
+      { cause: error },
+    );
   }
 }
 
@@ -161,6 +193,12 @@ async function main() {
       "Example: npx tsx scripts/resume-workflow.ts 3faf85b6-0074-4af3-bca3-a08f27a22285",
     );
     exit(1);
+  }
+
+  try {
+    await retryPendingModuleCleanup();
+  } catch (error: unknown) {
+    console.warn(`⚠️ Could not retry quarantined node_modules cleanup: ${(error as Error).message}`);
   }
 
   const workflow = mastra.getWorkflow("websites-workflow");

@@ -1,4 +1,4 @@
-import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { exec, spawn, type ChildProcess } from "node:child_process";
 import { constants, existsSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -26,7 +26,7 @@ import {
   type GateBox,
 } from "./visual-gate-plan";
 
-const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 
 const PREVIEW_TIMEOUT_MS = 30_000;
 
@@ -119,9 +119,8 @@ async function ensureDist(worktreePath: string): Promise<void> {
   try {
     await access(join(worktreePath, "dist"), constants.F_OK);
   } catch {
-    await execFileAsync("npm", ["run", "build"], {
+    await execAsync("npm run build", {
       cwd: worktreePath,
-      shell: true,
       timeout: 300_000,
       maxBuffer: 20 * 1024 * 1024,
     });
@@ -175,9 +174,7 @@ async function stopPreview(child: ChildProcess): Promise<void> {
   });
 
   if (process.platform === "win32") {
-    await execFileAsync("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
-      shell: true,
-    }).catch(() => undefined);
+    await execAsync(`taskkill /pid ${child.pid} /T /F`).catch(() => undefined);
   } else {
     child.kill("SIGTERM");
   }
@@ -190,11 +187,17 @@ async function startPreview(worktreePath: string): Promise<PreviewHandle> {
   const port = await getEphemeralPort();
   const url = `http://127.0.0.1:${port}`;
   let output = "";
-  const child = spawn("npx", ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)], {
-    cwd: worktreePath,
-    shell: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const previewArgs = ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)];
+  const child =
+    process.platform === "win32"
+      ? spawn("cmd.exe", ["/d", "/s", "/c", `npx ${previewArgs.join(" ")}`], {
+          cwd: worktreePath,
+          stdio: ["ignore", "pipe", "pipe"],
+        })
+      : spawn("npx", previewArgs, {
+          cwd: worktreePath,
+          stdio: ["ignore", "pipe", "pipe"],
+        });
   child.stdout?.on("data", (chunk: Buffer | string) => {
     output += String(chunk);
   });

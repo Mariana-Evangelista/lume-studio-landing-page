@@ -1,9 +1,9 @@
-import { execFile } from "node:child_process";
+import { exec } from "node:child_process";
 import { promisify } from "node:util";
 import type { GateError } from "../../../engine/schemas";
 import { existingArtifacts, toGateError } from "./gate-utils";
 
-const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 
 export const BEHAVIOR_GATE_COMMAND = "npx playwright test tests/project/e2e";
 
@@ -16,9 +16,8 @@ export type GateRunResult = {
 
 export async function runBehaviorGate(worktreePath: string): Promise<GateRunResult> {
   try {
-    await execFileAsync("npx", ["playwright", "test", "tests/project/e2e"], {
+    await execAsync(BEHAVIOR_GATE_COMMAND, {
       cwd: worktreePath,
-      shell: true,
       timeout: 300_000,
       maxBuffer: 20 * 1024 * 1024,
     });

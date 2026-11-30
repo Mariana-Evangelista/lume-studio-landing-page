@@ -1,4 +1,7 @@
 {
+  "files.exclude": {
+    "**/worktrees/**": true
+  },
   "tailwindCSS.files.exclude": [
     "**/tests/engine/fixtures/**",
     "**/prototype/**",

@@ -4,19 +4,28 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { GitHeadlessAdapter } from "../../../../src/engine/adapters/git-headless-adapter";
 import type { PullRequestAdapter } from "../../../../src/engine/adapters/pr-adapter";
-import { cleanupWorktree } from "../../../../src/engine/lifecycles/cleanup-worktree";
+import {
+  cleanupWorktree,
+  retryPendingModuleCleanup,
+} from "../../../../src/engine/lifecycles/cleanup-worktree";
 import { TaskRunRepository } from "../../../../src/engine/persistence/task-run-repository";
 import { verifyMergeLogic } from "../../../../src/mastra/workflows/steps/verify-merge-step";
 import { createTempRepo, git, type TempRepo } from "./helpers";
 
 const repos: TempRepo[] = [];
 const opened: TaskRunRepository[] = [];
+const originalCleanupDir = process.env.WORKFLOW_CLEANUP_DIR;
 
 afterEach(async () => {
   for (const repo of opened.splice(0)) {
     repo.close();
   }
   await Promise.all(repos.splice(0).map((repo) => repo.cleanup()));
+  if (originalCleanupDir === undefined) {
+    delete process.env.WORKFLOW_CLEANUP_DIR;
+  } else {
+    process.env.WORKFLOW_CLEANUP_DIR = originalCleanupDir;
+  }
 });
 
 describe("worktree removal after merge", () => {
@@ -25,6 +34,7 @@ describe("worktree removal after merge", () => {
     repos.push(temp);
 
     const worktreePath = join(temp.root, "worktrees", "demo-task");
+    process.env.WORKFLOW_CLEANUP_DIR = join(temp.root, "cleanup");
     await mkdir(join(worktreePath, "node_modules"), { recursive: true });
     await writeFile(join(worktreePath, "node_modules", "locked.node"), "locked\n", "utf8");
 
@@ -160,5 +170,23 @@ describe("worktree removal after merge", () => {
     const branches = await git(temp.root, ["branch", "--list", branch]);
     expect(branches).toContain(branch);
     expect(repo.findById("run-1")?.status).toBe("merged");
+  });
+
+  it("retries quarantined node_modules and clears pending entries", async () => {
+    const temp = await createTempRepo("main");
+    repos.push(temp);
+
+    const cleanupDir = join(temp.root, "cleanup");
+    const target = join(cleanupDir, "run-3-quarantine");
+    process.env.WORKFLOW_CLEANUP_DIR = cleanupDir;
+
+    await mkdir(join(target, "package"), { recursive: true });
+    await writeFile(join(target, "package", "file.txt"), "quarantined\n", "utf8");
+    await writeFile(join(cleanupDir, "pending.json"), JSON.stringify([target]), "utf8");
+
+    await retryPendingModuleCleanup();
+
+    expect(existsSync(target)).toBe(false);
+    expect(existsSync(join(cleanupDir, "pending.json"))).toBe(false);
   });
 });

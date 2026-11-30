@@ -1,10 +1,10 @@
-import { execFile } from "node:child_process";
+import { exec } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { EngineFailureError } from "../failures/failure";
 
-const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 
 const INSTALL_TIMEOUT_MS = 900_000;
 
@@ -18,11 +18,11 @@ export type DependencyCommand = {
 export type DependencyExecutor = (
   command: string,
   args: string[],
-  options: { cwd: string; timeout: number; shell: true },
+  options: { cwd: string; timeout: number },
 ) => Promise<void>;
 
 const executeCommand: DependencyExecutor = async (command, args, options) => {
-  await execFileAsync(command, args, options);
+  await execAsync([command, ...args].join(" "), options);
 };
 
 export function resolveDependencyCommand(worktreePath: string): DependencyCommand {
@@ -56,7 +56,6 @@ export async function bootstrapWorktreeDependencies(
     await executor(command.command, command.args, {
       cwd: worktreePath,
       timeout: INSTALL_TIMEOUT_MS,
-      shell: true,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

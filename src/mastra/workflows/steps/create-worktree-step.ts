@@ -50,7 +50,7 @@ export const createWorktreeStep = createStep({
 
     console.warn(`🔄 [create-worktree] Fetching origin...`);
     try {
-      await execFileAsync("git", ["fetch", "origin"], { cwd: repoRoot, shell: true });
+      await execFileAsync("git", ["fetch", "origin"], { cwd: repoRoot });
     } catch (err) {
       console.warn(`⚠️ [create-worktree] Failed to fetch origin: ${(err as Error).message}`);
     }
