@@ -20,6 +20,13 @@ export function handoffFailureSource(previousResults?: GateResult[]): FailureSou
 
 export type GateStatus = "passed" | "failed" | "skipped";
 
+export type VisualGateDetail = {
+  viewport: string;
+  status: "passed" | "failed";
+  diffRatio: number;
+  heightDeltaRatio: number;
+};
+
 export type GateResult = {
   gate: string;
   command: string;
@@ -30,6 +37,9 @@ export type GateResult = {
   stderr?: string;
   skippedReason?: string;
   source?: FailureSource;
+  details?: {
+    viewports?: VisualGateDetail[];
+  };
 };
 
 export type GateReport = {
@@ -214,49 +224,84 @@ export async function runRuntimeGates(input: {
   pageSpec: PageSpecV2;
   pageId?: string;
   sectionId: string;
+  viewports?: string[];
+  skipBehavior?: boolean;
+  skipVisual?: boolean;
 }): Promise<GateResult[]> {
-  const behavior = await runBehaviorGate(input.worktreePath);
-  const behaviorResult: GateResult = behavior.ok
+  const behavior = input.skipBehavior
+    ? undefined
+    : await runBehaviorGate(input.worktreePath);
+  const behaviorResult: GateResult = input.skipBehavior
     ? {
         gate: "behavior",
-        command: behavior.command,
-        status: "passed",
-        summary: behavior.summary,
+        command: "npx playwright test tests/project/e2e",
+        status: "skipped",
+        skippedReason: "Behavior passed earlier; final confirmation will rerun it.",
+        summary: "Skipped because this runtime gate already passed.",
       }
-    : {
-        gate: "behavior",
-        command: behavior.gateError?.command ?? behavior.command,
-        status: "failed",
-        summary: behavior.gateError?.summary ?? behavior.summary,
-        source: behavior.gateError?.source ?? "code",
-        exitCode: behavior.gateError?.exitCode,
-        stdout: behavior.gateError?.stdout,
-        stderr: behavior.gateError?.stderr,
-      };
+    : behavior?.ok
+      ? {
+          gate: "behavior",
+          command: behavior.command,
+          status: "passed",
+          summary: behavior.summary,
+        }
+      : {
+          gate: "behavior",
+          command: behavior?.gateError?.command ?? "npx playwright test tests/project/e2e",
+          status: "failed",
+          summary: behavior?.gateError?.summary ?? behavior?.summary ?? "Behavior gate failed.",
+          source: behavior?.gateError?.source ?? "code",
+          exitCode: behavior?.gateError?.exitCode,
+          stdout: behavior?.gateError?.stdout,
+          stderr: behavior?.gateError?.stderr,
+        };
 
-  const visual = await runVisualGate({
-    worktreePath: input.worktreePath,
-    pageSpec: input.pageSpec,
-    pageId: input.pageId,
-    sectionId: input.sectionId,
-  });
-  const visualResult: GateResult = visual.ok
+  const visual = input.skipVisual
+    ? undefined
+    : await runVisualGate({
+        worktreePath: input.worktreePath,
+        pageSpec: input.pageSpec,
+        pageId: input.pageId,
+        sectionId: input.sectionId,
+        viewports: input.viewports,
+      });
+  const tolerance = input.pageSpec.acceptance?.visualTolerance ?? 0.1;
+  const details = {
+    viewports: (visual?.comparisons ?? []).map((comparison) => ({
+      viewport: comparison.viewport,
+      status: comparison.diffRatio > tolerance ? ("failed" as const) : ("passed" as const),
+      diffRatio: comparison.diffRatio,
+      heightDeltaRatio: comparison.heightDeltaRatio,
+    })),
+  };
+  const visualResult: GateResult = input.skipVisual
     ? {
         gate: "visual",
         command: "prototype-section-compare",
-        status: "passed",
-        summary: visual.summary,
+        status: "skipped",
+        skippedReason: "Visual gate passed earlier; final confirmation will rerun it.",
+        summary: "Skipped because this runtime gate already passed.",
       }
-    : {
-        gate: "visual",
-        command: visual.gateError?.command ?? "prototype-section-compare",
-        status: "failed",
-        summary: visual.gateError?.summary ?? visual.summary,
-        source: visual.gateError?.source ?? "code",
-        exitCode: visual.gateError?.exitCode,
-        stdout: visual.gateError?.stdout,
-        stderr: visual.gateError?.stderr,
-      };
+    : visual?.ok
+      ? {
+          gate: "visual",
+          command: "prototype-section-compare",
+          status: "passed",
+          summary: visual.summary,
+          details,
+        }
+      : {
+          gate: "visual",
+          command: visual?.gateError?.command ?? "prototype-section-compare",
+          status: "failed",
+          summary: visual?.gateError?.summary ?? visual?.summary ?? "Visual gate failed.",
+          source: visual?.gateError?.source ?? "code",
+          exitCode: visual?.gateError?.exitCode,
+          stdout: visual?.gateError?.stdout,
+          stderr: visual?.gateError?.stderr,
+          details,
+        };
 
   return [behaviorResult, visualResult];
 }

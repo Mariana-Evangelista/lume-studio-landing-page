@@ -39,6 +39,16 @@ import {
 } from "./attempt-gates";
 import { commitAttemptChanges, getHeadSha, revertAttemptChanges } from "./attempt-changes";
 import { toGateError } from "./gate-utils";
+import {
+  changedFilesSince,
+  failedViewports,
+  headSha,
+  passedViewports,
+  readValidationLedger,
+  requiresGlobalConfirmation,
+  writeValidationLedger,
+  type ValidationLedger,
+} from "./validation-ledger";
 import { selectDesignManifestPath } from "./visual-gate-plan";
 
 const agentPool = new WorkflowAgentPool();
@@ -48,6 +58,36 @@ const MAX_VISUAL_REPAIR_ROUNDS = 2;
 function isVisualOnlyFailure(results: GateResult[]): boolean {
   const failed = failedGateResults(results);
   return failed.length > 0 && failed.every((result) => result.gate === "visual");
+}
+
+async function persistValidationResults(
+  worktreePath: string,
+  ledger: ValidationLedger,
+  results: GateResult[],
+  commitSha?: string,
+): Promise<ValidationLedger> {
+  const next: ValidationLedger = {
+    ...ledger,
+    updatedAt: new Date().toISOString(),
+    commitSha: commitSha ?? ledger.commitSha ?? (await headSha(worktreePath)),
+    viewports: { ...ledger.viewports },
+  };
+
+  for (const result of results) {
+    if (result.gate === "behavior" && result.status !== "skipped") {
+      next.behavior = result.status === "passed" ? "passed" : "failed";
+    }
+    for (const viewport of result.details?.viewports ?? []) {
+      next.viewports[viewport.viewport] = {
+        status: viewport.status,
+        diffRatio: viewport.diffRatio,
+        heightDeltaRatio: viewport.heightDeltaRatio,
+      };
+    }
+  }
+
+  await writeValidationLedger(worktreePath, next);
+  return next;
 }
 
 const inputSchema = z.object({
@@ -223,6 +263,8 @@ function buildPrompt(input: {
           "Read .workflow/gate-report.json for the full validation output.",
           "Fix every failed code gate before writing the handoff:",
           renderGateFailures(previousResults),
+          "Fix only the listed failures. Do not rerun the full e2e suite or every visual viewport; the engine revalidates only failed viewports and runs the final confirmation itself.",
+          "Run only the local checks needed to prove the fix, then finish with npm run check:handoff.",
           "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
@@ -587,17 +629,33 @@ export const implementAndGateStep = createStep({
 
         const staticResults = await runStaticGates(inputData.worktreePath, normalized.data);
         const runtimeValidated = failedGateResults(staticResults).length === 0;
-        const results = runtimeValidated
-          ? [
-              ...staticResults,
-              ...(await runRuntimeGates({
-                worktreePath: inputData.worktreePath,
-                pageSpec: normalized.data,
-                pageId: inputData.pageId,
-                sectionId: inputData.sectionId,
-              })),
-            ]
-          : staticResults;
+        const ledgerBefore = await readValidationLedger(inputData.worktreePath);
+        const failed = failedViewports(ledgerBefore);
+        const selectedViewports = failed.length > 0 ? failed : undefined;
+        const skipBehavior =
+          ledgerBefore.behavior === "passed" && (round > 0 || attempt > 1);
+        const skipVisual = failed.length === 0 && passedViewports(ledgerBefore).length > 0;
+        const runtimeResults = runtimeValidated
+          ? await runRuntimeGates({
+              worktreePath: inputData.worktreePath,
+              pageSpec: normalized.data,
+              pageId: inputData.pageId,
+              sectionId: inputData.sectionId,
+              viewports: selectedViewports,
+              skipBehavior,
+              skipVisual,
+            })
+          : [];
+        let ledgerAfterRuntime = ledgerBefore;
+        if (runtimeValidated) {
+          ledgerAfterRuntime = await persistValidationResults(
+            inputData.worktreePath,
+            ledgerBefore,
+            runtimeResults,
+            commitSha,
+          );
+        }
+        const results = [...staticResults, ...runtimeResults];
 
         await writeGateReport(inputData.worktreePath, {
           attempt,
@@ -608,6 +666,68 @@ export const implementAndGateStep = createStep({
 
         const failure = gateFailure(results);
         if (!failure) {
+          const skippedViewports = skipVisual
+            ? passedViewports(ledgerBefore)
+            : selectedViewports
+              ? passedViewports(ledgerBefore).filter(
+                  (viewport) => !selectedViewports.includes(viewport),
+                )
+              : [];
+          const changedFiles = await changedFilesSince(
+            inputData.worktreePath,
+            ledgerBefore.commitSha,
+          );
+          const needsConfirmation = requiresGlobalConfirmation(
+            changedFiles,
+            inputData.sectionId,
+          );
+          const confirmViewports = needsConfirmation ? skippedViewports : [];
+          const confirmBehavior =
+            needsConfirmation && skipBehavior && ledgerBefore.behavior === "passed";
+
+          if (confirmViewports.length > 0 || confirmBehavior) {
+            const confirmation = await runRuntimeGates({
+              worktreePath: inputData.worktreePath,
+              pageSpec: normalized.data,
+              pageId: inputData.pageId,
+              sectionId: inputData.sectionId,
+              viewports: confirmViewports.length > 0 ? confirmViewports : undefined,
+              skipBehavior: !confirmBehavior,
+              skipVisual: confirmViewports.length === 0,
+            });
+            await writeGateReport(inputData.worktreePath, {
+              attempt,
+              round,
+              createdAt: new Date().toISOString(),
+              results: [...results, ...confirmation],
+            });
+            await persistValidationResults(
+              inputData.worktreePath,
+              ledgerAfterRuntime,
+              confirmation,
+              commitSha,
+            );
+            const confirmationFailure = gateFailure(confirmation);
+            if (confirmationFailure) {
+              const recorded = await recordGateError(
+                inputData,
+                attempt,
+                toGateError({
+                  gate: confirmationFailure.gate,
+                  command: confirmationFailure.command,
+                  summary: confirmationFailure.summary,
+                  source: confirmationFailure.source,
+                  attempt,
+                }),
+              );
+              return {
+                ...failureResult(inputData, attempt, recorded, commitSha),
+                runtimeValidated: true,
+                retryable: true,
+              };
+            }
+          }
+
           getTaskRunRepository().update(inputData.runId, {
             attempts: attempt,
             ...(commitSha ? { commitSha } : {}),

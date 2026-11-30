@@ -36,6 +36,7 @@ export type VisualGateInput = {
   pageId?: string;
   sectionId: string;
   manifestPath?: string;
+  viewports?: string[];
 };
 
 export type VisualGateComparison = {
@@ -423,7 +424,23 @@ export async function runVisualGate(input: VisualGateInput): Promise<VisualGateR
     };
   }
 
-  const viewports = resolveGateViewports(pageSpec, manifest);
+  const resolvedViewports = resolveGateViewports(pageSpec, manifest);
+  const requestedViewports = input.viewports?.filter(Boolean);
+  const viewports =
+    requestedViewports && requestedViewports.length > 0
+      ? resolvedViewports.filter((viewport) => requestedViewports.includes(viewport.name))
+      : resolvedViewports;
+
+  if (viewports.length === 0) {
+    return {
+      ok: true,
+      status: "skipped",
+      summary: `Visual gate skipped: none of the requested viewports (${requestedViewports?.join(", ")}) are configured for section "${input.sectionId}".`,
+      warnings,
+      comparisons: [],
+    };
+  }
+
   const planned = viewports.map((viewport) => ({
     viewport,
     candidates: resolveScreenshotCandidates({
