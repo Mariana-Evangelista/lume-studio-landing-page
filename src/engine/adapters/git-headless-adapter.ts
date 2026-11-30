@@ -54,7 +54,7 @@ export class GitHeadlessAdapter implements WorktreeAdapter {
       await execFileAsync("git", [
         "-c", "core.longpaths=true",
         "worktree", "remove", "--force", worktreePath,
-      ], { cwd: this.repoRoot });
+      ], { cwd: this.repoRoot, timeout: 15_000, killSignal: "SIGKILL" });
     } catch (error) {
       const message = (error as Error).message;
       if (

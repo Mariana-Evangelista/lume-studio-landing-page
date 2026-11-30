@@ -12,7 +12,7 @@ export type CleanupOptions = {
 /** Statuses that are safe to clean: the PR has merged or the task completed. */
 const CLEANUP_READY_STATUSES = new Set(["merged", "completed"]);
 
-const REMOVE_ATTEMPTS = 5;
+const REMOVE_ATTEMPTS = 2;
 const REMOVE_RETRY_DELAY_MS = 500;
 
 function wait(ms: number): Promise<void> {
@@ -27,7 +27,7 @@ export async function removeWorktreeDirectory(worktreePath: string): Promise<voi
       await rm(worktreePath, {
         recursive: true,
         force: true,
-        maxRetries: 3,
+        maxRetries: 1,
         retryDelay: 200,
       });
       return;
@@ -52,13 +52,12 @@ export async function removeWorktreeDirectory(worktreePath: string): Promise<voi
     await rm(quarantinePath, {
       recursive: true,
       force: true,
-      maxRetries: 3,
+      maxRetries: 1,
       retryDelay: 200,
     });
   } catch (error: unknown) {
-    throw new Error(
-      `Worktree moved to "${quarantinePath}" but could not be deleted: ${(error as Error).message}`,
-      { cause: error },
+    console.warn(
+      `⚠️ Worktree moved to "${quarantinePath}" but the directory is locked: ${(error as Error).message}`,
     );
   }
 }
@@ -125,7 +124,13 @@ export async function cleanupWorktree(
   }
 
   if (existsSync(run.worktreePath)) {
-    await removeWorktreeDirectory(run.worktreePath);
+    try {
+      await removeWorktreeDirectory(run.worktreePath);
+    } catch (error: unknown) {
+      console.warn(
+        `⚠️ Worktree directory left for later cleanup: ${(error as Error).message}`,
+      );
+    }
   }
 
   if (adapter.prune) {
@@ -136,7 +141,9 @@ export async function cleanupWorktree(
     }
   }
 
-  console.warn(`✅ Removed Worktree: ${run.worktreePath}`);
+  if (!existsSync(run.worktreePath)) {
+    console.warn(`✅ Removed Worktree: ${run.worktreePath}`);
+  }
   if (preserveLogs) {
     console.warn(`📦 Artifacts preserved in: ${join(artifactsDir, runId)}`);
   }

@@ -82,7 +82,7 @@ async function getPRState(prNumber: number, cwd: string): Promise<PrState> {
   const { stdout } = await execFileAsync(
     "gh",
     ["pr", "view", String(prNumber), "--json", "state"],
-    { cwd, shell: true },
+    { cwd },
   );
   const parsed = JSON.parse(stdout) as { state: PrState };
   return parsed.state;
@@ -91,7 +91,6 @@ async function getPRState(prNumber: number, cwd: string): Promise<PrState> {
 async function mergePR(prNumber: number, cwd: string): Promise<void> {
   await execFileAsync("gh", ["pr", "merge", String(prNumber), "--squash"], {
     cwd,
-    shell: true,
   });
 }
 
@@ -145,15 +144,11 @@ async function syncBaseBranch(): Promise<void> {
   }
 
   try {
-    await execFileAsync("git", ["pull", "--ff-only", "origin", branch], {
+    await execFileAsync("git", ["merge", "--ff-only", `origin/${branch}`], {
       cwd: projectRoot,
     });
-    console.warn(`✅ Local repository is up to date with ${base.ref}.`);
-  } catch (error) {
-    console.warn(
-      `⚠️ Could not fast-forward ${branch}: ${(error as Error).message}. ` +
-        "Continuing with the current checkout.",
-    );
+  } catch {
+    // Diverged workflow-state commits are expected; worktrees use origin/<branch>.
   }
 }
 

@@ -20,6 +20,53 @@ afterEach(async () => {
 });
 
 describe("worktree removal after merge", () => {
+  it("continues when git metadata is gone and the directory cannot be removed by the adapter", async () => {
+    const temp = await createTempRepo("main");
+    repos.push(temp);
+
+    const worktreePath = join(temp.root, "worktrees", "demo-task");
+    await mkdir(join(worktreePath, "node_modules"), { recursive: true });
+    await writeFile(join(worktreePath, "node_modules", "locked.node"), "locked\n", "utf8");
+
+    const repo = new TaskRunRepository(join(temp.root, "data", "task-runs.db"));
+    opened.push(repo);
+    const now = new Date().toISOString();
+    repo.create({
+      runId: "run-2",
+      projectId: "demo",
+      changeId: "add-demo-landing",
+      taskId: "task-2",
+      taskTitle: "Demo task",
+      taskDescription: "Demo task",
+      sectionId: "hero",
+      branch: "lp/demo/add-demo-landing/task-2",
+      worktreePath,
+      baseRef: "main",
+      status: "merged",
+      attempts: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const adapter = {
+      create: async () => {
+        throw new Error("not used");
+      },
+      remove: async () => {
+        throw new Error("Invalid argument");
+      },
+      prune: async () => {},
+    };
+
+    await expect(
+      cleanupWorktree("run-2", adapter, repo, {
+        preserveLogs: false,
+        artifactsDir: join(temp.root, "artifacts"),
+      }),
+    ).resolves.toBeUndefined();
+    expect(existsSync(worktreePath)).toBe(false);
+  });
+
   it("removes the worktree, keeps the branch and preserves logs", async () => {
     const temp = await createTempRepo("main");
     repos.push(temp);
