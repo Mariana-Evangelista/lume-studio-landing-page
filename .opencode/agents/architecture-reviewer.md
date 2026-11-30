@@ -88,7 +88,7 @@ Write `.workflow/architecture-report.json` exactly as:
 }
 ```
 
-Use `status: "clean"` only when there are no findings. Use `status: "changes-required"` when any finding has `severity: "error"`. An error finding blocks the workflow before a PR is created.
+Use `status: "clean"` when there are no error findings; warnings are advisory. Use `status: "changes-required"` when any finding has `severity: "error"`. An error finding blocks the workflow before a PR is created.
 
 Make writing or updating the report your final action. If you are running low on steps, stop inspecting and write the report immediately.
 

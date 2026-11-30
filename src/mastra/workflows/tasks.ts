@@ -8,6 +8,7 @@ import {
   GateErrorSchema,
   HandoffSchema,
   TasksFileSchema,
+  validateAuditReport,
   type GateError,
   type Handoff,
   type PageSpecV2,
@@ -473,11 +474,11 @@ export async function writeAuditorHandoff(
     return { success: false, error: `${reportPath} was not written by the auditor.` };
   }
 
+  const reportText = await readFile(join(worktreePath, reportPath), "utf8");
+
   if (task.agent === "architecture-reviewer") {
     try {
-      const parsed = ArchitectureReportSchema.safeParse(
-        JSON.parse(await readFile(join(worktreePath, reportPath), "utf8")),
-      );
+      const parsed = ArchitectureReportSchema.safeParse(JSON.parse(reportText));
       if (!parsed.success) {
         return {
           success: false,
@@ -498,6 +499,23 @@ export async function writeAuditorHandoff(
       return {
         success: false,
         error: `${reportPath} is invalid JSON: ${(error as Error).message}`,
+      };
+    }
+  }
+
+  if (
+    task.agent === "seo-auditor" ||
+    task.agent === "qa-reviewer" ||
+    task.agent === "cro-auditor"
+  ) {
+    const audit = validateAuditReport(task.agent, reportText);
+    if (!audit.success) {
+      return { success: false, error: `${reportPath} ${audit.error}` };
+    }
+    if (audit.blockers.length > 0) {
+      return {
+        success: false,
+        error: `${reportPath} blocked the workflow: ${audit.blockers.join("; ")}`,
       };
     }
   }

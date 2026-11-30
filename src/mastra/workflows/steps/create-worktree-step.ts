@@ -12,6 +12,7 @@ import { buildBranchName } from "../../../engine/git/branch-naming";
 import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas";
 import { bootstrapWorktreeDependencies } from "../../../engine/worktree/dependencies";
+import { copyLatestAuditReports } from "../../../engine/worktree/audit-reports";
 import { writeGateError } from "../tasks";
 import { toGateError } from "./gate-utils";
 
@@ -116,6 +117,24 @@ export const createWorktreeStep = createStep({
       createdAt: now,
       updatedAt: now,
     });
+
+    if (inputData.taskId.endsWith("-remediation")) {
+      const reports = await copyLatestAuditReports({
+        repo,
+        changeId: inputData.changeId,
+        targetWorktree: worktree.worktreePath,
+      });
+      if (reports.copied.length > 0) {
+        console.warn(
+          `📝 [create-worktree] Copied audit reports: ${reports.copied.join(", ")}.`,
+        );
+      }
+      if (reports.missing.length > 0) {
+        console.warn(
+          `⚠️ [create-worktree] Audit reports not found: ${reports.missing.join(", ")}.`,
+        );
+      }
+    }
 
     console.warn(`📦 [create-worktree] Installing worktree dependencies...`);
     try {

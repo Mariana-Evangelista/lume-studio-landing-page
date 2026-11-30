@@ -62,4 +62,26 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 - Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
 - Write `.workflow/qa-report.json` with status, failures and artifact paths before optional test runs, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
+- Use this exact shape:
+
+```json
+{
+  "status": "pass",
+  "summary": "Short result.",
+  "failures": [
+    {
+      "selector": "[data-section='hero'] h1",
+      "viewport": "mobile",
+      "expected": "Visible heading",
+      "actual": "Heading is clipped",
+      "message": "Heading overflows at 375px.",
+      "severity": "error"
+    }
+  ],
+  "artifacts": ["test-results/qa/hero-mobile.png"]
+}
+```
+
+Any non-empty `failures` array blocks the workflow. Use `status: "pass"` only when `failures` is empty.
+
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

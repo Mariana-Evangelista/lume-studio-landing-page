@@ -710,8 +710,11 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     },
   });
 
+  let lastAuditId = qaAuditId;
+
   if (spec.project.siteType === "landing") {
     const croId = taskId(index, "cro-audit");
+    index += 1;
     entries.push({
       pageId: mainPageId,
       sectionId: "global",
@@ -738,7 +741,66 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         status: "pending",
       },
     });
+    lastAuditId = croId;
   }
+
+  const remediationId = taskId(index, "remediation");
+  entries.push({
+    pageId: mainPageId,
+    sectionId: "global",
+    task: {
+      id: remediationId,
+      title: `[${mainPageId}] Audit remediation`,
+      description: `Fix the non-blocking audit findings for ${spec.project.name} without changing copy, routes, PageSpec or generated outputs.`,
+      agent: "astro-builder",
+      pageId: mainPageId,
+      sectionId: "global",
+      files: {
+        owned: [
+          "src/components/**",
+          "src/layouts/**",
+          "src/pages/**",
+          "src/assets/**",
+          "src/scripts/**",
+          "src/i18n/**",
+          "tests/project/**",
+          "tests/utils/**",
+          "public/**",
+        ],
+        readOnly: [
+          "page-spec.json",
+          "prototype/**",
+          "src/static-data/**",
+          "src/config/**",
+          "src/styles/**",
+          ".workflow/architecture-report.json",
+          ".workflow/seo-report.json",
+          ".workflow/qa-report.json",
+          ".workflow/cro-report.json",
+          ...GENERATED_READ_ONLY,
+        ],
+      },
+      acceptance: [
+        "Read the newest .workflow/*-report.json audit reports copied into the worktree.",
+        "Fix every warning and other non-blocking finding that can be corrected safely without changing copy, routes, PageSpec or generated outputs.",
+        "Blocking findings stop the workflow before this task; do not edit the audit reports.",
+        "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
+        "If no remediation is needed, complete without producing a pull request.",
+      ],
+      behaviors: [],
+      skills: [
+        "building-components",
+        "astro-production",
+        "seo-audit",
+        "playwright-cli",
+        "web-design-guidelines",
+      ],
+      quality: quality(),
+      dependsOn: [lastAuditId],
+      allowEmpty: true,
+      status: "pending",
+    },
+  });
 
   const raw: TasksFile = {
     changeId,

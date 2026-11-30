@@ -65,4 +65,23 @@ Audit the built SEO surface and report concrete findings. Do not edit product co
 - Multi-locale: reciprocal hreflang, `x-default`, localized 404 and sitemap alternates.
 - Check JSON-LD, Open Graph, Twitter card, sitemap, robots, manifest and icons.
 - Write `.workflow/seo-report.json` before optional build or test commands, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
+- Use this exact shape:
+
+```json
+{
+  "status": "clean",
+  "summary": "Short result.",
+  "findings": [
+    {
+      "path": "/",
+      "code": "canonical",
+      "message": "Canonical URL is missing.",
+      "severity": "error"
+    }
+  ]
+}
+```
+
+Use `status: "clean"` when no finding has `severity: "error"`; warnings are advisory. Use `status: "changes-required"` and `severity: "error"` for issues that must block the workflow.
+
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

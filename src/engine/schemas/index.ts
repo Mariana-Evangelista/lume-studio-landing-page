@@ -24,6 +24,7 @@ export * from "./page-spec-v2";
 export * from "./workflow-task";
 export * from "./handoff";
 export * from "./architecture-report";
+export * from "./audit-report";
 export * from "./gate-error";
 export * from "./copy";
 export * from "./design-report";
