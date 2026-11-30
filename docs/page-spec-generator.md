@@ -245,11 +245,15 @@ error: rules.md is missing required information. Add these facts to rules.md and
   - seo.canonical is required in rules.md under SEO
 ```
 
+## PageSpec v1 compatibility
+
+PageSpec v2 is the current contract. Existing v1 documents are normalized at the validator boundary by `normalizePageSpecV1ToV2`; new projects must write v2. The normalizer maps `project.language` to `project.defaultLocale` and `locales`, maps `visualReference` to an image-mode `designReference`, keeps legacy `brand`, `assets` and `skills` under `legacy`, and normalizes deployment to server/node. A migrated spec never emits preview artifacts.
+
 ## Related files
 
 - Agent: `.opencode/agents/page-spec-generator.md`
 - Skill: `.opencode/skills/page-spec-authoring/SKILL.md`
-- Contract: `page-spec.schema.json` and [page-spec-v2-migration.md](page-spec-v2-migration.md)
+- Contract: `page-spec.schema.json`
 - Prototype layout: [prototype-contract.md](prototype-contract.md)
 
 ## Troubleshooting

@@ -59,7 +59,6 @@ export const WORKFLOW_REMOVE_PATHS = [
   "vitest.integration.config.ts",
   ".opencode",
   ".agents",
-  "docs/page-spec-v2-migration.md",
   "docs/page-spec-generator.md",
   "docs/prototype-contract.md",
   "docs/eject.md",

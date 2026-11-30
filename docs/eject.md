@@ -89,7 +89,7 @@ npm run test:e2e
 | `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts             | Workflow tooling                                                                 |
 | `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests                                                    |
 | `.opencode/`                                                                          | Workflow agents, skills, and their config                                        |
-| `docs/page-spec-v2-migration.md`, `docs/prototype-contract.md`, `docs/eject.md`       | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
+| `docs/page-spec-generator.md`, `docs/prototype-contract.md`, `docs/eject.md`          | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
 
 ## What is rewritten
 

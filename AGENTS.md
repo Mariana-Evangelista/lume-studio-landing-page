@@ -1,4 +1,6 @@
-# Landing Page Engine Rules
+# Workflow Agent Rules
+
+These are the canonical rules for agents working in this repository. The README is the human onboarding guide; the files under `docs/` are the detailed contracts.
 
 ## Output format
 
@@ -6,18 +8,40 @@
 
 - When a JSON schema or example is provided, follow it exactly.
 
-- Do NOT invent new shapes (e.g. DOM trees with "type" / "children").
-  Use only the fields specified in the schema/example.
+- Do NOT invent new shapes (for example DOM trees with `type` and `children`). Use only the fields specified in the schema or example.
 
-## Code style
+## Agent roles and write boundaries
 
-- Use Astro (.astro) for static content; React (.tsx) only for interactive islands.
+| Agent                                                                | May write                                                                                           | Must not write                                                                                                    |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `astro-builder`                                                      | Product components, layouts, pages, section scripts, product assets, SEO/404 code and project tests | `page-spec.json`, `prototype/**`, `prototype/copy.json`, generated static data, visual baselines outside the task |
+| `architecture-refactor` task                                         | Reuse, section boundaries, asset placement and dead-code fixes                                      | Copy, routes, SEO, interactions or visual baselines                                                               |
+| `architecture-reviewer`, `seo-auditor`, `qa-reviewer`, `cro-auditor` | Only `.workflow/*-report.json`                                                                      | Product code, tests, copy, PRs                                                                                    |
+| `astro-builder` on a `remediation` task                              | Fixes for non-blocking audit findings and gate failures                                             | New scope; it opens no PR when nothing needs fixing                                                               |
+| `page-spec-generator`                                                | `page-spec.json`                                                                                    | Product code, worktrees, tasks or PRs                                                                             |
+| `sanity-integrator`                                                  | Sanity files and integration code only when `integrations.sanity` is present                        | Sanity dependencies, routes, env vars or schemas in projects without integration                                  |
+
+Auditor tasks are `reportOnly`: they complete without a PR, and their reports are preserved under `data/artifacts/<runId>/.workflow`.
+
+## Repository contracts
+
+- `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, project rules, libraries, integrations, SEO, routes and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate or re-type user-facing strings in components, layouts or tests.
+
+- The builder may read `prototype/**` as read-only evidence and may use its HTML, CSS and JavaScript as a starting reference for structure, spacing, grid, responsive behavior, assets and every visible text block. The delivered code must be rewritten as Astro, Tailwind and TypeScript with product components; never import or serve prototype CSS/JS at runtime, copy visible text outside `src/static-data`, or reference `/prototype/...` in product code.
+
+- `## Rules` in `rules.md` becomes `rules: string[]` in the PageSpec and is sent to every task as `projectRules`. These rules are mandatory. `## Rules` is optional; an empty declared section fails generation.
+
+- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents. Write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
+
+## Architecture and code style
+
+- Use Astro (`.astro`) for static content; React (`.tsx`) only for interactive islands.
 
 - Use Tailwind classes only. Never `<style>` tags or `style=""` attributes.
 
 - Styling priority:
   1. Canonical Tailwind utilities and theme tokens (`@theme`) in `src/styles/global.css`.
-  1. Relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) when no canonical utility/token exists.
+  2. Relative units (`rem`, `em`, `%`, `vw`, `vh`, `clamp`) when no canonical utility or token exists.
 
 - Never use `px` in layout, spacing, typography or radius. Never use arbitrary Tailwind values that contain `px`.
 
@@ -39,7 +63,7 @@
 
 - One responsibility per module or component. Components render; copy modules resolve the PageSpec; site/SEO config lives in `src/config`; locale routing lives in `src/i18n`; types live in `src/types`.
 
-- Separate rendering, copy/i18n, routing, SEO, assets, and tests. Do not mix layout markup with SEO metadata or copy lookup.
+- Separate rendering, copy/i18n, routing, SEO, assets and tests. Do not mix layout markup with SEO metadata or copy lookup.
 
 - Landing sections live in `src/components/sections/<section>/`: keep only `index.astro` at the section root, put rendered subcomponents in `components/`, and put behavior, copy and helper modules in `scripts/`. Do not place other `.astro` files or TypeScript modules at the section root.
 
@@ -49,17 +73,15 @@
 
 - Section-specific helpers and subcomponents stay inside the section folder (`scripts/` and `components/`); cross-page behavior goes in `src/scripts`. Do not create `*-styles.ts` modules: keep Tailwind classes in the component or tokens in `src/styles/global.css`.
 
-- Keep files focused and readable. Prefer early returns, explicit names, and small helpers over deep nesting.
+- Keep files focused and readable. Prefer early returns, explicit names and small helpers over deep nesting.
 
 - Structure by responsibility, not line count. There is no line-count quota: avoid one-function files and modules that mix unrelated state, helpers or behavior. Split when a module has a second reason to change, real reuse or distinct state; keep private helpers with their owner.
 
 - Split behavior scripts by functionality and load each script only where it is needed. Section behavior lives in the section's `scripts/`; `src/scripts` is only for cross-page behavior.
 
-- No dead code, unused exports, commented-out code, or duplicated markup.
+- No dead code, unused exports, commented-out code or duplicated markup.
 
-- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents; write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
-
-- Product code has no comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project`, or `tests/utils`. Use self-explanatory English names instead.
+- Product code has no comments in `src/components`, `src/layouts`, `src/pages`, `src/scripts`, `src/static-data`, `src/config`, `src/i18n`, `src/styles`, `tests/project` or `tests/utils`. Use self-explanatory English names instead.
 
 - Identifiers, variables and functions are English and semantic.
 
@@ -69,21 +91,17 @@
 
 ## Copy and i18n
 
-- `page-spec.json` v2 is orchestration only: project, design reference, page/section identity, behaviors, project rules, libraries, integrations, SEO, routes, and 404. Visible copy lives in `prototype/copy.json` and is materialized into `src/static-data`; never hardcode, duplicate, or re-type user-facing strings in components, layouts, or tests.
-
-- The builder may read `prototype/**` as read-only evidence and may use its HTML, CSS and JavaScript as a starting reference for structure, spacing, grid, responsive behavior and assets. The delivered code must still be rewritten as Astro, Tailwind and TypeScript with product components; never import or serve prototype CSS/JS at runtime, copy visible text outside `src/static-data`, or reference `/prototype/...` in product code.
-
 - Single-locale copy lives in `src/static-data/site-content.ts`; multi-locale copy lives in `src/static-data/<locale>/site-content.ts`. Do not create `src/i18n/sections` or a `copyFromSpec` runtime layer. With Sanity enabled, a server-side resolver validates allowlisted Sanity values and falls back to the static-data copy. Components must never query Sanity directly.
 
-- Multi-locale routing lives in `src/i18n/{routing,locale,content}.ts`; single-locale projects have no `src/i18n`. Do not create `page-spec.ts`, per-locale copy modules, or a parallel copy registry; copy lives in `src/static-data`.
+- Multi-locale routing lives in `src/i18n/{routing,locale,content}.ts`; single-locale projects have no `src/i18n`. Do not create `page-spec.ts`, per-locale copy modules or a parallel copy registry; copy lives in `src/static-data`.
 
-- Single-locale projects have no `src/i18n`, no locale-prefixed routes, and no hreflang.
+- Single-locale projects have no `src/i18n`, no locale-prefixed routes and no hreflang.
 
 - Multi-locale projects use Astro native i18n for routing only: the default locale is unprefixed and others use `/pt-br/...`. Copy stays in `src/static-data/<locale>/site-content.ts`. Never duplicate both languages in the DOM or swap copy on the client.
 
 - Tests in `tests/project/` derive expected copy from `src/static-data` or test fixtures, never from literal strings or `page-spec.json`.
 
-- If a required copy key or field is missing, report it instead of inventing copy. Copy changes belong in `prototype/copy.json` and `src/static-data`; structure, routes, and SEO changes belong in `page-spec.json`. Sanity overrides only allowlisted fields when `integrations.sanity` is present.
+- If a required copy key or field is missing, report it instead of inventing copy. Copy changes belong in `prototype/copy.json` and `src/static-data`; structure, routes and SEO changes belong in `page-spec.json`. Sanity overrides only allowlisted fields when `integrations.sanity` is present.
 
 - `check:code-quality` excludes `src/static-data/site-content.ts` and `src/static-data/<locale>/site-content.ts` from copy-text rules (`px`, English identifiers, comment markers inside copy strings). Real code in `src/static-data/types.ts`, `pages.ts` and other product modules is still scanned.
 
@@ -91,13 +109,13 @@
 
 - Landing pages use `content.sections`. Institutional sites set `project.siteType` to `"institutional"` and define `content.pages`.
 
-- Each page has a unique `id`, a `path`, a `name`, its own `sections`, and optional page-level `seo`. Every page path must appear in `acceptance.routes`, and the set must include a page with path `/`.
+- Each page has a unique `id`, a `path`, a `name`, its own `sections` and optional page-level `seo`. Every page path must appear in `acceptance.routes`, and the set must include a page with path `/`.
 
 - Multi-page tasks are tagged `[page:<pageId>] [section:<sectionId>]`. Page-scoped components live under the page id (for example `src/components/about/hero/`). Copy keys are resolved from `src/static-data` and may be nested by page and section.
 
-- Sanity is opt-in: integration is allowed only when `integrations.sanity` is present in the PageSpec. Without it, do not add Sanity dependencies, imports, environment variables, schemas, or queries. When enabled, Sanity is an override layer for allowlisted copy and supporting images only; it must not control page structure, routes, SEO, layout, links, or technical settings.
+- Sanity is opt-in: integration is allowed only when `integrations.sanity` is present in the PageSpec. Without it, do not add Sanity dependencies, imports, environment variables, schemas or queries. When enabled, Sanity is an override layer for allowlisted copy and supporting images only; it must not control page structure, routes, SEO, layout, links or technical settings.
 
-- With Sanity enabled, add `@sanity/client` to `libraries.allowed`, install it in the worktree, and fetch content server-side through a shared resolver. Validate Sanity responses against the PageSpec allowlist and fall back to PageSpec defaults for missing or invalid values. Read credentials from environment variables only. Never commit tokens, expose them to the client, or query Sanity directly from components.
+- With Sanity enabled, add `@sanity/client` to `libraries.allowed`, install it in the worktree, and fetch content server-side through a shared resolver. Validate Sanity responses against the PageSpec allowlist and fall back to PageSpec defaults for missing or invalid values. Read credentials from environment variables only. Never commit tokens, expose them to the client or query Sanity directly from components.
 
 - Draft preview follows `docs/sanity-preview.md`. It is on-demand only: every public page stays prerendered, `output` stays `"static"`, and only the preview route sets `prerender = false`. The deployment host comes from `deployment.adapter`; never hardcode a host, adapter or platform API. `preview.mode` defaults to `"off"`. `/preview` and `/admin` render `noindex` and are never linked from production pages or listed in the sitemap. Pages read copy only through `resolveSiteContent({ preview })`. The Studio mints a short-lived secret, the enable route exchanges it for a cookie scoped to the preview path, and `SANITY_PREVIEW_SECRET` is a single-owner fallback only. Never add preview artifacts without `integrations.sanity`.
 
@@ -105,13 +123,13 @@
 
 - Every path listed in `acceptance.routes` must have a Playwright e2e test; institutional sites cannot rely on the home route only.
 
-## Task planning
+## Task planning and gates
 
 - Group tasks by vertical slice (hero, social proof, FAQ, form), not by layer.
 
 - Each task must be small enough to produce one reviewable PR.
 
-- Plan production work explicitly when the PageSpec requires it: locale routes, canonical/hreflang, Open Graph, JSON-LD, sitemap/robots, 404, manifest/icons, security headers, and cache.
+- Plan production work explicitly when the PageSpec requires it: locale routes, canonical/hreflang, Open Graph, JSON-LD, sitemap/robots, 404, manifest/icons, security headers and cache.
 
 - `astro-builder` implements UI, SEO assets/404 and e2e/visual test code. `architecture-reviewer`, `seo-auditor`, `qa-reviewer` and `cro-auditor` are read-only auditors that write only `.workflow/*-report.json`. Auditor tasks are `reportOnly`: they complete without a PR, and their reports are preserved under `data/artifacts/<runId>/.workflow`.
 
@@ -123,13 +141,13 @@
 
 ### SEO
 
-- `title`, `description`, `canonical`, and `robots` come from the PageSpec.
+- `title`, `description`, `canonical` and `robots` come from the PageSpec.
 
 - Emit reciprocal `hreflang` alternates on every indexable locale route.
 
 - Open Graph and Twitter cards use an absolute 1200x630 image (`/og.png`) and `summary_large_image`.
 
-- Publish structured data: `Person`, `WebSite`, and `ProfilePage`, derived from the PageSpec.
+- Publish structured data: `Person`, `WebSite` and `ProfilePage`, derived from the PageSpec.
 
 - `/sitemap.xml` includes every indexable locale URL with `xhtml:link` alternates.
 
@@ -139,7 +157,7 @@
 
 ### Assets
 
-- Keep `favicon.ico`, `favicon.svg`, `apple-touch-icon.png` (180x180), `icon-192.png`, `icon-512.png`, `site.webmanifest`, and `og.png` (1200x630).
+- Keep `favicon.ico`, `favicon.svg`, `apple-touch-icon.png` (180x180), `icon-192.png`, `icon-512.png`, `site.webmanifest` and `og.png` (1200x630).
 
 - `favicon.ico`, `favicon.svg` and `og.png` are provided manually and are never generated. Regenerate only the composed icons with `npm run generate:icons`; `npm run check:brand-assets` fails when any required asset is missing or has the wrong dimensions.
 
@@ -149,7 +167,7 @@
 
 ### Security and caching
 
-- Preserve `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `X-Frame-Options`.
+- Preserve `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options`.
 
 - CSP is generated by Astro `security.csp` with hashes for inline scripts/styles. Never add `'unsafe-inline'` to `script-src`.
 
@@ -159,37 +177,11 @@
 
 ### Deployment
 
-- DNS, host, HTTPS, and the `www` redirect are manual and happen after the projects/CTA work.
+- DNS, host, HTTPS and the `www` redirect are manual and happen after the projects/CTA work.
 
 - When deploying to a static host, move the locale redirect and security headers from middleware to the host configuration.
 
 - Keep `page-spec.json` (`project.baseUrl`, `seo.canonical`, `seo.ogImage`, `notFound`) as the deployment source of truth.
-
-### Production gates
-
-- `npm run lint`
-
-- `npm run typecheck`
-
-- `npm run build`
-
-- `npm run test:unit`
-
-- `npm run test:integration`
-
-- `npm run test:e2e` (includes `@visual`)
-
-- `npm run check:imports`
-
-- `npm run check:security`
-
-- `npm run check:brand-assets`
-
-- `npm run check:code-quality`
-
-- `npm run check:eject-ready`
-
-- `npm run format:check`
 
 ### Clean Astro output
 
@@ -201,6 +193,55 @@
 
 - `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and arbitrary values that duplicate a canonical utility or `@theme` token. It resolves class strings in `class`, `className`, `class:list`, `cn`, `clsx` and equivalent helpers, keeps variants and negatives, and reports non-canonical arbitrary values as warnings. Copy files (`src/static-data/site-content.ts` and localized equivalents) are excluded from these text checks.
 
+## Commands agents must run
+
+Production gates, in order:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test:unit
+npm run test:integration
+npm run test:e2e
+npm run check:imports
+npm run check:security
+npm run check:brand-assets
+npm run check:code-quality
+npm run check:eject-ready
+npm run format:check
+```
+
+Maintenance commands:
+
+| Command                                   | What it does                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run format`                          | Formats code, tests, docs and configs with Prettier.                                          |
+| `npm run generate:schema`                 | Regenerates `page-spec.schema.json` from the Zod schema.                                      |
+| `npm run generate:icons`                  | Composes `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from `public/favicon.svg`. |
+| `npm run design:verify`                   | Validates the prototype package.                                                              |
+| `npm run design:manifest`                 | Extracts a design manifest from a prototype page.                                             |
+| `npm run design:capture`                  | Captures prototype screenshots and manifests.                                                 |
+| `npm run check:integrations`              | Verifies that Sanity and preview artifacts only exist when declared.                          |
+| `npm run check:localization`              | Checks localized routes and copy.                                                             |
+| `npm run check:handoff`                   | Validates the task handoff report.                                                            |
+| `npm run check:ai-traces`                 | Checks AI trace artifacts.                                                                    |
+| `npm run suggest:tailwind -- "<classes>"` | Resolves a class string to canonical Tailwind utilities.                                      |
+| `npm run engine:status`                   | Shows the status of the latest runs.                                                          |
+| `npm run engine:list-runs`                | Lists stored workflow runs.                                                                   |
+| `npm run engine:finalize`                 | Runs the final gates before release.                                                          |
+| `npm run engine:eject:dry-run`            | Shows what the eject would remove or rewrite.                                                 |
+| `npm run engine:eject:confirm`            | Removes the workflow from the project.                                                        |
+| `npm run workflow:doctor`                 | Diagnoses workflow and environment problems.                                                  |
+| `npm run validate:skills`                 | Validates the installed skills.                                                               |
+| `npm run pilot:deterministic`             | Runs the deterministic pilot integration tests.                                               |
+| `npm run smoke:acp`                       | Smoke-tests the ACP agent connection.                                                         |
+| `npm run smoke:acp-mode`                  | Smoke-tests ACP mode selection.                                                               |
+| `npm run smoke:workflow`                  | Smoke-tests the workflow start path.                                                          |
+| `npm run smoke:worktree`                  | Smoke-tests worktree creation.                                                                |
+| `npm run smoke:worktree:orca`             | Smoke-tests the Orca worktree adapter.                                                        |
+| `npm run smoke:resume-workflow`           | Smoke-tests resuming a suspended run.                                                         |
+
 ## Test reliability
 
 - Navigate with Playwright `page.goto` and wait for `domcontentloaded`. Use `waitForFonts` or `waitForVisualStability` when typography or screenshots depend on fonts.
@@ -211,7 +252,7 @@
 
 ## Visual regression
 
-- Every new section must ship a Playwright visual snapshot in `tests/project/visual/<section>.spec.ts`, tagged `@visual`, covering desktop, tablet, and mobile.
+- Every new section must ship a Playwright visual snapshot in `tests/project/visual/<section>.spec.ts`, tagged `@visual`, covering desktop, tablet and mobile.
 
 - The visual gate also verifies every text extracted into the design manifest appears in the built section. Missing text fails even when the pixel diff is within tolerance; truncation is a warning unless `data-truncate-allowed` is set. Never remove visible text because a prototype screenshot crop hid it.
 
@@ -229,9 +270,9 @@ Load the `mastra` skill BEFORE any Mastra work. Never rely on cached knowledge â
 
 ## Rules
 
-- Register all agents, tools, workflows, and scorers in `src/mastra/index.ts`
+- Register all agents, tools, workflows and scorers in `src/mastra/index.ts`.
 
-- Use the `dev` and `build` scripts from `package.json` instead of running `mastra dev` / `mastra build` directly
+- Use the `dev` and `build` scripts from `package.json` instead of running `mastra dev` or `mastra build` directly.
 
 - Agent behavior lives in `.opencode/agents` and `.opencode/skills`; keep workflow prompts short and step-local instead of maintaining a second rules module.
 
