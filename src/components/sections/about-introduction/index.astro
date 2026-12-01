@@ -1,18 +1,52 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { AboutIntroductionCopy } from "../../../static-data/types";
+import IntroHeading from "./components/IntroHeading.astro";
+import StudioPlate from "./components/StudioPlate.astro";
+import {
+  formatEyebrow,
+  splitIntroHeadline,
+  studioPlateAlt,
+} from "./scripts/about-introduction-content";
 
 interface Props {
   readonly copy: AboutIntroductionCopy;
 }
 
 const { copy } = Astro.props;
+const eyebrow = formatEyebrow(copy.eyebrow);
+const heading = splitIntroHeadline(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]";
 ---
 
-<SectionPlaceholder
+<section
   id="about-introduction"
-  eyebrow={copy.eyebrow}
-  heading={copy.headline}
-  body={copy.body}
-  className="bg-surface"
-/>
+  data-section="about-introduction"
+  aria-labelledby="intro-title"
+  class="bg-surface pb-[clamp(3rem,6vw,5rem)]"
+>
+  <div class={containerClasses}>
+    <div class="flex min-h-[52svh] flex-col justify-center pt-24 pb-16 max-[56.25rem]:min-h-0 max-[56.25rem]:pt-22 max-md:pt-20 max-md:pb-12 min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[64.0625rem]:content-center min-[64.0625rem]:items-end min-[64.0625rem]:gap-x-[clamp(3rem,5.5vw,6rem)]">
+      <p
+        data-reveal
+        class="mb-[clamp(2rem,5vh,3.5rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase min-[64.0625rem]:col-span-full"
+      >
+        {eyebrow}
+      </p>
+
+      <IntroHeading heading={heading} />
+
+      <p
+        data-reveal
+        class="motion-stagger-2 mt-7 max-w-[40rem] text-[0.9375rem] leading-[1.6] text-body-ink min-[64.0625rem]:col-start-2 min-[64.0625rem]:mt-0 min-[64.0625rem]:max-w-none min-[64.0625rem]:pb-1.5"
+      >
+        {copy.body}
+      </p>
+    </div>
+  </div>
+
+  <StudioPlate alt={studioPlateAlt} />
+
+  <script src="./scripts/scroll-motion.ts"></script>
+</section>
