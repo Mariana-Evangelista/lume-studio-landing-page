@@ -1,8 +1,9 @@
-import { access, stat } from "node:fs/promises";
+import { access, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { GET } from "../src/pages/site.webmanifest";
+import { svgBackgroundColor } from "./generate-icons";
 
 type BrandIcon = {
   file: string;
@@ -28,6 +29,60 @@ async function exists(path: string): Promise<boolean> {
     () => true,
     () => false,
   );
+}
+
+type Rgba = [number, number, number, number];
+
+async function cornerPixel(path: string): Promise<Rgba> {
+  const { data } = await sharp(path)
+    .ensureAlpha()
+    .extract({ left: 0, top: 0, width: 1, height: 1 })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
+}
+
+async function colorPixel(color: string): Promise<Rgba> {
+  const data = await sharp({
+    create: { width: 1, height: 1, channels: 4, background: color },
+  })
+    .raw()
+    .toBuffer();
+
+  return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];
+}
+
+async function checkIconIdentity(
+  path: string,
+  icon: BrandIcon,
+  favicon: string,
+): Promise<string[]> {
+  if (!(await exists(path))) return [];
+
+  const expected = svgBackgroundColor(favicon);
+  const [red, green, blue, alpha] = await cornerPixel(path);
+
+  if (!expected) {
+    return alpha <= 1
+      ? []
+      : [
+          `public/${icon.file} adds a background that public/favicon.svg does not declare. Regenerate with npm run generate:icons.`,
+        ];
+  }
+
+  const [expectedRed, expectedGreen, expectedBlue, expectedAlpha] = await colorPixel(expected);
+  const matches =
+    Math.abs(red - expectedRed) <= 2 &&
+    Math.abs(green - expectedGreen) <= 2 &&
+    Math.abs(blue - expectedBlue) <= 2 &&
+    Math.abs(alpha - expectedAlpha) <= 2;
+
+  return matches
+    ? []
+    : [
+        `public/${icon.file} does not reuse the favicon background ${expected}. Regenerate with npm run generate:icons.`,
+      ];
 }
 
 async function checkPng(path: string, icon: BrandIcon): Promise<string[]> {
@@ -63,8 +118,13 @@ export async function checkBrandAssets(options: { publicDir?: string } = {}): Pr
     }
   }
 
+  const faviconPath = join(publicDir, "favicon.svg");
+  const favicon = (await exists(faviconPath)) ? await readFile(faviconPath, "utf8") : undefined;
+
   for (const icon of COMPOSED_ICONS) {
-    issues.push(...(await checkPng(join(publicDir, icon.file), icon)));
+    const iconPath = join(publicDir, icon.file);
+    issues.push(...(await checkPng(iconPath, icon)));
+    if (favicon) issues.push(...(await checkIconIdentity(iconPath, icon, favicon)));
   }
 
   const ogPath = join(publicDir, "og.png");

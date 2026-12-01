@@ -161,7 +161,9 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - Keep `favicon.ico`, `favicon.svg`, `apple-touch-icon.png` (180x180), `icon-192.png`, `icon-512.png`, `site.webmanifest` and `og.png` (1200x630).
 
-- `favicon.ico`, `favicon.svg` and `og.png` are provided manually and are never generated. Regenerate only the composed icons with `npm run generate:icons`; `npm run check:brand-assets` fails when any required asset is missing or has the wrong dimensions.
+- `favicon.ico`, `favicon.svg` and `og.png` are provided manually and are never generated. Regenerate only the composed icons with `npm run generate:icons`; `npm run check:brand-assets` fails when any required asset is missing, has the wrong dimensions, or introduces a background that the favicon does not declare.
+
+- Composed icons must follow the prototype identity exactly. Never recolor the favicon, never substitute `site.themeColor` or another brand color for its own background, and never add decorative elements. The generator reuses only a full-bleed background already present in `public/favicon.svg`, keeps the original glyph colors, and preserves contrast; when the favicon has no full-bleed background, the icon stays transparent.
 
 - `/site.webmanifest` is prerendered and reads its metadata from the PageSpec.
 
