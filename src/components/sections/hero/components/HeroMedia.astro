@@ -1,0 +1,60 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+export interface Props {
+  readonly poster: ImageMetadata;
+  readonly still: ImageMetadata;
+  readonly videoSrc: string;
+}
+
+const { poster, still, videoSrc } = Astro.props;
+
+const verticalShade =
+  "bg-[linear-gradient(180deg,rgba(23,19,16,0.08)_0%,rgba(23,19,16,0.03)_20%,rgba(23,19,16,0.28)_38%,rgba(23,19,16,0.62)_50%,rgba(23,19,16,0.82)_66%,rgba(23,19,16,0.9)_84%,rgba(23,19,16,0.94)_100%)]";
+const horizontalShade =
+  "bg-[linear-gradient(90deg,rgba(23,19,16,0.32)_0%,rgba(23,19,16,0.08)_58%,rgba(23,19,16,0)_100%)]";
+---
+
+<div
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 origin-[50%_42%] scale-[var(--hero-scale)] will-change-transform max-md:scale-100"
+>
+  <video
+    data-hero-video
+    class="absolute inset-0 h-full w-full object-cover object-[50%_42%]"
+    muted
+    loop
+    playsinline
+    preload="none"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    <source src={videoSrc} type="video/mp4" />
+  </video>
+
+  <Image
+    src={still}
+    alt=""
+    aria-hidden="true"
+    widths={[640, 1024, 1440]}
+    sizes="100vw"
+    loading="lazy"
+    class="absolute inset-0 z-10 h-full w-full object-cover object-[50%_42%] transition-opacity duration-500 group-data-[paused=false]:opacity-0"
+  />
+
+  <Image
+    src={poster}
+    alt=""
+    aria-hidden="true"
+    data-hero-poster="true"
+    widths={[640, 1024, 1440, 1920]}
+    sizes="100vw"
+    loading="eager"
+    fetchpriority="high"
+    class="absolute inset-0 z-15 h-full w-full object-cover object-[50%_42%] transition-opacity duration-500 group-data-[poster=hidden]:opacity-0"
+  />
+
+  <div aria-hidden="true" class:list={["absolute inset-0 z-20", verticalShade]}></div>
+  <div aria-hidden="true" class:list={["absolute inset-0 z-20", horizontalShade]}></div>
+</div>

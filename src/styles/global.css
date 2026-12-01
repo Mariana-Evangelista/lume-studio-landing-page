@@ -292,6 +292,18 @@
     animation: hero-in 0.9s var(--ease) both;
   }
 
+  .motion-hero-in-eyebrow {
+    animation: hero-in 0.9s var(--ease) 0.08s both;
+  }
+
+  .motion-hero-in-heading {
+    animation: hero-in 0.9s var(--ease) 0.28s both;
+  }
+
+  .motion-hero-in-action {
+    animation: hero-in 0.9s var(--ease) 0.44s both;
+  }
+
   .motion-drop-in {
     animation: drop-in 0.32s var(--ease) both;
   }
@@ -324,6 +336,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

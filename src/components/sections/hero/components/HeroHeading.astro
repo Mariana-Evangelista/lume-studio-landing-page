@@ -1,0 +1,20 @@
+---
+import type { HeroHeading } from "../scripts/hero-content";
+
+export interface Props {
+  readonly heading: HeroHeading;
+}
+
+const { heading } = Astro.props;
+
+const lineClasses =
+  "motion-hero-in-heading inline-block text-[2.5rem] leading-[0.86] tracking-[var(--hero-track)] whitespace-nowrap min-[27.25rem]:text-[5rem] min-[56.3125rem]:text-[6.25rem] min-[64.0625rem]:text-[7.5rem] xl:text-[8.75rem] max-md:leading-[0.92] max-md:whitespace-normal";
+---
+
+<h1
+  id="hero-title"
+  class="mt-3.5 flex flex-wrap items-start gap-x-[0.3em] font-display font-medium text-ink-on-deep text-[5rem] min-[48rem]:text-[clamp(2.875rem,9.2vw,8.375rem)]"
+>
+  <span class={lineClasses}>{heading.firstLine}</span>
+  <span class:list={[lineClasses, "mt-[0.3em]"]}>{heading.secondLine}</span>
+</h1>

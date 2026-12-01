@@ -1,25 +1,66 @@
 ---
+import presentationVideo from "../../../assets/hero/hero-presentation-video.mp4";
+import filmStill from "../../../assets/hero/film-still.png";
+import poster from "../../../assets/hero/fallback-poster.jpg";
 import CtaLink from "../../ui/CtaLink.astro";
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { HeroCopy } from "../../../static-data/types";
+import FilmControl from "./components/FilmControl.astro";
+import HeroHeading from "./components/HeroHeading.astro";
+import HeroMedia from "./components/HeroMedia.astro";
+import { resolveFilmControlLabel, splitHeroHeadline, toSentenceCase } from "./scripts/hero-content";
 
 interface Props {
   readonly copy: HeroCopy;
 }
 
 const { copy } = Astro.props;
+const eyebrow = toSentenceCase(copy.eyebrow);
+const heading = splitHeroHeadline(copy.headline);
+const filmControlLabel = resolveFilmControlLabel(copy);
+const filmDescription =
+  "The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class.";
 ---
 
-<SectionPlaceholder
+<section
   id="hero"
-  headingLevel="h1"
-  eyebrow={copy.eyebrow}
-  heading={copy.headline}
-  body={copy.supportLine}
-  tone="dark"
-  className="bg-surface-deep"
+  data-section="hero"
+  data-hero
+  data-poster="visible"
+  data-paused="false"
+  aria-labelledby="hero-title"
+  class="group relative isolate flex min-h-svh items-end overflow-hidden bg-surface-deep"
 >
-  <div class="mx-auto w-full max-w-3xl px-6 pb-16">
-    <CtaLink href={copy.cta.href} label={copy.cta.label} tone="inverse" size="lg" />
+  <HeroMedia poster={poster} still={filmStill} videoSrc={presentationVideo} />
+
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 top-0 z-20 h-40 bg-[linear-gradient(180deg,rgba(250,248,244,0.9)_0%,rgba(250,248,244,0.6)_40%,rgba(250,248,244,0.3)_60%,rgba(250,248,244,0.1)_80%,rgba(250,248,244,0)_100%)]"
+  ></div>
+
+  <div class="relative z-30 mx-auto flex w-[calc(100%-2.5rem)] max-w-[var(--container)] flex-col pt-26 pb-10 md:w-[calc(100%-3rem)] md:pt-33 md:pb-[clamp(2.25rem,6vh,4rem)] xl:w-[calc(100%-4.5rem)]">
+    <div class="mx-auto w-max max-w-full max-md:w-full">
+      <p class="motion-hero-in-eyebrow text-xs leading-[1.4] font-semibold tracking-[0.1em] text-[#f1e8dd]">
+        {eyebrow}
+      </p>
+
+      <HeroHeading heading={heading} />
+
+      <div class="mt-[clamp(1.75rem,4vh,2.75rem)] flex w-full flex-wrap items-center justify-between gap-x-9 gap-y-4 max-[27.1875rem]:flex-col max-[27.1875rem]:items-start max-[27.1875rem]:gap-4.5">
+        <CtaLink
+          href={copy.cta.href}
+          label={copy.cta.label}
+          variant="solid"
+          tone="inverse"
+          size="md"
+          class="motion-hero-in-action normal-case! focus-visible:outline-ink-on-deep"
+        />
+        <FilmControl label={filmControlLabel} />
+      </div>
+    </div>
   </div>
-</SectionPlaceholder>
+
+  <p class="sr-only">{filmDescription}</p>
+
+  <script src="./scripts/hero-video.ts"></script>
+  <script src="./scripts/hero-compression.ts"></script>
+</section>
