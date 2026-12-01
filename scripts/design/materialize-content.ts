@@ -1,5 +1,6 @@
 import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { normalizePageSpec, pageLocaleForPath } from "../../src/engine/normalizers/page-spec-v2";
 import type { FontAsset, PageSpecV2, PageV2 } from "../../src/engine/schemas";
 import { withNotFoundContent } from "../../src/engine/validators/not-found-content";
@@ -15,6 +16,7 @@ export type MaterializeOptions = {
   force?: boolean;
   dryRun?: boolean;
   fetchImpl?: FontFetch;
+  confirmOverwrite?: (conflicts: readonly string[]) => Promise<boolean> | boolean;
 };
 
 export type MaterializeResult =
@@ -519,15 +521,18 @@ export async function materializeContent(options: MaterializeOptions): Promise<M
       ).then((paths) => paths.filter((path): path is string => Boolean(path)));
 
   if (conflicts.length > 0) {
-    return {
-      success: false,
-      warnings,
-      errors: conflicts.map((path) => ({
-        path,
-        message: "File exists; pass --force to overwrite.",
-        code: "file_exists",
-      })),
-    };
+    const confirmed = options.confirmOverwrite ? await options.confirmOverwrite(conflicts) : false;
+    if (!confirmed) {
+      return {
+        success: false,
+        warnings,
+        errors: conflicts.map((path) => ({
+          path,
+          message: "File exists; overwrite declined.",
+          code: "file_exists",
+        })),
+      };
+    }
   }
 
   for (const file of files) {
@@ -558,26 +563,62 @@ function parseArgs(argv: string[]): MaterializeOptions & { specPath: string } {
   let specPath = "page-spec.json";
   let root = process.cwd();
   let prototypeRoot: string | undefined;
-  let force = false;
-  let dryRun = false;
 
   while (args.length > 0) {
     const arg = args.shift();
     if (arg === "--spec") specPath = args.shift() ?? specPath;
     else if (arg === "--root") root = args.shift() ?? root;
     else if (arg === "--prototype") prototypeRoot = args.shift();
-    else if (arg === "--force") force = true;
-    else if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--help" || arg === "-h") continue;
+    else {
+      throw new Error(`Unknown argument "${arg}". Run with --help to list the supported flags.`);
+    }
   }
 
-  return { specPath, root, prototypeRoot, force, dryRun, spec: {} };
+  return { specPath, root, prototypeRoot, spec: {} };
+}
+
+function materializeUsage(): string {
+  return [
+    "Usage: npm run content:materialize -- [options]",
+    "",
+    "Materializes copy, page definitions, site config, fonts and @font-face rules.",
+    "If a generated file already exists, the command asks before overwriting it.",
+    "",
+    "Options:",
+    "  --spec <file>       PageSpec path (default: page-spec.json)",
+    "  --root <dir>        Project root (default: current directory)",
+    "  --prototype <dir>   Prototype root (default: prototype)",
+    "  --help              Show this message",
+  ].join("\n");
+}
+
+async function confirmOverwrite(conflicts: readonly string[]): Promise<boolean> {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return false;
+
+  const readline = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const list = conflicts.map((path) => `  - ${path}`).join("\n");
+    const answer = await readline.question(
+      `These generated files already exist:\n${list}\nOverwrite them? (y/N) `,
+    );
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    readline.close();
+  }
 }
 
 async function main(): Promise<void> {
-  const { specPath, ...options } = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    console.warn(materializeUsage());
+    return;
+  }
+
+  const { specPath, ...options } = parseArgs(argv);
   const absoluteSpec = isAbsolute(specPath) ? specPath : join(process.cwd(), specPath);
   const spec = JSON.parse(await readFile(absoluteSpec, "utf8")) as unknown;
-  const result = await materializeContent({ ...options, spec });
+  const result = await materializeContent({ ...options, spec, confirmOverwrite });
 
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);
 

@@ -1,7 +1,7 @@
 import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { materializeContent } from "../../../../scripts/design/materialize-content";
 import multipage from "../../fixtures/page-spec-v2/valid-multipage-multilocale.json" with { type: "json" };
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
@@ -318,8 +318,8 @@ describe("materializeContent", () => {
     }
   });
 
-  it("refuses to overwrite files without force", async () => {
-    const root = await mkdtemp(join(tmpdir(), "materialize-force-"));
+  it("asks before overwriting existing files", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-confirm-"));
     try {
       await mkdir(join(root, "src/static-data"), { recursive: true });
       await writeFile(join(root, "src/static-data/site-content.ts"), "sentinel");
@@ -329,13 +329,32 @@ describe("materializeContent", () => {
       if (blocked.success) return;
       expect(blocked.errors.some((error) => error.code === "file_exists")).toBe(true);
 
-      const forced = await materializeContent({
+      const declined = vi.fn(async () => false);
+      const refused = await materializeContent({
         root,
         spec: single,
         prototypeRoot: PROTOTYPE,
-        force: true,
+        confirmOverwrite: declined,
       });
-      expect(forced.success).toBe(true);
+      expect(refused.success).toBe(false);
+      expect(declined).toHaveBeenCalledWith(
+        expect.arrayContaining(["src/static-data/site-content.ts"]),
+      );
+      expect(await readFile(join(root, "src/static-data/site-content.ts"), "utf8")).toBe(
+        "sentinel",
+      );
+
+      const accepted = vi.fn(async () => true);
+      const overwritten = await materializeContent({
+        root,
+        spec: single,
+        prototypeRoot: PROTOTYPE,
+        confirmOverwrite: accepted,
+      });
+      expect(overwritten.success).toBe(true);
+      expect(accepted).toHaveBeenCalledWith(
+        expect.arrayContaining(["src/static-data/site-content.ts"]),
+      );
       expect(await readFile(join(root, "src/static-data/site-content.ts"), "utf8")).not.toBe(
         "sentinel",
       );

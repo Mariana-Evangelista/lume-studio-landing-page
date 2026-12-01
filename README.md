@@ -114,17 +114,17 @@ The resume command fast-forwards the base branch, marks the task as done and sta
 
 ### Project setup
 
-| Command                       | What it does                                                              |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `npm install`                 | Installs dependencies.                                                    |
-| `npm run dev`                 | Starts the local Astro development server.                                |
-| `npm run build`               | Builds the production output.                                             |
-| `npm run preview`             | Serves the production build locally.                                      |
-| `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.  |
-| `npm run design:verify`       | Validates the prototype package and reports every problem.                |
-| `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules. |
-| `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`.                         |
-| `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid.                  |
+| Command                       | What it does                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm install`                 | Installs dependencies.                                                                                                      |
+| `npm run dev`                 | Starts the local Astro development server.                                                                                  |
+| `npm run build`               | Builds the production output.                                                                                               |
+| `npm run preview`             | Serves the production build locally.                                                                                        |
+| `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.                                                    |
+| `npm run design:verify`       | Validates the prototype package and reports every problem.                                                                  |
+| `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules; asks before overwriting existing generated files. |
+| `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`.                                                                           |
+| `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid.                                                                    |
 
 ### Engine
 
