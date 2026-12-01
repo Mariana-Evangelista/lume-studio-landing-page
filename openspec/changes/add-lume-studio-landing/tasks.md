@@ -117,7 +117,7 @@
 
 ## 5. [index] Section: about-classes
 
-- [ ] 05-about-classes [page:index] [section:about-classes] Build the about-classes section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 05-about-classes [page:index] [section:about-classes] Build the about-classes section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/about-classes/**, src/assets/about-classes/**, tests/project/visual/about-classes.spec.ts, tests/project/visual/about-classes.spec.ts-snapshots/**, src/styles/global.css
 
