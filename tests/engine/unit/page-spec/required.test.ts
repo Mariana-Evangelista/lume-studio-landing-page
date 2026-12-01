@@ -80,4 +80,15 @@ describe("missingRequiredFacts", () => {
       "integrations.sanity.dataset — missing from ## Integrations",
     ]);
   });
+
+  it("reads Sanity project and dataset from the environment when rules omit them", () => {
+    const rules = [VALID_RULES, "", "## Deployment", "", "- sanity integration: true"].join("\n");
+
+    expect(
+      missingRequiredFacts(rules, prototype(), {
+        SANITY_PROJECT_ID: "8f2k1c9a",
+        SANITY_DATASET: "production",
+      }),
+    ).toEqual([]);
+  });
 });

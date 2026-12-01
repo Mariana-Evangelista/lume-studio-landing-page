@@ -11,7 +11,7 @@ describe("page-spec generator arguments", () => {
     expect(parsePageSpecArgs([])).toEqual(DEFAULT_PAGE_SPEC_OPTIONS);
   });
 
-  it("parses paths, inline values and boolean flags", () => {
+  it("parses paths and inline values", () => {
     expect(
       parsePageSpecArgs([
         "--prototype",
@@ -19,28 +19,22 @@ describe("page-spec generator arguments", () => {
         "--rules=briefs/acme.md",
         "--out",
         "spec/page-spec.json",
-        "--force",
-        "--dry-run",
       ]),
     ).toEqual({
       prototypeRoot: "design",
       rulesPath: "briefs/acme.md",
       outputPath: "spec/page-spec.json",
-      force: true,
-      dryRun: true,
     });
   });
 
   it("rejects unknown flags", () => {
     expect(() => parsePageSpecArgs(["--unknown"])).toThrow(PageSpecGeneratorError);
+    expect(() => parsePageSpecArgs(["--force"])).toThrow(/Unknown argument/);
+    expect(() => parsePageSpecArgs(["--dry-run"])).toThrow(/Unknown argument/);
   });
 
   it("rejects a value flag without a value", () => {
     expect(() => parsePageSpecArgs(["--rules"])).toThrow(/requires a value/);
-  });
-
-  it("rejects values on boolean flags", () => {
-    expect(() => parsePageSpecArgs(["--force=true"])).toThrow(/does not take a value/);
   });
 
   it("detects help requests", () => {

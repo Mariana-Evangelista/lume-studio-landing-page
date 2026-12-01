@@ -88,6 +88,20 @@ describe("parseRulesFacts", () => {
     expect(parseRulesFacts("# ACME\n\n- id: acme")).toEqual({});
   });
 
+  it("falls back to Sanity environment values when rules enable the integration", () => {
+    const facts = parseRulesFacts(RULES, {
+      SANITY_PROJECT_ID: "8f2k1c9a",
+      SANITY_DATASET: "production",
+      SANITY_STUDIO_URL: "https://acme.sanity.studio",
+    });
+
+    expect(facts.integrations?.sanity).toEqual({
+      projectId: "8f2k1c9a",
+      dataset: "production",
+      studioUrl: "https://acme.sanity.studio",
+    });
+  });
+
   it("reads rules, pages, integrations, behaviors and required selectors", () => {
     const rules = [
       "## Project",
@@ -195,6 +209,22 @@ describe("applyRulesFacts", () => {
       maxRepairAttempts: 3,
     });
     expect(input.project.id).toBe("acme-saas");
+  });
+
+  it("applies Sanity facts read from the environment", () => {
+    const result = applyRulesFacts(
+      spec(),
+      parseRulesFacts(RULES, {
+        SANITY_PROJECT_ID: "8f2k1c9a",
+        SANITY_DATASET: "production",
+      }),
+    );
+
+    expect(result.integrations?.sanity).toMatchObject({
+      projectId: "8f2k1c9a",
+      dataset: "production",
+      apiVersion: "2026-01-01",
+    });
   });
 
   it("adds Sanity defaults and removes Sanity when rules disable the integration", () => {

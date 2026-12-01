@@ -7,7 +7,7 @@ import { PageSpecGeneratorError } from "./errors";
 import { collectPrototypePackage, readRulesFile } from "./inputs";
 import type { PageSpecGeneratorOptions } from "./options";
 import { parseGeneratorResponse, serializePageSpec, validateGeneratedPageSpec } from "./output";
-import { applyRulesFacts, parseRulesFacts } from "./facts";
+import { applyRulesFacts, parseRulesFacts, type RulesEnv } from "./facts";
 import { buildPageSpecPrompt } from "./prompt";
 import { completeGeneratedPageSpec } from "./reconcile";
 import { missingRequiredFacts } from "./required";
@@ -18,7 +18,9 @@ export type PageSpecGenerationRequest = (prompt: string) => Promise<string>;
 export type PageSpecGenerationOptions = PageSpecGeneratorOptions & {
   requestSpec: PageSpecGenerationRequest;
   cwd?: string;
+  env?: RulesEnv;
   fetchImpl?: FontFetch;
+  confirmOverwrite?: (outputLabel: string) => Promise<boolean> | boolean;
 };
 
 export type PageSpecGenerationResult = {
@@ -41,14 +43,14 @@ export async function runPageSpecGeneration(
   const warnings: string[] = [];
 
   if (existsSync(outputPath)) {
-    if (!options.force && !options.dryRun) {
+    const confirmed = options.confirmOverwrite
+      ? await options.confirmOverwrite(outputLabel)
+      : false;
+    if (!confirmed) {
       throw new PageSpecGeneratorError(
         "output_exists",
-        `${outputLabel} already exists. Re-run with --force to overwrite it.`,
+        `${outputLabel} already exists and was not overwritten.`,
       );
-    }
-    if (!options.force) {
-      warnings.push(`${outputLabel} already exists; --dry-run does not overwrite it.`);
     }
   }
 
@@ -82,7 +84,8 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const missingFacts = missingRequiredFacts(rules, prototype);
+  const factsEnv = options.env ?? process.env;
+  const missingFacts = missingRequiredFacts(rules, prototype, factsEnv);
   if (missingFacts.length > 0) {
     throw new PageSpecGeneratorError(
       "missing_fields",
@@ -91,7 +94,12 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const prompt = buildPageSpecPrompt({ rules, prototype });
+  const ruleFacts = parseRulesFacts(rules, factsEnv);
+  const prompt = buildPageSpecPrompt({
+    rules,
+    prototype,
+    resolvedIntegrations: ruleFacts.integrations,
+  });
   const response = await options.requestSpec(prompt);
   const parsed = parseGeneratorResponse(response);
 
@@ -103,7 +111,7 @@ export async function runPageSpecGeneration(
     );
   }
 
-  const deterministicSpec = applyRulesFacts(parsed.data, parseRulesFacts(rules));
+  const deterministicSpec = applyRulesFacts(parsed.data, ruleFacts);
   const completed = completeGeneratedPageSpec(
     deterministicSpec,
     prototype,
@@ -143,10 +151,6 @@ export async function runPageSpecGeneration(
   }
 
   const json = serializePageSpec(completedSpec.data);
-
-  if (options.dryRun) {
-    return { outputPath, json, warnings, written: false };
-  }
 
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, json, "utf8");

@@ -4,27 +4,18 @@ export type PageSpecGeneratorOptions = {
   prototypeRoot: string;
   rulesPath: string;
   outputPath: string;
-  force: boolean;
-  dryRun: boolean;
 };
 
 export const DEFAULT_PAGE_SPEC_OPTIONS: PageSpecGeneratorOptions = {
   prototypeRoot: "prototype",
   rulesPath: "rules.md",
   outputPath: "page-spec.json",
-  force: false,
-  dryRun: false,
 };
 
 const VALUE_FLAGS: Record<string, "prototypeRoot" | "rulesPath" | "outputPath"> = {
   "--prototype": "prototypeRoot",
   "--rules": "rulesPath",
   "--out": "outputPath",
-};
-
-const BOOLEAN_FLAGS: Record<string, "force" | "dryRun"> = {
-  "--force": "force",
-  "--dry-run": "dryRun",
 };
 
 export function isHelpRequest(argv: readonly string[]): boolean {
@@ -56,19 +47,6 @@ export function parsePageSpecArgs(
     }
 
     const { name, value } = splitFlag(argument);
-    const booleanKey = BOOLEAN_FLAGS[name];
-
-    if (booleanKey) {
-      if (value !== undefined) {
-        throw new PageSpecGeneratorError(
-          "invalid_arguments",
-          `Flag "${name}" does not take a value.`,
-        );
-      }
-      options[booleanKey] = true;
-      continue;
-    }
-
     const key = VALUE_FLAGS[name];
 
     if (!key) {
@@ -79,11 +57,12 @@ export function parsePageSpecArgs(
     }
 
     const resolvedValue = value ?? argv[index + 1];
-    if (resolvedValue === undefined || resolvedValue.length === 0 || resolvedValue.startsWith("--")) {
-      throw new PageSpecGeneratorError(
-        "invalid_arguments",
-        `Flag "${name}" requires a value.`,
-      );
+    if (
+      resolvedValue === undefined ||
+      resolvedValue.length === 0 ||
+      resolvedValue.startsWith("--")
+    ) {
+      throw new PageSpecGeneratorError("invalid_arguments", `Flag "${name}" requires a value.`);
     }
 
     options[key] = resolvedValue;
@@ -101,17 +80,16 @@ export function pageSpecGeneratorUsage(): string {
     "",
     "Generates page-spec.json from rules.md and the prototype package.",
     "The command validates the result before writing anything.",
+    "When page-spec.json already exists, it asks before overwriting.",
     "",
     "Options:",
     "  --prototype <dir>  Prototype root (default: prototype)",
     "  --rules <file>     Rules file with the project facts (default: rules.md)",
     "  --out <file>       Output path (default: page-spec.json)",
-    "  --force            Overwrite an existing output file",
-    "  --dry-run          Print the validated JSON without writing",
     "  --help             Show this message",
     "",
     "Examples:",
-    "  npm run page-spec:generate -- --dry-run",
+    "  npm run page-spec:generate",
     "  npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json",
   ].join("\n");
 }

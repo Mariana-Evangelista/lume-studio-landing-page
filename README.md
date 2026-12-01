@@ -71,11 +71,10 @@ The template does not ship a `prototype/` folder. See [Prototype contract](docs/
 2. Generate the PageSpec:
 
    ```bash
-   npm run page-spec:generate -- --dry-run
-   npm run page-spec:generate -- --force
+   npm run page-spec:generate
    ```
 
-   If npm consumes the flag, run `npx tsx scripts/page-spec/generate.ts --force`.
+   If `page-spec.json` already exists, the command asks before overwriting it.
 
 3. Materialize copy, pages, config, fonts and CSS tokens:
 
@@ -115,18 +114,17 @@ The resume command fast-forwards the base branch, marks the task as done and sta
 
 ### Project setup
 
-| Command                                   | What it does                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------- |
-| `npm install`                             | Installs dependencies.                                                    |
-| `npm run dev`                             | Starts the local Astro development server.                                |
-| `npm run build`                           | Builds the production output.                                             |
-| `npm run preview`                         | Serves the production build locally.                                      |
-| `npm run page-spec:generate -- --dry-run` | Validates the generated PageSpec without writing it.                      |
-| `npm run page-spec:generate -- --force`   | Generates and writes `page-spec.json`.                                    |
-| `npm run design:verify`                   | Validates the prototype package and reports every problem.                |
-| `npm run content:materialize`             | Writes copy, page definitions, site config, fonts and `@font-face` rules. |
-| `npm run generate:icons`                  | Composes the app icons from `public/favicon.svg`.                         |
-| `npm run check:brand-assets`              | Fails when a required brand asset is missing or invalid.                  |
+| Command                       | What it does                                                              |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `npm install`                 | Installs dependencies.                                                    |
+| `npm run dev`                 | Starts the local Astro development server.                                |
+| `npm run build`               | Builds the production output.                                             |
+| `npm run preview`             | Serves the production build locally.                                      |
+| `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.  |
+| `npm run design:verify`       | Validates the prototype package and reports every problem.                |
+| `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules. |
+| `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`.                         |
+| `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid.                  |
 
 ### Engine
 

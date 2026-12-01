@@ -1,5 +1,5 @@
 import type { PrototypePackageInput } from "./inputs";
-import { parseRulesFacts } from "./facts";
+import { parseRulesFacts, type RulesEnv } from "./facts";
 import { parseRulesList } from "./rules";
 
 function hasSection(rules: string, heading: string): boolean {
@@ -23,8 +23,12 @@ function prototypePaths(prototype: PrototypePackageInput): Set<string> {
   return new Set(prototype.pages.map((page) => page.path.replaceAll("\\", "/")));
 }
 
-export function missingRequiredFacts(rules: string, prototype: PrototypePackageInput): string[] {
-  const facts = parseRulesFacts(rules);
+export function missingRequiredFacts(
+  rules: string,
+  prototype: PrototypePackageInput,
+  env: RulesEnv = {},
+): string[] {
+  const facts = parseRulesFacts(rules, env);
   const rulesList = parseRulesList(rules);
   const missing = new Set<string>();
   const add = (field: string, section: string): void => {

@@ -30,6 +30,21 @@ describe("PageSpec prompt", () => {
     expect(prompt).toContain("copyKey");
   });
 
+  it("includes environment-resolved Sanity facts", async () => {
+    const prototype = await collectPrototypePackage(SINGLE_PAGE_ROOT);
+    const prompt = buildPageSpecPrompt({
+      rules: "## Deployment\n\n- sanity integration: true",
+      prototype,
+      resolvedIntegrations: {
+        sanity: { projectId: "8f2k1c9a", dataset: "production" },
+      },
+    });
+
+    expect(prompt).toContain("## Resolved integration facts");
+    expect(prompt).toContain("- sanity projectId: 8f2k1c9a");
+    expect(prompt).toContain("- sanity dataset: production");
+  });
+
   it("lists copy leaf keys without dumping copy values as JSON", async () => {
     const prototype = await collectPrototypePackage(MULTIPAGE_ROOT);
     const prompt = buildPageSpecPrompt({ rules: "rules", prototype });

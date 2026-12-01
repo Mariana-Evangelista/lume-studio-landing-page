@@ -36,6 +36,8 @@ export type IntegrationFacts = {
   sanity?: SanityFacts;
 };
 
+export type RulesEnv = Readonly<Record<string, string | undefined>>;
+
 export type RulesFacts = {
   project?: ProjectFacts;
   routes?: string[];
@@ -233,16 +235,19 @@ function pageFacts(block: string | undefined): PageFacts[] | undefined {
   return pages.length > 0 ? pages : undefined;
 }
 
-function integrationsFacts(block: string | undefined): IntegrationFacts | undefined {
+function integrationsFacts(
+  block: string | undefined,
+  env: RulesEnv = {},
+): IntegrationFacts | undefined {
   const values = fields(block);
+  const projectId = values["sanity projectid"] ?? env.SANITY_PROJECT_ID;
+  const dataset = values["sanity dataset"] ?? env.SANITY_DATASET;
+  const studioUrl = values["sanity studiourl"] ?? env.SANITY_STUDIO_URL;
   const sanity: SanityFacts = {};
 
-  for (const [key, value] of Object.entries(values)) {
-    const field = key.replace(/^sanity\s+/, "");
-    if (field === "projectid") sanity.projectId = value;
-    if (field === "dataset") sanity.dataset = value;
-    if (field === "studiourl") sanity.studioUrl = value;
-  }
+  if (projectId) sanity.projectId = projectId;
+  if (dataset) sanity.dataset = dataset;
+  if (studioUrl) sanity.studioUrl = studioUrl;
 
   return Object.keys(sanity).length > 0 ? { sanity } : undefined;
 }
@@ -385,7 +390,7 @@ function withLocaleFacts(
   return merged;
 }
 
-export function parseRulesFacts(rules: string): RulesFacts {
+export function parseRulesFacts(rules: string, env: RulesEnv = {}): RulesFacts {
   const sectionRoutes = routes(sectionText(rules, "Routes"));
   const acceptance = acceptanceFacts(sectionText(rules, "Acceptance"));
   const project = withLocaleFacts(
@@ -393,16 +398,19 @@ export function parseRulesFacts(rules: string): RulesFacts {
     sectionText(rules, "Locales"),
   );
   const rulesList = parseRulesList(rules);
+  const deployment = deploymentFacts(sectionText(rules, "Deployment"));
+  const integrationBlock = sectionText(rules, "Integrations");
+  const useEnv = deployment?.sanityIntegration === true || Boolean(integrationBlock?.trim());
   const facts: RulesFacts = {
     project,
     routes: sectionRoutes.length > 0 ? sectionRoutes : acceptance?.routes,
     pages: pageFacts(sectionText(rules, "Pages")),
     rules: rulesList.present ? rulesList.rules : undefined,
     seo: seoFacts(sectionText(rules, "SEO")),
-    integrations: integrationsFacts(sectionText(rules, "Integrations")),
+    integrations: integrationsFacts(integrationBlock, useEnv ? env : {}),
     behaviors: behaviorFacts(sectionText(rules, "Behaviors")),
     libraries: librariesFacts(sectionText(rules, "Libraries")),
-    deployment: deploymentFacts(sectionText(rules, "Deployment")),
+    deployment,
     acceptance,
   };
 

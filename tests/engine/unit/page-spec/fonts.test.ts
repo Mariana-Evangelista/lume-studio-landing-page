@@ -160,8 +160,6 @@ describe("page-spec font evidence", () => {
         prototypeRoot: root,
         rulesPath: join(target, "rules.md"),
         outputPath: join(target, "page-spec.json"),
-        force: false,
-        dryRun: false,
         cwd: target,
         requestSpec: vi.fn(async () => JSON.stringify(single)),
       });
@@ -182,8 +180,6 @@ describe("page-spec font evidence", () => {
       prototypeRoot: FONT_PROTOTYPE,
       rulesPath: join(root, "rules.md"),
       outputPath: join(root, "page-spec.json"),
-      force: false,
-      dryRun: false,
       cwd: root,
       requestSpec: vi.fn(async () => JSON.stringify(single)),
     });
@@ -333,8 +329,6 @@ describe("remote Google Fonts", () => {
       prototypeRoot,
       rulesPath: join(root, "rules.md"),
       outputPath: join(root, "page-spec.json"),
-      force: false,
-      dryRun: false,
       cwd: root,
       fetchImpl: fontFetch(),
       requestSpec: vi.fn(async () => JSON.stringify(single)),
@@ -368,8 +362,6 @@ describe("remote Google Fonts", () => {
         prototypeRoot,
         rulesPath: join(root, "rules.md"),
         outputPath: join(root, "page-spec.json"),
-        force: false,
-        dryRun: false,
         cwd: root,
         fetchImpl: vi.fn(async () => {
           throw new Error("network unavailable");

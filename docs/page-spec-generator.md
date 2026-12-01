@@ -18,9 +18,8 @@ It is optional and independent from the build workflow:
 ## Usage
 
 ```bash
-npm run page-spec:generate -- --dry-run
 npm run page-spec:generate
-npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json --force
+npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json
 ```
 
 | Flag                | Default          | Meaning                                              |
@@ -28,28 +27,28 @@ npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json --forc
 | `--prototype <dir>` | `prototype`      | Prototype root to validate and read.                 |
 | `--rules <file>`    | `rules.md`       | Brief with every project fact the generator may use. |
 | `--out <file>`      | `page-spec.json` | Output path.                                         |
-| `--force`           | off              | Overwrite an existing output file.                   |
-| `--dry-run`         | off              | Print the validated JSON and write nothing.          |
 | `--help`            | off              | Print usage.                                         |
+
+When the output already exists, the command asks before overwriting it. There is no separate force flag.
 
 The command:
 
 1. Fails clearly when `rules.md` or the prototype package is missing.
 2. Validates the prototype package with the same root-layout validator used by `design:verify`, then inspects `@font-face`, font binaries and Google Fonts links. Local font files must exist; remote Google Fonts CSS and woff2 files are downloaded and verified during generation. A missing local file or failed download fails the command before any output is written.
 3. Collects the HTML pages in deterministic order (`index.html` first), `copy.json`, `screenshots/`, the optional `design-report.json` and normalized font families/files.
-4. Validates that every mandatory fact is present in `rules.md` or the prototype before calling the agent. Missing facts are reported together and nothing is written.
-5. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, the page list, copy leaf keys and the design-report summary.
+4. Validates that every mandatory fact is present in `rules.md`, the prototype or the environment before calling the agent. When `## Deployment` enables Sanity and `## Integrations` omits the project or dataset, `SANITY_PROJECT_ID` and `SANITY_DATASET` from `.env` fill those facts. Missing facts are reported together and nothing is written.
+5. Builds a strict prompt with the PageSpec v2 JSON Schema, `rules.md`, resolved Sanity facts, the page list, copy leaf keys and the design-report summary.
 6. Calls the `page-spec-generator` agent through the ACP workflow adapter.
-7. Parses only JSON, then applies deterministic facts from `rules.md`: project, locales, routes, pages, rules, SEO, integrations, behaviors, libraries, deployment and acceptance.
+7. Parses only JSON, then applies deterministic facts from `rules.md` and the environment: project, locales, routes, pages, rules, SEO, integrations, behaviors, libraries, deployment and acceptance.
 8. Reconciles prototype and rules sections against visible copy, adds standard behaviors for known prototype data attributes, normalizes the home page id to `index` and reindexes sections to `0..N-1`.
 9. Validates with `PageSpecV2Schema`, `validatePageSpecV2` and `validateSpecContent`.
 10. Writes `page-spec.json` only after validation. Invalid output is reported and never written.
 
-`--dry-run` still runs the agent and validation; it only skips the write.
+The command writes only after validation. If the output already exists, it asks for confirmation in an interactive terminal; declining or running without a TTY leaves the file untouched.
 
 ## rules.md format
 
-`rules.md` is a plain Markdown brief. The generator may use only the facts written there; anything absent must be reported back as a missing field. Keep it explicit and machine-readable.
+`rules.md` is a plain Markdown brief. The generator uses the facts written there, plus `SANITY_PROJECT_ID`, `SANITY_DATASET` and `SANITY_STUDIO_URL` from `.env` when Sanity is enabled and the `## Integrations` field is absent. Anything else absent must be reported back as a missing field. Keep it explicit and machine-readable.
 
 `## Rules` is optional. When present, every bullet, table row with a `rule` column or non-empty paragraph becomes a string in the top-level `rules` array. Every task brief receives those strings as mandatory project rules. An empty `## Rules` section fails generation; an absent section does not.
 
@@ -221,21 +220,21 @@ A copy-paste starting point lives in [`../rules.example.md`](../rules.example.md
 - The command validates shape with `PageSpecV2Schema` and semantics with `validatePageSpecV2`: duplicate ids, paths and routes, page paths missing from `acceptance.routes`, locale prefixes and coverage, library overlap, Sanity pairing, and missing prototype sources.
 - The normalized, defaulted document is what gets written.
 - Page ids use the canonical `index` for the home page; section order is always `0..N-1`.
-- Project, locale, route, page, rule, SEO, integration, behavior, library, deployment and acceptance facts stated in `rules.md` override the agent response. Section type, order and source come from the `## Sections` table and the matching prototype page.
+- Project, locale, route, page, rule, SEO, integration, behavior, library, deployment and acceptance facts stated in `rules.md` override the agent response. Missing Sanity project and dataset values fall back to the environment when the integration is enabled. Section type, order and source come from the `## Sections` table and the matching prototype page.
 - The top-level `rules` array is always the exact `## Rules` list. The command ignores rule strings invented by the agent.
 - After generation, the command reconciles prototype sections and `rules.md` sections against `prototype/copy.json`. Sections with visible copy are added or repaired; sections without visible copy are omitted with a warning. Prototype sections without visible copy fail the command. Inline `copy` on a section is ignored; only visible `copyKey` values are written.
 - `designReference.fonts` records the families observed in the prototype. Local font files are copied to `public/fonts` by `npm run content:materialize`, which also writes the matching `@font-face` rules into `src/styles/global.css`. Remote Google Fonts are downloaded to `public/fonts/<family>/...` and `.workflow/fonts-cache/<family>/...` during generation, then rewritten to local paths so generated CSS never depends on a remote stylesheet.
 - Known prototype signals are converted to standard behaviors: `[data-faq-btn]`, `[data-drop-toggle]`, `[data-menu-btn]`, `[data-video-ctrl]` and `[data-hero-video]`. URLs in `rules.md` described as opening in a new tab also become standard behaviors. Custom behaviors remain agent-authored.
 - The command adds `notFound` from `DEFAULT_NOT_FOUND_COPY` (merged with `rules.md` and any existing value) when `src/pages/404.astro` exists. The materializer writes that copy into `site-content`, so the 404 page works without builder edits.
 - Copy values are never added to the PageSpec. Sections reference `copyKey` only.
-- Existing files are refused without `--force`.
+- Existing files are overwritten only after an explicit interactive confirmation.
 
 Exit codes:
 
-| Code | Cause                                                                                                                                                                                   |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | File written, or dry-run printed a valid document.                                                                                                                                      |
-| `1`  | Missing rules or prototype, invalid prototype, missing font evidence, failed remote font download, existing output without `--force`, invalid JSON, missing facts, or invalid PageSpec. |
+| Code | Cause                                                                                                                                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | File written.                                                                                                                                                                       |
+| `1`  | Missing rules or prototype, invalid prototype, missing font evidence, failed remote font download, existing output not confirmed, invalid JSON, missing facts, or invalid PageSpec. |
 
 Error output lists every detail, for example:
 
@@ -260,6 +259,6 @@ PageSpec v2 is the current contract. Existing v1 documents are normalized at the
 
 - `rules.md was not found`: create the brief; the generator never starts without it.
 - `Prototype package ... does not match the root layout`: run `npm run design:verify` for the full list.
-- `already exists`: inspect the diff, then re-run with `--force` or choose another `--out`.
+- `already exists`: inspect the diff, then re-run and confirm the overwrite or choose another `--out`.
 - `missing required information`: add the listed facts to `rules.md`; do not relax the schema.
-- `does not match the PageSpec v2 schema`: the agent returned an unsupported field or value. Re-run with `--dry-run` and a shorter `rules.md`.
+- `does not match the PageSpec v2 schema`: the agent returned an unsupported field or value. Delete the output and re-run with a shorter `rules.md`, then inspect the generated document.

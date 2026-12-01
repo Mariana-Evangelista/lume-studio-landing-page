@@ -9,6 +9,13 @@ import {
 export type PageSpecPromptInput = {
   rules: string;
   prototype: PrototypePackageInput;
+  resolvedIntegrations?: {
+    sanity?: {
+      projectId?: string;
+      dataset?: string;
+      studioUrl?: string;
+    };
+  };
 };
 
 const REPORT_SUMMARY_KEYS = [
@@ -72,8 +79,8 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     "",
     "## Output contract",
     "",
-    "- Return a PageSpec v2 document only when rules.md states every required fact.",
-    '- If any required fact is absent from rules.md, return {"missing": ["<fact> is required in rules.md under <section>", ...]} instead of a PageSpec. Never guess.',
+    "- Return a PageSpec v2 document only when rules.md and the resolved integration facts below state every required fact.",
+    '- If any required fact is absent from those sources, return {"missing": ["<fact> is required in rules.md under <section>", ...]} instead of a PageSpec. Never guess.',
     "- Required facts: project id, name, siteType, baseUrl, default locale and locales; every route; every page id, path, name and source for institutional sites; every section id, type, order and copy key; SEO title, description and canonical; libraries.allowed; deployment mode; acceptance routes.",
     "- When rules.md contains ## Rules, return every rule as a string in the top-level rules array. Omit rules when the section is absent.",
     "- Never invent copy, copy keys, routes, SEO text, locales, integrations, behaviors, analytics events or viewport sizes. Only use facts stated in rules.md or evidenced by the prototype structure.",
@@ -95,6 +102,24 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     rules,
     "```",
     "",
+    ...(input.resolvedIntegrations?.sanity
+      ? [
+          "## Resolved integration facts",
+          "",
+          "These resolved values are authoritative for integrations.sanity:",
+          "",
+          ...(input.resolvedIntegrations.sanity.projectId
+            ? [`- sanity projectId: ${input.resolvedIntegrations.sanity.projectId}`]
+            : []),
+          ...(input.resolvedIntegrations.sanity.dataset
+            ? [`- sanity dataset: ${input.resolvedIntegrations.sanity.dataset}`]
+            : []),
+          ...(input.resolvedIntegrations.sanity.studioUrl
+            ? [`- sanity studioUrl: ${input.resolvedIntegrations.sanity.studioUrl}`]
+            : []),
+          "",
+        ]
+      : []),
     "## Prototype package",
     "",
     "The prototype is evidence for structure only. Do not copy markup into the PageSpec.",
@@ -131,7 +156,7 @@ export function buildPageSpecPrompt(input: PageSpecPromptInput): string {
     "- Every content section needs a copyKey that exists in the copy key list above.",
     "- acceptance.routes must contain every page path exactly once, start with a slash, and leave the default locale unprefixed.",
     "- Include notFound copy when rules.md localizes the 404 page. Otherwise omit it; the command supplies the template default when src/pages/404.astro exists.",
-    "- Include integrations.sanity only when rules.md declares Sanity; then libraries.allowed must contain @sanity/client and @sanity/astro.",
+    "- Include integrations.sanity only when rules.md or the resolved integration facts declare Sanity; then libraries.allowed must contain @sanity/client and @sanity/astro.",
     "- The prototype is evidence for motion: every data-reveal, data-drift, keyframe animation and reduced-motion rule must be preserved, never invented.",
     "- Every external http(s) URL must open in a new tab with rel=noopener noreferrer and an accessible hint.",
     "- Copy every ## Rules entry into the top-level rules array and never invent a rule.",

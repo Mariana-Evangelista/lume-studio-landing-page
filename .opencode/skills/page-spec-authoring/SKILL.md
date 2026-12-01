@@ -122,10 +122,10 @@ Only add behaviors evidenced by the prototype or stated in `rules.md`. The comma
 
 The command runs, in order:
 
-1. Applies deterministic facts from `rules.md` and standard behavior recipes.
+1. Applies deterministic facts from `rules.md`, Sanity environment fallbacks and standard behavior recipes.
 2. Reconciles prototype and rules sections against visible `copy.json` keys and supplies `notFound` when the template has a 404 page.
 3. `PageSpecV2Schema.safeParse` for shape and types.
 4. `validatePageSpecV2` for semantic rules: duplicate ids, paths and routes; page paths missing from `acceptance.routes`; `siteType` mismatch; missing home page; locale prefixes; locale coverage; library overlap; Sanity pairing.
 5. `validateSpecContent` for visible copy and required 404 content.
 
-Invalid output is reported and never written. `page-spec.json` is written only after all validations pass. Use `--dry-run` to inspect the normalized JSON.
+Invalid output is reported and never written. `page-spec.json` is written only after all validations pass. When the file already exists, the command asks before overwriting it.

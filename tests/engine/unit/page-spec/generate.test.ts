@@ -48,8 +48,6 @@ function optionsFor(
     prototypeRoot: PROTOTYPE_ROOT,
     rulesPath: join(workspace, "rules.md"),
     outputPath: join(workspace, "page-spec.json"),
-    force: false,
-    dryRun: false,
     cwd: workspace,
     requestSpec,
     ...overrides,
@@ -97,20 +95,7 @@ describe("runPageSpecGeneration", () => {
     });
   });
 
-  it("prints JSON and writes nothing in dry-run mode", async () => {
-    const workspace = await createWorkspace();
-    const requestSpec = vi.fn(async () => JSON.stringify(VALID_SPEC));
-
-    const result = await runPageSpecGeneration(
-      optionsFor(workspace, requestSpec, { dryRun: true }),
-    );
-
-    expect(result.written).toBe(false);
-    expect(JSON.parse(result.json).project.id).toBe("acme-saas");
-    expect(existsSync(join(workspace, "page-spec.json"))).toBe(false);
-  });
-
-  it("refuses an existing file unless forced", async () => {
+  it("refuses an existing file when overwrite is not confirmed", async () => {
     const workspace = await createWorkspace();
     const outputPath = join(workspace, "page-spec.json");
     await writeFile(outputPath, "sentinel", "utf8");
@@ -123,17 +108,34 @@ describe("runPageSpecGeneration", () => {
     expect(await readFile(outputPath, "utf8")).toBe("sentinel");
   });
 
-  it("overwrites an existing file with --force", async () => {
+  it("overwrites an existing file when overwrite is confirmed", async () => {
     const workspace = await createWorkspace();
     const outputPath = join(workspace, "page-spec.json");
     await writeFile(outputPath, "sentinel", "utf8");
 
     const result = await runPageSpecGeneration(
-      optionsFor(workspace, async () => JSON.stringify(VALID_SPEC), { force: true }),
+      optionsFor(workspace, async () => JSON.stringify(VALID_SPEC), {
+        confirmOverwrite: async () => true,
+      }),
     );
 
     expect(result.written).toBe(true);
     expect(JSON.parse(await readFile(outputPath, "utf8")).schemaVersion).toBe(2);
+  });
+
+  it("keeps the existing file when overwrite is declined", async () => {
+    const workspace = await createWorkspace();
+    const outputPath = join(workspace, "page-spec.json");
+    await writeFile(outputPath, "sentinel", "utf8");
+    const requestSpec = vi.fn(async () => JSON.stringify(VALID_SPEC));
+
+    await expect(
+      runPageSpecGeneration(
+        optionsFor(workspace, requestSpec, { confirmOverwrite: async () => false }),
+      ),
+    ).rejects.toMatchObject({ code: "output_exists" });
+    expect(requestSpec).not.toHaveBeenCalled();
+    expect(await readFile(outputPath, "utf8")).toBe("sentinel");
   });
 
   it("never writes an invalid JSON response", async () => {
