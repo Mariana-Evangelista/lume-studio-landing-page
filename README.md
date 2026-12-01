@@ -6,10 +6,11 @@ A reusable engine for building landing pages with AI. It turns a PageSpec and a 
 
 1. Validates `page-spec.json`, the prototype package, copy and fonts.
 2. Plans one task per page or section and creates a worktree for the current task.
-3. Runs implementation and audit agents inside the worktree.
-4. Blocks the PR when types, imports, security, behavior, visual or code-quality gates fail.
-5. Pushes the task branch, opens a PR and suspends.
-6. Resumes after the PR is merged and starts the next task.
+3. Materializes copy, page definitions, site config, fonts, theme tokens, prototype media and brand icons inside the worktree.
+4. Runs implementation and audit agents inside the worktree.
+5. Blocks the PR when types, imports, security, behavior, visual or code-quality gates fail.
+6. Pushes the task branch, opens a PR and suspends.
+7. Resumes after the PR is merged and starts the next task.
 
 ## Requirements
 
@@ -48,61 +49,65 @@ Sanity variables are required only when the PageSpec declares `integrations.sani
 
 ## Required inputs
 
-| Path or data                                                      | Required               | Notes                                                                                                       |
-| ----------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `rules.md`                                                        | Yes, for the generator | Project facts, routes, sections, SEO and rules. See [PageSpec generator](docs/page-spec-generator.md).      |
-| `prototype/index.html`                                            | Yes                    | Prototype entry page.                                                                                       |
-| `prototype/copy.json`                                             | Yes                    | The only visible copy source.                                                                               |
-| `prototype/screenshots/`                                          | Yes                    | Visual references for the prototype.                                                                        |
-| `prototype/styles.css`, `app.js`, `assets/`, `design-report.json` | Optional               | When present, they must be valid.                                                                           |
-| `page-spec.json`                                                  | Yes                    | Generated from `rules.md` or written manually.                                                              |
-| `.env`                                                            | Yes                    | OpenCode/OpenRouter credentials; Sanity only when integrated.                                               |
-| `public/favicon.ico`                                              | Yes, manual            | You provide this file.                                                                                      |
-| `public/favicon.svg`                                              | Yes, manual            | You provide this file.                                                                                      |
-| `public/og.png`                                                   | Yes, manual            | 1200x630; you provide this file.                                                                            |
-| `public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`     | Generated              | Run `npm run generate:icons` after adding `favicon.svg`; icons preserve its colors and declared background. |
-| `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/` | Generated              | Do not edit by hand; use the sanctioned materializers.                                                      |
-| `src/styles/global.css`                                           | Generated + motion     | Theme tokens and fonts are generated; motion keyframes and base rules may be edited.                        |
+| Path or data                                                                         | Required                | Notes                                                                                                    |
+| ------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| `rules.md`                                                                           | Yes, for the generator  | Project facts, routes, sections, SEO and rules. See [PageSpec generator](docs/page-spec-generator.md).   |
+| `prototype/index.html`                                                               | Yes                     | Prototype entry page.                                                                                    |
+| `prototype/copy.json`                                                                | Yes                     | The only visible copy source.                                                                            |
+| `prototype/screenshots/`                                                             | Yes                     | Visual references for the prototype.                                                                     |
+| `prototype/styles.css`, `app.js`, `assets/`, `design-report.json`                    | Optional                | When present, they must be valid.                                                                        |
+| `page-spec.json`                                                                     | Yes                     | Generated from `rules.md` or written manually.                                                           |
+| `.env`                                                                               | Yes                     | OpenCode/OpenRouter credentials; Sanity only when integrated.                                            |
+| `public/favicon.ico`                                                                 | Yes, manual             | You provide this file.                                                                                   |
+| `public/favicon.svg`                                                                 | Yes, manual             | You provide this file.                                                                                   |
+| `public/og.png`                                                                      | Yes, manual             | 1200x630; you provide this file.                                                                         |
+| `public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`                        | Generated by the engine | Composed from `favicon.svg` inside the first worktree; they preserve its colors and declared background. |
+| `src/config/site.ts`, `src/static-data/pages.ts`, `site-content.ts`, `public/fonts/` | Generated by the engine | Materialized inside every worktree from the PageSpec and the prototype; never edit by hand.              |
+| `src/styles/global.css`                                                              | Generated + motion      | Theme tokens and fonts are generated; motion keyframes and base rules may be edited.                     |
 
 The template does not ship a `prototype/` folder. See [Prototype contract](docs/prototype-contract.md) for the required markup, copy format, fonts and screenshots.
 
-## First run
+`page-spec.json`, `prototype/`, the manual brand assets and every font file declared in `designReference.fonts` must be committed **and pushed** to the base branch. `engine:run` creates each worktree from `origin/<base>` and the preflight rejects a base ref that is missing any of them.
 
-1. Add `rules.md`, the `prototype/` package and the three manual brand assets.
-2. Generate the PageSpec:
+## Run the workflow end to end
+
+The order below is mandatory. `engine:run` creates every worktree from `origin/<base branch>`, so each input must be committed and pushed before the run starts, and the engine prepares the generated files inside the first worktree.
+
+1. Add the inputs: `rules.md`, the `prototype/` package, `public/favicon.ico`, `public/favicon.svg` and `public/og.png`.
+
+2. Generate the PageSpec — the only manual preparation step:
 
    ```bash
    npm run page-spec:generate
    ```
 
-   If `page-spec.json` already exists, the command asks before overwriting it.
+   If `page-spec.json` already exists, the command asks before overwriting it. Reuse the committed spec when the design did not change.
 
-3. Materialize copy, pages, config, fonts and CSS tokens:
-
-   ```bash
-   npm run content:materialize
-   ```
-
-4. Copy the prototype media into `src/assets/`:
+3. Commit and publish every input:
 
    ```bash
-   npm run assets:sync
+   git add -A
+   git commit -m "chore: add prototype, rules and page spec"
+   git push origin HEAD
    ```
 
-5. Compose the remaining icons and validate every brand asset:
-
-   ```bash
-   npm run generate:icons
-   npm run check:brand-assets
-   ```
-
-6. Start the engine:
+4. Start the engine:
 
    ```bash
    npm run engine:run
    ```
 
-Save the **Mastra Run ID** printed in the terminal. For a reused checkout, run `npm run engine:cleanup` before starting.
+Before the first builder starts, the `materialize-worktree` step prepares the worktree: it materializes copy, page definitions, site config, fonts, theme tokens and `@font-face` rules, syncs the prototype media into `src/assets/`, composes the brand icons, validates every brand asset and commits the result as `chore(worktree): materialize design inputs`. That commit ships with the first task PR, and the base branch keeps the template placeholder until the PR merges. The step is a no-op on every later worktree.
+
+Save the **Mastra Run ID** printed in the terminal; it is required to resume after the PR review.
+
+### Why the order matters
+
+- `content:materialize` reads `page-spec.json` and the prototype, so the PageSpec must exist first.
+- The engine materializes only inside a worktree, never on the base branch. In the normal flow you never run `content:materialize`, `assets:sync` or `generate:icons` by hand; they stay available as diagnostic commands.
+- Fonts declared as `source: "local"` must exist in `public/fonts/**` on the base branch. The worktree materializer installs them from there and fails with `font_file_missing` otherwise.
+- Missing or stale base inputs fail preflight with `base_ref_path_missing`, `base_branch_ahead` or `base_branch_behind` before any worktree is created.
+- The base branch keeps the template placeholder page until the first task PR merges. That is expected and is not a build failure to repair.
 
 ## Review the PR and continue
 
@@ -115,34 +120,80 @@ Save the **Mastra Run ID** printed in the terminal. For a reused checkout, run `
    npm run engine:resume <MASTRA_RUN_ID>
    ```
 
-The resume command fast-forwards the base branch, marks the task as done and starts the next task. Workflow state commits are published to `origin` automatically. Set `WORKFLOW_PUSH_STATE=false` to keep them local, or `WORKFLOW_PUSH_STATE=always` to publish every local commit. Agent startup is bounded to 120 seconds per attempt; agent generation is bounded to 60 minutes. Override them with `WORKFLOW_AGENT_STARTUP_TIMEOUT_MS` and `WORKFLOW_AGENT_GENERATION_TIMEOUT_MS` (minimum 60 seconds). A generation timeout cancels the ACP prompt, disposes the agent and returns a retryable `agent-timeout` failure instead of hanging the run.
+The resume command fast-forwards the base branch, marks the task as done and starts the next `engine:run` automatically while tasks remain. Never run the materializers between tasks: every worktree is prepared by the engine. Workflow state commits are published to `origin` automatically. Set `WORKFLOW_PUSH_STATE=false` to keep them local, or `WORKFLOW_PUSH_STATE=always` to publish every local commit. Agent startup is bounded to 120 seconds per attempt; agent generation is bounded to 60 minutes. Override them with `WORKFLOW_AGENT_STARTUP_TIMEOUT_MS` and `WORKFLOW_AGENT_GENERATION_TIMEOUT_MS` (minimum 60 seconds). A generation timeout cancels the ACP prompt, disposes the agent and returns a retryable `agent-timeout` failure instead of hanging the run.
+
+## Restart a run from scratch
+
+Use this when a run was cancelled or abandoned.
+
+1. Close the open Pull Request and delete its branch.
+2. Keep the generated work when it matters:
+
+   ```bash
+   git tag backup/<run>-base <base-branch>
+   git tag backup/<run>-task origin/lp/<project>/<change>/<task>
+   ```
+
+3. Reset the base branch to the template state and restore only the inputs:
+
+   ```bash
+   git reset --hard origin/master
+   git checkout <backup-ref> -- prototype rules.md page-spec.json public/fonts \
+     public/favicon.ico public/favicon.svg public/og.png \
+     public/apple-touch-icon.png public/icon-192.png public/icon-512.png
+   git commit -m "chore: keep design inputs"
+   git push --force-with-lease origin <base-branch>
+   ```
+
+4. Remove the leftovers of the previous run:
+
+   ```bash
+   npm run engine:cleanup
+   ```
+
+   It removes the worktrees, the engine branches, `.workflow`, the reports and the run databases. It does not reset the base branch or delete remote branches, so step 1 and the force-push above stay manual.
+
+5. Start a new run with the steps above. The engine materializes the inputs again inside the first worktree.
+
+## Order of operations
+
+| Action                                                        | Consequence                                                                                                      |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `page-spec:generate` skipped when `page-spec.json` is missing | Preflight fails with `page_spec_unreadable`.                                                                     |
+| inputs not committed or not pushed                            | Preflight fails with `base_ref_path_missing`, `base_branch_ahead` or `base_branch_behind`.                       |
+| declared font file missing from the base branch               | The worktree materializer fails with `font_file_missing` inside the `materialize` gate.                          |
+| `content:materialize` run by hand after the run started       | Rewrites generated files the merged tasks already read; the base and the open PRs diverge.                       |
+| materializers run between tasks                               | Unnecessary: every worktree is already materialized by the engine.                                               |
+| `engine:resume` after `engine:cleanup`                        | The run databases no longer exist; start a new run.                                                              |
+| editing `src/config/site.ts`, `src/static-data/**` or fonts   | Overwritten by the next materialization; only motion and base rules in `src/styles/global.css` are safe to edit. |
 
 ## Commands
 
 ### Project setup
 
-| Command                       | What it does                                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `npm install`                 | Installs dependencies.                                                                                                      |
-| `npm run dev`                 | Starts the local Astro development server.                                                                                  |
-| `npm run build`               | Builds the production output.                                                                                               |
-| `npm run preview`             | Serves the production build locally.                                                                                        |
-| `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.                                                    |
-| `npm run design:verify`       | Validates the prototype package and reports every problem.                                                                  |
-| `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules; asks before overwriting existing generated files. |
-| `npm run assets:sync`         | Copies prototype media into `src/assets/<section>/` and `src/assets/shared/`; never overwrites existing files.              |
-| `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`.                                                                           |
-| `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid.                                                                    |
+| Command                       | What it does                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm install`                 | Installs dependencies.                                                                                                                                       |
+| `npm run dev`                 | Starts the local Astro development server.                                                                                                                   |
+| `npm run build`               | Builds the production output.                                                                                                                                |
+| `npm run preview`             | Serves the production build locally.                                                                                                                         |
+| `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.                                                                                     |
+| `npm run workflow:doctor`     | Checks Node, git, ports and the required files before a run.                                                                                                 |
+| `npm run design:verify`       | Validates the prototype package and reports every problem.                                                                                                   |
+| `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules; asks before overwriting. Diagnostic only: the engine runs it inside each worktree. |
+| `npm run assets:sync`         | Copies prototype media into `src/assets/<section>/` and `src/assets/shared/`; never overwrites existing files. The engine runs it in every worktree.         |
+| `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`. The engine runs it when it materializes a worktree.                                                        |
+| `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid. The engine runs it in every worktree.                                                               |
 
 ### Engine
 
-| Command                                 | What it does                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run engine:run`                    | Starts the workflow from the current `page-spec.json`.                                |
-| `npm run engine:resume <MASTRA_RUN_ID>` | Resumes a suspended run after its PR is merged.                                       |
-| `npm run engine:status`                 | Shows the status of the latest runs.                                                  |
-| `npm run engine:list-runs`              | Lists stored workflow runs.                                                           |
-| `npm run engine:cleanup`                | Removes worktrees, engine branches, reports, `.workflow` artifacts and run databases. |
+| Command                                 | What it does                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run engine:run`                    | Prepares the worktree inputs and starts the workflow from the current `page-spec.json`. |
+| `npm run engine:resume <MASTRA_RUN_ID>` | Resumes a suspended run after its PR is merged.                                         |
+| `npm run engine:status`                 | Shows the status of the latest runs.                                                    |
+| `npm run engine:list-runs`              | Lists stored workflow runs.                                                             |
+| `npm run engine:cleanup`                | Removes worktrees, engine branches, reports, `.workflow` artifacts and run databases.   |
 
 ### Quality
 
