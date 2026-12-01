@@ -853,6 +853,12 @@ export const implementAndGateStep = createStep({
           sectionId: task.sectionId,
         });
         const runtimeValidated = failedGateResults(staticResults).length === 0;
+        const unchanged = result.filesChanged.length === 0;
+        if (unchanged && runtimeValidated) {
+          console.warn(
+            "⏭️  [implement-and-gate] The attempt changed no files; skipping the runtime gates.",
+          );
+        }
         const ledgerBefore = await readValidationLedger(inputData.worktreePath);
         const failed = failedViewports(ledgerBefore);
         const selectedViewports = failed.length > 0 ? failed : undefined;
@@ -865,8 +871,8 @@ export const implementAndGateStep = createStep({
               pageId: inputData.pageId,
               sectionId: inputData.sectionId,
               viewports: selectedViewports,
-              skipBehavior,
-              skipVisual,
+              skipBehavior: unchanged || skipBehavior,
+              skipVisual: unchanged || skipVisual,
             })
           : [];
         let ledgerAfterRuntime = ledgerBefore;
