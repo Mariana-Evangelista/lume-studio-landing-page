@@ -1,5 +1,8 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import fg from "fast-glob";
 import { extractDesignManifest } from "../../../../scripts/design/extract-manifest";
 import {
   validatePrototypeMarkup,
@@ -29,7 +32,100 @@ export type DesignManifestTarget = {
 export type DesignManifestResult = {
   targets: DesignManifestTarget[];
   warnings: string[];
+  reused: boolean;
 };
+
+const FINGERPRINT_FILE = ".workflow/design-manifest-fingerprint.json";
+const CACHED_PROTOTYPE_FILES = ["styles.css", "app.js"];
+
+type FingerprintInput = {
+  spec: PageSpecV2;
+  root: string;
+  targets: readonly DesignManifestTarget[];
+};
+
+/**
+ * Fingerprints everything the manifest and the prototype screenshots depend on:
+ * the design reference, the section mapping and the prototype sources. Assets
+ * are hashed by path and size so a changed image invalidates the cache.
+ */
+export async function prototypeFingerprint(input: FingerprintInput): Promise<string> {
+  const hash = createHash("sha256");
+  const reference = input.spec.designReference;
+
+  hash.update(
+    JSON.stringify({
+      designReference: reference,
+      sections: input.targets.map((target) => ({
+        pageId: target.pageId,
+        entry: target.entry,
+        sections: sectionsForPage(input.spec, target.pageId).map((section) => ({
+          id: section.id,
+          type: section.type,
+          order: section.order,
+          copyKey: section.copyKey ?? null,
+        })),
+      })),
+    }),
+  );
+
+  const fileNames = new Set<string>(CACHED_PROTOTYPE_FILES);
+  for (const target of input.targets) {
+    fileNames.add(cleanRelative(target.entry));
+  }
+  if (reference.type === "prototype") {
+    fileNames.add(cleanRelative(reference.copy));
+    fileNames.add(cleanRelative(reference.report));
+  }
+
+  for (const fileName of [...fileNames].sort()) {
+    const content = await readFile(join(input.root, fileName)).catch(() => undefined);
+    hash.update(`${fileName}:${content?.byteLength ?? "missing"}:`);
+    if (content) hash.update(content);
+  }
+
+  const assets = await fg("assets/**/*", {
+    cwd: input.root,
+    onlyFiles: true,
+    dot: true,
+    stats: true,
+  }).catch(() => []);
+  for (const asset of [...assets].sort((first, second) => first.path.localeCompare(second.path))) {
+    hash.update(`${asset.path}:${asset.stats?.size ?? 0}`);
+  }
+
+  return hash.digest("hex");
+}
+
+async function readStoredFingerprint(cwd: string): Promise<string | undefined> {
+  const raw = await readFile(join(cwd, FINGERPRINT_FILE), "utf8").catch(() => undefined);
+  if (!raw) return undefined;
+
+  try {
+    const parsed = JSON.parse(raw) as { fingerprint?: unknown };
+    return typeof parsed.fingerprint === "string" ? parsed.fingerprint : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function hasCachedManifests(
+  cwd: string,
+  targets: readonly DesignManifestTarget[],
+): Promise<boolean> {
+  for (const target of targets) {
+    if (!existsSync(join(cwd, target.manifestPath))) return false;
+    const screenshots = await readdir(join(cwd, target.screenshotDir)).catch(() => []);
+    if (screenshots.length === 0) return false;
+  }
+  return true;
+}
+
+async function storeFingerprint(cwd: string, fingerprint: string): Promise<void> {
+  const path = join(cwd, FINGERPRINT_FILE);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, `${JSON.stringify({ fingerprint }, null, 2)}\n`, "utf8");
+}
 
 function cleanRelative(value: string): string {
   return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
@@ -76,6 +172,8 @@ export type GenerateDesignManifestsOptions = {
   cwd?: string;
   /** Overrides `designReference.root` (absolute or relative to cwd). */
   prototypeRoot?: string;
+  /** Reuses cached manifests when the prototype fingerprint matches. */
+  reuse?: boolean;
 };
 
 function sectionIdsForPage(spec: PageSpecV2, pageId: string): string[] {
@@ -189,7 +287,7 @@ export async function generateDesignManifests(
   options: GenerateDesignManifestsOptions = {},
 ): Promise<DesignManifestResult> {
   if (spec.designReference.type !== "prototype") {
-    return { targets: [], warnings: [] };
+    return { targets: [], warnings: [], reused: false };
   }
 
   const cwd = resolve(options.cwd ?? process.cwd());
@@ -214,6 +312,14 @@ export async function generateDesignManifests(
   const markupErrors = await collectMarkupErrors(spec, root, targets);
   if (markupErrors.length > 0) {
     throw new Error(`Prototype markup is invalid:\n${formatPackageErrors(markupErrors)}`);
+  }
+
+  const fingerprint = await prototypeFingerprint({ spec, root, targets });
+  if (options.reuse !== false) {
+    const cachedFingerprint = await readStoredFingerprint(cwd);
+    if (cachedFingerprint === fingerprint && (await hasCachedManifests(cwd, targets))) {
+      return { targets, warnings: verification.warnings, reused: true };
+    }
   }
 
   for (const target of targets) {
@@ -259,5 +365,7 @@ export async function generateDesignManifests(
     await rm(join(cwd, DESIGN_MANIFESTS_DIR, "home.json"), { force: true });
   }
 
-  return { targets, warnings: verification.warnings };
+  await storeFingerprint(cwd, fingerprint);
+
+  return { targets, warnings: verification.warnings, reused: false };
 }

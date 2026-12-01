@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runDesignManifestStep } from "../../../../src/mastra/workflows/steps/design-manifest-step";
+import { generateDesignManifests } from "../../../../src/mastra/workflows/steps/design-manifest-plan";
+import { PageSpecV2Schema } from "../../../../src/engine/schemas";
 import multiPage from "../../fixtures/page-spec-v2/valid-multipage-multilocale.json" with { type: "json" };
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 
@@ -71,6 +73,30 @@ describe("design-manifest-step", () => {
       const manifestDir = join(cwd, ".workflow", "design-manifests");
       expect((await readdir(manifestDir)).sort()).toEqual(["index.json"]);
       expect(existsSync(join(cwd, ".workflow", "design-manifest.json"))).toBe(false);
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  }, 240_000);
+
+  it("reuses the cached manifests when the prototype is unchanged", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "design-manifests-reuse-"));
+    try {
+      const spec = PageSpecV2Schema.parse(single);
+      const first = await generateDesignManifests(spec, { cwd, prototypeRoot: PROTOTYPE });
+      expect(first.reused).toBe(false);
+
+      const second = await generateDesignManifests(spec, { cwd, prototypeRoot: PROTOTYPE });
+      expect(second.reused).toBe(true);
+      expect(second.targets.map((target) => target.manifestPath)).toEqual(
+        first.targets.map((target) => target.manifestPath),
+      );
+
+      const forced = await generateDesignManifests(spec, {
+        cwd,
+        prototypeRoot: PROTOTYPE,
+        reuse: false,
+      });
+      expect(forced.reused).toBe(false);
     } finally {
       await rm(cwd, { recursive: true, force: true });
     }

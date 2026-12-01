@@ -44,7 +44,9 @@ export async function runDesignManifestStep(
       console.warn(`⚠️ [design-manifest] ${warning}`);
     }
     console.warn(
-      `🗂️ [design-manifest] Wrote ${result.targets.length} page manifest(s) to .workflow/design-manifests.`,
+      result.reused
+        ? `♻️ [design-manifest] Reusing ${result.targets.length} cached page manifest(s); the prototype is unchanged.`
+        : `🗂️ [design-manifest] Wrote ${result.targets.length} page manifest(s) to .workflow/design-manifests.`,
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
