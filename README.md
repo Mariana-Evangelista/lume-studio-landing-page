@@ -97,7 +97,7 @@ The order below is mandatory. `engine:run` creates every worktree from `origin/<
    npm run engine:run
    ```
 
-Before the first builder starts, the `materialize-worktree` step prepares the worktree: it materializes copy, page definitions, site config, fonts, theme tokens and `@font-face` rules, syncs the prototype media into `src/assets/`, composes the brand icons, validates every brand asset and commits the result as `chore(worktree): materialize design inputs`. That commit ships with the first task PR, and the base branch keeps the template placeholder until the PR merges. The step is a no-op on every later worktree.
+Before the first builder starts, the engine prepares the worktree. `create-worktree` syncs the prototype media into `src/assets/`, then `materialize-worktree` materializes copy, page definitions, site config, fonts, theme tokens and `@font-face` rules, composes the brand icons, validates every brand asset and commits the result as `chore(worktree): materialize design inputs`. That commit ships with the first task PR, and the base branch keeps the template placeholder until the PR merges. The materialization step is a no-op on every later worktree.
 
 Save the **Mastra Run ID** printed in the terminal; it is required to resume after the PR review.
 

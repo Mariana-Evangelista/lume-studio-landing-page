@@ -33,9 +33,9 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - Generated outputs `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents. Write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). `src/styles/global.css` is generated for theme tokens and fonts, but agents may edit it to add keyframes, animation utilities, base defaults and motion rules; never change its generated `@theme` tokens, `@font-face` rules or top-level imports.
 
-- The engine prepares every worktree before the builder starts: `materialize-worktree` installs copy, page definitions, site config, fonts, theme tokens, synced prototype media and composed icons, validates the brand assets and commits the result to the task branch. Agents never run the materializers themselves. `page-spec:generate` is the only preparation step that stays manual.
+- The engine prepares every worktree before the builder starts: `create-worktree` syncs the prototype media into `src/assets/`, and `materialize-worktree` installs copy, page definitions, site config, fonts, theme tokens and composed icons, validates the brand assets and commits the result to the task branch. Agents never run the materializers themselves. `page-spec:generate` is the only preparation step that stays manual.
 
-- Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by `npm run assets:sync` before the worktree session. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
+- Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
 
 ## Architecture and code style
 
