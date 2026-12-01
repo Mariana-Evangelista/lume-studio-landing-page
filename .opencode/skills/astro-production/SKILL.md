@@ -39,7 +39,7 @@ Apply only the requirements supported by the PageSpec and the project locale mod
 
 ## Clean Astro output
 
-- `src/styles/global.css` is the only product CSS file. It keeps `@import "tailwindcss";` (preflight) and the `@theme` tokens. Use canonical Tailwind utilities in markup.
+- `src/styles/global.css` is the only product CSS file. It keeps `@import "tailwindcss";` (preflight) and the generated `@theme` tokens. You may edit it to add keyframes, animation utilities, base defaults and motion rules, but never change the generated `@theme` tokens, `@font-face` rules or top-level imports. Use canonical Tailwind utilities in markup.
 - No `<style>` tags, inline `style` attributes, `set:html`, inline scripts or inline event handlers. JSON-LD script data is the only `set:html` exception.
 - No comments in product code; use English, semantic identifiers.
 - Use relative units and canonical utilities instead of `px` or arbitrary `px` values. Replace arbitrary values that match a canonical utility: `w-[32rem]` -> `w-lg`, `max-w-[32rem]` -> `max-w-lg`, `p-[2rem]` -> `p-8`, `text-[0.875rem]` -> `text-sm`, `rounded-[0.5rem]` -> `rounded-lg`.

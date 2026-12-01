@@ -5,11 +5,7 @@ import type { WorkflowAgentId } from "../schemas";
  * them; regressions are caught before a worktree is created and by the final
  * protected-path check.
  */
-export const GENERATED_OUTPUTS = [
-  "src/styles/global.css",
-  "src/config/site.ts",
-  "src/static-data/pages.ts",
-] as const;
+export const GENERATED_OUTPUTS = ["src/config/site.ts", "src/static-data/pages.ts"] as const;
 
 export const AUDITOR_AGENTS = [
   "seo-auditor",

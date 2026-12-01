@@ -8,7 +8,7 @@ const COMMON_QUALITY = [
   "No comments in product code.",
   "Use English semantic identifiers.",
   "Do not use px; use canonical Tailwind utilities or relative units.",
-  "Keep src/styles/global.css as the only product CSS file.",
+  "Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.",
   "Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.",
   "Hydrate React islands only for interaction.",
 ];
@@ -23,8 +23,6 @@ const PROTECTED_PREFIXES = [
   "prototype/",
   "public/fonts/",
 ];
-
-const GENERATED_OWNED_PREFIXES = ["src/styles/"];
 
 const SANITY_OWNED_PROTECTED_PATHS = new Set(["astro.config.mjs", "package.json"]);
 
@@ -135,6 +133,7 @@ function sectionOwnedFiles(page: PageTarget, sectionId: string, pageCount: numbe
     `src/assets/${sectionId}/**`,
     `tests/project/visual/${name}.spec.ts`,
     `tests/project/visual/${name}.spec.ts-snapshots/**`,
+    "src/styles/global.css",
   ];
 }
 
@@ -188,7 +187,6 @@ function isProtected(path: string): boolean {
 function isGenerated(path: string): boolean {
   return (
     GENERATED_OUTPUTS.includes(path as (typeof GENERATED_OUTPUTS)[number]) ||
-    GENERATED_OWNED_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
     path.startsWith("public/fonts/")
   );
 }
@@ -410,6 +408,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           "src/components/ui/**",
           "src/assets/shared/**",
           "tests/project/fixtures/**",
+          "src/styles/global.css",
         ],
         readOnly: ["page-spec.json", "prototype/**", ...GENERATED_READ_ONLY],
       },
@@ -420,7 +419,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "Section components receive resolved copy through typed props; section scripts do not import siteContent directly, so a later Sanity task can resolve content at the page boundary.",
         "Every visible animation declared in the design manifest is implemented with a prefers-reduced-motion fallback and the content stays visible without JavaScript.",
         "Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible new-tab hint.",
-        "Global theme tokens, copy and fonts are generated with npm run content:materialize; do not edit src/styles/global.css, src/config/site.ts or src/static-data/pages.ts directly.",
+        "Global theme tokens, copy and fonts are generated with npm run content:materialize. You may edit src/styles/global.css to add keyframes, animation utilities, base defaults and motion rules, but never change the generated @theme tokens, @font-face rules or top-level imports; do not edit src/config/site.ts or src/static-data/pages.ts directly.",
         "Reusable primitives live in src/components/ui and shared brand assets in src/assets/shared.",
         "Fonts declared in PageSpec designReference.fonts are installed under public/fonts and @font-face rules are written to src/styles/global.css by the materializer.",
         "SEO head renders title and description from the PageSpec.",

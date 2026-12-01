@@ -67,7 +67,8 @@ describe("agent role separation", () => {
     expect(allows("astro-builder", "edit", "src/pages/404.astro")).toBe(false);
     expect(allows("astro-builder", "edit", "public/fonts/**")).toBe(false);
     expect(denies("astro-builder", "edit", "public/fonts/**")).toBe(true);
-    expect(denies("astro-builder", "edit", "src/styles/global.css")).toBe(true);
+    expect(denies("astro-builder", "edit", "src/styles/global.css")).toBe(false);
+    expect(allows("astro-builder", "edit", "src/styles/global.css")).toBe(true);
     expect(denies("astro-builder", "edit", "src/config/site.ts")).toBe(true);
     expect(denies("astro-builder", "edit", "src/static-data/pages.ts")).toBe(true);
     expect(denies("astro-builder", "read", "prototype/**")).toBe(false);

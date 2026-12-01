@@ -260,7 +260,6 @@ describe("writeTaskBrief", () => {
       expect(brief.quality.gate).toBe("npm run check:code-quality");
       expect(brief.quality.rules.join(" ")).toContain("read-only evidence");
       expect(brief.generated).toEqual([
-        "src/styles/global.css",
         "src/config/site.ts",
         "src/static-data/pages.ts",
       ]);

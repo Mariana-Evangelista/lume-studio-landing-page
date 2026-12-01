@@ -516,6 +516,22 @@ async function extractViewport(
           ? Number.parseFloat(trimmed)
           : Number.parseFloat(trimmed) * 1000;
       };
+      const splitCssList = (value: string): string[] => {
+        const parts: string[] = [];
+        let depth = 0;
+        let start = 0;
+        for (let index = 0; index < value.length; index += 1) {
+          const character = value[index];
+          if (character === "(") depth += 1;
+          else if (character === ")") depth = Math.max(0, depth - 1);
+          else if (character === "," && depth === 0) {
+            parts.push(value.slice(start, index));
+            start = index + 1;
+          }
+        }
+        parts.push(value.slice(start));
+        return parts.map((part) => part.trim());
+      };
       const addMotion = (
         animation: DesignManifest["sections"][number]["animations"][number],
       ): void => {
@@ -524,13 +540,12 @@ async function extractViewport(
       };
       const readComputedMotion = (node: Element, baseSelector: string): void => {
         const computed = getComputedStyle(node);
-        const nodeNames = computed.animationName
-          .split(",")
-          .map((value) => value.trim())
-          .filter((value) => value && value !== "none");
-        const nodeDurations = computed.animationDuration.split(",");
-        const nodeDelays = computed.animationDelay.split(",");
-        const nodeEasings = computed.animationTimingFunction.split(",");
+        const nodeNames = splitCssList(computed.animationName).filter(
+          (value) => value && value !== "none",
+        );
+        const nodeDurations = splitCssList(computed.animationDuration);
+        const nodeDelays = splitCssList(computed.animationDelay);
+        const nodeEasings = splitCssList(computed.animationTimingFunction);
 
         nodeNames.forEach((name, index) => {
           addMotion({

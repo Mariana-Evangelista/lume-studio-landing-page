@@ -21,7 +21,7 @@ metadata:
 - Load only the skills listed in the task brief.
 - Never run git. The workflow commits.
 - Never edit package files, configs, `prototype/**`, `page-spec*`, engine, Mastra, OpenSpec or workflow scripts.
-- Generated outputs (`src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to the sanctioned materializers; never edit them by hand. Remote Google Fonts are downloaded during `page-spec:generate` and installed locally by `npm run content:materialize`; never add a remote font link or `@import`.
+- Generated outputs (`src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/**`) belong to the sanctioned materializers; never edit them by hand. `src/styles/global.css` is generated for theme tokens and fonts but agents may edit it to add keyframes, animation utilities, base defaults and motion rules, while preserving the generated `@theme` tokens, `@font-face` rules and top-level imports. Remote Google Fonts are downloaded during `page-spec:generate` and installed locally by `npm run content:materialize`; never add a remote font link or `@import`.
 - The workflow installs dependencies before the session. If a tool is missing, restore existing dependencies with `npm ci` or `npm install`; never add libraries or edit `package.json`.
 - Run `npm run format`, `npm run lint`, `npm run typecheck`, `npm run build` and `npm run check:code-quality` when the task needs them. `npm run` is allowed; do not infer that shell is unavailable from a denied `echo`, `true` or `Get-ChildItem` probe.
 - Copy prototype assets into owned product folders with read/write. Never import or reference `prototype/` at runtime.

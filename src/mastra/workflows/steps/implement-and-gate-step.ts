@@ -373,7 +373,7 @@ function buildPrompt(input: {
       : "";
   const prototypeHint =
     task.agent === "astro-builder"
-      ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior, assets, data-reveal, data-drift, @keyframes, transitions and prefers-reduced-motion, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; copy assets into product asset folders. Preserve every prototype animation with a reduced-motion and no-JavaScript fallback. Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible hint."
+      ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior, assets, data-reveal, data-drift, @keyframes, transitions and prefers-reduced-motion, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; copy assets into product asset folders. Preserve every prototype animation with a reduced-motion and no-JavaScript fallback. You may edit src/styles/global.css to add @keyframes, animation utilities, base defaults and motion rules, but never change the generated @theme tokens, @font-face rules or top-level imports. Do not replace a prototype keyframe with a generic reveal. Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible hint."
       : "";
 
   const packageHint =

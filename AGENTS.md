@@ -31,7 +31,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - `## Rules` in `rules.md` becomes `rules: string[]` in the PageSpec and is sent to every task as `projectRules`. These rules are mandatory. `## Rules` is optional; an empty declared section fails generation.
 
-- Generated outputs `src/styles/global.css`, `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents. Write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). Prototype fonts are copied there and `@font-face` rules are generated from `designReference.fonts`.
+- Generated outputs `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents. Write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). `src/styles/global.css` is generated for theme tokens and fonts, but agents may edit it to add keyframes, animation utilities, base defaults and motion rules; never change its generated `@theme` tokens, `@font-face` rules or top-level imports.
 
 ## Architecture and code style
 

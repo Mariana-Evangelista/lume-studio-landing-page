@@ -54,6 +54,40 @@ describe("materializeContent", () => {
     }
   });
 
+  it("preserves authored keyframes and motion rules while regenerating theme tokens", async () => {
+    const root = await mkdtemp(join(tmpdir(), "materialize-motion-"));
+    try {
+      await mkdir(join(root, "src/styles"), { recursive: true });
+      await writeFile(
+        join(root, "src/styles/global.css"),
+        [
+          '@import "tailwindcss";',
+          "@theme {",
+          "  --color-outdated: #000000;",
+          "}",
+          "@keyframes hero-in {",
+          "  from { opacity: 0; }",
+          "  to { opacity: 1; }",
+          "}",
+          'html.motion [data-reveal] { opacity: 0; }',
+          '[data-reveal].is-in { opacity: 1; }',
+        ].join("\n"),
+      );
+
+      const result = await materializeContent({ root, spec: single, prototypeRoot: PROTOTYPE });
+
+      expect(result.success).toBe(true);
+      const globalCss = await readFile(join(root, "src/styles/global.css"), "utf8");
+      expect(globalCss).toContain("@keyframes hero-in");
+      expect(globalCss).toContain("html.motion [data-reveal]");
+      expect(globalCss).toContain("[data-reveal].is-in");
+      expect(globalCss).not.toContain("--color-outdated");
+      expect(globalCss.match(/@theme\s*\{/g)).toHaveLength(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("normalizes pixel design tokens to rem and keeps one global theme source", async () => {
     const root = await mkdtemp(join(tmpdir(), "materialize-tokens-"));
     const prototypeRoot = join(root, "prototype");

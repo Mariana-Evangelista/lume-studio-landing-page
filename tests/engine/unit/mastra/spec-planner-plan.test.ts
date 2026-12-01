@@ -46,10 +46,10 @@ describe("buildTaskPlan", () => {
     expect(tasks.tasks[1]?.files.readOnly).toContain("src/components/ui/**");
     expect(tasks.tasks[1]?.files.readOnly).toContain("src/assets/shared/**");
     expect(tasks.tasks[1]?.files.readOnly).toContain("prototype/**");
-    expect(tasks.tasks[0]?.files.owned).not.toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.files.owned).toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.owned).toContain("src/components/ui/**");
     expect(tasks.tasks[0]?.files.owned).toContain("src/assets/shared/**");
-    expect(tasks.tasks[0]?.files.readOnly).toContain("src/styles/global.css");
+    expect(tasks.tasks[0]?.files.readOnly).not.toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/config/site.ts");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/static-data/pages.ts");
     expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/content:materialize/);
@@ -118,11 +118,7 @@ describe("buildTaskPlan", () => {
       if (!task.id.includes("sanity-")) {
         expect(task.files.owned.join(" ")).not.toContain("package.json");
       }
-      for (const generated of [
-        "src/styles/global.css",
-        "src/config/site.ts",
-        "src/static-data/pages.ts",
-      ]) {
+      for (const generated of ["src/config/site.ts", "src/static-data/pages.ts"]) {
         expect(task.files.owned).not.toContain(generated);
         expect(task.files.readOnly.join(" ")).toContain(generated);
       }

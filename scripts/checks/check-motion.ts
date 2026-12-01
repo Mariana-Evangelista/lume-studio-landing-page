@@ -74,6 +74,11 @@ function hasKeyframes(css: string, name: string): boolean {
   );
 }
 
+function hasAnimationUse(css: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`animation(?:-name)?\\s*:[^;{}]*\\b${escaped}\\b`, "i").test(css);
+}
+
 export async function checkMotion(
   options: { root?: string; sectionId?: string } = {},
 ): Promise<MotionResult> {
@@ -165,6 +170,12 @@ export async function checkMotion(
         path: relative,
         message: `Missing @keyframes "${animation.name}" in the built CSS.`,
         code: "motion_keyframes_missing",
+      });
+    } else if (kind === "keyframes" && !hasAnimationUse(css, animation.name)) {
+      errors.push({
+        path: relative,
+        message: `@keyframes "${animation.name}" exists but no selector applies it.`,
+        code: "motion_animation_missing",
       });
     }
 

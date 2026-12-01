@@ -44,7 +44,7 @@ async function fixture(
   await writeFile(
     join(root, "dist", "_astro", "site.css"),
     options.css ??
-      `@keyframes hero-in { from { opacity: 0 } to { opacity: 1 } }\n@media (prefers-reduced-motion: reduce) { * { animation: none } }`,
+      `@keyframes hero-in { from { opacity: 0 } to { opacity: 1 } }\n[data-section="hero"] p { animation: hero-in 900ms ease both; } @media (prefers-reduced-motion: reduce) { * { animation: none } }`,
   );
 
   return root;
@@ -58,6 +58,18 @@ describe("checkMotion", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("rejects keyframes that no selector applies", async () => {
+    const root = await fixture({
+      css: "@keyframes hero-in { from { opacity: 0 } to { opacity: 1 } } @media (prefers-reduced-motion: reduce) { * { animation: none } }",
+    });
+
+    const result = await checkMotion({ root });
+
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error("Expected the motion check to fail.");
+    expect(result.errors.map((error) => error.code)).toContain("motion_animation_missing");
   });
 
   it("warns when the manifest declares no animations", async () => {

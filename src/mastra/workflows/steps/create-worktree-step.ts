@@ -1,5 +1,8 @@
 import { createStep } from "@mastra/core/workflows";
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { cp, mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { createWorktreeAdapter } from "../../../engine/adapters/worktree-factory";
@@ -85,6 +88,12 @@ export const createWorktreeStep = createStep({
       baseRef: start.ref,
       branch,
     });
+    const designManifests = join(repoRoot, ".workflow", "design-manifests");
+    if (existsSync(designManifests)) {
+      const manifestTarget = join(worktree.worktreePath, ".workflow", "design-manifests");
+      await mkdir(join(worktree.worktreePath, ".workflow"), { recursive: true });
+      await cp(designManifests, manifestTarget, { recursive: true, force: true });
+    }
 
     const published = await publishWorktreeBranch({
       worktreePath: worktree.worktreePath,
@@ -125,9 +134,7 @@ export const createWorktreeStep = createStep({
         targetWorktree: worktree.worktreePath,
       });
       if (reports.copied.length > 0) {
-        console.warn(
-          `📝 [create-worktree] Copied audit reports: ${reports.copied.join(", ")}.`,
-        );
+        console.warn(`📝 [create-worktree] Copied audit reports: ${reports.copied.join(", ")}.`);
       }
       if (reports.missing.length > 0) {
         console.warn(
