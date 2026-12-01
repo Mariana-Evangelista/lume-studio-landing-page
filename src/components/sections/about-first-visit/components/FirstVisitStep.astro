@@ -1,0 +1,28 @@
+---
+import type { FirstVisitStep as FirstVisitStepContent } from "../scripts/about-first-visit-content";
+
+export interface Props {
+  readonly step: FirstVisitStepContent;
+}
+
+const { step } = Astro.props;
+---
+
+<li
+  data-reveal
+  class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-6 border-b border-line py-8 max-md:grid-cols-[2.5rem_minmax(0,1fr)] max-md:gap-4 max-md:py-6.5"
+>
+  <span
+    aria-hidden="true"
+    class="font-display text-[2.5rem] leading-[0.9] font-medium tracking-[-0.03em] text-muted max-md:text-3xl"
+  >
+    {step.number}
+  </span>
+
+  <div>
+    <h3 class="text-3xl leading-[1.3] font-normal tracking-[0.005em] text-balance text-text">
+      {step.title}
+    </h3>
+    <p class="mt-2.5 max-w-[35rem] text-[0.9375rem] leading-[1.6] text-body-ink">{step.body}</p>
+  </div>
+</li>
