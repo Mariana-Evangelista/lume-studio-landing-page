@@ -200,29 +200,36 @@ export async function runStaticGates(
   pageSpec: PageSpecV2,
   context: { taskId?: string; sectionId?: string } = {},
 ): Promise<GateResult[]> {
-  const lint = await runCommandGate("lint", "npm", ["run", "lint"], worktreePath);
-  const typecheck = await runCommandGate("typecheck", "npm", ["run", "typecheck"], worktreePath);
+  const [lint, typecheck, code, aiTrace] = await Promise.all([
+    runCommandGate("lint", "npm", ["run", "lint"], worktreePath),
+    runCommandGate("typecheck", "npm", ["run", "typecheck"], worktreePath),
+    scanCodeGate(worktreePath, pageSpec.libraries.allowed),
+    scanAiTraceGate(worktreePath, pageSpec),
+  ]);
+
   const build = await runCommandGate("build", "npm", ["run", "build"], worktreePath);
-  const code = await scanCodeGate(worktreePath, pageSpec.libraries.allowed);
-  const seo =
+
+  const adminTask = context.taskId?.includes("sanity-admin-studio") ?? false;
+  const overridesTask = context.taskId?.includes("sanity-overrides") ?? false;
+  const sectionScope =
+    context.sectionId && context.sectionId !== "global" ? context.sectionId : undefined;
+  const globalScope = context.taskId?.includes("e2e-and-gates") ?? false;
+  const hasMotionManifest = existsSync(
+    join(worktreePath, ".workflow", "design-manifests", "index.json"),
+  );
+
+  const [seo, integrations, links, motion] = await Promise.all([
     build.status === "passed"
-      ? await scanSeoGate(worktreePath, pageSpec)
+      ? scanSeoGate(worktreePath, pageSpec)
       : {
           gate: "seo",
           command: "scanSeo",
           status: "skipped" as const,
           skippedReason: "Build failed, so generated HTML is unavailable.",
           summary: "Skipped because the build failed.",
-        };
-  const aiTrace = await scanAiTraceGate(worktreePath, pageSpec);
-  const adminTask = context.taskId?.includes("sanity-admin-studio") ?? false;
-  const overridesTask = context.taskId?.includes("sanity-overrides") ?? false;
-  const sectionScope =
-    context.sectionId && context.sectionId !== "global" ? context.sectionId : undefined;
-  const globalScope = context.taskId?.includes("e2e-and-gates") ?? false;
-  const integrations =
+        },
     build.status === "passed" && (adminTask || overridesTask || globalScope)
-      ? await runCommandGate(
+      ? runCommandGate(
           "integrations",
           "npm",
           ["run", "check:integrations", "--", ...(adminTask ? [] : ["--no-admin"])],
@@ -235,10 +242,9 @@ export async function runStaticGates(
           skippedReason:
             "Build failed, or the task does not own the Sanity integration or final gates.",
           summary: "Skipped because integration output is unavailable for this task.",
-        };
-  const links =
+        },
     build.status === "passed" && (sectionScope || globalScope)
-      ? await runCommandGate(
+      ? runCommandGate(
           "links",
           "npm",
           ["run", "check:links", "--", ...(sectionScope ? ["--section", sectionScope] : [])],
@@ -250,13 +256,9 @@ export async function runStaticGates(
           status: "skipped" as const,
           skippedReason: "Build failed or the task has no section scope.",
           summary: "Skipped because link evidence is unavailable for this task.",
-        };
-  const hasMotionManifest = existsSync(
-    join(worktreePath, ".workflow", "design-manifests", "index.json"),
-  );
-  const motion =
+        },
     build.status === "passed" && hasMotionManifest && (sectionScope || globalScope)
-      ? await runCommandGate(
+      ? runCommandGate(
           "motion",
           "npm",
           ["run", "check:motion", "--", ...(sectionScope ? ["--section", sectionScope] : [])],
@@ -268,7 +270,8 @@ export async function runStaticGates(
           status: "skipped" as const,
           skippedReason: "Build failed, no design manifest, or the task has no section scope.",
           summary: "Skipped because motion evidence is unavailable for this task.",
-        };
+        },
+  ]);
 
   return [lint, typecheck, build, code, seo, aiTrace, integrations, links, motion];
 }
