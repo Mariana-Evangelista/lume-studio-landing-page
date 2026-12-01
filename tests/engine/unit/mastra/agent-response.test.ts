@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   agentResponseExcerpt,
+  agentResponseForDetection,
   agentResponseText,
   isStepLimitReached,
 } from "../../../../src/mastra/workflows/steps/agent-response";
@@ -18,6 +19,41 @@ describe("agent response helpers", () => {
 
   it("does not treat a normal completion as a step limit", () => {
     expect(isStepLimitReached("Architecture audit complete.")).toBe(false);
+  });
+
+  it("detects the shorter step limit wording", () => {
+    expect(isStepLimitReached("Step limit reached for this agent.")).toBe(true);
+  });
+
+  it("detects a step limit notice stored in a reasoning part", () => {
+    const response = {
+      text: "Handoff valid.",
+      response: {
+        dbMessages: [
+          {
+            content: [
+              {
+                type: "reasoning",
+                text: "The maximum number of steps allowed for this agent has been reached.",
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    expect(isStepLimitReached(agentResponseForDetection(response))).toBe(true);
+  });
+
+  it("keeps a normal agent response free of step limit matches", () => {
+    const response = {
+      text: "Handoff valid.",
+      response: {
+        dbMessages: [{ content: [{ type: "text", text: "Foundation is complete." }] }],
+      },
+    };
+
+    expect(isStepLimitReached(agentResponseForDetection(response))).toBe(false);
   });
 
   it("reads text from an agent response object", () => {

@@ -1,7 +1,7 @@
 ---
 description: Implements Astro sections, layouts, SEO assets, the 404 page and product tests from the design manifest.
 mode: primary
-steps: 120
+steps: 200
 permissions:
   - action: "*"
     resource: "*"

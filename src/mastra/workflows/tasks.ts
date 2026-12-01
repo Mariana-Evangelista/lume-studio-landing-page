@@ -504,6 +504,37 @@ export async function readHandoff(worktreePath: string): Promise<HandoffResult> 
   }
 }
 
+const HANDOFF_GRACE_ATTEMPTS = 15;
+const HANDOFF_GRACE_DELAY_MS = 2000;
+const HANDOFF_NOT_WRITTEN = "handoff.json was not written.";
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Reads the handoff of a finished agent turn, waiting briefly when the file has
+ * not appeared yet. The ACP turn can end a few seconds before the agent writes
+ * its final handoff, and failing on that race loses a completed attempt.
+ */
+export async function readHandoffWithGrace(
+  worktreePath: string,
+  options: { attempts?: number; delayMs?: number } = {},
+): Promise<HandoffResult> {
+  let result = await readHandoff(worktreePath);
+  const attempts = options.attempts ?? HANDOFF_GRACE_ATTEMPTS;
+  const delayMs = options.delayMs ?? HANDOFF_GRACE_DELAY_MS;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (result.success) break;
+    if (result.error !== HANDOFF_NOT_WRITTEN) break;
+    await delay(delayMs);
+    result = await readHandoff(worktreePath);
+  }
+
+  return result;
+}
+
 export type AuditorHandoffResult =
   { success: true; handoff: Handoff; path: string } | { success: false; error: string };
 

@@ -25,7 +25,7 @@ import { writeStopFailureReport } from "../failure-report";
 import {
   copyDesignArtifacts,
   ensureAgentWorkspace,
-  readHandoff,
+  readHandoffWithGrace,
   readTasksFile,
   writeAuditorHandoff,
   writeGateError,
@@ -41,7 +41,12 @@ import {
   writeGateReport,
   type GateResult,
 } from "./attempt-gates";
-import { agentResponseExcerpt, agentResponseText, isStepLimitReached } from "./agent-response";
+import {
+  agentResponseExcerpt,
+  agentResponseForDetection,
+  agentResponseText,
+  isStepLimitReached,
+} from "./agent-response";
 import { commitAttemptChanges, getHeadSha, revertAttemptChanges } from "./attempt-changes";
 import { toGateError } from "./gate-utils";
 import {
@@ -562,7 +567,7 @@ export const implementAndGateStep = createStep({
             { agentId: task.agent },
           );
           agentResponse = agentResponseText(response);
-          maxStepReached = isStepLimitReached(agentResponse);
+          maxStepReached = isStepLimitReached(agentResponseForDetection(response));
         } catch (error) {
           if (error instanceof AgentGenerationTimeoutError) {
             await agentPool.dispose(agentKey);
@@ -653,7 +658,7 @@ export const implementAndGateStep = createStep({
           }
         }
 
-        const handoff = await readHandoff(inputData.worktreePath);
+        const handoff = await readHandoffWithGrace(inputData.worktreePath);
         if (!handoff.success) {
           const failure = maxStepReached
             ? await recordFailure(
