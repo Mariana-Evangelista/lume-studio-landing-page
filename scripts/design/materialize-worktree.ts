@@ -25,7 +25,6 @@ const PROVIDED_BRAND_PATHS = [
 
 const COMMAND_TIMEOUT_MS = 300_000;
 const MATERIALIZE_COMMIT_MESSAGE = "chore(worktree): materialize design inputs";
-const GAP_MESSAGE_LIMIT = 8;
 
 export type WorktreeCommandRunner = (
   command: string,
@@ -165,15 +164,6 @@ export async function describeMaterializationGaps(options: {
   return [...gaps];
 }
 
-function formatGaps(gaps: readonly string[]): string {
-  const shown = gaps.slice(0, GAP_MESSAGE_LIMIT).map((gap) => `- ${gap}`);
-  const hidden = gaps.length - shown.length;
-  if (hidden > 0) {
-    shown.push(`- ${hidden} more gap(s)`);
-  }
-  return shown.join("\n");
-}
-
 async function runCommandOrFail(
   runner: WorktreeCommandRunner,
   command: string,
@@ -260,8 +250,4 @@ export async function prepareWorktreeInputs(
   const committed = await stageAndCommit(root);
 
   return { materialized, regeneratedIcons, committed, gaps };
-}
-
-export function describeGaps(gaps: readonly string[]): string {
-  return formatGaps(gaps);
 }
