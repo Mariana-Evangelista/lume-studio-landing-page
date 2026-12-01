@@ -1,17 +1,73 @@
 ---
+import { Image } from "astro:assets";
+import logo from "../../../assets/shared/logo.svg";
 import CtaLink from "../../ui/CtaLink.astro";
-import SectionPlaceholder from "../SectionPlaceholder.astro";
+import { site } from "../../../config/site";
+import { shellCopy } from "../../../static-data";
 import type { HeaderCopy } from "../../../static-data/types";
+import MenuButton from "./components/MenuButton.astro";
+import MobileMenu from "./components/MobileMenu.astro";
+import PrimaryNav from "./components/PrimaryNav.astro";
+import { buildHeaderNavigation } from "./scripts/navigation";
 
 interface Props {
   readonly copy: HeaderCopy;
 }
 
 const { copy } = Astro.props;
+const navigation = buildHeaderNavigation(copy);
 ---
 
-<SectionPlaceholder as="header" id="header" className="z-40 bg-surface-warm">
-  <div class="mx-auto flex w-full max-w-7xl justify-end px-6 py-4">
-    <CtaLink href={copy.cta.href} label={copy.cta.label} size="sm" />
+<header
+  id="header"
+  data-header
+  data-section="header"
+  data-scrolled="false"
+  data-open="false"
+  class="group fixed inset-x-0 top-0 z-40 border-b border-transparent bg-surface-warm text-text"
+>
+  <a
+    href="#main"
+    class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus:translate-y-0 focus:underline focus:decoration-primary focus:underline-offset-4"
+  >
+    {shellCopy.skipToContent}
+  </a>
+
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 top-0 -bottom-0.25 bg-[linear-gradient(180deg,#efece7_0%,#c9c3bc_100%)] transition-opacity duration-[0.35s] ease-[var(--ease)] group-data-[scrolled=true]:opacity-0 group-data-[open=true]:opacity-0"
+  ></span>
+
+  <span
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-x-0 -bottom-0.25 h-px bg-transparent group-data-[open=true]:bg-line group-data-[scrolled=true]:bg-line"
+  ></span>
+
+  <div class="relative z-10 mx-auto flex h-16 w-full max-w-[calc(var(--container)+4.5rem)] items-center justify-between gap-5 px-5 md:h-19 md:gap-8 md:px-6 lg:px-9">
+    <a href="#global" aria-label={copy.ariaLabels[0]} class="inline-flex shrink-0 items-center">
+      <Image src={logo} alt={site.name} width={136} height={67} class="h-auto w-18 md:w-21" />
+    </a>
+
+    <div class="flex items-center gap-7">
+      <PrimaryNav navigation={navigation} />
+
+      <div class="flex items-center gap-7 lg:hidden">
+        <span class="hidden md:block">
+          <CtaLink
+            href={navigation.cta.href}
+            label={navigation.cta.label}
+            size="sm"
+            class="normal-case!"
+          />
+        </span>
+        <MenuButton />
+      </div>
+    </div>
   </div>
-</SectionPlaceholder>
+
+  <MobileMenu navigation={navigation} />
+
+  <script src="./scripts/header-scroll.ts"></script>
+  <script src="./scripts/about-dropdown.ts"></script>
+  <script src="./scripts/mobile-menu.ts"></script>
+</header>

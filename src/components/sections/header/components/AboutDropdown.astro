@@ -1,0 +1,55 @@
+---
+import { FiChevronDown } from "react-icons/fi";
+import type { CopyLink } from "../../../../static-data/types";
+
+export interface Props {
+  readonly label: string;
+  readonly links: readonly CopyLink[];
+}
+
+const { label, links }: Props = Astro.props;
+---
+
+<div data-about-dropdown class="relative">
+  <button
+    type="button"
+    data-about-toggle
+    aria-expanded="false"
+    aria-controls="about-menu"
+    class="group relative inline-flex items-center gap-1.75 py-2 text-sm leading-4.5 tracking-[0.03em] text-text after:absolute after:inset-x-0 after:bottom-0.75 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100"
+  >
+    <span>{label}</span>
+    <FiChevronDown
+      aria-hidden="true"
+      className="size-3 shrink-0 transition-transform duration-300 group-aria-expanded:rotate-180"
+    />
+  </button>
+
+  <div
+    id="about-menu"
+    data-about-panel
+    hidden
+    class="motion-drop-in absolute top-full -left-5.5 z-20 mt-2.5 min-w-72 rounded-xl border border-line bg-surface-warm py-1.25"
+  >
+    <ul>
+      {links.map((link, index) => (
+        <li class:list={[index > 0 && "border-t border-line"]}>
+          <a
+            href={link.href}
+            class="group/item grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2.5 px-5 py-3 text-sm leading-4.5 tracking-[0.02em] text-text"
+          >
+            <span
+              aria-hidden="true"
+              class="font-display text-sm leading-4.5 text-muted tabular-nums"
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <span class="group-hover/item:underline group-hover/item:decoration-primary group-hover/item:underline-offset-4 group-focus-visible/item:underline group-focus-visible/item:decoration-primary group-focus-visible/item:underline-offset-4">
+              {link.label}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>

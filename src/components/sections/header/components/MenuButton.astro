@@ -1,0 +1,18 @@
+---
+import { headerLabels } from "../scripts/header-labels";
+---
+
+<button
+  type="button"
+  data-menu-toggle
+  aria-expanded="false"
+  aria-controls="mobile-menu"
+  aria-label={headerLabels.openMenu}
+  class="group inline-flex h-11 min-w-11 items-center justify-end gap-3 bg-transparent p-0 text-xs leading-3.5 font-semibold tracking-[0.08em]"
+>
+  <span class="hidden md:inline">{headerLabels.menu}</span>
+  <span aria-hidden="true" class="relative inline-block h-3 w-5">
+    <span class="absolute top-0.75 left-0 h-px w-5 bg-current transition-all duration-300 group-aria-expanded:top-1.5 group-aria-expanded:rotate-45"></span>
+    <span class="absolute top-2.25 left-0 h-px w-5 bg-current transition-all duration-300 group-aria-expanded:top-1.5 group-aria-expanded:-rotate-45"></span>
+  </span>
+</button>

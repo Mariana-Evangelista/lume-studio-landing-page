@@ -1,0 +1,15 @@
+---
+export interface Props {
+  readonly href: string;
+  readonly label: string;
+}
+
+const { href, label }: Props = Astro.props;
+---
+
+<a
+  href={href}
+  class="relative inline-flex items-center py-2 text-sm leading-4.5 tracking-[0.03em] text-text after:absolute after:inset-x-0 after:bottom-0.75 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100"
+>
+  {label}
+</a>

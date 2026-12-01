@@ -280,9 +280,20 @@
   }
 }
 
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4375rem);
+  }
+}
+
 @layer utilities {
   .motion-hero-in {
     animation: hero-in 0.9s var(--ease) both;
+  }
+
+  .motion-drop-in {
+    animation: drop-in 0.32s var(--ease) both;
   }
 
   html.motion [data-reveal] {
