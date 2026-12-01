@@ -15,7 +15,7 @@ export type FailureInput = {
   message: string;
 };
 
-const ENGINE_GATES = new Set(["dependencies", "page-spec", "tasks"]);
+const ENGINE_GATES = new Set(["dependencies", "materialize", "page-spec", "tasks"]);
 
 const WORKFLOW_GATES = new Set(["agent", "handoff"]);
 

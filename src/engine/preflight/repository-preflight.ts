@@ -56,7 +56,12 @@ async function aheadContainsOnlyWorkflowState(
 }
 
 export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
-  const paths = new Set<string>(["page-spec.json"]);
+  const paths = new Set<string>([
+    "page-spec.json",
+    "public/favicon.ico",
+    "public/favicon.svg",
+    "public/og.png",
+  ]);
   const reference = pageSpec.designReference;
 
   if (reference.type === "image") {
@@ -76,7 +81,30 @@ export function collectBaseRefPaths(pageSpec: PageSpecV2): string[] {
     }
   }
 
+  for (const font of reference.fonts) {
+    if (font.source !== "local") continue;
+    for (const file of font.files) {
+      paths.add(normalizeGitPath(file));
+    }
+  }
+
   return [...paths];
+}
+
+function baseRefPathHint(path: string): string {
+  if (path === "page-spec.json") {
+    return "Commit page-spec.json to the base branch before running the engine.";
+  }
+
+  if (path === "public/favicon.ico" || path === "public/favicon.svg" || path === "public/og.png") {
+    return `Commit the manually provided brand asset "${path}" to the base branch before running the engine.`;
+  }
+
+  if (path.startsWith("public/fonts/")) {
+    return "Commit the declared font files to the base branch before running the engine; the worktree materializer installs them from there.";
+  }
+
+  return "Commit the prototype package and its referenced assets to the base branch before running the engine.";
 }
 
 async function tryGit(git: GitExecutor, args: string[], cwd: string): Promise<string | null> {
@@ -222,10 +250,7 @@ export async function checkRepositoryPreflight(
       errors.push({
         code: "base_ref_path_missing",
         message: `Base ref "${baseRef.ref}" does not contain "${path}".`,
-        detail:
-          path === "page-spec.json"
-            ? "Commit page-spec.json to the base branch before running the engine."
-            : "Commit the prototype package and its referenced assets to the base branch before running the engine.",
+        detail: baseRefPathHint(path),
       });
     }
   }

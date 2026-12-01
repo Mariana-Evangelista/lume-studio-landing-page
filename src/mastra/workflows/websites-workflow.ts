@@ -6,6 +6,7 @@ import { designManifestStep } from "./steps/design-manifest-step";
 import { createChangeStep } from "./steps/create-change-step";
 import { parseTasksStep } from "./steps/parse-tasks-step";
 import { createWorktreeStep } from "./steps/create-worktree-step";
+import { materializeWorktreeStep } from "./steps/materialize-worktree-step";
 import { initLoopStep, finalCheckStep } from "./steps/loop-steps";
 import { implementAndGateStep } from "./steps/implement-and-gate-step";
 import { runBehaviorGateStep } from "./steps/run-behavior-gate-step";
@@ -36,6 +37,7 @@ export const websitesWorkflow = createWorkflow({
   .then(createChangeStep)
   .then(parseTasksStep)
   .then(createWorktreeStep)
+  .then(materializeWorktreeStep)
   .then(initLoopStep)
   .dowhile(
     implementAndGateStep,

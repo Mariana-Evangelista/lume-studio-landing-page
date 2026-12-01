@@ -34,6 +34,13 @@ async function installPrototype(root: string): Promise<void> {
   await cp(PROTOTYPE_FIXTURE, join(root, "prototype"), { recursive: true });
 }
 
+async function installBrandAssets(root: string): Promise<void> {
+  await mkdir(join(root, "public"), { recursive: true });
+  for (const file of ["favicon.ico", "favicon.svg", "og.png"]) {
+    await writeFile(join(root, "public", file), "", "utf8");
+  }
+}
+
 async function installSpec(
   root: string,
   transform?: (spec: Record<string, unknown>) => void,
@@ -46,6 +53,7 @@ async function installSpec(
 async function createValidRepo(options: { remote?: boolean } = {}): Promise<TempRepo> {
   const repo = await createRepo();
   await installPrototype(repo.root);
+  await installBrandAssets(repo.root);
   await installSpec(repo.root);
   if (options.remote !== false) {
     await addOrigin(repo.root);
