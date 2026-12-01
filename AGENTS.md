@@ -218,6 +218,7 @@ npm run test:integration
 npm run test:e2e
 npm run check:imports
 npm run check:integrations
+npm run check:routes
 npm run check:security
 npm run check:motion
 npm run check:links
@@ -238,6 +239,7 @@ Maintenance commands:
 | `npm run design:manifest`                 | Extracts a design manifest from a prototype page.                                             |
 | `npm run design:capture`                  | Captures prototype screenshots and manifests.                                                 |
 | `npm run check:integrations`              | Verifies that Sanity and preview artifacts only exist when declared.                          |
+| `npm run check:routes`                    | Fails when `src/pages` serves a route outside `acceptance.routes`.                            |
 | `npm run check:localization`              | Checks localized routes and copy.                                                             |
 | `npm run check:handoff`                   | Validates the task handoff report.                                                            |
 | `npm run check:ai-traces`                 | Checks AI trace artifacts.                                                                    |

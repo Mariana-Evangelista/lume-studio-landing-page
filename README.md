@@ -202,6 +202,7 @@ Use this when a run was cancelled or abandoned.
 | `npm run assets:sync`         | Copies prototype media into `src/assets/<section>/` and `src/assets/shared/`; never overwrites existing files. The engine runs it in every worktree.         |
 | `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`. The engine runs it when it materializes a worktree.                                                        |
 | `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid. The engine runs it in every worktree.                                                               |
+| `npm run check:routes`        | Fails when a page under `src/pages` serves a route outside `acceptance.routes`. The engine runs it in every worktree.                                        |
 
 ### Engine
 

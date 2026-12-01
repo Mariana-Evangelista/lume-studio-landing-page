@@ -19,6 +19,7 @@
     "validate:skills": "npx tsx scripts/smokes/validate-skills.ts",
     "check:imports": "npx tsx scripts/smokes/check-imports.ts",
     "check:integrations": "npx tsx scripts/checks/check-integrations.ts",
+    "check:routes": "npx tsx scripts/checks/check-routes.ts",
     "check:links": "npx tsx scripts/checks/check-links.ts",
     "check:motion": "npx tsx scripts/checks/check-motion.ts",
     "check:security": "npx tsx scripts/checks/check-security.ts",

@@ -200,9 +200,10 @@ export async function runStaticGates(
   pageSpec: PageSpecV2,
   context: { taskId?: string; sectionId?: string } = {},
 ): Promise<GateResult[]> {
-  const [lint, typecheck, code, aiTrace] = await Promise.all([
+  const [lint, typecheck, routes, code, aiTrace] = await Promise.all([
     runCommandGate("lint", "npm", ["run", "lint"], worktreePath),
     runCommandGate("typecheck", "npm", ["run", "typecheck"], worktreePath),
+    runCommandGate("routes", "npm", ["run", "check:routes"], worktreePath),
     scanCodeGate(worktreePath, pageSpec.libraries.allowed),
     scanAiTraceGate(worktreePath, pageSpec),
   ]);
@@ -273,7 +274,7 @@ export async function runStaticGates(
         },
   ]);
 
-  return [lint, typecheck, build, code, seo, aiTrace, integrations, links, motion];
+  return [lint, typecheck, build, code, routes, seo, aiTrace, integrations, links, motion];
 }
 
 export async function runRuntimeGates(input: {
