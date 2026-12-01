@@ -386,3 +386,16 @@
     transition: none !important;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion [data-section="about-classes"] [data-reveal]:not(.is-revealed),
+  html.motion [data-section="about-classes"] [data-drift]:not(.is-drifted) {
+    opacity: 0 !important;
+  }
+
+  html.motion [data-section="about-classes"] [data-drift] img,
+  html.motion [data-section="about-classes"] [data-drift].is-drifted img {
+    transform: scale(1.06);
+    will-change: auto;
+  }
+}

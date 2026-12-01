@@ -1,18 +1,47 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { AboutClassesCopy } from "../../../static-data/types";
+import ClassRow from "./components/ClassRow.astro";
+import { resolveClassFormats } from "./scripts/about-classes-content";
 
 interface Props {
   readonly copy: AboutClassesCopy;
 }
 
 const { copy } = Astro.props;
+const classFormats = resolveClassFormats(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
-<SectionPlaceholder
+<section
   id="about-classes"
-  eyebrow={copy.eyebrow}
-  heading={copy.headline}
-  body={copy.body}
-  className="bg-surface-warm"
-/>
+  data-section="about-classes"
+  aria-labelledby="classes-title"
+  class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"
+>
+  <div class={containerClasses}>
+    <p
+      data-reveal
+      class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase max-md:mb-8"
+    >
+      {copy.eyebrow}
+    </p>
+
+    <h2
+      id="classes-title"
+      data-reveal
+      class="max-w-[55rem] font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text"
+    >
+      {copy.headline}
+    </h2>
+
+    <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line max-md:mt-9">
+      {classFormats.map((classFormat, index) => (
+        <ClassRow format={classFormat} secondary={index > 0} />
+      ))}
+    </div>
+  </div>
+
+  <script src="./scripts/scroll-motion.ts"></script>
+</section>
