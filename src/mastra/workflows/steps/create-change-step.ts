@@ -1,6 +1,6 @@
 ﻿import { exec } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { createStep } from "@mastra/core/workflows";
@@ -8,6 +8,9 @@ import { z } from "zod";
 import { EngineFailureError } from "../../../engine/failures/failure";
 import { restoreArchivedChange } from "../../../engine/lifecycles/openspec-change";
 import { normalizePageSpec } from "../../../engine/normalizers/page-spec-v2";
+import { readPrototypeBehaviorOwners } from "../../../engine/planner/behavior-owners";
+import { DesignManifestSchema, type DesignManifest } from "../../../engine/schemas/design-manifest";
+import type { PageSpecV2 } from "../../../engine/schemas/page-spec-v2";
 import { buildTaskPlan } from "../../../engine/planner/task-plan";
 import {
   reconcileTaskPlan,
@@ -22,6 +25,27 @@ import {
 import { planDesignManifests } from "./design-manifest-plan";
 
 const execAsync = promisify(exec);
+
+async function readDesignManifests(spec: PageSpecV2): Promise<Record<string, DesignManifest>> {
+  const manifests: Record<string, DesignManifest> = {};
+
+  for (const target of planDesignManifests(spec)) {
+    const path = join(process.cwd(), target.manifestPath);
+    if (!existsSync(path)) continue;
+
+    try {
+      manifests[target.pageId] = DesignManifestSchema.parse(
+        JSON.parse(await readFile(path, "utf8")),
+      );
+    } catch (error) {
+      console.warn(
+        `⚠️  [create-change] Ignoring unreadable design manifest ${target.manifestPath}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  return manifests;
+}
 
 export const createChangeStep = createStep({
   id: "create-change",
@@ -67,7 +91,10 @@ export const createChangeStep = createStep({
       }
     }
 
-    const expectedTasks = buildTaskPlan(spec, changeId);
+    const expectedTasks = buildTaskPlan(spec, changeId, {
+      manifests: await readDesignManifests(spec),
+      behaviorOwners: await readPrototypeBehaviorOwners({ spec, root: process.cwd() }),
+    });
     const structuralIssues = validateTaskPlanAgainstSpec(spec, expectedTasks);
     if (structuralIssues.length > 0) {
       throw new EngineFailureError({
