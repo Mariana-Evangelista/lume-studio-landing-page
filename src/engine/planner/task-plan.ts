@@ -1,5 +1,7 @@
 import { EngineFailureError } from "../failures/failure";
 import { CANONICAL_INDEX_PAGE_ID } from "../normalizers/page-spec-v2";
+import type { BehaviorOwners } from "./behavior-owners";
+import type { DesignManifest } from "../schemas/design-manifest";
 import type { PageSpecV2 } from "../schemas/page-spec-v2";
 import { TasksFileSchema, type TasksFile, type WorkflowTask } from "../schemas/workflow-task";
 import { auditorReportPath, GENERATED_OUTPUTS, isAuditorAgent } from "./task-scope";
@@ -120,6 +122,75 @@ function sectionBehaviors(
         behavior.id.includes(sectionId) ||
         behavior.target.includes(pageId),
     )
+    .map((behavior) => behavior.id);
+}
+
+type BehaviorOwnerIndex = Map<string, string>;
+
+export type TaskPlanOptions = {
+  /** Design manifests keyed by page id, used to map behaviors to sections. */
+  manifests?: Record<string, DesignManifest>;
+  /** Explicit behavior owners resolved from the prototype markup. */
+  behaviorOwners?: BehaviorOwners;
+};
+
+function normalizeSelector(value: string): string {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * Maps behaviors to the section that owns the interaction. Explicit owners from
+ * the prototype markup win; design manifest interactions are the fallback. The
+ * section-id heuristic only applies when neither source knows the behavior.
+ */
+function buildBehaviorOwnerIndex(
+  behaviors: PageSpecV2["behaviors"],
+  options: TaskPlanOptions,
+): BehaviorOwnerIndex {
+  const owners: BehaviorOwnerIndex = new Map();
+
+  for (const [behaviorId, owner] of Object.entries(options.behaviorOwners ?? {})) {
+    owners.set(behaviorId, `${owner.pageId}:${owner.sectionId}`);
+  }
+
+  const manifests = options.manifests;
+  if (!manifests) return owners;
+
+  const interactions = Object.entries(manifests).flatMap(([pageId, manifest]) =>
+    manifest.sections.flatMap((section) =>
+      section.interactions.map((interaction) => ({
+        pageId,
+        sectionId: section.id,
+        target: normalizeSelector(interaction.target),
+      })),
+    ),
+  );
+
+  for (const behavior of behaviors) {
+    if (owners.has(behavior.id)) continue;
+
+    const target = normalizeSelector(behavior.target);
+    const match =
+      interactions.find((entry) => entry.target === target) ??
+      interactions.find((entry) => entry.target.includes(target) || target.includes(entry.target));
+    if (match) owners.set(behavior.id, `${match.pageId}:${match.sectionId}`);
+  }
+
+  return owners;
+}
+
+function behaviorsForSection(
+  spec: PageSpecV2,
+  pageId: string,
+  sectionId: string,
+  owners: BehaviorOwnerIndex,
+): string[] {
+  return spec.behaviors
+    .filter((behavior) => {
+      const owner = owners.get(behavior.id);
+      if (owner) return owner === `${pageId}:${sectionId}`;
+      return sectionBehaviors([behavior], pageId, sectionId).length > 0;
+    })
     .map((behavior) => behavior.id);
 }
 
@@ -366,13 +437,31 @@ function assertCoverage(
   return issues;
 }
 
-export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
+export function buildTaskPlan(
+  spec: PageSpecV2,
+  changeId: string,
+  options: TaskPlanOptions = {},
+): TasksFile {
   const pages = pageTargets(spec);
   const pageCount = pages.length;
   const entries: TaskEntry[] = [];
   let index = 1;
   const allSectionIds = pages.flatMap((page) => page.sections.map((section) => section.id));
   const mainPageId = pages[0]?.pageId ?? CANONICAL_INDEX_PAGE_ID;
+  const behaviorOwners = buildBehaviorOwnerIndex(spec.behaviors, options);
+  const sectionBehaviorIds = new Map<string, string[]>();
+  for (const page of pages) {
+    for (const section of page.sections) {
+      sectionBehaviorIds.set(
+        `${page.pageId}:${section.id}`,
+        behaviorsForSection(spec, page.pageId, section.id, behaviorOwners),
+      );
+    }
+  }
+  const assignedBehaviors = new Set([...sectionBehaviorIds.values()].flat());
+  const globalBehaviors = spec.behaviors
+    .filter((behavior) => !assignedBehaviors.has(behavior.id))
+    .map((behavior) => behavior.id);
 
   const foundationId = taskId(index, "foundation");
   index += 1;
@@ -418,7 +507,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "OG image, icons, robots, sitemap and 404 belong to the SEO task; do not report them as missing spec.",
         "npm run check:code-quality passes for the touched files.",
       ],
-      behaviors: [],
+      behaviors: globalBehaviors,
       skills: ["prototype-to-astro", "astro-production", "building-components", "frontend-design"],
       quality: quality(),
       dependsOn: [],
@@ -433,7 +522,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
       const id = taskId(index, sectionTaskName(page, section.id, pageCount));
       index += 1;
       sectionTaskIds.push(id);
-      const behaviors = sectionBehaviors(spec.behaviors, page.pageId, section.id);
+      const behaviors = sectionBehaviorIds.get(`${page.pageId}:${section.id}`) ?? [];
       entries.push({
         pageId: page.pageId,
         sectionId: section.id,

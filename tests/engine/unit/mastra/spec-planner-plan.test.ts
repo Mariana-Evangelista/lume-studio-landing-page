@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizePageSpec } from "../../../../src/engine/normalizers/page-spec-v2";
 import { EngineFailureError } from "../../../../src/engine/failures/failure";
-import type { PageSpecV2 } from "../../../../src/engine/schemas";
+import { DesignManifestSchema, type PageSpecV2 } from "../../../../src/engine/schemas";
 import { buildTaskPlan } from "../../../../src/engine/planner/task-plan";
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 
@@ -18,6 +18,81 @@ function spec(): PageSpecV2 {
 }
 
 describe("buildTaskPlan", () => {
+  it("assigns manifest-mapped behaviors to their section and keeps global ones on the foundation", () => {
+    const manifest = DesignManifestSchema.parse({
+      generatedAt: "2026-12-01T00:00:00.000Z",
+      prototypeHash: "sha256:test",
+      viewports: [{ name: "desktop", width: 1440, height: 1024 }],
+      sections: [
+        {
+          id: "hero",
+          selector: '[data-section="hero"]',
+          interactions: [
+            {
+              trigger: "click",
+              target: "[data-drop-toggle]",
+              action: "toggle",
+              expectedResult: "The menu opens.",
+            },
+          ],
+        },
+      ],
+    });
+    const behaviors: PageSpecV2["behaviors"] = [
+      {
+        id: "external-link-lumestudio",
+        trigger: "click",
+        target: 'a[href="https://lumestudio.mevangelista.com"]',
+        action: "open",
+        expectedResult: "The link opens in a new tab.",
+      },
+      {
+        id: "about-dropdown",
+        trigger: "click",
+        target: "[data-drop-toggle]",
+        action: "toggle",
+        expectedResult: "The menu opens.",
+      },
+    ];
+
+    const tasks = buildTaskPlan({ ...spec(), behaviors }, CHANGE_ID, {
+      manifests: { index: manifest },
+    });
+
+    expect(tasks.tasks.find((task) => task.id === "01-foundation")?.behaviors).toEqual([
+      "external-link-lumestudio",
+    ]);
+    expect(tasks.tasks.find((task) => task.id === "02-hero")?.behaviors).toEqual([
+      "about-dropdown",
+    ]);
+  });
+
+  it("keeps unmapped behaviors on the global task when no manifest is available", () => {
+    const behaviors: PageSpecV2["behaviors"] = [
+      {
+        id: "external-link-lumestudio",
+        trigger: "click",
+        target: 'a[href="https://lumestudio.mevangelista.com"]',
+        action: "open",
+        expectedResult: "The link opens in a new tab.",
+      },
+      {
+        id: "about-dropdown",
+        trigger: "click",
+        target: "[data-drop-toggle]",
+        action: "toggle",
+        expectedResult: "The menu opens.",
+      },
+    ];
+
+    const tasks = buildTaskPlan({ ...spec(), behaviors }, CHANGE_ID);
+
+    expect(tasks.tasks.find((task) => task.id === "01-foundation")?.behaviors).toEqual([
+      "external-link-lumestudio",
+      "about-dropdown",
+    ]);
+  });
+
   it("builds a deterministic landing plan from the PageSpec", () => {
     const tasks = buildTaskPlan(spec(), CHANGE_ID);
 
