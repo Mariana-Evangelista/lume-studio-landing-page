@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "projectName": "Lume Studio - Landing Page",
+    "generatedAt": "2026-11-24T16:39:17.608Z",
+    "refreshedAt": "2026-11-26T01:07:21.314Z",
+    "sourceRunId": "09a32797-bdef-4a98-a146-b8e47d23a12b",
+    "artifactHash": "8f2b046c852d29f5d5237df71b315182a6a1964a6397deaf8102ef14e8db3bd7",
+    "reportSource": "output/artefacts",
+    "previousArtifactHash": "8f2b046c852d29f5d5237df71b315182a6a1964a6397deaf8102ef14e8db3bd7",
+    "artifactChanged": false
+  },
+  "humanDirectionNote": "Keep the hero video background full screen",
+  "decisions": [
+    {
+      "type": "art-direction",
+      "name": "The Long Breath",
+      "subvertedParadigm": "The information-dense studio site where every section is a card grid. Here the page is a sequence of pauses: consecutive near-empty typographic beats, each holding one two-line thought, punctuated by tight image strips and a single dark slab.",
+      "structuralLogic": "A true 10-column grid on 1440 (120px columns, 36px gutters) where text occupies only 3–5 columns (an 806px measure, 56% of the page) and images occupy 9–10. The page is a metronome: consecutive statement blocks of roughly half a screen each, holding exactly one thought, separated by whitespace rather than rules. Density is cut hard and deliberately — statement beats sit directly against a 6px-gutter four-up contact strip and against 34px hairline ledger rows, with no transitional density in between. One dark full-bleed slab (pricing) is the only inverted surface; everything else alternates white and #FAF8F4.",
+      "rationale": "Pilates for beginners is a confidence problem, not a features problem: the visitor needs to feel that nothing here is frantic. The long breath structure gives each promise its own screen, which makes the studio read as unhurried and premium, and the hard density cut (statement beats against tight photo strips and 34px ledger rows) proves craft rather than claiming it. The single dark slab concentrates all commercial intent — booking a trial — in one unmistakable place.",
+      "humanNote": "Keep the hero video background full screen"
+    }
+  ],
+  "structure": {
+    "pages": [
+      {
+        "slug": "index",
+        "file": "index.html",
+        "title": "Lume Studio | Pilates in Austin",
+        "sections": [
+          "header",
+          "hero",
+          "about-introduction",
+          "about-classes",
+          "about-first-visit",
+          "about-instructors",
+          "about-testimonials",
+          "pricing",
+          "faq",
+          "visit-details",
+          "footer"
+        ]
+      }
+    ]
+  },
+  "effectiveTokens": {
+    "source": "output/artefacts",
+    "measuredAt": "2026-11-26T01:07:21.313Z",
+    "colors": {
+      "primary": "#8c5b3e",
+      "surface": "#f5f1ea",
+      "surface-warm": "#faf8f4",
+      "surface-deep": "#201a16",
+      "text": "#292623",
+      "muted": "#5a514b",
+      "body-ink": "#3a3530",
+      "accent-on-deep": "#d9b79a",
+      "line": "#e7e2da",
+      "line-dark": "rgba(250, 248, 244, 0.22)",
+      "ink-on-deep": "#faf8f4"
+    },
+    "typography": {
+      "display": {
+        "family": "Cormorant Garamond",
+        "raw": "\"Cormorant Garamond\", ui-serif, Georgia, \"Times New Roman\", serif"
+      },
+      "body": {
+        "family": "Montserrat",
+        "raw": "\"Montserrat\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+      }
+    },
+    "variables": {
+      "--primary": "#8c5b3e",
+      "--surface": "#f5f1ea",
+      "--surface-warm": "#faf8f4",
+      "--surface-deep": "#201a16",
+      "--text": "#292623",
+      "--muted": "#5a514b",
+      "--body-ink": "#3a3530",
+      "--accent-on-deep": "#d9b79a",
+      "--cta-rule": "2px",
+      "--line": "#e7e2da",
+      "--line-dark": "rgba(250, 248, 244, 0.22)",
+      "--ink-on-deep": "#faf8f4",
+      "--font-display": "\"Cormorant Garamond\", ui-serif, Georgia, \"Times New Roman\", serif",
+      "--font-body": "\"Montserrat\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "--container": "1368px",
+      "--margin": "36px",
+      "--gutter": "36px",
+      "--ease": "cubic-bezier(0.22, 0.68, 0.22, 1)",
+      "--ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "--hero-track": "-0.035em",
+      "--hero-scale": "1.04"
+    }
+  },
+  "copySummary": {
+    "totalWords": 1226
+  },
+  "assetsUsed": [
+    "assets/about-us-classes/class-private.jpg",
+    "assets/about-us-classes/class-small-group.jpg",
+    "assets/about-us-classes/class-trial.jpg",
+    "assets/about-us-instructors/instructor-founder.jpg",
+    "assets/about-us-instructors/instructor-senior.jpg",
+    "assets/about-us-introduction/studio-structure.png",
+    "assets/hero/fallback-poster.jpg",
+    "assets/hero/hero-presentation-video.mp4",
+    "assets/shared/logo.svg",
+    "assets/visit-details/map.svg"
+  ],
+  "assetsMissing": [],
+  "assetsUnreferenced": [],
+  "referencesDrawn": [
+    {
+      "id": "R01",
+      "title": "R01-full.jpg",
+      "localPath": "C:\\Users\\Administrador\\Documents\\Projects\\Workflow Design\\websites-design-template\\.cache\\reference-intel\\7bb072ba0d3041ed2e04d85d11a945a49bcaf832a1e3a069362a9bc4908cdd91\\captures\\R01-full.jpg",
+      "role": "dna",
+      "category": "local-reference",
+      "relevanceScore": 5,
+      "directionFit": 5,
+      "evidenceCount": 4,
+      "origin": "provided",
+      "required": true
+    },
+    {
+      "id": "R02",
+      "title": "R02-full.jpg",
+      "localPath": "C:\\Users\\Administrador\\Documents\\Projects\\Workflow Design\\websites-design-template\\.cache\\reference-intel\\7bb072ba0d3041ed2e04d85d11a945a49bcaf832a1e3a069362a9bc4908cdd91\\captures\\R02-full.jpg",
+      "role": "section-base",
+      "category": "local-reference",
+      "relevanceScore": 5,
+      "directionFit": 5,
+      "evidenceCount": 4,
+      "origin": "provided",
+      "required": true
+    },
+    {
+      "id": "R03",
+      "title": "R03-full.jpg",
+      "localPath": "C:\\Users\\Administrador\\Documents\\Projects\\Workflow Design\\websites-design-template\\.cache\\reference-intel\\7bb072ba0d3041ed2e04d85d11a945a49bcaf832a1e3a069362a9bc4908cdd91\\captures\\R03-full.jpg",
+      "role": "accent",
+      "category": "local-reference",
+      "relevanceScore": 5,
+      "directionFit": 5,
+      "evidenceCount": 28,
+      "origin": "provided"
+    },
+    {
+      "id": "R04",
+      "title": "R04-full.jpg",
+      "localPath": "C:\\Users\\Administrador\\Documents\\Projects\\Workflow Design\\websites-design-template\\.cache\\reference-intel\\7bb072ba0d3041ed2e04d85d11a945a49bcaf832a1e3a069362a9bc4908cdd91\\captures\\R04-full.jpg",
+      "role": "accent",
+      "category": "local-reference",
+      "relevanceScore": 5,
+      "directionFit": 5,
+      "evidenceCount": 28,
+      "origin": "provided"
+    }
+  ],
+  "humanReferences": [],
+  "researchCoverage": {
+    "publicSources": 0,
+    "capturedSources": 4,
+    "roles": {},
+    "axes": {
+      "category": false,
+      "composition": false,
+      "type": false,
+      "motion": false
+    },
+    "complete": false,
+    "failures": [],
+    "humanSources": 0,
+    "humanCaptured": 0
+  },
+  "researchLedger": {
+    "window": 2,
+    "reused": 0,
+    "fresh": 0,
+    "human": 0
+  },
+  "discovery": {
+    "backend": "exa",
+    "providers": [
+      "exa",
+      "human"
+    ],
+    "candidates": 32,
+    "humanCandidates": 0,
+    "errors": []
+  },
+  "visualBrief": {
+    "thesis": "The dossier is a fallback: four local captures, no public research, coverage.complete false — so this page is built from measured local evidence plus the chosen direction, and every move below is traceable to a capture. Lume Studio is a metronome of pauses: a full-screen muted video hero whose Cormorant headline re-tightens as you scroll, then near-empty statement beats at an 806px measure cut hard against a 6px-gutter four-up contact strip, 34px hairline ledger rows and one #5A3F2F pricing slab — with Montserrat body locked at 14px/20px so all hierarchy comes from display size.",
+    "anchors": [
+      "R04",
+      "R01",
+      "R02",
+      "R03",
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "humanNoteApplied": "The note is binding and is already the direction's strongest move: the hero keeps hero-presentation-video.mp4 as a genuine 100vh full-screen background — no box, frame, inset card, glass panel or backing shape — with the headline and locator sitting directly on the media under a bottom-up #201A16CC scrim, and it stays full-screen at 1024, 768 and 390 (100svh, cover crop) rather than collapsing into a contained band.",
+    "signatureMoment": "The hero re-tightens on scroll: over the first 200px of scroll the headline letter-spacing interpolates from -0.02em to -0.045em and the video layer scales 1.04 → 1.00, so the type visibly compresses into a slab while the media settles. One requestAnimationFrame-throttled scroll listener writing two CSS custom properties; no library.",
+    "palette": [
+      "#FFFFFF",
+      "#FAF8F4",
+      "#5A3F2F",
+      "#8C5B3E",
+      "#292623",
+      "#5A514B",
+      "#201A16CC"
+    ],
+    "displayFamily": "Cormorant Garamond (weights 500/600) with fallback ui-serif, Georgia, serif",
+    "bodyFamily": "Montserrat (400/600) with fallback ui-sans-serif, system-ui, sans-serif",
+    "sections": 11,
+    "sectionRecipes": 11,
+    "globalDNA": "R04",
+    "avoid": [
+      "Hero copy inside a filled box, glass panel, chip or card; any backing shape or scrim plate behind the logo",
+      "Reducing the hero video to a contained or banded block at any breakpoint",
+      "An 18px (or any 16–18px) paragraph tier — body is 14px or it is display",
+      "Gradient meshes, decorative blobs, colored tints or a third surface value",
+      "A second dark section; the #5A3F2F slab must remain the page's only inversion",
+      "Repeated identical feature cards, rounded corners, drop shadows or pill buttons",
+      "Generic gym or stock fitness imagery; duotone or filtered portraits",
+      "Aggressive transformation language, medical/therapeutic or guaranteed-outcome claims, emoji as icons",
+      "A booking CTA that blends into the page — the free trial has exactly one address, inside the slab",
+      "Text overlaid on any photograph (hero video is the only type-on-media case)",
+      "36px gutters inside the contact strip (it is the only 6px-gutter element) or 6px gutters anywhere else",
+      "Beige minimalism without contrast: if the slab, the strip and the 132px hero are removed, the page must still read as authored"
+    ],
+    "junction": {
+      "ok": true,
+      "issues": [],
+      "warnings": [
+        "avoid is missing anti-pattern: Generic gym or stock fitness imagery",
+        "avoid is missing anti-pattern: Aggressive transformation language",
+        "avoid is missing anti-pattern: Beige minimalism without contrast or personality",
+        "avoid is missing anti-pattern: Loud gradients or decorative elements without purpose",
+        "avoid is missing anti-pattern: Overly feminine or stereotypically wellness-focused visuals",
+        "avoid is missing anti-pattern: Emoji used as icons",
+        "avoid is missing anti-pattern: Medical, therapeutic, or guaranteed-outcome claims",
+        "avoid is missing anti-pattern: Flat, monotone hero text with no typographic contrast over the video",
+        "avoid is missing anti-pattern: Text placed inside a filled box, panel or chip over the hero video",
+        "avoid is missing anti-pattern: A backing shape or background added behind the logo to create contrast",
+        "avoid is missing anti-pattern: Booking CTAs that blend into the page or compete with other buttons",
+        "avoid is missing anti-pattern: The same information repeated loosely across the page",
+        "avoid is missing anti-pattern: Fictional data presented as real without disclosure",
+        "avoid is missing anti-pattern: Defaulting to the most generic landing page template without exploring alternatives"
+      ]
+    }
+  },
+  "junction": {
+    "ok": true,
+    "issues": [],
+    "warnings": [
+      "avoid is missing anti-pattern: Generic gym or stock fitness imagery",
+      "avoid is missing anti-pattern: Aggressive transformation language",
+      "avoid is missing anti-pattern: Beige minimalism without contrast or personality",
+      "avoid is missing anti-pattern: Loud gradients or decorative elements without purpose",
+      "avoid is missing anti-pattern: Overly feminine or stereotypically wellness-focused visuals",
+      "avoid is missing anti-pattern: Emoji used as icons",
+      "avoid is missing anti-pattern: Medical, therapeutic, or guaranteed-outcome claims",
+      "avoid is missing anti-pattern: Flat, monotone hero text with no typographic contrast over the video",
+      "avoid is missing anti-pattern: Text placed inside a filled box, panel or chip over the hero video",
+      "avoid is missing anti-pattern: A backing shape or background added behind the logo to create contrast",
+      "avoid is missing anti-pattern: Booking CTAs that blend into the page or compete with other buttons",
+      "avoid is missing anti-pattern: The same information repeated loosely across the page",
+      "avoid is missing anti-pattern: Fictional data presented as real without disclosure",
+      "avoid is missing anti-pattern: Defaulting to the most generic landing page template without exploring alternatives"
+    ]
+  },
+  "referencePolicyEvaluation": null,
+  "referenceIntel": {
+    "boardPath": "C:\\Users\\Administrador\\Documents\\Projects\\Workflow Design\\websites-design-template\\.cache\\reference-intel\\7bb072ba0d3041ed2e04d85d11a945a49bcaf832a1e3a069362a9bc4908cdd91\\board.html",
+    "policy": {
+      "mode": "weaving",
+      "similarityBand": [
+        60,
+        80
+      ],
+      "noveltyBand": [
+        20,
+        40
+      ],
+      "accentWeight": [
+        0.2,
+        0.35
+      ],
+      "gallerySources": [
+        "awwwards.com",
+        "siteinspire.com",
+        "land-book.com",
+        "godly.website",
+        "are.na",
+        "savee.it",
+        "cosmos.so",
+        "fontsinuse.com",
+        "typewolf.com",
+        "behance.net",
+        "dribbble.com",
+        "pinterest.com"
+      ],
+      "capture": {
+        "viewports": [
+          1440,
+          390
+        ],
+        "fullPage": true,
+        "sectionCrops": true,
+        "motionFrames": 3,
+        "maxAgeDays": 14
+      }
+    },
+    "captured": 4,
+    "references": [
+      {
+        "id": "R01",
+        "url": "https://cdn.dribbble.com/userupload/47952118/file/1d9591d916de79df95b3376be6ed6579.png?resize=1600x1283&vertical=center",
+        "use": [
+          "dna"
+        ],
+        "sections": [
+          "hero",
+          "about-classes",
+          "typography",
+          "constrast",
+          "composition",
+          "generous-spacing"
+        ],
+        "captured": true,
+        "sectionsMeasured": 1
+      },
+      {
+        "id": "R02",
+        "url": "https://cdn.dribbble.com/userupload/49226033/file/0654ffa5bafc7e066706f7b3200e5491.png?resize=1600x1200&vertical=center",
+        "use": [
+          "section-base"
+        ],
+        "sections": [
+          "hero",
+          "pricing",
+          "layout",
+          "typography",
+          "generous-spacing"
+        ],
+        "captured": true,
+        "sectionsMeasured": 1
+      },
+      {
+        "id": "R03",
+        "url": "https://www.robmills.com.au",
+        "use": [
+          "accent"
+        ],
+        "sections": [
+          "hero",
+          "scroll-animation",
+          "background-video"
+        ],
+        "captured": true,
+        "sectionsMeasured": 3
+      },
+      {
+        "id": "R04",
+        "url": "https://lainagency.com/works/lago",
+        "use": [
+          "accent"
+        ],
+        "sections": [
+          "scroll-animation",
+          "menu-mobile",
+          "menu-mobile-animation"
+        ],
+        "captured": true,
+        "sectionsMeasured": 16
+      }
+    ]
+  },
+  "visualAudit": {
+    "ok": true,
+    "issues": [],
+    "pages": [
+      {
+        "slug": "index",
+        "file": "index.html",
+        "viewports": [
+          {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900,
+            "scrollWidth": 1440,
+            "scrollHeight": 10670
+          },
+          {
+            "name": "laptop",
+            "width": 1024,
+            "height": 768,
+            "scrollWidth": 1024,
+            "scrollHeight": 9904
+          },
+          {
+            "name": "tablet",
+            "width": 768,
+            "height": 1024,
+            "scrollWidth": 768,
+            "scrollHeight": 11082
+          },
+          {
+            "name": "mobile",
+            "width": 390,
+            "height": 844,
+            "scrollWidth": 390,
+            "scrollHeight": 10568
+          }
+        ]
+      }
+    ],
+    "checkedAt": "2026-11-26T01:07:06.386Z"
+  },
+  "recovery": null,
+  "elevation": {
+    "status": "reverted",
+    "reason": "OpenCode timed out after 12m00s (agent=materializer, attempt 1/1, 12m01s, 131,415 tokens, 227.3 KB tool output). The session ses_df1a925ceffeFQeIl5Xtbzi9a1 can be resumed.",
+    "restored": true
+  },
+  "qualityGate": {
+    "status": "passed",
+    "checks": [
+      {
+        "id": "page-files",
+        "ok": true,
+        "detail": "1 HTML page(s) in the artifact: index.html"
+      },
+      {
+        "id": "asset-integrity",
+        "ok": true,
+        "detail": "10 referenced asset(s) exist"
+      },
+      {
+        "id": "copy-integrity",
+        "ok": true,
+        "detail": "copy.json is in sync with the artifact hash"
+      },
+      {
+        "id": "visual-audit",
+        "ok": true,
+        "detail": "0 P0, 0 P1"
+      },
+      {
+        "id": "reduced-motion",
+        "ok": true,
+        "detail": "reduced-motion support found"
+      },
+      {
+        "id": "type-scale",
+        "ok": true,
+        "detail": "33 distinct font sizes"
+      }
+    ],
+    "refreshedAt": "2026-11-26T01:07:21.303Z",
+    "refreshSource": "output/artefacts",
+    "mode": "artifact-integrity"
+  },
+  "designReferencePolicy": null
+}
