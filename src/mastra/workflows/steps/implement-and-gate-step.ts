@@ -19,6 +19,7 @@ import { publishWorktreeBranch } from "../../../engine/git/publish-worktree-bran
 import { getTaskRunRepository } from "../../../engine/registry";
 import { GateErrorSchema, type GateError, type PageSpecV2 } from "../../../engine/schemas";
 import { selectAgentMode, WorkflowAgentPool } from "../../acp/agent";
+import { AgentGenerationTimeoutError, runAgentGenerationWithTimeout } from "../../acp/generation";
 import { AgentStartupError, runAgentStartupWithRetry } from "../../acp/startup";
 import { writeStopFailureReport } from "../failure-report";
 import {
@@ -553,10 +554,30 @@ export const implementAndGateStep = createStep({
         let maxStepReached = false;
         let agentResponse = "";
         try {
-          const response = await agent.generate(prompt);
+          const response = await runAgentGenerationWithTimeout(
+            (signal) =>
+              agent.generate(prompt, { abortSignal: signal } as unknown as Parameters<
+                AcpAgent["generate"]
+              >[1]),
+            { agentId: task.agent },
+          );
           agentResponse = agentResponseText(response);
           maxStepReached = isStepLimitReached(agentResponse);
         } catch (error) {
+          if (error instanceof AgentGenerationTimeoutError) {
+            await agentPool.dispose(agentKey);
+            const failure = await recordFailure(
+              inputData,
+              attempt,
+              "agent-timeout",
+              "agent.generate",
+              error,
+              "engine",
+            );
+            await recordStopFailure(inputData, attempt, round, failure, commitSha);
+            return { ...failureResult(inputData, attempt, failure, commitSha), retryable: true };
+          }
+
           const stepLimitReached = isStepLimitReached(errorText(error));
           const failure = await recordFailure(
             inputData,

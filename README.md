@@ -108,7 +108,7 @@ Save the **Mastra Run ID** printed in the terminal. For a reused checkout, run `
    npm run engine:resume <MASTRA_RUN_ID>
    ```
 
-The resume command fast-forwards the base branch, marks the task as done and starts the next task. Workflow state commits are published to `origin` automatically. Set `WORKFLOW_PUSH_STATE=false` to keep them local, or `WORKFLOW_PUSH_STATE=always` to publish every local commit.
+The resume command fast-forwards the base branch, marks the task as done and starts the next task. Workflow state commits are published to `origin` automatically. Set `WORKFLOW_PUSH_STATE=false` to keep them local, or `WORKFLOW_PUSH_STATE=always` to publish every local commit. Agent startup is bounded to 120 seconds per attempt; agent generation is bounded to 60 minutes. Override them with `WORKFLOW_AGENT_STARTUP_TIMEOUT_MS` and `WORKFLOW_AGENT_GENERATION_TIMEOUT_MS` (minimum 60 seconds). A generation timeout cancels the ACP prompt, disposes the agent and returns a retryable `agent-timeout` failure instead of hanging the run.
 
 ## Commands
 
