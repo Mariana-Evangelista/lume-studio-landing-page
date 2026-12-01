@@ -1,19 +1,19 @@
 export const site = {
-  name: "ACME SaaS",
-  title: "ACME SaaS",
-  description: "The platform for teams that want to deliver faster.",
-  url: "https://acme.com",
-  language: "en",
-  locale: "en",
+  name: "Lume Studio - Pilates",
+  title: "Lume Studio - Pilates",
+  description: "Pilates that meets you where you are.",
+  url: "https://lumestudio.mevangelista.com",
   defaultLocale: "en",
   locales: ["en"],
   isMultilingual: false,
-  robots: "index,follow",
+  locale: "en",
+  language: "en",
+  robots: "noindex,follow",
   keywords: [],
-  themeColor: "#2563eb",
+  themeColor: "#8c5b3e",
   ogImage: {
     path: "/og.png",
-    alt: "ACME SaaS",
+    alt: "Lume Studio - Pilates",
     width: 1200,
     height: 630,
     type: "image/png",
@@ -21,4 +21,8 @@ export const site = {
   twitterCard: "summary_large_image",
 } as const;
 
-export const absoluteUrl = (path: string): string => new URL(path, site.url).href;
+export type SiteConfig = typeof site;
+
+export function absoluteUrl(path: string): string {
+  return new URL(path, site.url).href;
+}

@@ -1,0 +1,49 @@
+---
+export interface Props {
+  readonly as?: "header" | "section" | "footer";
+  readonly id: string;
+  readonly eyebrow?: string;
+  readonly heading?: string;
+  readonly headingLevel?: "h1" | "h2";
+  readonly body?: string;
+  readonly tone?: "light" | "dark";
+  readonly className?: string;
+}
+
+const {
+  as: Tag = "section",
+  id,
+  eyebrow,
+  heading,
+  headingLevel = "h2",
+  body,
+  tone = "light",
+  className,
+}: Props = Astro.props;
+
+const Heading = headingLevel;
+const hasIntro = Boolean(eyebrow || heading || body);
+
+const eyebrowTone = tone === "dark" ? "text-accent-on-deep" : "text-primary";
+const headingTone = tone === "dark" ? "text-ink-on-deep" : "text-text";
+const bodyTone = tone === "dark" ? "text-ink-on-deep/80" : "text-body-ink";
+---
+
+<Tag id={id} data-section={id} class:list={["relative scroll-mt-24", className]}>
+  {hasIntro && (
+    <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-16">
+      {eyebrow && (
+        <p class:list={["text-xs font-semibold tracking-[0.18em] uppercase", eyebrowTone]}>
+          {eyebrow}
+        </p>
+      )}
+      {heading && (
+        <Heading class:list={["font-display text-4xl leading-tight tracking-tight", headingTone]}>
+          {heading}
+        </Heading>
+      )}
+      {body && <p class:list={["text-base leading-relaxed", bodyTone]}>{body}</p>}
+    </div>
+  )}
+  <slot />
+</Tag>

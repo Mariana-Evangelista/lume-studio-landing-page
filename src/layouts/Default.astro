@@ -1,8 +1,68 @@
 ---
+import "../styles/global.css";
+import Seo from "../components/seo/Seo.astro";
+import { absoluteUrl, site } from "../config/site";
+
+export interface Props {
+  readonly title?: string;
+  readonly description?: string;
+  readonly canonical?: string;
+  readonly robots?: string;
+  readonly ogType?: "website" | "article" | "profile";
+  readonly jsonLd?: readonly Record<string, unknown>[];
+  readonly skipLinkLabel: string;
+}
+
+const {
+  title = site.title,
+  description = site.description,
+  canonical,
+  robots = site.robots,
+  ogType = "website",
+  jsonLd = [],
+  skipLinkLabel,
+}: Props = Astro.props;
 ---
 
-<div data-testid="page-shell" class="flex min-h-screen flex-col">
-  <main id="main" class="flex-1 pt-7">
+<!doctype html>
+<html lang={site.language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content={site.themeColor} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <Seo
+      title={title}
+      description={description}
+      canonical={canonical}
+      robots={robots}
+      ogImage={{
+        url: absoluteUrl(site.ogImage.path),
+        alt: site.ogImage.alt,
+        width: site.ogImage.width,
+        height: site.ogImage.height,
+        type: site.ogImage.type,
+      }}
+      ogType={ogType}
+      ogSiteName={site.name}
+      locale={site.locale}
+      keywords={site.keywords}
+      twitterCard={site.twitterCard}
+      jsonLd={jsonLd}
+    />
+  </head>
+  <body id="global" class="flex min-h-screen flex-col overflow-x-hidden font-body antialiased">
+    <a
+      href="#main"
+      class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
+    >
+      {skipLinkLabel}
+    </a>
     <slot />
-  </main>
-</div>
+  </body>
+</html>

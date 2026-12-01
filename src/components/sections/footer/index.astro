@@ -1,0 +1,18 @@
+---
+import SectionPlaceholder from "../SectionPlaceholder.astro";
+import type { FooterCopy } from "../../../static-data/types";
+
+interface Props {
+  readonly copy: FooterCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<SectionPlaceholder
+  as="footer"
+  id="footer"
+  eyebrow={copy.eyebrow}
+  body={copy.body}
+  className="border-t border-line bg-surface"
+/>

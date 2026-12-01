@@ -1,0 +1,12 @@
+---
+import SectionPlaceholder from "../SectionPlaceholder.astro";
+import type { AboutInstructorsCopy } from "../../../static-data/types";
+
+interface Props {
+  readonly copy: AboutInstructorsCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<SectionPlaceholder id="about-instructors" heading={copy.headline} className="bg-surface-warm" />

@@ -1,0 +1,19 @@
+---
+import SectionPlaceholder from "../SectionPlaceholder.astro";
+import type { PricingCopy } from "../../../static-data/types";
+
+interface Props {
+  readonly copy: PricingCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<SectionPlaceholder
+  id="pricing"
+  eyebrow={copy.eyebrow}
+  heading={copy.headline}
+  body={copy.body}
+  tone="dark"
+  className="bg-surface-deep"
+/>

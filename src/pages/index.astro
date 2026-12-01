@@ -1,9 +1,20 @@
 ---
-import "../styles/global.css";
-import Seo from "../components/seo/Seo.astro";
 import Default from "../layouts/Default.astro";
-import { absoluteUrl, site } from "../config/site";
-import { siteContent } from "../static-data/site-content";
+import Header from "../components/sections/header/index.astro";
+import Hero from "../components/sections/hero/index.astro";
+import AboutIntroduction from "../components/sections/about-introduction/index.astro";
+import AboutClasses from "../components/sections/about-classes/index.astro";
+import AboutFirstVisit from "../components/sections/about-first-visit/index.astro";
+import AboutInstructors from "../components/sections/about-instructors/index.astro";
+import AboutTestimonials from "../components/sections/about-testimonials/index.astro";
+import Pricing from "../components/sections/pricing/index.astro";
+import Faq from "../components/sections/faq/index.astro";
+import VisitDetails from "../components/sections/visit-details/index.astro";
+import Footer from "../components/sections/footer/index.astro";
+import { indexPageCopy, shellCopy } from "../static-data";
+import { site } from "../config/site";
+
+const content = indexPageCopy;
 
 const structuredData = [
   {
@@ -16,75 +27,18 @@ const structuredData = [
 ];
 ---
 
-<!doctype html>
-<html lang={site.language} class="scroll-smooth scroll-pt-7">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content={site.themeColor} />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/site.webmanifest" />
-
-    <Seo
-      title={site.title}
-      description={site.description}
-      canonical={absoluteUrl("/")}
-      robots={site.robots}
-      ogImage={{
-        url: absoluteUrl(site.ogImage.path),
-        alt: site.ogImage.alt,
-        width: site.ogImage.width,
-        height: site.ogImage.height,
-        type: site.ogImage.type,
-      }}
-      ogSiteName={site.name}
-      locale={site.locale}
-      keywords={site.keywords}
-      twitterCard={site.twitterCard}
-      jsonLd={structuredData}
-    />
-  </head>
-  <body id="global" class="min-h-screen bg-surface font-sans text-slate-900 antialiased">
-    <Default>
-      <section class="mx-auto max-w-5xl px-6 py-20 sm:py-28">
-        <p class="text-sm font-semibold uppercase tracking-widest text-brand-primary">
-          {siteContent.hero.eyebrow}
-        </p>
-        <h1 class="mt-4 max-w-3xl text-5xl font-semibold tracking-tight text-slate-900 sm:text-6xl">
-          {siteContent.hero.headline}
-        </h1>
-        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">
-          {siteContent.hero.subheadline}
-        </p>
-        <a
-          href="#features"
-          class="mt-8 inline-flex items-center rounded-full bg-brand-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-        >
-          {siteContent.hero.ctaLabel}
-        </a>
-      </section>
-
-      <section
-        id="features"
-        class="border-t border-slate-200 bg-white px-6 py-20"
-        aria-labelledby="features-heading"
-      >
-        <div class="mx-auto max-w-5xl">
-          <h2 id="features-heading" class="text-3xl font-semibold tracking-tight text-slate-900">
-            {siteContent.features.heading}
-          </h2>
-          <ul class="mt-8 grid gap-6 sm:grid-cols-2">
-            {siteContent.features.items.map((item) => (
-              <li class="rounded-2xl border border-slate-200 bg-surface p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-slate-900">{item.title}</h3>
-                <p class="mt-2 text-slate-600">{item.description}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    </Default>
-  </body>
-</html>
+<Default canonical={site.url} jsonLd={structuredData} skipLinkLabel={shellCopy.skipToContent}>
+  <Header copy={content.header} />
+  <main id="main" class="flex-1">
+    <Hero copy={content.hero} />
+    <AboutIntroduction copy={content.aboutIntroduction} />
+    <AboutClasses copy={content.aboutClasses} />
+    <AboutFirstVisit copy={content.aboutFirstVisit} />
+    <AboutInstructors copy={content.aboutInstructors} />
+    <AboutTestimonials copy={content.aboutTestimonials} />
+    <Pricing copy={content.pricing} />
+    <Faq copy={content.faq} />
+    <VisitDetails copy={content.visitDetails} />
+  </main>
+  <Footer copy={content.footer} />
+</Default>

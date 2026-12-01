@@ -1,0 +1,95 @@
+---
+import { FiArrowUpRight } from "react-icons/fi";
+import { EXTERNAL_LINK_HINT, isExternalHref } from "./scripts/external-link";
+
+export type CtaVariant = "solid" | "outline" | "text";
+export type CtaTone = "default" | "inverse" | "accent";
+export type CtaSize = "sm" | "md" | "lg";
+
+export interface Props {
+  readonly href: string;
+  readonly label: string;
+  readonly variant?: CtaVariant;
+  readonly tone?: CtaTone;
+  readonly size?: CtaSize;
+  readonly fullWidth?: boolean;
+  readonly class?: string;
+}
+
+const {
+  href,
+  label,
+  variant = "solid",
+  tone = "default",
+  size = "md",
+  fullWidth = false,
+  class: className,
+}: Props = Astro.props;
+
+const external = isExternalHref(href);
+const isText = variant === "text";
+
+const controlClasses =
+  "inline-flex items-center justify-center gap-2.5 rounded-sm font-body text-xs leading-none font-semibold tracking-[0.08em] uppercase whitespace-nowrap transition-colors duration-300";
+
+const textLinkClasses =
+  "inline-flex items-center gap-2 font-body leading-6 font-medium transition-colors duration-300";
+
+const sizeClasses: Record<CtaSize, string> = {
+  sm: "min-h-10 px-4.5",
+  md: "min-h-12 px-5",
+  lg: "min-h-14 px-6",
+};
+
+const solidClasses: Record<CtaTone, string> = {
+  default: "bg-text text-surface-warm hover:bg-primary hover:text-surface-warm",
+  inverse: "bg-ink-on-deep text-surface-deep hover:bg-primary hover:text-surface-warm",
+  accent: "bg-primary text-surface-warm hover:bg-text hover:text-surface-warm",
+};
+
+const outlineClasses: Record<CtaTone, string> = {
+  default: "border border-line text-text hover:border-primary hover:text-primary",
+  inverse:
+    "border border-line-dark text-ink-on-deep hover:border-ink-on-deep hover:text-ink-on-deep",
+  accent:
+    "border border-accent-on-deep text-accent-on-deep hover:border-primary hover:text-primary",
+};
+
+const textClassesByTone: Record<CtaTone, string> = {
+  default:
+    "text-primary underline decoration-primary decoration-1 underline-offset-4 hover:text-text hover:decoration-text",
+  inverse:
+    "text-accent-on-deep underline decoration-accent-on-deep decoration-1 underline-offset-4 hover:text-ink-on-deep hover:decoration-ink-on-deep",
+  accent:
+    "text-primary underline decoration-primary decoration-1 underline-offset-4 hover:text-text hover:decoration-text",
+};
+
+const variantClasses = isText
+  ? textClassesByTone[tone]
+  : variant === "outline"
+    ? outlineClasses[tone]
+    : solidClasses[tone];
+
+const classes = [
+  isText ? textLinkClasses : controlClasses,
+  isText ? undefined : sizeClasses[size],
+  variantClasses,
+  fullWidth ? "w-full" : undefined,
+  "group",
+  className,
+];
+---
+
+<a
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noopener noreferrer" : undefined}
+  class:list={classes}
+>
+  <span>{label}</span>
+  {external && <span class="sr-only"> ({EXTERNAL_LINK_HINT})</span>}
+  <FiArrowUpRight
+    aria-hidden="true"
+    className="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+  />
+</a>

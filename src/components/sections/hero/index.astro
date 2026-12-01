@@ -1,0 +1,25 @@
+---
+import CtaLink from "../../ui/CtaLink.astro";
+import SectionPlaceholder from "../SectionPlaceholder.astro";
+import type { HeroCopy } from "../../../static-data/types";
+
+interface Props {
+  readonly copy: HeroCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<SectionPlaceholder
+  id="hero"
+  headingLevel="h1"
+  eyebrow={copy.eyebrow}
+  heading={copy.headline}
+  body={copy.supportLine}
+  tone="dark"
+  className="bg-surface-deep"
+>
+  <div class="mx-auto w-full max-w-3xl px-6 pb-16">
+    <CtaLink href={copy.cta.href} label={copy.cta.label} tone="inverse" size="lg" />
+  </div>
+</SectionPlaceholder>

@@ -1,0 +1,17 @@
+---
+import SectionPlaceholder from "../SectionPlaceholder.astro";
+import type { VisitDetailsCopy } from "../../../static-data/types";
+
+interface Props {
+  readonly copy: VisitDetailsCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<SectionPlaceholder
+  id="visit-details"
+  heading={copy.headline}
+  body={copy.body}
+  className="bg-surface-warm"
+/>
