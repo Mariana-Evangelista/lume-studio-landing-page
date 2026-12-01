@@ -1,12 +1,40 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { AboutInstructorsCopy } from "../../../static-data/types";
+import InstructorProfile from "./components/InstructorProfile.astro";
+import { resolveInstructorProfiles } from "./scripts/about-instructors-content";
 
 interface Props {
   readonly copy: AboutInstructorsCopy;
 }
 
 const { copy } = Astro.props;
+const profiles = resolveInstructorProfiles(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
-<SectionPlaceholder id="about-instructors" heading={copy.headline} className="bg-surface-warm" />
+<section
+  id="about-instructors"
+  data-section="about-instructors"
+  aria-labelledby="instructors-title"
+  class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"
+>
+  <div class={containerClasses}>
+    <h2
+      id="instructors-title"
+      data-reveal
+      class="font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text"
+    >
+      {copy.headline}
+    </h2>
+
+    <div class="mt-8 grid grid-cols-1 justify-items-start gap-12 min-[48rem]:mt-[clamp(3rem,5vw,5rem)] min-[48rem]:grid-cols-2 min-[48rem]:gap-[clamp(3.5rem,6vw,7rem)] max-md:justify-items-stretch">
+      {profiles.map((profile, index) => (
+        <InstructorProfile profile={profile} staggered={index > 0} />
+      ))}
+    </div>
+  </div>
+
+  <script src="./scripts/scroll-motion.ts"></script>
+</section>

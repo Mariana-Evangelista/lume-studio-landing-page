@@ -1,0 +1,50 @@
+---
+import { Image } from "astro:assets";
+import type { InstructorProfile } from "../scripts/about-instructors-content";
+
+export interface Props {
+  readonly profile: InstructorProfile;
+  readonly staggered?: boolean;
+}
+
+const { profile, staggered = false } = Astro.props;
+
+const articleClasses =
+  profile.position === "founder"
+    ? "min-[48rem]:ml-[clamp(0.75rem,1.6vw,1.75rem)]"
+    : "min-[48rem]:justify-self-end";
+
+const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "object-[50%_40%]";
+---
+
+<article
+  data-reveal
+  class:list={[
+    articleClasses,
+    staggered ? "motion-stagger-3" : undefined,
+    "w-full max-w-[28.75rem] max-md:max-w-none",
+  ]}
+>
+  <header class="mb-5">
+    <h3 class="font-display text-[2.5rem] leading-[1.05] font-medium tracking-[-0.033em] text-text">
+      {profile.name}
+    </h3>
+    <p class="mt-2 flex items-center gap-2.5 text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase">
+      <span aria-hidden="true" class="h-px w-5.5 flex-none bg-line"></span>
+      {profile.role}
+    </p>
+    <p class="mt-2.5 max-w-[26.25rem] text-[0.9375rem] leading-[1.6] text-body-ink">
+      {profile.description}
+    </p>
+  </header>
+
+  <figure data-drift class="relative aspect-[5/6] overflow-hidden bg-[#e9e3da] max-md:aspect-[4/5]">
+    <Image
+      src={profile.image}
+      alt={profile.alt}
+      loading="lazy"
+      decoding="async"
+      class:list={["absolute inset-0 size-full object-cover", imageClasses]}
+    />
+  </figure>
+</article>

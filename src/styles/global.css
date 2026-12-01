@@ -316,6 +316,10 @@
     --reveal-delay: 120ms;
   }
 
+  .motion-stagger-3 {
+    --reveal-delay: 70ms;
+  }
+
   html.motion [data-reveal] {
     opacity: 0;
     transform: translateY(1rem);
