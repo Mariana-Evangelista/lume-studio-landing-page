@@ -90,15 +90,16 @@ describe("PageSpecV2Schema draft preview", () => {
     ...(deployment ? { deployment } : {}),
   });
 
-  it("defaults preview to off", () => {
+  it("defaults preview to on-demand", () => {
     const result = PageSpecV2Schema.safeParse({
       ...validSingle,
+      deployment: { ...validSingle.deployment, adapter: "vercel" },
       integrations: { sanity: { projectId: "fixture", dataset: "production" } },
     });
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.data.integrations.sanity?.preview.mode).toBe("off");
+    expect(result.data.integrations.sanity?.preview.mode).toBe("on-demand");
     expect(result.data.integrations.sanity?.preview.route).toBe("/preview");
   });
 

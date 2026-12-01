@@ -88,10 +88,25 @@ describe("validatePageSpecV2", () => {
 
   it("requires @sanity/client when Sanity is enabled", () => {
     const spec = clone(validSingle) as Record<string, unknown>;
+    spec.deployment = { ...(spec.deployment as Record<string, unknown>), adapter: "vercel" };
     spec.integrations = { sanity: {} };
 
     const result = validatePageSpecV2(spec);
 
     expect(hasError(result, "sanity_library_missing")).toBe(true);
+  });
+
+  it("rejects preview mode off when Sanity is enabled", () => {
+    const spec = clone(validSingle) as Record<string, unknown>;
+    spec.deployment = { ...(spec.deployment as Record<string, unknown>), adapter: "vercel" };
+    spec.integrations = { sanity: { preview: { mode: "off" } } };
+    spec.libraries = {
+      ...(spec.libraries as Record<string, unknown>),
+      allowed: [...validSingle.libraries.allowed, "@sanity/client"],
+    };
+
+    const result = validatePageSpecV2(spec);
+
+    expect(hasError(result, "sanity_preview_off")).toBe(true);
   });
 });

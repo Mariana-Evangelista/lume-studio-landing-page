@@ -208,7 +208,7 @@ The deterministic parser reads `## Project`, `## Locales`, `## Routes`, `## Page
 - Every `copyKey` must resolve to visible copy in `prototype/copy.json`. Guidance-only entries are never valid copy keys. Do not describe copy values in `rules.md`.
 - `source` is relative to the prototype root: `index.html`, `about.html`, `pt-br/index.html`.
 - State project, locale, route, SEO, library and deployment facts once in their dedicated sections. The command is authoritative for those fields.
-- Omit Sanity unless the site actually uses it. When present, `@sanity/client` must be allowed.
+- Omit Sanity unless the site actually uses it. When present, `@sanity/client` and `@sanity/astro` must be allowed, `deployment.adapter` is required, and preview is always `on-demand`.
 - Omit `## 404` when the site has no localized 404 copy. The command adds the template default when `src/pages/404.astro` exists.
 - Missing facts produce an error list with the exact `rules.md` section, not invented values. A missing mandatory fact fails before the agent runs.
 - `## Rules` is copied verbatim into `page-spec.json` and every task brief. Use one rule per bullet; do not rely on the agent to summarize it.

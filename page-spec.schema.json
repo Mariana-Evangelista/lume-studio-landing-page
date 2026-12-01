@@ -661,13 +661,13 @@
             },
             "preview": {
               "default": {
-                "mode": "off",
+                "mode": "on-demand",
                 "route": "/preview"
               },
               "type": "object",
               "properties": {
                 "mode": {
-                  "default": "off",
+                  "default": "on-demand",
                   "type": "string",
                   "enum": [
                     "off",

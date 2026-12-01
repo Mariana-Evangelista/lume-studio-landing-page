@@ -440,13 +440,28 @@ function applyProject(spec: PageSpecV2, project: ProjectFacts | undefined): void
   }
 }
 
+function adapterPackages(adapter: string | undefined): string[] {
+  switch (adapter) {
+    case "vercel":
+      return ["@astrojs/vercel"];
+    case "netlify":
+      return ["@astrojs/netlify"];
+    case "cloudflare":
+      return ["@astrojs/cloudflare"];
+    case "node":
+      return ["@astrojs/node"];
+    default:
+      return [];
+  }
+}
+
 function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
   if (enabled === undefined) return;
 
   if (!enabled) {
     if (spec.integrations) delete spec.integrations.sanity;
     spec.libraries.allowed = spec.libraries.allowed.filter(
-      (library) => library !== "@sanity/client",
+      (library) => library !== "@sanity/client" && library !== "@sanity/astro",
     );
     return;
   }
@@ -457,21 +472,26 @@ function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
     readTokenEnv: "SANITY_READ_TOKEN",
     writeTokenEnv: "SANITY_WRITE_TOKEN",
     previewSecretEnv: "SANITY_PREVIEW_SECRET",
-    preview: { mode: "off", route: "/preview" },
+    preview: { mode: "on-demand", route: "/preview" },
   };
+  const previewMode =
+    existing?.preview?.mode === "off"
+      ? "on-demand"
+      : (existing?.preview?.mode ?? defaults.preview.mode);
 
   spec.integrations = {
     ...spec.integrations,
     sanity: {
       ...defaults,
       ...existing,
-      preview: { ...defaults.preview, ...existing?.preview },
+      preview: { ...defaults.preview, ...existing?.preview, mode: previewMode },
     },
   };
 
-  if (!spec.libraries.allowed.includes("@sanity/client")) {
-    spec.libraries.allowed = [...spec.libraries.allowed, "@sanity/client"];
-  }
+  const required = ["@sanity/client", "@sanity/astro"];
+  if (previewMode === "on-demand") required.push(...adapterPackages(spec.deployment.adapter));
+
+  spec.libraries.allowed = unique([...spec.libraries.allowed, ...required]);
 }
 
 type SpecPage = PageSpecV2["content"]["pages"][number];

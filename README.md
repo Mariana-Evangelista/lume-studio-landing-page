@@ -122,6 +122,24 @@ Save the **Mastra Run ID** printed in the terminal; it is required to resume aft
 
 The resume command fast-forwards the base branch, marks the task as done and starts the next `engine:run` automatically while tasks remain. Never run the materializers between tasks: every worktree is prepared by the engine. Workflow state commits are published to `origin` automatically. Set `WORKFLOW_PUSH_STATE=false` to keep them local, or `WORKFLOW_PUSH_STATE=always` to publish every local commit. Agent startup is bounded to 120 seconds per attempt; agent generation is bounded to 60 minutes. Override them with `WORKFLOW_AGENT_STARTUP_TIMEOUT_MS` and `WORKFLOW_AGENT_GENERATION_TIMEOUT_MS` (minimum 60 seconds). A generation timeout cancels the ACP prompt, disposes the agent and returns a retryable `agent-timeout` failure instead of hanging the run.
 
+## Sanity preview: automated and manual
+
+Preview is `on-demand` whenever `integrations.sanity` is enabled; `/admin` and `/preview` are never linked from public pages.
+
+The agent validates, without a Sanity account:
+
+- the resolver with a mocked client: valid, invalid, empty and failed responses fall back to `src/static-data`;
+- the preview helpers with a fixture `SANITY_PREVIEW_SECRET`: `302`, `httpOnly; Secure; SameSite=Lax` cookie scoped to `/preview`, and a generic `404` for an invalid secret;
+- `/admin` as a prerendered `noindex` route, unlinked, out of the sitemap, with `no-store` and the Studio CSP.
+
+You validate after the run:
+
+1. Sign in to `/admin` with your Sanity account and open a draft.
+2. Allow the CORS origins (`http://localhost:4321`, the production URL and the preview origin) in the Sanity project.
+3. Open **Preview** in the Studio, confirm the draft copy, publish, and confirm the rebuild.
+
+The agent never receives your Sanity session, read token or write token. `astro preview` cannot serve the on-demand route with the Vercel adapter, so `/preview` is covered by the helper tests and by the deployed preview.
+
 ## Restart a run from scratch
 
 Use this when a run was cancelled or abandoned.

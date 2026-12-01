@@ -38,24 +38,26 @@ async function fixture(
     headers?: string;
     robots?: string;
     privateRoutes?: boolean;
+    layout?: "dist" | "client";
   } = {},
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "security-check-"));
-  await mkdir(join(root, "dist"), { recursive: true });
+  const built = options.layout === "client" ? join(root, "dist", "client") : join(root, "dist");
+  await mkdir(built, { recursive: true });
   await mkdir(join(root, "public"), { recursive: true });
   await writeFile(
-    join(root, "dist", "index.html"),
+    join(built, "index.html"),
     html(options.csp ?? "default-src 'self'; object-src 'none'"),
   );
   if (options.privateRoutes) {
-    await mkdir(join(root, "dist", "preview"), { recursive: true });
-    await mkdir(join(root, "dist", "admin"), { recursive: true });
+    await mkdir(join(built, "preview"), { recursive: true });
+    await mkdir(join(built, "admin"), { recursive: true });
     await writeFile(
-      join(root, "dist", "preview", "index.html"),
+      join(built, "preview", "index.html"),
       html("default-src 'self'; object-src 'none'", options.robots),
     );
     await writeFile(
-      join(root, "dist", "admin", "index.html"),
+      join(built, "admin", "index.html"),
       html(options.adminCsp ?? ADMIN_CSP, options.robots),
     );
   }
@@ -179,6 +181,20 @@ describe("checkSecurity", () => {
 
   it("accepts private routes with a noindex directive", async () => {
     const root = await fixture({ privateRoutes: true, robots: "noindex, nofollow" });
+    try {
+      const result = await checkSecurity({ root });
+      expect(result.success).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a hybrid build under dist/client", async () => {
+    const root = await fixture({
+      layout: "client",
+      privateRoutes: true,
+      robots: "noindex, nofollow",
+    });
     try {
       const result = await checkSecurity({ root });
       expect(result.success).toBe(true);

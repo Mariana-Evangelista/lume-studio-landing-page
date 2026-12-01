@@ -6,7 +6,8 @@
   ],
   "exclude": [
     "dist",
-    "worktrees"
+    "worktrees",
+    "prototype"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",

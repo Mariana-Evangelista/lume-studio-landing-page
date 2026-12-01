@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import fg from "fast-glob";
+import { resolvePreviewRoot } from "../preview/preview-root.mjs";
 
 export type SecurityError = { path: string; message: string; code: string };
 export type SecurityResult =
@@ -38,17 +39,13 @@ function hasHeader(content: string, header: string): boolean {
 }
 
 function isPrivateRoute(relativePath: string): boolean {
-  const normalized = relativePath.replace(/\\/g, "/").replace(/^dist\//, "");
-  return (
-    normalized.startsWith("preview/") ||
-    normalized === "admin.html" ||
-    normalized === "admin/index.html"
-  );
+  const normalized = relativePath.replace(/\\/g, "/");
+  return /(^|\/)preview\//.test(normalized) || isAdminRoute(normalized);
 }
 
 function isAdminRoute(relativePath: string): boolean {
-  const normalized = relativePath.replace(/\\/g, "/").replace(/^dist\//, "");
-  return normalized === "admin.html" || normalized === "admin/index.html";
+  const normalized = relativePath.replace(/\\/g, "/");
+  return /(?:^|\/)admin(?:\/index\.html|\.html)$/.test(normalized);
 }
 
 function directives(csp: string): Map<string, string> {
@@ -87,7 +84,7 @@ function hasRobotsNoindex(html: string): boolean {
 
 export async function checkSecurity(options: { root?: string } = {}): Promise<SecurityResult> {
   const root = resolve(options.root ?? process.cwd());
-  const dist = join(root, "dist");
+  const dist = resolvePreviewRoot(root);
   const errors: SecurityError[] = [];
   const warnings: string[] = [];
 

@@ -1,6 +1,7 @@
 import { access, readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolvePreviewRoot } from "../preview/preview-root.mjs";
 
 export type PackageJson = {
   dependencies?: Record<string, string>;
@@ -171,7 +172,7 @@ async function hasAdminHeaders(root: string): Promise<boolean> {
 }
 
 async function hasAdminInSitemap(root: string): Promise<boolean> {
-  const path = join(root, "dist", "sitemap.xml");
+  const path = join(resolvePreviewRoot(root), "sitemap.xml");
   if (!(await exists(path))) return false;
 
   const sitemap = await readFile(path, "utf8");
@@ -197,7 +198,7 @@ async function collectHtmlFiles(directory: string): Promise<string[]> {
 }
 
 async function hasPublicAdminLink(root: string): Promise<boolean> {
-  const files = await collectHtmlFiles(join(root, "dist"));
+  const files = await collectHtmlFiles(resolvePreviewRoot(root));
   const publicFiles = files.filter((file) => !/[\\/]admin(?:[\\/]|\.html$)/i.test(file));
 
   for (const file of publicFiles) {
@@ -345,6 +346,13 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
         });
       }
     }
+  }
+
+  if (sanityEnabled && previewMode === "off") {
+    errors.push({
+      code: "sanity_preview_off",
+      message: `Sanity is enabled in ${specPath}, so preview.mode must be "on-demand" ("build" is only for static hosts).`,
+    });
   }
 
   if (sanityEnabled && previewMode !== "off") {

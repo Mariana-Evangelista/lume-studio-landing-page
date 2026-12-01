@@ -6,6 +6,7 @@ import fg from "fast-glob";
 import ts from "typescript";
 import { PRODUCT_CODE_GLOBS, scanCodeQuality } from "../../../engine/checks/code-quality";
 import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
+import { resolvePreviewRoot } from "../../../../scripts/preview/preview-root.mjs";
 import type {
   GateError,
   GateErrorDiagnostics,
@@ -401,7 +402,8 @@ export async function scanSeo(
   }
 
   if (hasFullSpec) {
-    const sitemapPath = join(worktreePath, "dist", "sitemap.xml");
+    const builtRoot = resolvePreviewRoot(worktreePath);
+    const sitemapPath = join(builtRoot, "sitemap.xml");
     if (!existsSync(sitemapPath)) {
       violations.push({
         file: "dist/sitemap.xml",
@@ -423,7 +425,7 @@ export async function scanSeo(
       }
     }
 
-    const robotsPath = join(worktreePath, "dist", "robots.txt");
+    const robotsPath = join(builtRoot, "robots.txt");
     if (!existsSync(robotsPath)) {
       violations.push({
         file: "dist/robots.txt",
@@ -443,7 +445,7 @@ export async function scanSeo(
       }
     }
 
-    const notFoundPath = join(worktreePath, "dist", "404.html");
+    const notFoundPath = join(builtRoot, "404.html");
     if (!existsSync(notFoundPath)) {
       violations.push({ file: "dist/404.html", rule: "seo-404-missing", line: 1, snippet: "" });
     } else {
@@ -453,7 +455,7 @@ export async function scanSeo(
       }
     }
 
-    const manifestPath = join(worktreePath, "dist", "site.webmanifest");
+    const manifestPath = join(builtRoot, "site.webmanifest");
     if (!existsSync(manifestPath)) {
       violations.push({
         file: "dist/site.webmanifest",

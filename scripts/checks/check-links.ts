@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import fg from "fast-glob";
+import { resolvePreviewRoot } from "../preview/preview-root.mjs";
 
 export type LinkError = { path: string; message: string; code: string };
 export type LinkResult =
@@ -22,7 +23,9 @@ function attribute(tag: string, name: string): string | undefined {
 
 function isPrivateRoute(file: string, root: string): boolean {
   const relative = file.slice(root.length + 1).replace(/\\/g, "/");
-  return relative === "dist/admin.html" || relative === "dist/admin/index.html";
+  return (
+    /(?:^|\/)admin(?:\/index\.html|\.html)$/.test(relative) || /(^|\/)preview\//.test(relative)
+  );
 }
 
 function isExternal(href: string, baseUrl: string | undefined): boolean {
@@ -52,7 +55,7 @@ export async function checkLinks(
   options: { root?: string; sectionId?: string } = {},
 ): Promise<LinkResult> {
   const root = resolve(options.root ?? process.cwd());
-  const dist = join(root, "dist");
+  const dist = resolvePreviewRoot(root);
   const errors: LinkError[] = [];
   const warnings: string[] = [];
 

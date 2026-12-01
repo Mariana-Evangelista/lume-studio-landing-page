@@ -212,6 +212,14 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
   const allowedLibraries = new Set(data.libraries.allowed);
   const sanityEnabled = Boolean(data.integrations.sanity);
 
+  if (sanityEnabled && data.integrations.sanity?.preview.mode === "off") {
+    errors.push({
+      path: "integrations.sanity.preview.mode",
+      message: 'Sanity requires preview mode "on-demand"; "build" is only for static hosts.',
+      code: "sanity_preview_off",
+    });
+  }
+
   if (sanityEnabled && !allowedLibraries.has("@sanity/client")) {
     errors.push({
       path: "libraries.allowed",

@@ -259,7 +259,7 @@ production:
         - "Install @sanity/client in the worktree when integrations.sanity is present."
         - "Fetch content server-side; never expose tokens to the client."
         - "Environment values override PageSpec projectId/dataset per deployment."
-        - "Draft preview is opt-in through integrations.sanity.preview.mode; the default is off."
+        - "Sanity is always on-demand: integrations.sanity requires preview mode on-demand, and build is only for static hosts."
         - "The public site stays prerendered. Only the preview route sets prerender = false, and only when deployment.adapter is set."
         - "deployment.adapter identifies the deployment host and selects the adapter package and native header configuration. Never hardcode a host."
         - "Pages read copy only through resolveSiteContent({ preview }); components never query Sanity."

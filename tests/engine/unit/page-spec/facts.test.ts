@@ -201,6 +201,8 @@ describe("applyRulesFacts", () => {
       "sanity",
       "shadcn",
       "@sanity/client",
+      "@sanity/astro",
+      "@astrojs/vercel",
     ]);
     expect(result.deployment).toMatchObject({ mode: "static", adapter: "vercel" });
     expect(result.acceptance).toEqual({
@@ -233,15 +235,31 @@ describe("applyRulesFacts", () => {
     });
     expect(enabled.integrations?.sanity).toMatchObject({
       apiVersion: "2026-01-01",
-      preview: { mode: "off", route: "/preview" },
+      preview: { mode: "on-demand", route: "/preview" },
     });
     expect(enabled.libraries.allowed).toContain("@sanity/client");
+    expect(enabled.libraries.allowed).toContain("@sanity/astro");
 
     const disabled = applyRulesFacts(enabled, {
       deployment: { sanityIntegration: false },
     });
     expect(disabled.integrations?.sanity).toBeUndefined();
     expect(disabled.libraries.allowed).not.toContain("@sanity/client");
+  });
+
+  it("lifts an off preview to on-demand and adds the host package", () => {
+    const base = applyRulesFacts(spec(), {
+      deployment: { sanityIntegration: true, adapter: "vercel" },
+    });
+    if (base.integrations?.sanity) {
+      base.integrations.sanity.preview = { mode: "off", route: "/preview" };
+    }
+
+    const result = applyRulesFacts(base, { deployment: { sanityIntegration: true } });
+
+    expect(result.integrations?.sanity?.preview.mode).toBe("on-demand");
+    expect(result.libraries.allowed).toContain("@sanity/astro");
+    expect(result.libraries.allowed).toContain("@astrojs/vercel");
   });
 
   it("does not change a spec when facts are absent", () => {

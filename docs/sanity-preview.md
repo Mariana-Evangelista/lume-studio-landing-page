@@ -1,6 +1,6 @@
 # Sanity integration and draft preview
 
-Sanity is an optional, server-side overlay for allowlisted copy and supporting images. Draft preview is an optional surface inside that integration. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
+Sanity is an optional, server-side overlay for allowlisted copy and supporting images. Draft preview is `on-demand` whenever the integration is enabled. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
 
 This document is the contract for the generated project and for the `sanity-integrator` agent. The README is the onboarding guide.
 
@@ -37,11 +37,12 @@ Enable the integration and choose a preview mode:
 
 `preview.mode` accepts:
 
-| Mode        | Use it when                                | Requirements                                  |
-| ----------- | ------------------------------------------ | --------------------------------------------- |
-| `off`       | Default. No preview route.                 | Nothing beyond Sanity itself.                 |
-| `on-demand` | The host can run one server route.         | `deployment.adapter` and its adapter package. |
-| `build`     | The host is static and cannot run a route. | `preview.origin`; no `deployment.adapter`.    |
+| Mode        | Use it when                                          | Requirements                                  |
+| ----------- | ---------------------------------------------------- | --------------------------------------------- |
+| `on-demand` | Default. Every host that can run a route.            | `deployment.adapter` and its adapter package. |
+| `build`     | Only when the host is static and cannot run a route. | `preview.origin`; no `deployment.adapter`.    |
+
+`off` is not valid when `integrations.sanity` is present: validation reports `sanity_preview_off`. The enum keeps `off` only to read legacy specs, which are lifted to `on-demand` by the PageSpec generator.
 
 `preview.route` defaults to `/preview`. It must be an absolute path other than `/`. `preview.origin` is the separate origin that serves the preview build; it must differ from `project.baseUrl`.
 
@@ -64,7 +65,7 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 
 ## Studio at /admin
 
-- `/admin` is mandatory whenever `integrations.sanity` exists, including when `preview.mode` is `off`.
+- `/admin` is mandatory whenever `integrations.sanity` exists, regardless of the preview mode.
 - It is a prerendered route that mounts the embedded Studio from `@sanity/astro` (hash history) with `studioBasePath: "/admin"` as a client-only React island.
 - It renders `<meta name="robots" content="noindex, nofollow">`, no canonical, no hreflang, no site layout and no analytics.
 - The default editorial surface is the embedded Studio. `studioUrl` is only for a separately hosted deployment.
@@ -106,10 +107,10 @@ const siteContent = await resolveSiteContent({ preview: false });
 
 1. `astro.config.mjs` keeps `output: "static"`. There is no project-wide SSR.
 2. `integrations.sanity` is the only trigger. Without it: no `@sanity/client`, no `src/sanity`, no Sanity config or environment variable, no preview or admin route, no adapter.
-3. With `integrations.sanity`, `/admin` is required even when `preview.mode` is `off`; only `/preview` follows the preview mode.
+3. With `integrations.sanity`, `/admin` is required and preview is `on-demand`; only `build` is a host-driven exception.
 4. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
 5. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
-6. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"off"`.
+6. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"on-demand"` whenever Sanity is enabled.
 7. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
 8. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
 9. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
@@ -156,6 +157,7 @@ npm run test:e2e
 | Code                                                | Cause                                                                       |
 | --------------------------------------------------- | --------------------------------------------------------------------------- |
 | `preview_unexpected`, `admin_unexpected`            | Preview or admin artifacts exist without `integrations.sanity`.             |
+| `sanity_preview_off`                                | Sanity is enabled but `preview.mode` is `off`.                              |
 | `preview_adapter_missing`                           | `on-demand` is enabled without `deployment.adapter`.                        |
 | `preview_adapter_package_missing`                   | The adapter package for `deployment.adapter` is absent from `package.json`. |
 | `preview_build_with_adapter`                        | `build` mode declares `deployment.adapter`.                                 |
@@ -172,6 +174,8 @@ npm run test:e2e
 | `preview_secret_public_prefix`                      | A preview secret is exposed with a `PUBLIC_` prefix.                        |
 
 `check:security` also fails when a built `/preview` or `/admin` page lacks a `noindex` robots directive.
+
+`astro preview` cannot serve on-demand routes with the Vercel adapter, so `/preview` is validated by module tests and on the deployed preview, not by the local e2e suite.
 
 ## Troubleshooting
 

@@ -538,7 +538,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
   let sanityOverridesId: string | undefined;
   let sanityAdminId: string | undefined;
   if (spec.integrations.sanity) {
-    const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "off") !== "off";
+    const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "on-demand") !== "off";
     sanityOverridesId = taskId(index, "sanity-overrides");
     index += 1;
     entries.push({
@@ -558,6 +558,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
             ...pageEntries,
             "package.json",
             "tests/project/sanity-resolver.spec.ts",
+            ...(previewEnabled ? ["tests/project/sanity-preview.spec.ts"] : []),
           ],
           readOnly: [
             "page-spec.json",
@@ -578,6 +579,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
           ...(previewEnabled
             ? [
                 "The preview route resolves through resolveSiteContent({ preview: true }) and stays noindex and no-store.",
+                "tests/project/sanity-preview.spec.ts covers the enable route, the cookie and secret validation with fixture values.",
               ]
             : []),
           "tests/project/sanity-resolver.spec.ts passes.",

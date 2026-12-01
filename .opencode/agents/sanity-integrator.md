@@ -61,6 +61,12 @@ permissions:
     resource: "tests/project/e2e/admin.spec.ts"
     effect: allow
   - action: edit
+    resource: "tests/project/e2e/preview.spec.ts"
+    effect: allow
+  - action: edit
+    resource: "tests/project/sanity-preview.spec.ts"
+    effect: allow
+  - action: edit
     resource: "src/static-data/**"
     effect: deny
   - action: edit
@@ -100,6 +106,7 @@ permissions:
 Implement Sanity only when the PageSpec has `integrations.sanity`.
 
 - Read credentials from environment variables. Never commit or expose tokens.
+- Never sign in to the Studio or call the live Sanity API; validate with fixture secrets and mocked clients.
 - Build a server-side client and a resolver that returns Sanity content when valid and falls back to `src/static-data`.
 - Validate Sanity values against the allowlisted fields; invalid values fall back.
 - Do not change page structure, routes, SEO or components.
@@ -116,7 +123,7 @@ Read `docs/sanity-preview.md` before any preview work. It is the canonical contr
 
 ## Editorial route
 
-`/admin` is mandatory whenever `integrations.sanity` exists, even when `preview.mode` is `off`.
+`/admin` is mandatory whenever `integrations.sanity` exists, regardless of the preview mode.
 
 1. `sanity.config.ts` at the repository root exports the Studio config and schema list.
 2. `astro.config.mjs` registers `@sanity/astro` with `studioBasePath: "/admin"` and `studioRouterHistory: "hash"`, plus `react()`.
@@ -128,7 +135,7 @@ Read `docs/sanity-preview.md` before any preview work. It is the canonical contr
 
 ## Draft preview
 
-Implement only when `integrations.sanity.preview.mode` is `on-demand` or `build`. `/admin` stays mandatory outside this section.
+Preview is `on-demand` whenever `integrations.sanity` exists. `build` is implemented only when the PageSpec explicitly selects it for a static host. `/admin` stays mandatory outside this section.
 
 1. `src/pages/preview/enable.ts` with `export const prerender = false`: validate `sanity-preview-secret` server-side, set an `httpOnly; Secure; SameSite=Lax; Path=/preview` cookie, redirect with `302` to `sanity-preview-pathname`. Invalid or expired secrets return a generic `404` with no detail.
 2. `src/pages/preview/[...path].astro` with `export const prerender = false`: require the cookie, render with `preview: true`, and emit `noindex` plus `Cache-Control: no-store`.
@@ -140,7 +147,7 @@ Implement only when `integrations.sanity.preview.mode` is `on-demand` or `build`
 
 ## Constraints
 
-- Never skip `/admin` because `preview.mode` is `off`; the editorial route is independent of preview.
+- Never skip `/admin` because preview is `off`; `/admin` and preview are both mandatory whenever Sanity is enabled.
 - Never weaken public security headers or CSP. `X-Frame-Options: DENY` changes to `SAMEORIGIN` only when the Presentation iframe is enabled.
 - Never set a cookie on a public route. Draft cookies stay scoped to the preview path.
 - Never let preview mode reach the production build: refuse drafts when the target is `project.baseUrl`.

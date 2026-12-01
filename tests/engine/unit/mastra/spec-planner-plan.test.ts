@@ -168,7 +168,7 @@ describe("buildTaskPlan", () => {
       readTokenEnv: "SANITY_READ_TOKEN",
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
-      preview: { mode: "off", route: "/preview" },
+      preview: { mode: "on-demand", route: "/preview" },
     };
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
 
@@ -184,6 +184,7 @@ describe("buildTaskPlan", () => {
     expect(overrides?.files.owned).toContain("package.json");
     expect(overrides?.files.owned).not.toContain("astro.config.mjs");
     expect(overrides?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
+    expect(overrides?.files.owned).toContain("tests/project/sanity-preview.spec.ts");
     expect(overrides?.files.owned).not.toContain("src/pages/admin/**");
     expect(overrides?.acceptance.join(" ")).toContain("resolveSiteContent");
     expect(admin?.dependsOn).toContain(overrides?.id);

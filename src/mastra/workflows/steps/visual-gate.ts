@@ -13,6 +13,7 @@ import {
   type PageSpecV2,
 } from "../../../engine/schemas";
 import { installEsbuildNameShim } from "../../../engine/browser/name-shim";
+import { resolvePreviewRoot } from "../../../../scripts/preview/preview-root.mjs";
 import { toGateError } from "./gate-utils";
 import { comparePngImages, isUsableReference } from "./visual-compare";
 import {
@@ -139,7 +140,7 @@ async function readDesignManifest(
 
 async function ensureDist(worktreePath: string): Promise<void> {
   try {
-    await access(join(worktreePath, "dist"), constants.F_OK);
+    await access(resolvePreviewRoot(worktreePath), constants.F_OK);
   } catch {
     await execAsync("npm run build", {
       cwd: worktreePath,
@@ -209,17 +210,17 @@ async function startPreview(worktreePath: string): Promise<PreviewHandle> {
   const port = await getEphemeralPort();
   const url = `http://127.0.0.1:${port}`;
   let output = "";
-  const previewArgs = ["astro", "preview", "--host", "127.0.0.1", "--port", String(port)];
-  const child =
-    process.platform === "win32"
-      ? spawn("cmd.exe", ["/d", "/s", "/c", `npx ${previewArgs.join(" ")}`], {
-          cwd: worktreePath,
-          stdio: ["ignore", "pipe", "pipe"],
-        })
-      : spawn("npx", previewArgs, {
-          cwd: worktreePath,
-          stdio: ["ignore", "pipe", "pipe"],
-        });
+  const previewArgs = [
+    join(worktreePath, "scripts", "preview", "serve-preview.mjs"),
+    "--host",
+    "127.0.0.1",
+    "--port",
+    String(port),
+  ];
+  const child = spawn(process.execPath, previewArgs, {
+    cwd: worktreePath,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
   child.stdout?.on("data", (chunk: Buffer | string) => {
     output += String(chunk);
   });

@@ -1,14 +1,15 @@
 import { z } from "zod";
 
 /**
- * Draft preview is opt-in and only meaningful inside a Sanity integration.
+ * Draft preview is always on-demand inside a Sanity integration.
  * `on-demand` renders drafts on the deployment host declared by
  * `deployment.adapter`; `build` produces a separate preview build for static
- * hosting. Both keep the public site prerendered.
+ * hosting. Both keep the public site prerendered. `off` is kept only to read
+ * legacy specs and is rejected by validation.
  */
 export const SanityPreviewSchema = z
   .object({
-    mode: z.enum(["off", "on-demand", "build"]).default("off"),
+    mode: z.enum(["off", "on-demand", "build"]).default("on-demand"),
     route: z
       .string()
       .min(1)
@@ -18,7 +19,7 @@ export const SanityPreviewSchema = z
       .default("/preview"),
     origin: z.url().optional(),
   })
-  .default({ mode: "off", route: "/preview" });
+  .default({ mode: "on-demand", route: "/preview" });
 
 export const SanityIntegrationSchema = z.object({
   projectId: z.string().min(1).optional(),

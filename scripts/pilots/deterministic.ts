@@ -335,10 +335,24 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const noSanity: Record<string, unknown> = { project: { id: "no-sanity" } };
   const withSanity: Record<string, unknown> = {
     project: { id: "with-sanity" },
-    integrations: { sanity: { projectId: "fixture", dataset: "production" } },
+    integrations: {
+      sanity: {
+        projectId: "fixture",
+        dataset: "production",
+        preview: { mode: "on-demand" },
+      },
+    },
+    deployment: { mode: "static", adapter: "vercel" },
   };
   const withoutClient: PackageJson = { dependencies: { astro: "^7.4.2" } };
   const withClient: PackageJson = {
+    dependencies: {
+      astro: "^7.4.2",
+      "@sanity/client": "^7.0.0",
+      "@astrojs/vercel": "^11.0.0",
+    },
+  };
+  const withClientOnly: PackageJson = {
     dependencies: { astro: "^7.4.2", "@sanity/client": "^7.0.0" },
   };
   const withStudio: PackageJson = {
@@ -346,6 +360,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       astro: "^7.4.2",
       "@sanity/client": "^7.0.0",
       "@sanity/astro": "^3.0.0",
+      "@astrojs/vercel": "^11.0.0",
     },
   };
   const withNodeAdapter: PackageJson = {
@@ -378,6 +393,8 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const studioRoute = `---\nexport const prerender = true;\n${studioImport}\n---\n<meta name="robots" content="noindex">\n<div id="studio"></div>\n`;
   const adminFiles = {
     "src/pages/admin/index.astro": studioRoute,
+    "src/pages/preview/enable.ts": privateRoute(false),
+    "src/pages/preview/[...path].astro": privateRoute(false),
     "sanity.config.ts": "export default {};\n",
     "public/_headers":
       "/*\n  Strict-Transport-Security: max-age=31536000\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=()\n  X-Frame-Options: DENY\n\n/admin\n  Cache-Control: no-store\n  X-Robots-Tag: noindex\n",
@@ -403,6 +420,24 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       packageJson: withStudio,
       files: adminFiles,
       expectedSuccess: true,
+    }),
+    runSanityCase({
+      name: "sanity preview off",
+      spec: {
+        project: { id: "with-preview-off" },
+        integrations: {
+          sanity: {
+            projectId: "fixture",
+            dataset: "production",
+            preview: { mode: "off" },
+          },
+        },
+        deployment: { mode: "static", adapter: "vercel" },
+      },
+      packageJson: withStudio,
+      files: adminFiles,
+      expectedSuccess: false,
+      expectedCode: "sanity_preview_off",
     }),
     runSanityCase({
       name: "enabled without admin",
@@ -448,7 +483,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
         ...previewSpec,
         deployment: { mode: "static", adapter: "vercel" },
       },
-      packageJson: withClient,
+      packageJson: withClientOnly,
       expectedSuccess: false,
       expectedCode: "preview_adapter_package_missing",
     }),
@@ -479,8 +514,6 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       spec: previewSpec,
       packageJson: withNodeAdapter,
       files: {
-        "src/pages/preview/enable.ts": privateRoute(false),
-        "src/pages/preview/[...path].astro": privateRoute(false),
         ...adminFiles,
         ".env.example": "SANITY_PREVIEW_SECRET=\n",
       },

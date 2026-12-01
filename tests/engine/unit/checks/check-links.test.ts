@@ -10,10 +10,12 @@ async function fixture(
     adminHtml?: string;
     baseUrl?: string;
     spec?: boolean;
+    layout?: "dist" | "client";
   } = {},
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "links-check-"));
-  await mkdir(join(root, "dist"), { recursive: true });
+  const built = options.layout === "client" ? join(root, "dist", "client") : join(root, "dist");
+  await mkdir(built, { recursive: true });
 
   if (options.spec !== false) {
     await writeFile(
@@ -23,14 +25,14 @@ async function fixture(
   }
 
   await writeFile(
-    join(root, "dist", "index.html"),
+    join(built, "index.html"),
     options.html ??
       `<a href="https://tally.so/r/abc" target="_blank" rel="noopener noreferrer">Book <span class="sr-only">(opens in a new tab)</span></a>`,
   );
 
   if (options.adminHtml) {
-    await mkdir(join(root, "dist", "admin"), { recursive: true });
-    await writeFile(join(root, "dist", "admin", "index.html"), options.adminHtml);
+    await mkdir(join(built, "admin"), { recursive: true });
+    await writeFile(join(built, "admin", "index.html"), options.adminHtml);
   }
 
   return root;
@@ -101,6 +103,18 @@ describe("checkLinks", () => {
 
   it("ignores the private editorial route", async () => {
     const root = await fixture({
+      adminHtml: `<a href="https://sanity.io">Sanity</a>`,
+    });
+    try {
+      expect((await checkLinks({ root })).success).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("scans a hybrid build under dist/client", async () => {
+    const root = await fixture({
+      layout: "client",
       adminHtml: `<a href="https://sanity.io">Sanity</a>`,
     });
     try {
