@@ -159,11 +159,19 @@ export const createWorktreeStep = createStep({
       }
     }
 
-    console.warn(`📦 [create-worktree] Installing worktree dependencies...`);
+    console.warn(`📦 [create-worktree] Preparing worktree dependencies...`);
     try {
-      const dependencyCommand = await bootstrapWorktreeDependencies(worktree.worktreePath);
+      const dependencyCommand = await bootstrapWorktreeDependencies(
+        worktree.worktreePath,
+        undefined,
+        {
+          repoRoot,
+        },
+      );
       console.warn(
-        `✅ [create-worktree] Dependencies installed with ${dependencyCommand.command} ${dependencyCommand.args.join(" ")}.`,
+        dependencyCommand.linked
+          ? `🔗 [create-worktree] Reusing repository node_modules from ${dependencyCommand.args[0]}.`
+          : `✅ [create-worktree] Dependencies installed with ${dependencyCommand.command} ${dependencyCommand.args.join(" ")}.`,
       );
     } catch (error) {
       const failure =

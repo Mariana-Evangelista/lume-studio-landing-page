@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorktreeAdapter } from "../adapters/worktree-adapter";
 import type { TaskRunRepository } from "../persistence/task-run-repository";
+import { isDependencyLink, unlinkDependencyLink } from "../worktree/node-modules-link";
 
 export type CleanupOptions = {
   preserveLogs?: boolean;
@@ -20,9 +21,7 @@ function wait(ms: number): Promise<void> {
 }
 
 function cleanupRoot(): string {
-  return (
-    process.env.WORKFLOW_CLEANUP_DIR ?? join(process.cwd(), "data", "cleanup", "node-modules")
-  );
+  return process.env.WORKFLOW_CLEANUP_DIR ?? join(process.cwd(), "data", "cleanup", "node-modules");
 }
 
 function pendingPath(): string {
@@ -33,7 +32,9 @@ async function readPendingPaths(): Promise<string[]> {
   try {
     const raw = await readFile(pendingPath(), "utf-8");
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is string => typeof value === "string")
+      : [];
   } catch {
     return [];
   }
@@ -75,6 +76,11 @@ async function quarantineNodeModules(worktreePath: string, runId: string): Promi
   const modulesPath = join(worktreePath, "node_modules");
   if (!existsSync(modulesPath)) return;
 
+  if (isDependencyLink(modulesPath)) {
+    await unlinkDependencyLink(worktreePath);
+    return;
+  }
+
   await mkdir(cleanupRoot(), { recursive: true });
   const target = join(cleanupRoot(), `${runId}-${Date.now()}`);
 
@@ -98,6 +104,8 @@ async function quarantineNodeModules(worktreePath: string, runId: string): Promi
 export async function removeWorktreeDirectory(worktreePath: string): Promise<void> {
   let lastError: unknown;
 
+  await unlinkDependencyLink(worktreePath);
+
   for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt += 1) {
     try {
       await rm(worktreePath, {
@@ -119,9 +127,7 @@ export async function removeWorktreeDirectory(worktreePath: string): Promise<voi
   try {
     await rename(worktreePath, quarantinePath);
   } catch {
-    throw new Error(
-      `Could not remove worktree "${worktreePath}": ${(lastError as Error).message}`,
-    );
+    throw new Error(`Could not remove worktree "${worktreePath}": ${(lastError as Error).message}`);
   }
 
   try {
@@ -176,12 +182,7 @@ export async function cleanupWorktree(
     const destination = join(artifactsDir, runId);
     await mkdir(destination, { recursive: true });
 
-    const pathsToPreserve = [
-      ".workflow",
-      "playwright-report",
-      "test-results",
-      "logs",
-    ];
+    const pathsToPreserve = [".workflow", "playwright-report", "test-results", "logs"];
 
     for (const relativePath of pathsToPreserve) {
       const source = join(run.worktreePath, relativePath);

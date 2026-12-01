@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { EngineFailureError } from "../failures/failure";
+import { linkRepositoryModules } from "./node-modules-link";
 
 const execAsync = promisify(exec);
 
@@ -13,6 +14,7 @@ const REQUIRED_PACKAGES = ["astro", "eslint", "playwright", "prettier", "typescr
 export type DependencyCommand = {
   command: string;
   args: string[];
+  linked?: boolean;
 };
 
 export type DependencyExecutor = (
@@ -48,7 +50,21 @@ export function verifyWorktreeDependencies(worktreePath: string): void {
 export async function bootstrapWorktreeDependencies(
   worktreePath: string,
   executor: DependencyExecutor = executeCommand,
+  options: { repoRoot?: string; preferLink?: boolean } = {},
 ): Promise<DependencyCommand> {
+  if (options.preferLink !== false) {
+    const link = await linkRepositoryModules(worktreePath, options.repoRoot ?? process.cwd());
+    if (link.linked) {
+      verifyWorktreeDependencies(worktreePath);
+      return { command: "link", args: [link.target], linked: true };
+    }
+    if (link.reason !== "worktree-has-modules") {
+      console.warn(
+        `⚠️  [dependencies] Reusing node_modules skipped (${link.reason}${link.detail ? `: ${link.detail}` : ""}).`,
+      );
+    }
+  }
+
   const command = resolveDependencyCommand(worktreePath);
   const rendered = `${command.command} ${command.args.join(" ")}`;
 

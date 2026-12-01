@@ -3,6 +3,7 @@ import { existsSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { normalizeBranchName, resolveBaseRef, type GitExecutor } from "../git/base-ref";
+import { unlinkDependencyLink } from "../worktree/node-modules-link";
 
 const execFileAsync = promisify(execFile);
 
@@ -38,11 +39,7 @@ const defaultGit: GitExecutor = async (args, cwd) => {
   return stdout.trim();
 };
 
-async function safeGit(
-  git: GitExecutor,
-  args: string[],
-  cwd: string,
-): Promise<string | null> {
+async function safeGit(git: GitExecutor, args: string[], cwd: string): Promise<string | null> {
   try {
     return await git(args, cwd);
   } catch {
@@ -61,7 +58,10 @@ function worktreeEntries(output: string): Array<{ path: string; branch?: string 
     const branch = lines.find((line) => line.startsWith("branch "));
     entries.push({
       path: path.slice("worktree ".length).trim(),
-      branch: branch?.slice("branch ".length).trim().replace(/^refs\/heads\//, ""),
+      branch: branch
+        ?.slice("branch ".length)
+        .trim()
+        .replace(/^refs\/heads\//, ""),
     });
   }
 
@@ -102,9 +102,7 @@ function branchNames(output: string | null): string[] {
  * optionally the run databases). Every removal ignores an already-absent entry,
  * so running the command twice is safe. Source and tests are never touched.
  */
-export async function cleanupWorkspace(
-  options: CleanupOptions = {},
-): Promise<CleanupSummary> {
+export async function cleanupWorkspace(options: CleanupOptions = {}): Promise<CleanupSummary> {
   const repoRoot = resolve(options.repoRoot ?? process.cwd());
   const git = options.git ?? defaultGit;
   const log = options.log ?? ((message: string) => console.warn(message));
@@ -139,6 +137,7 @@ export async function cleanupWorkspace(
 
   for (const entry of workflowWorktrees) {
     const path = entry.path;
+    await unlinkDependencyLink(path);
     try {
       await git(["worktree", "remove", "--force", path], repoRoot);
     } catch {
@@ -152,11 +151,7 @@ export async function cleanupWorkspace(
   }
   await safeGit(git, ["worktree", "prune"], repoRoot);
 
-  const currentBranch = await safeGit(
-    git,
-    ["rev-parse", "--abbrev-ref", "HEAD"],
-    repoRoot,
-  );
+  const currentBranch = await safeGit(git, ["rev-parse", "--abbrev-ref", "HEAD"], repoRoot);
   const branches = new Set<string>();
   for (const prefix of BRANCH_PREFIXES) {
     const output = await safeGit(
@@ -182,6 +177,15 @@ export async function cleanupWorkspace(
   for (const relativePath of GENERATED_PATHS) {
     const target = join(repoRoot, relativePath);
     if (!existsSync(target)) continue;
+
+    if (relativePath === "worktrees") {
+      for (const entry of readdirSync(target, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          await unlinkDependencyLink(join(target, entry.name));
+        }
+      }
+    }
+
     rmSync(target, { recursive: true, force: true });
     summary.paths.push(relativePath);
   }

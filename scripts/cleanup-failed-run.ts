@@ -6,6 +6,7 @@ import Database from "better-sqlite3";
 import { GitHeadlessAdapter } from "../src/engine/adapters/git-headless-adapter";
 import type { FailureSource } from "../src/engine/failures/failure";
 import { removeWorktreeDirectory } from "../src/engine/lifecycles/cleanup-worktree";
+import { unlinkDependencyLink } from "../src/engine/worktree/node-modules-link";
 import { TaskRunRepository } from "../src/engine/persistence/task-run-repository";
 
 const execFileAsync = promisify(execFile);
@@ -76,13 +77,13 @@ async function closeOpenPullRequest(branch: string, errors: string[]): Promise<v
 async function removeWorktree(worktreePath: string, errors: string[]): Promise<boolean> {
   if (!existsSync(worktreePath)) return true;
 
+  await unlinkDependencyLink(worktreePath);
+
   const adapter = new GitHeadlessAdapter(process.cwd());
   try {
     await adapter.remove(worktreePath);
   } catch (error) {
-    errors.push(
-      `git worktree remove: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    errors.push(`git worktree remove: ${error instanceof Error ? error.message : String(error)}`);
   }
 
   if (existsSync(worktreePath)) {
