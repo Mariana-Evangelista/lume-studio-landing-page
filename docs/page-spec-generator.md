@@ -19,8 +19,10 @@ It is optional and independent from the build workflow:
 
 ```bash
 npm run page-spec:generate
-npm run page-spec:generate -- --rules briefs/acme.md --out page-spec.json
+npx tsx scripts/page-spec/generate.ts --rules briefs/acme.md --out page-spec.json
 ```
+
+`npm run page-spec:generate` is the normal command. Use the direct `npx tsx` form for `--help` or custom paths, because npm reserves some flags such as `--help`.
 
 | Flag                | Default          | Meaning                                              |
 | ------------------- | ---------------- | ---------------------------------------------------- |

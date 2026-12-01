@@ -76,7 +76,8 @@ export function parsePageSpecArgs(
 
 export function pageSpecGeneratorUsage(): string {
   return [
-    "Usage: npm run page-spec:generate -- [options]",
+    "Usage: npm run page-spec:generate",
+    "       npx tsx scripts/page-spec/generate.ts [options]",
     "",
     "Generates page-spec.json from rules.md and the prototype package.",
     "The command validates the result before writing anything.",
