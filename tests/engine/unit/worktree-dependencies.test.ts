@@ -96,4 +96,17 @@ describe("worktree dependency bootstrap", () => {
 
     expect(() => verifyWorktreeDependencies(worktree)).toThrow(EngineFailureError);
   });
+
+  it("reports an engine failure when a declared dependency is missing", async () => {
+    const worktree = await createWorktree(true);
+    worktrees.push(worktree);
+    await writeFile(
+      join(worktree, "package.json"),
+      JSON.stringify({ name: "fixture", dependencies: { "@sanity/client": "^3.0.0" } }),
+      "utf8",
+    );
+    await installRequiredPackages(worktree);
+
+    expect(() => verifyWorktreeDependencies(worktree)).toThrowError(/@sanity\/client/);
+  });
 });

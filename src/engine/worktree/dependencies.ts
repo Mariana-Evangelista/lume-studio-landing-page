@@ -1,9 +1,9 @@
 import { exec } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { EngineFailureError } from "../failures/failure";
-import { linkRepositoryModules } from "./node-modules-link";
+import { linkRepositoryModules, missingDependencies } from "./node-modules-link";
 
 const execAsync = promisify(exec);
 
@@ -33,16 +33,37 @@ export function resolveDependencyCommand(worktreePath: string): DependencyComman
   return { command: "npm", args: [command, ...sharedArgs] };
 }
 
-export function verifyWorktreeDependencies(worktreePath: string): void {
-  const missing = REQUIRED_PACKAGES.filter(
-    (name) => !existsSync(join(worktreePath, "node_modules", name)),
-  );
+function readDeclaredDependencies(packageJsonPath: string): string[] {
+  try {
+    const manifest = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    return [
+      ...new Set([
+        ...Object.keys(manifest.dependencies ?? {}),
+        ...Object.keys(manifest.devDependencies ?? {}),
+      ]),
+    ].sort();
+  } catch {
+    return [];
+  }
+}
 
-  if (missing.length > 0) {
+export function verifyWorktreeDependencies(worktreePath: string): void {
+  const modulesRoot = join(worktreePath, "node_modules");
+  const missing = REQUIRED_PACKAGES.filter((name) => !existsSync(join(modulesRoot, name)));
+  const declaredMissing = missingDependencies(
+    modulesRoot,
+    readDeclaredDependencies(join(worktreePath, "package.json")),
+  );
+  const allMissing = [...new Set([...missing, ...declaredMissing])];
+
+  if (allMissing.length > 0) {
     throw new EngineFailureError({
       gate: "dependencies",
       command: "npm ci",
-      summary: `Worktree dependencies are incomplete. Missing packages: ${missing.join(", ")}.`,
+      summary: `Worktree dependencies are incomplete. Missing packages: ${allMissing.join(", ")}.`,
     });
   }
 }
@@ -50,9 +71,9 @@ export function verifyWorktreeDependencies(worktreePath: string): void {
 export async function bootstrapWorktreeDependencies(
   worktreePath: string,
   executor: DependencyExecutor = executeCommand,
-  options: { repoRoot?: string; preferLink?: boolean } = {},
+  options: { repoRoot?: string; preferLink?: boolean; skipLink?: boolean } = {},
 ): Promise<DependencyCommand> {
-  if (options.preferLink !== false) {
+  if (options.preferLink !== false && options.skipLink !== true) {
     const link = await linkRepositoryModules(worktreePath, options.repoRoot ?? process.cwd());
     if (link.linked) {
       verifyWorktreeDependencies(worktreePath);
@@ -63,6 +84,10 @@ export async function bootstrapWorktreeDependencies(
         `⚠️  [dependencies] Reusing node_modules skipped (${link.reason}${link.detail ? `: ${link.detail}` : ""}).`,
       );
     }
+  } else if (options.skipLink === true) {
+    console.warn(
+      "📦 [dependencies] This task may install packages; installing a private node_modules to keep the repository tree untouched.",
+    );
   }
 
   const command = resolveDependencyCommand(worktreePath);

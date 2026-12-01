@@ -16,7 +16,11 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-async function createCheckout(name: string, lockfile: string): Promise<string> {
+async function createCheckout(
+  name: string,
+  lockfile: string,
+  manifest: Record<string, unknown> = { name: "fixture" },
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), `node-modules-link-${name}-`));
   roots.push(root);
 
@@ -24,16 +28,19 @@ async function createCheckout(name: string, lockfile: string): Promise<string> {
   for (const packageName of REQUIRED_PACKAGES) {
     await mkdir(join(root, "node_modules", packageName), { recursive: true });
   }
-  await writeFile(join(root, "package.json"), JSON.stringify({ name: "fixture" }), "utf8");
+  await writeFile(join(root, "package.json"), JSON.stringify(manifest), "utf8");
   await writeFile(join(root, "package-lock.json"), lockfile, "utf8");
 
   return root;
 }
 
-async function createWorktree(lockfile: string): Promise<string> {
+async function createWorktree(
+  lockfile: string,
+  manifest: Record<string, unknown> = { name: "fixture" },
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "node-modules-link-worktree-"));
   roots.push(root);
-  await writeFile(join(root, "package.json"), JSON.stringify({ name: "fixture" }), "utf8");
+  await writeFile(join(root, "package.json"), JSON.stringify(manifest), "utf8");
   await writeFile(join(root, "package-lock.json"), lockfile, "utf8");
   return root;
 }
@@ -62,6 +69,27 @@ describe("repository node_modules link", () => {
 
     expect(result).toMatchObject({ linked: false, reason: "dependency-files-differ" });
     expect(existsSync(join(worktree, "node_modules"))).toBe(false);
+  });
+
+  it("skips the link when a declared dependency is missing from the repository modules", async () => {
+    const lockfile = JSON.stringify({ lockfileVersion: 3 });
+    const manifest = { name: "fixture", dependencies: { "@sanity/client": "^3.0.0" } };
+    const repo = await createCheckout("repo", lockfile, manifest);
+    const worktree = await createWorktree(lockfile, manifest);
+
+    const skipped = await linkRepositoryModules(worktree, repo);
+
+    expect(skipped).toMatchObject({
+      linked: false,
+      reason: "incomplete-repository-modules",
+      detail: "missing @sanity/client",
+    });
+
+    await mkdir(join(repo, "node_modules", "@sanity", "client"), { recursive: true });
+    const linked = await linkRepositoryModules(worktree, repo);
+    expect(linked.linked).toBe(true);
+
+    await unlinkDependencyLink(worktree);
   });
 
   it("leaves a real node_modules directory untouched", async () => {
