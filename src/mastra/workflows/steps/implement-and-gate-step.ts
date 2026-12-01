@@ -318,7 +318,6 @@ function buildPrompt(input: {
 }): string {
   const { inputData, pageSpec, task, taskPath, manifestPath, attempt, round, previousResults } =
     input;
-  const designHint = manifestPath ? ` and ${manifestPath}` : "";
   const failureHistory =
     inputData.gateErrors.length > 0
       ? [
@@ -387,7 +386,7 @@ function buildPrompt(input: {
       : "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.";
 
   return [
-    `Read ${taskPath}${designHint} before editing.`,
+    `Read ${taskPath}${manifestPath ? ` and use the section slice it carries from ${manifestPath}` : ""} before editing. Read the full manifest only when you need another section.`,
     `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
     "Edit only files.owned. Read-only files are context.",
     packageHint,

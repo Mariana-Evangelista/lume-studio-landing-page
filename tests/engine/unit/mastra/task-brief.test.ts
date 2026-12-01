@@ -100,9 +100,14 @@ describe("writeTaskBrief", () => {
       });
       const brief = JSON.parse(await readFile(path, "utf8")) as {
         taskTexts?: Record<string, string[]>;
+        designManifest?: { section?: { id?: string }; viewports?: Array<{ name: string }> };
       };
 
       expect(brief.taskTexts).toEqual({ desktop: ["Ship faster"] });
+      expect(brief.designManifest?.section?.id).toBe("hero");
+      expect(brief.designManifest?.viewports?.map((viewport) => viewport.name)).toEqual([
+        "desktop",
+      ]);
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }

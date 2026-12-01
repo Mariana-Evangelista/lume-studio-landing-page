@@ -10,6 +10,7 @@ import {
   HandoffSchema,
   TasksFileSchema,
   validateAuditReport,
+  type DesignManifest,
   type GateError,
   type Handoff,
   type PageSpecV2,
@@ -335,12 +336,19 @@ export function withTaskStatus(
   };
 }
 
-async function readTaskTexts(
+type TaskManifestContext = {
+  texts?: Record<string, string[]>;
+  section: DesignManifest["sections"][number];
+  globalTokens: DesignManifest["globalTokens"];
+  viewports: DesignManifest["viewports"];
+};
+
+async function readTaskManifestContext(
   worktreePath: string,
   manifestPath: string | undefined,
   pageId: string | undefined,
   sectionId: string | undefined,
-): Promise<Record<string, string[]> | undefined> {
+): Promise<TaskManifestContext | undefined> {
   if (!manifestPath || !sectionId) return undefined;
 
   const path = join(worktreePath, manifestPath);
@@ -365,7 +373,12 @@ async function readTaskTexts(
       if (values.length > 0) texts[viewport] = values;
     }
 
-    return Object.keys(texts).length > 0 ? texts : undefined;
+    return {
+      ...(Object.keys(texts).length > 0 ? { texts } : {}),
+      section,
+      globalTokens: parsed.data.globalTokens,
+      viewports: parsed.data.viewports,
+    };
   } catch {
     return undefined;
   }
@@ -378,7 +391,7 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
     ? pageSpec.content.pages.find((candidate) => candidate.id === task.pageId)
     : undefined;
   const reference = pageSpec.designReference;
-  const taskTexts = await readTaskTexts(
+  const manifestContext = await readTaskManifestContext(
     worktreePath,
     input.designManifestPath,
     task.pageId,
@@ -431,7 +444,16 @@ export async function writeTaskBrief(worktreePath: string, input: TaskBriefInput
       : {}),
     dependsOn: task.dependsOn,
     designManifestPath: input.designManifestPath,
-    ...(taskTexts ? { taskTexts } : {}),
+    ...(manifestContext?.texts ? { taskTexts: manifestContext.texts } : {}),
+    ...(manifestContext
+      ? {
+          designManifest: {
+            section: manifestContext.section,
+            globalTokens: manifestContext.globalTokens,
+            viewports: manifestContext.viewports,
+          },
+        }
+      : {}),
     prototype,
     generated: [...GENERATED_OUTPUTS],
     fonts: reference.type === "prototype" ? reference.fonts : [],
