@@ -77,6 +77,32 @@ describe("worktree removal after merge", () => {
     expect(existsSync(worktreePath)).toBe(false);
   });
 
+  it("reuses an existing worktree on the same branch and preserves uncommitted work", async () => {
+    const temp = await createTempRepo("main");
+    repos.push(temp);
+
+    const branch = "lp/demo/add-demo-landing/task-reuse";
+    const worktreesRoot = join(temp.root, "worktrees");
+    const adapter = new GitHeadlessAdapter(temp.root, worktreesRoot);
+    const first = await adapter.create({
+      repoId: "local",
+      name: "demo-task-reuse",
+      baseRef: "main",
+      branch,
+    });
+    await writeFile(join(first.worktreePath, "sentinel.txt"), "keep\n", "utf8");
+
+    const second = await adapter.create({
+      repoId: "local",
+      name: "demo-task-reuse",
+      baseRef: "main",
+      branch,
+    });
+
+    expect(second.worktreePath).toBe(first.worktreePath);
+    expect(existsSync(join(second.worktreePath, "sentinel.txt"))).toBe(true);
+  });
+
   it("removes the worktree, keeps the branch and preserves logs", async () => {
     const temp = await createTempRepo("main");
     repos.push(temp);

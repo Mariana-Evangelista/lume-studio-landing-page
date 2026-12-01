@@ -41,8 +41,11 @@ async function pushTaskBranch(root: string, commits = 1): Promise<void> {
   await git(root, ["checkout", "main"]);
 }
 
-function pullRequests(state: PullRequestSummary["state"]): PullRequestSummary[] {
-  return [{ number: 42, state, url: "https://example.test/pr/42" }];
+function pullRequests(
+  state: PullRequestSummary["state"],
+  headRefOid = "a".repeat(40),
+): PullRequestSummary[] {
+  return [{ number: 42, state, url: "https://example.test/pr/42", headRefOid }];
 }
 
 describe("resolveTaskBranchStart", () => {
@@ -89,15 +92,30 @@ describe("resolveTaskBranchStart", () => {
   it("rejects a branch already merged", async () => {
     const { repo } = await createRepoWithRemote();
     await pushTaskBranch(repo.root);
+    const remoteTip = await git(repo.root, ["rev-parse", `origin/${branch}`]);
 
     await expect(
       resolveTaskBranchStart({
         repoRoot: repo.root,
         branch,
         baseRef: "origin/main",
-        listPullRequests: async () => pullRequests("MERGED"),
+        listPullRequests: async () => pullRequests("MERGED", remoteTip),
       }),
     ).rejects.toThrow(/already merged in pull request #42/);
+  });
+
+  it("reuses a recreated branch when the merged pull request points at an older head", async () => {
+    const { repo } = await createRepoWithRemote();
+    await pushTaskBranch(repo.root, 1);
+
+    const start = await resolveTaskBranchStart({
+      repoRoot: repo.root,
+      branch,
+      baseRef: "origin/main",
+      listPullRequests: async () => pullRequests("MERGED", "b".repeat(40)),
+    });
+
+    expect(start).toEqual({ ref: `origin/${branch}`, reused: true, ahead: 1 });
   });
 
   it("removes a stale remote branch with no commits ahead", async () => {

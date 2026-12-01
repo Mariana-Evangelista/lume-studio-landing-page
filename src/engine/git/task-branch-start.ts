@@ -10,6 +10,7 @@ export type PullRequestSummary = {
   number: number;
   state: PullRequestState;
   url: string;
+  headRefOid: string;
 };
 
 export type ListPullRequests = (branch: string, repoRoot: string) => Promise<PullRequestSummary[]>;
@@ -42,7 +43,7 @@ async function listPullRequestsViaGh(
 ): Promise<PullRequestSummary[]> {
   const { stdout } = await execFileAsync(
     "gh",
-    ["pr", "list", "--head", branch, "--state", "all", "--json", "number,state,url"],
+    ["pr", "list", "--head", branch, "--state", "all", "--json", "number,state,url,headRefOid"],
     { cwd: repoRoot },
   );
   return JSON.parse(stdout) as PullRequestSummary[];
@@ -103,9 +104,25 @@ export async function resolveTaskBranchStart(
 
   const merged = pullRequests.find((pullRequest) => pullRequest.state === "MERGED");
   if (merged) {
-    throw new Error(
-      `Branch "${options.branch}" was already merged in pull request #${merged.number}. ` +
-        `Remove it with "git push origin --delete ${options.branch}" before rerunning this task.`,
+    let remoteTip: string;
+    try {
+      remoteTip = await git(options.repoRoot, ["rev-parse", `origin/${options.branch}`]);
+    } catch (error) {
+      throw new Error(
+        `Could not resolve the remote tip of "${options.branch}": ${commandDetail(error)}`,
+        { cause: error },
+      );
+    }
+
+    if (merged.headRefOid === remoteTip) {
+      throw new Error(
+        `Branch "${options.branch}" was already merged in pull request #${merged.number}. ` +
+          `Remove it with "git push origin --delete ${options.branch}" before rerunning this task.`,
+      );
+    }
+
+    console.warn(
+      `⚠️  Ignoring merged pull request #${merged.number} for "${options.branch}" because it points at ${merged.headRefOid}, while the recreated branch is at ${remoteTip}.`,
     );
   }
 
