@@ -19,6 +19,7 @@ export default [
       ".opencode/**",
       ".vscode/**",
       "data/**",
+      "worktrees/**",
       "coverage/**",
       "playwright-report/**",
       "test-results/**",
