@@ -48,20 +48,21 @@ Sanity variables are required only when the PageSpec declares `integrations.sani
 
 ## Required inputs
 
-| Path or data                                                                       | Required               | Notes                                                                                                       |
-| ---------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `rules.md`                                                                         | Yes, for the generator | Project facts, routes, sections, SEO and rules. See [PageSpec generator](docs/page-spec-generator.md).      |
-| `prototype/index.html`                                                             | Yes                    | Prototype entry page.                                                                                       |
-| `prototype/copy.json`                                                              | Yes                    | The only visible copy source.                                                                               |
-| `prototype/screenshots/`                                                           | Yes                    | Visual references for the prototype.                                                                        |
-| `prototype/styles.css`, `app.js`, `assets/`, `design-report.json`                  | Optional               | When present, they must be valid.                                                                           |
-| `page-spec.json`                                                                   | Yes                    | Generated from `rules.md` or written manually.                                                              |
-| `.env`                                                                             | Yes                    | OpenCode/OpenRouter credentials; Sanity only when integrated.                                               |
-| `public/favicon.ico`                                                               | Yes, manual            | You provide this file.                                                                                      |
-| `public/favicon.svg`                                                               | Yes, manual            | You provide this file.                                                                                      |
-| `public/og.png`                                                                    | Yes, manual            | 1200x630; you provide this file.                                                                            |
-| `public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`                      | Generated              | Run `npm run generate:icons` after adding `favicon.svg`; icons preserve its colors and declared background. |
-| `src/static-data/`, `src/config/site.ts`, `src/styles/global.css`, `public/fonts/` | Generated              | Do not edit by hand; use the sanctioned materializers.                                                      |
+| Path or data                                                      | Required               | Notes                                                                                                       |
+| ----------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `rules.md`                                                        | Yes, for the generator | Project facts, routes, sections, SEO and rules. See [PageSpec generator](docs/page-spec-generator.md).      |
+| `prototype/index.html`                                            | Yes                    | Prototype entry page.                                                                                       |
+| `prototype/copy.json`                                             | Yes                    | The only visible copy source.                                                                               |
+| `prototype/screenshots/`                                          | Yes                    | Visual references for the prototype.                                                                        |
+| `prototype/styles.css`, `app.js`, `assets/`, `design-report.json` | Optional               | When present, they must be valid.                                                                           |
+| `page-spec.json`                                                  | Yes                    | Generated from `rules.md` or written manually.                                                              |
+| `.env`                                                            | Yes                    | OpenCode/OpenRouter credentials; Sanity only when integrated.                                               |
+| `public/favicon.ico`                                              | Yes, manual            | You provide this file.                                                                                      |
+| `public/favicon.svg`                                              | Yes, manual            | You provide this file.                                                                                      |
+| `public/og.png`                                                   | Yes, manual            | 1200x630; you provide this file.                                                                            |
+| `public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`     | Generated              | Run `npm run generate:icons` after adding `favicon.svg`; icons preserve its colors and declared background. |
+| `src/config/site.ts`, `src/static-data/pages.ts`, `public/fonts/` | Generated              | Do not edit by hand; use the sanctioned materializers.                                                      |
+| `src/styles/global.css`                                           | Generated + motion     | Theme tokens and fonts are generated; motion keyframes and base rules may be edited.                        |
 
 The template does not ship a `prototype/` folder. See [Prototype contract](docs/prototype-contract.md) for the required markup, copy format, fonts and screenshots.
 
@@ -82,14 +83,20 @@ The template does not ship a `prototype/` folder. See [Prototype contract](docs/
    npm run content:materialize
    ```
 
-4. Compose the remaining icons and validate every brand asset:
+4. Copy the prototype media into `src/assets/`:
+
+   ```bash
+   npm run assets:sync
+   ```
+
+5. Compose the remaining icons and validate every brand asset:
 
    ```bash
    npm run generate:icons
    npm run check:brand-assets
    ```
 
-5. Start the engine:
+6. Start the engine:
 
    ```bash
    npm run engine:run
@@ -123,6 +130,7 @@ The resume command fast-forwards the base branch, marks the task as done and sta
 | `npm run page-spec:generate`  | Generates `page-spec.json` and asks before overwriting an existing file.                                                    |
 | `npm run design:verify`       | Validates the prototype package and reports every problem.                                                                  |
 | `npm run content:materialize` | Writes copy, page definitions, site config, fonts and `@font-face` rules; asks before overwriting existing generated files. |
+| `npm run assets:sync`         | Copies prototype media into `src/assets/<section>/` and `src/assets/shared/`; never overwrites existing files.              |
 | `npm run generate:icons`      | Composes the app icons from `public/favicon.svg`.                                                                           |
 | `npm run check:brand-assets`  | Fails when a required brand asset is missing or invalid.                                                                    |
 

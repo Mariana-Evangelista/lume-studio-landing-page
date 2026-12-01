@@ -24,7 +24,7 @@ const GATE_OUTPUT_LIMIT = 8000;
 const IMPORT_SCAN_EXTENSIONS = /\.(astro|ts|tsx|js|jsx)$/;
 const TOOLING_LIBRARIES = new Set(["@playwright/test", "tailwindcss", "vitest"]);
 const PROTOTYPE_REFERENCE_PATTERN =
-  /(?:from\s+|import\s*\(\s*|src\s*=\s*|href\s*=\s*|url\(\s*)["']?[^"'\n)]*prototype\//i;
+  /(?:from\s+|import\s*\(\s*|glob\s*\(\s*|src\s*=\s*|href\s*=\s*|url\(\s*)["']?[^"'\n)]*prototype\//i;
 
 export type GateErrorInput = {
   gate: string;

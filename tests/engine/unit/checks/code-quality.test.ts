@@ -5,20 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { scanCodeQuality } from "../../../../src/engine/checks/code-quality";
 
 const roots: string[] = [];
-const CLEAN_PROTOTYPE = join(
-  process.cwd(),
-  "tests",
-  "engine",
-  "fixtures",
-  "prototype",
-);
-const DIRTY_PROTOTYPE = join(
-  process.cwd(),
-  "tests",
-  "engine",
-  "fixtures",
-  "prototype-dirty",
-);
+const CLEAN_PROTOTYPE = join(process.cwd(), "tests", "engine", "fixtures", "prototype");
+const DIRTY_PROTOTYPE = join(process.cwd(), "tests", "engine", "fixtures", "prototype-dirty");
 
 afterEach(async () => {
   await Promise.all(
@@ -460,7 +448,7 @@ export const query = "https://example.com/a/*not-a-comment*/c";
           'import CtaLink from "../../ui/CtaLink.astro";',
           'import poster from "../../../assets/hero/poster.jpg";',
           "---",
-          "<section><Heading /><CtaLink href=\"/\" label=\"Home\" /></section>",
+          '<section><Heading /><CtaLink href="/" label="Home" /></section>',
           "",
         ].join("\n"),
         "src/components/sections/hero/components/Heading.astro": "<h1>Hello</h1>\n",

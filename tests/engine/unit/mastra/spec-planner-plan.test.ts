@@ -48,11 +48,12 @@ describe("buildTaskPlan", () => {
     expect(tasks.tasks[1]?.files.readOnly).toContain("prototype/**");
     expect(tasks.tasks[0]?.files.owned).toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.owned).toContain("src/components/ui/**");
-    expect(tasks.tasks[0]?.files.owned).toContain("src/assets/shared/**");
+    expect(tasks.tasks[0]?.files.owned).toContain("src/assets/**");
     expect(tasks.tasks[0]?.files.readOnly).not.toContain("src/styles/global.css");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/config/site.ts");
     expect(tasks.tasks[0]?.files.readOnly).toContain("src/static-data/pages.ts");
     expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/content:materialize/);
+    expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/assets:sync/);
     expect(tasks.tasks[0]?.acceptance.join(" ")).toMatch(/public\/fonts/);
     expect(tasks.tasks[3]).toMatchObject({
       agent: "astro-builder",

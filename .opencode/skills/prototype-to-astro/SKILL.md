@@ -27,7 +27,7 @@ Read the raw prototype under `prototype/` as read-only reference. Inspect the re
 5. Recreate animations with utilities or a small typed script; respect `prefers-reduced-motion`.
 6. Implement interactions with semantic elements, accessible state (`aria-expanded`, `hidden`, focus management) and a script module under the section's `scripts/` directory. Use `src/scripts` only for behavior shared across pages. Split each script by functionality and load it only where it is needed.
 7. Copy comes from `src/static-data` through typed props. Never hardcode visible text in the component. Every text in the manifest `texts` and in `taskTexts` must appear in the built section for its viewport; do not drop a title or paragraph because the prototype screenshot crops it.
-8. Put section media in `src/assets/<sectionId>/` and media used by multiple sections in `src/assets/shared/`; never keep images, video or fonts under `src/components`. Use `astro:assets` `Image` for local images.
+8. Put section media in `src/assets/<sectionId>/` and media used by multiple sections in `src/assets/shared/`; never keep images, video or fonts under `src/components`. Prototype media is synced there automatically by `npm run assets:sync`; import those local files with `astro:assets` and never glob or reference `prototype/` assets at runtime.
 9. Add a Playwright behavior test for each interaction and a visual snapshot at desktop, laptop, tablet and mobile.
 
 ## Product quality

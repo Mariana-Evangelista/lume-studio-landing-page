@@ -29,7 +29,7 @@ export type CodeQualityOptions = {
 };
 
 export const PRODUCT_CODE_GLOBS = [
-  "src/{components,layouts,pages,scripts,sanity,static-data,config,i18n,styles}/**/*.{astro,ts,tsx,js,jsx,css,html}",
+  "src/{components,layouts,pages,scripts,sanity,static-data,config,i18n,styles,assets}/**/*.{astro,ts,tsx,js,jsx,css,html}",
   "tests/{project,utils}/**/*.{astro,ts,tsx,js,jsx,css,html}",
 ] as const;
 
@@ -660,8 +660,7 @@ function structureViolation(file: string, rule: string, message: string): CodeQu
   return { file, rule, line: 1, column: 1, message, snippet: "" };
 }
 
-const SECTION_IMPORT_PATTERN =
-  /(?:import|export)\s+(?:[^"'`]*?\s+from\s+)?["'](\.[^"'`]+)["']/g;
+const SECTION_IMPORT_PATTERN = /(?:import|export)\s+(?:[^"'`]*?\s+from\s+)?["'](\.[^"'`]+)["']/g;
 
 async function scanSectionImports(root: string): Promise<CodeQualityViolation[]> {
   const files = await fg("src/components/**/*", {

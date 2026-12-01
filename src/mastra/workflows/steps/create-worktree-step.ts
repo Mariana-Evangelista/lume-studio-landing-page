@@ -16,6 +16,7 @@ import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas";
 import { bootstrapWorktreeDependencies } from "../../../engine/worktree/dependencies";
 import { copyLatestAuditReports } from "../../../engine/worktree/audit-reports";
+import { pageSectionIds, syncPrototypeAssets } from "../../../../scripts/design/sync-assets";
 import { writeGateError } from "../tasks";
 import { toGateError } from "./gate-utils";
 
@@ -93,6 +94,21 @@ export const createWorktreeStep = createStep({
       const manifestTarget = join(worktree.worktreePath, ".workflow", "design-manifests");
       await mkdir(join(worktree.worktreePath, ".workflow"), { recursive: true });
       await cp(designManifests, manifestTarget, { recursive: true, force: true });
+    }
+
+    const prototypeAssets = join(repoRoot, "prototype", "assets");
+    if (existsSync(prototypeAssets)) {
+      const assets = await syncPrototypeAssets({
+        root: worktree.worktreePath,
+        prototypeRoot: prototypeAssets,
+        sectionIds: pageSectionIds(inputData.pageSpec),
+      });
+      if (assets.copied.length > 0) {
+        console.warn(
+          `🖼️  [create-worktree] Synced ${assets.copied.length} prototype asset(s) into src/assets.`,
+        );
+      }
+      for (const warning of assets.warnings) console.warn(`⚠️  [create-worktree] ${warning}`);
     }
 
     const published = await publishWorktreeBranch({

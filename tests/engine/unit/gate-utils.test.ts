@@ -145,6 +145,25 @@ describe("scanCode product scope", () => {
     ]);
   });
 
+  it("flags prototype asset globs in shared media modules", async () => {
+    await mkdir(join(worktree, "src", "assets", "shared"), { recursive: true });
+    await writeFile(
+      join(worktree, "src", "assets", "shared", "media.ts"),
+      'const modules = import.meta.glob("../../../prototype/assets/**/*.jpg");\n',
+    );
+
+    const violations = await scanCode(worktree, ["astro"]);
+
+    expect(violations).toEqual([
+      {
+        file: "src/assets/shared/media.ts",
+        rule: "prototype-runtime-reference",
+        line: 1,
+        snippet: 'glob("../../../prototype/',
+      },
+    ]);
+  });
+
   it("ignores generated CSS imports and test tooling imports", async () => {
     await mkdir(join(worktree, "src", "styles"), { recursive: true });
     await mkdir(join(worktree, "tests", "project", "visual"), { recursive: true });
