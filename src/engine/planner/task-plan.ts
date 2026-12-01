@@ -372,17 +372,6 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
   const entries: TaskEntry[] = [];
   let index = 1;
   const allSectionIds = pages.flatMap((page) => page.sections.map((section) => section.id));
-  const sectionBehaviorsAll = spec.behaviors.filter(
-    (behavior) =>
-      !pages.some((page) =>
-        page.sections.some(
-          (section) =>
-            behavior.target.includes(section.id) ||
-            behavior.id.includes(section.id) ||
-            behavior.target.includes(page.pageId),
-        ),
-      ),
-  );
   const mainPageId = pages[0]?.pageId ?? CANONICAL_INDEX_PAGE_ID;
 
   const foundationId = taskId(index, "foundation");
@@ -394,7 +383,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
     task: {
       id: foundationId,
       title: `[${mainPageId}] Foundation: layout, global tokens and copy module`,
-      description: `Create the Astro layout, global theme tokens, static-data copy module and page shells for ${spec.project.name}.`,
+      description: `Create the Astro layout, global theme tokens, static-data copy module and page shells for ${spec.project.name}. Render one placeholder per section; the section tasks implement the section bodies.`,
       agent: "astro-builder",
       pageId: mainPageId,
       sectionId: "global",
@@ -415,7 +404,8 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
       },
       acceptance: [
         "The project builds with npm run build.",
-        `Sections render in PageSpec order: ${allSectionIds.join(", ")}.`,
+        `Page shells render one placeholder per section in PageSpec order: ${allSectionIds.join(", ")}.`,
+        "Section bodies are implemented by their own tasks; this task only creates the shell, the copy resolution and the reusable primitives.",
         "Visible copy resolves from src/static-data for every copyKey.",
         "Section components receive resolved copy through typed props; section scripts do not import siteContent directly, so a later Sanity task can resolve content at the page boundary.",
         "Every visible animation declared in the design manifest is implemented with a prefers-reduced-motion fallback and the content stays visible without JavaScript.",
@@ -428,7 +418,7 @@ export function buildTaskPlan(spec: PageSpecV2, changeId: string): TasksFile {
         "OG image, icons, robots, sitemap and 404 belong to the SEO task; do not report them as missing spec.",
         "npm run check:code-quality passes for the touched files.",
       ],
-      behaviors: sectionBehaviorsAll.map((behavior) => behavior.id),
+      behaviors: [],
       skills: ["prototype-to-astro", "astro-production", "building-components", "frontend-design"],
       quality: quality(),
       dependsOn: [],
