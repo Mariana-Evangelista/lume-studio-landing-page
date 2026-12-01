@@ -337,7 +337,7 @@ function buildPrompt(input: {
           "Fix every failed code gate before writing the handoff:",
           renderGateFailures(previousResults),
           "Fix only the listed failures. Do not rerun the full e2e suite or every visual viewport; the engine revalidates only failed viewports and runs the final confirmation itself.",
-          "Run only the local checks needed to prove the fix, then finish with npm run check:handoff.",
+          "Run only the command of the failed gate listed above (once) plus npm run typecheck, then finish with npm run check:handoff.",
           "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
@@ -359,7 +359,7 @@ function buildPrompt(input: {
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
-        "Finish edits and run the required checks first. Run npm run format, npm run lint, npm run typecheck, npm run build, npm run check:imports, npm run check:ai-traces and npm run check:code-quality as needed; npm run is allowed. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
+        "Finish edits and run the fast loop once before the handoff: npm run format, npm run typecheck and npm run check:code-quality. Run npm run build once when the task touched layouts, pages, styles or scripts. The engine runs lint, imports, ai-traces, links, motion, e2e and the visual comparison after the handoff, so do not repeat those commands. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
         'Write .workflow/handoff.json with this exact shape: {"taskId":"<id>","status":"done","filesChanged":["<path>"],"verification":[{"command":"npm run check:code-quality","exitCode":0}],"deviations":[],"missingSpec":[]}. Every verification item must include an integer exitCode; only list commands you actually ran. Then run npm run check:handoff, fix any reported field error, and stop after it passes.',
         "If this task owns tests/project/visual/*.spec.ts, write a thin Playwright spec using waitForVisualStability from tests/utils/stability.ts. Do not add pixelmatch, pngjs, sharp or any screenshot dependency.",
         "If the visual gate fails, inspect test-results/visual/reference-*.png, actual-*.png and diff-*.png for the failing viewport, then fix the layout. Do not raise visualTolerance, create a custom visual spec, or add screenshot dependencies.",
