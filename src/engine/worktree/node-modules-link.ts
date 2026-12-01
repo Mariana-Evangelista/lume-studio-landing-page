@@ -58,10 +58,38 @@ async function sameFile(first: string, second: string): Promise<boolean> {
   return left.equals(right);
 }
 
+type PackageManifest = {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+/** Dependency names declared by package.json, excluding optional ones. */
+export async function declaredDependencies(packageJsonPath: string): Promise<string[]> {
+  try {
+    const manifest = JSON.parse(await readFile(packageJsonPath, "utf8")) as PackageManifest;
+    return [
+      ...new Set([
+        ...Object.keys(manifest.dependencies ?? {}),
+        ...Object.keys(manifest.devDependencies ?? {}),
+      ]),
+    ].sort();
+  } catch {
+    return [];
+  }
+}
+
+export function missingDependencies(
+  modulesRoot: string,
+  dependencies: readonly string[],
+): string[] {
+  return dependencies.filter((name) => !existsSync(join(modulesRoot, name)));
+}
+
 /**
  * Links the repository node_modules into a fresh worktree when both checkouts
  * share the exact dependency files. The engine falls back to npm install when
- * anything differs, so the link stays an optimization instead of a risk.
+ * anything differs or the repository tree does not satisfy package.json, so the
+ * link stays an optimization instead of a risk.
  */
 export async function linkRepositoryModules(
   worktreePath: string,
@@ -93,6 +121,16 @@ export async function linkRepositoryModules(
     if (!(await sameFile(join(worktreePath, file), join(repoRoot, file)))) {
       return { linked: false, reason: "dependency-files-differ", detail: file };
     }
+  }
+
+  const declared = await declaredDependencies(join(worktreePath, "package.json"));
+  const missingDeclared = missingDependencies(target, declared);
+  if (missingDeclared.length > 0) {
+    return {
+      linked: false,
+      reason: "incomplete-repository-modules",
+      detail: `missing ${missingDeclared.join(", ")}`,
+    };
   }
 
   try {

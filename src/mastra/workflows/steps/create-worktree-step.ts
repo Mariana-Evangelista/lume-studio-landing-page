@@ -166,6 +166,7 @@ export const createWorktreeStep = createStep({
         undefined,
         {
           repoRoot,
+          skipLink: inputData.taskId.includes("sanity"),
         },
       );
       console.warn(
