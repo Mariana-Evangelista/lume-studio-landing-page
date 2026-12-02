@@ -1,19 +1,71 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { PricingCopy } from "../../../static-data/types";
+import CtaLink from "../../ui/CtaLink.astro";
+import PriceRow from "./components/PriceRow.astro";
+import { resolvePricingContent } from "./scripts/pricing-content";
 
 interface Props {
   readonly copy: PricingCopy;
 }
 
 const { copy } = Astro.props;
+const content = resolvePricingContent(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
-<SectionPlaceholder
+<section
   id="pricing"
-  eyebrow={copy.eyebrow}
-  heading={copy.headline}
-  body={copy.body}
-  tone="dark"
-  className="bg-surface-deep"
-/>
+  data-section="pricing"
+  aria-labelledby="pricing-title"
+  class="flex min-h-svh items-center bg-surface-deep py-[clamp(6rem,11vw,9.5rem)] text-[#ded3c4] max-md:min-h-0 max-md:pt-20 max-md:pb-22"
+>
+  <div class={containerClasses}>
+    <p
+      data-reveal
+      class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-[#ded3c4]/55 uppercase max-md:mb-8"
+    >
+      {copy.eyebrow}
+    </p>
+
+    <h2
+      id="pricing-title"
+      data-reveal
+      class="max-w-[56.25rem] font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-[#ded3c4]"
+    >
+      {content.headline.lead}
+      <br />
+      {content.headline.accent && (
+        <span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">
+          {content.headline.accent}
+        </span>
+      )}
+    </h2>
+
+    <p data-reveal class="mt-5 max-w-[28.75rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80">
+      {content.lede}
+    </p>
+
+    <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">
+      {content.plans.map((plan) => (
+        <PriceRow plan={plan} />
+      ))}
+    </div>
+
+    <p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80 max-md:mt-8">
+      {content.note}
+    </p>
+
+    <CtaLink
+      href={content.cta.href}
+      label={content.cta.label}
+      variant="solid"
+      tone="inverse"
+      size="sm"
+      class="mt-12 max-md:min-h-11 normal-case!"
+    />
+  </div>
+
+  <script src="./scripts/scroll-motion.ts"></script>
+</section>
