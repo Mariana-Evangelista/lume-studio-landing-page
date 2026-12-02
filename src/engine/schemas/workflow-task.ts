@@ -7,6 +7,7 @@ export const WorkflowAgentIdSchema = z.enum([
   "qa-reviewer",
   "cro-auditor",
   "architecture-reviewer",
+  "remediation-engineer",
 ]);
 
 export const WorkflowTaskStatusSchema = z.enum([

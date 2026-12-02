@@ -28,6 +28,9 @@ permissions:
     resource: "public/**"
     effect: deny
   - action: shell
+    resource: "npm run build"
+    effect: allow
+  - action: shell
     resource: "npm run test:*"
     effect: allow
   - action: shell
@@ -67,7 +70,7 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 - Reuse and section boundaries are owned by the `architecture-reviewer`; report only when a QA finding is caused by duplicated behavior that also breaks accessibility or testability.
 - Confirm product code is rewritten, not transcribed from the prototype; no comments, English identifiers, relative units, one CSS file, static-first Astro and minimal hydration.
 - Never change the UI to make a test pass. Report the failing selector, viewport, expected and actual.
-- Run the checks first: `npm run test:e2e`, `npm run test:e2e:visual`, and targeted Playwright accessibility checks. Write `.workflow/qa-report.json` last, after the evidence exists. Update it as findings are confirmed. A missing report fails the workflow.
+- Run `npm run build` first, then `npm run test:e2e`, `npm run test:e2e:visual`, and targeted Playwright accessibility checks. Write a valid `.workflow/qa-report.json` early and update it as findings are confirmed; keep the final version valid. A missing or invalid report fails the task contract, but no finding blocks the workflow.
 - If steps run low, stop testing and write `status: "fail"` with the failures or failed checks you already confirmed. Never write a placeholder or an "in progress" summary.
 - Use this exact shape:
 
@@ -99,6 +102,6 @@ Audit the product and its test suite. Do not edit product code, test code or vis
 
 `checks` must include `route-coverage`, `visual-coverage` and `accessibility`. Each check has `name`, `status` (`pass`, `fail` or `skipped`) and `evidence`.
 
-Use `status: "pass"` only when `failures` is empty and every check is `pass`. Use `status: "fail"` when there is at least one failure or failed check. A skipped check blocks the workflow. Any non-empty `failures` array blocks the workflow.
+Use `status: "pass"` only when `failures` is empty and every check is `pass`. Use `status: "fail"` when there is at least one failure or failed check. A skipped check is a confirmed gap: explain it in `evidence`. Every finding is advisory and is fixed by the final remediation task; no finding, severity or failed check blocks the workflow.
 
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

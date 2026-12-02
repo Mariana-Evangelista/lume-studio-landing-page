@@ -211,12 +211,14 @@ describe("buildTaskPlan", () => {
     });
     expect(tasks.tasks[9]?.files.owned).toEqual([".workflow/cro-report.json"]);
     expect(tasks.tasks[10]).toMatchObject({
-      agent: "astro-builder",
+      agent: "remediation-engineer",
       sectionId: "global",
       allowEmpty: true,
       dependsOn: ["10-cro-audit"],
     });
     expect(tasks.tasks[10]?.files.owned).toContain("src/components/**");
+    expect(tasks.tasks[10]?.files.owned).toContain("prototype/copy.json");
+    expect(tasks.tasks[10]?.files.owned).toContain("page-spec.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/architecture-report.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/seo-report.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/qa-report.json");
@@ -303,7 +305,7 @@ describe("buildTaskPlan", () => {
     expect(admin?.acceptance.join(" ")).toContain("/admin");
     expect(admin?.acceptance.join(" ")).toContain("Studio");
     expect(overrides?.files.owned).not.toContain("src/static-data/index.ts");
-    expect(tasks.tasks.at(-1)?.agent).toBe("astro-builder");
+    expect(tasks.tasks.at(-1)?.agent).toBe("remediation-engineer");
     expect(tasks.tasks.at(-1)?.id).toMatch(/-remediation$/);
   });
 

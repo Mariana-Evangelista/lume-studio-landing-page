@@ -102,4 +102,18 @@ describe("agent role separation", () => {
     expect(denies("sanity-integrator", "edit", "src/components/**")).toBe(true);
     expect(denies("sanity-integrator", "edit", "src/static-data/**")).toBe(true);
   });
+
+  it("lets the remediation engineer fix product, copy and PageSpec findings", () => {
+    expect(allows("remediation-engineer", "edit", "src/**")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "tests/project/**")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "public/**")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "prototype/copy.json")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "page-spec.json")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "prototype/index.html")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "src/engine/**")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "src/static-data/site-content.ts")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "src/config/**")).toBe(true);
+    expect(allows("remediation-engineer", "shell", "npm run *")).toBe(true);
+    expect(denies("remediation-engineer", "shell", "git *")).toBe(true);
+  });
 });

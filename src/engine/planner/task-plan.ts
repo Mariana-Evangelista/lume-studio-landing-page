@@ -33,6 +33,8 @@ const SANITY_OWNED_PROTECTED_PATHS = new Set([
   "package-lock.json",
 ]);
 
+const REMEDIATION_OWNED_PROTECTED_PATHS = new Set(["page-spec.json", "prototype/copy.json"]);
+
 const ADAPTER_PACKAGES: Record<string, string> = {
   node: "@astrojs/node",
   vercel: "@astrojs/vercel",
@@ -375,7 +377,9 @@ function assertCoverage(
     for (const owned of task.files.owned) {
       const allowedSanityConfig =
         task.agent === "sanity-integrator" && SANITY_OWNED_PROTECTED_PATHS.has(owned);
-      if (isProtected(owned) && !allowedSanityConfig) {
+      const allowedRemediation =
+        task.agent === "remediation-engineer" && REMEDIATION_OWNED_PROTECTED_PATHS.has(owned);
+      if (isProtected(owned) && !allowedSanityConfig && !allowedRemediation) {
         issues.push(`Task "${task.id}" owns protected path "${owned}".`);
       }
       if (isGenerated(owned)) {
@@ -882,7 +886,7 @@ export function buildTaskPlan(
       acceptance: [
         "Review CTA reuse and src/components/ui variants, cross-section imports, asset placement, section scripts, copy/layout/behavior separation and dead code.",
         "Findings include file, line when applicable, evidence, recommendation, severity and risk.",
-        "Write .workflow/architecture-report.json; errors block the workflow and no product file is edited.",
+        "Write .workflow/architecture-report.json; findings are advisory and resolved by the final remediation, and no product file is edited.",
       ],
       behaviors: [],
       skills: ["building-components", "astro-production", "web-design-guidelines"],
@@ -912,7 +916,7 @@ export function buildTaskPlan(
       acceptance: [
         "Metadata, canonical, robots, hreflang, Open Graph, Twitter card, JSON-LD, sitemap, robots.txt, manifest and icons are audited against the PageSpec.",
         "Findings are written to .workflow/seo-report.json with path, code, message and severity.",
-        "No product file, test or configuration is edited by the audit.",
+        "Findings are advisory and resolved by the final remediation; no product file, test or configuration is edited by the audit.",
       ],
       behaviors: [],
       skills: ["seo-audit", "web-design-guidelines"],
@@ -943,7 +947,7 @@ export function buildTaskPlan(
         "Every route in acceptance.routes has an e2e test that covers the section order from the PageSpec.",
         "Visual coverage exists for desktop, tablet and mobile.",
         "Accessibility findings include the selector, viewport, expected and actual result.",
-        "Findings are written to .workflow/qa-report.json and no product file is edited.",
+        "Findings are written to .workflow/qa-report.json, are advisory and are resolved by the final remediation; no product file is edited.",
       ],
       behaviors: [],
       skills: ["playwright-cli", "web-design-guidelines"],
@@ -976,6 +980,7 @@ export function buildTaskPlan(
         acceptance: [
           "A written CRO audit covers hierarchy, CTA clarity, trust and mobile reading order.",
           "The audit is written to .workflow/cro-report.json without editing product files.",
+          "Findings are advisory and resolved by the final remediation.",
         ],
         behaviors: [],
         skills: ["landing-page-conversion-audit"],
@@ -995,8 +1000,8 @@ export function buildTaskPlan(
     task: {
       id: remediationId,
       title: `[${mainPageId}] Audit remediation`,
-      description: `Fix the non-blocking audit findings for ${spec.project.name} without changing copy, routes, PageSpec or generated outputs.`,
-      agent: "astro-builder",
+      description: `Fix every audit finding for ${spec.project.name}, including copy and PageSpec findings, without changing engine or workflow code.`,
+      agent: "remediation-engineer",
       pageId: mainPageId,
       sectionId: "global",
       files: {
@@ -1007,27 +1012,50 @@ export function buildTaskPlan(
           "src/assets/**",
           "src/scripts/**",
           "src/i18n/**",
+          "src/styles/global.css",
+          "src/static-data/types.ts",
+          "src/static-data/index.ts",
           "tests/project/**",
           "tests/utils/**",
           "public/**",
+          "prototype/copy.json",
+          "page-spec.json",
         ],
         readOnly: [
-          "page-spec.json",
-          "prototype/**",
-          "src/static-data/**",
+          "page-spec.schema.json",
+          "prototype/index.html",
+          "prototype/styles.css",
+          "prototype/app.js",
+          "prototype/assets/**",
+          "prototype/screenshots/**",
+          "prototype/design-report.json",
+          "src/static-data/site-content.ts",
+          "src/static-data/pages.ts",
           "src/config/**",
-          "src/styles/**",
+          "src/engine/**",
+          "src/mastra/**",
+          "scripts/**",
+          "openspec/**",
+          ".opencode/**",
+          "public/fonts/**",
           ".workflow/architecture-report.json",
           ".workflow/seo-report.json",
           ".workflow/qa-report.json",
           ".workflow/cro-report.json",
+          "package.json",
+          "package-lock.json",
+          "astro.config.*",
+          "playwright.config.ts",
+          "tsconfig.json",
+          "eslint.config.mjs",
           ...GENERATED_READ_ONLY,
         ],
       },
       acceptance: [
-        "Read the newest .workflow/*-report.json audit reports copied into the worktree.",
-        "Fix every warning and other non-blocking finding that can be corrected safely without changing copy, routes, PageSpec or generated outputs.",
-        "Blocking findings stop the workflow before this task; do not edit the audit reports.",
+        "Read every .workflow/*-report.json audit report copied into the worktree.",
+        "Fix every confirmed finding, including copy and PageSpec findings; use prototype/copy.json and page-spec.json as the sources and run npm run content:materialize -- --force for generated outputs.",
+        "Add or update the regression test that would have caught each fixed finding and update visual baselines only for intentional UI changes.",
+        "Do not edit the audit reports, engine, workflow, scripts, package files or generated outputs directly.",
         "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
         "If no remediation is needed, complete without producing a pull request.",
       ],
@@ -1038,6 +1066,7 @@ export function buildTaskPlan(
         "seo-audit",
         "playwright-cli",
         "web-design-guidelines",
+        "workflow-handoff",
       ],
       quality: quality(),
       dependsOn: [lastAuditId],

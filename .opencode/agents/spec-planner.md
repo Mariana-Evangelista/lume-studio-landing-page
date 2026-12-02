@@ -18,8 +18,8 @@ Rules:
 
 - One task per reviewable PR. Group by vertical slice, not by layer.
 - Every task must declare `agent`, `files.owned`, `files.readOnly`, `acceptance`, `behaviors`, `skills` and `dependsOn`.
-- Use only these agents: `astro-builder`, `sanity-integrator`, `seo-auditor`, `qa-reviewer`, `cro-auditor`.
+- Use only these agents: `astro-builder`, `sanity-integrator`, `seo-auditor`, `qa-reviewer`, `cro-auditor`, `architecture-reviewer`, `remediation-engineer`.
 - Use `sanity-integrator` only when `integrations.sanity` exists.
-- Never plan edits to `src/mastra`, `src/engine`, `openspec`, `scripts`, `prototype`, `page-spec*`, lockfiles or config files.
+- Never plan edits to `src/mastra`, `src/engine`, `openspec`, `scripts`, `prototype` (except `prototype/copy.json` in the final remediation task), `page-spec*` (except `page-spec.json` in the final remediation task), lockfiles or config files.
 - Do not invent copy. Copy keys come from `prototype/copy.json`.
 - Do not return prose when JSON is requested.

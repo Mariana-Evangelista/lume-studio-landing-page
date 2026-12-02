@@ -79,7 +79,7 @@ describe("writeAuditorHandoff", () => {
     }
   });
 
-  it("blocks the workflow when the architecture report has an error", async () => {
+  it("accepts an architecture report with error findings", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-architecture-error-"));
     try {
       const task = auditTask("architecture-reviewer", "07-architecture-audit");
@@ -105,11 +105,7 @@ describe("writeAuditorHandoff", () => {
 
       const result = await writeAuditorHandoff(worktree, task);
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toMatch(/Architecture review blocked the workflow/);
-        expect(result.error).toMatch(/cta-reuse/);
-      }
+      expect(result.success).toBe(true);
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -130,7 +126,7 @@ describe("writeAuditorHandoff", () => {
     }
   });
 
-  it("blocks the workflow when an SEO report has an error finding", async () => {
+  it("accepts an SEO report with error findings", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-seo-error-"));
     try {
       const task = auditTask("seo-auditor", "08-seo-audit");
@@ -153,11 +149,10 @@ describe("writeAuditorHandoff", () => {
 
       const result = await writeAuditorHandoff(worktree, task);
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toMatch(/seo-report\.json blocked the workflow/);
-        expect(result.error).toMatch(/canonical/);
-      }
+      expect(result.success).toBe(true);
+      await expect(readFile(join(worktree, ".workflow", "handoff.json"), "utf8")).resolves.toContain(
+        ".workflow/seo-report.json",
+      );
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -178,7 +173,7 @@ describe("writeAuditorHandoff", () => {
     }
   });
 
-  it("blocks the workflow when a QA report has failures", async () => {
+  it("accepts a QA report with product failures", async () => {
     const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-qa-failure-"));
     try {
       const task = auditTask("qa-reviewer", "09-qa-audit");
@@ -191,7 +186,7 @@ describe("writeAuditorHandoff", () => {
           checks: [
             { name: "route-coverage", status: "pass", evidence: "All routes passed." },
             { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
-            { name: "accessibility", status: "pass", evidence: "No accessibility violations." },
+            { name: "accessibility", status: "fail", evidence: "Heading is clipped on mobile." },
           ],
           failures: [
             {
@@ -199,6 +194,8 @@ describe("writeAuditorHandoff", () => {
               viewport: "mobile",
               expected: "Visible heading",
               actual: "Heading clipped",
+              severity: "error",
+              blocking: true,
             },
           ],
         }),
@@ -206,11 +203,10 @@ describe("writeAuditorHandoff", () => {
 
       const result = await writeAuditorHandoff(worktree, task);
 
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toMatch(/qa-report\.json blocked the workflow/);
-        expect(result.error).toMatch(/h1/);
-      }
+      expect(result.success).toBe(true);
+      await expect(readFile(join(worktree, ".workflow", "handoff.json"), "utf8")).resolves.toContain(
+        ".workflow/qa-report.json",
+      );
     } finally {
       await rm(worktree, { recursive: true, force: true });
     }
@@ -354,18 +350,16 @@ describe("writeAuditorHandoff", () => {
     }
   });
 
-  it("blocks the workflow for a P0 CRO issue and allows advisory issues", async () => {
-    const blocker = await mkdtemp(join(tmpdir(), "auditor-handoff-cro-blocker-"));
-    const advisory = await mkdtemp(join(tmpdir(), "auditor-handoff-cro-advisory-"));
+  it("accepts CRO issues of every priority", async () => {
+    const worktree = await mkdtemp(join(tmpdir(), "auditor-handoff-cro-"));
     try {
       const task = auditTask("cro-auditor", "10-cro-audit");
-
-      await mkdir(join(blocker, ".workflow"), { recursive: true });
+      await mkdir(join(worktree, ".workflow"), { recursive: true });
       await writeFile(
-        join(blocker, ".workflow", "cro-report.json"),
+        join(worktree, ".workflow", "cro-report.json"),
         JSON.stringify({
-          status: "clean",
-          summary: "One blocker.",
+          status: "changes-required",
+          summary: "One blocker and one advisory.",
           issues: [
             {
               priority: "P0",
@@ -373,18 +367,8 @@ describe("writeAuditorHandoff", () => {
               issue: "No visible CTA.",
               recommendation: "Add a CTA.",
               expectedImpact: "Higher conversion.",
+              severity: "error",
             },
-          ],
-        }),
-      );
-
-      await mkdir(join(advisory, ".workflow"), { recursive: true });
-      await writeFile(
-        join(advisory, ".workflow", "cro-report.json"),
-        JSON.stringify({
-          status: "clean",
-          summary: "Advisory only.",
-          issues: [
             {
               priority: "P2",
               section: "features",
@@ -397,14 +381,11 @@ describe("writeAuditorHandoff", () => {
         }),
       );
 
-      const blocked = await writeAuditorHandoff(blocker, task);
-      const allowed = await writeAuditorHandoff(advisory, task);
+      const result = await writeAuditorHandoff(worktree, task);
 
-      expect(blocked.success).toBe(false);
-      expect(allowed.success).toBe(true);
+      expect(result.success).toBe(true);
     } finally {
-      await rm(blocker, { recursive: true, force: true });
-      await rm(advisory, { recursive: true, force: true });
+      await rm(worktree, { recursive: true, force: true });
     }
   });
 });
