@@ -382,7 +382,7 @@
 
 ## 15. [index] Sanity overrides
 
-- [ ] 15-sanity-overrides [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
+- [x] 15-sanity-overrides [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
 
 **Files:** src/sanity/**, src/pages/preview/**, src/pages/index.astro, package.json, tests/project/sanity-resolver.spec.ts, tests/project/sanity-preview.spec.ts
 
