@@ -434,7 +434,7 @@
 
 ## 17. [index] End-to-end tests and gates implementation
 
-- [ ] 17-e2e-and-gates [page:index] [section:global] Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.
+- [x] 17-e2e-and-gates [page:index] [section:global] Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.
 
 **Files:** tests/utils/navigation.ts, tests/utils/visual.ts, tests/project/e2e/**
 
