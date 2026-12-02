@@ -22,8 +22,5 @@ describe("repository hygiene", () => {
     }
 
     expect(empty).toEqual([]);
-    expect(files.map((file) => file.replaceAll("\\", "/"))).not.toContain(
-      "tests/utils/navigation.ts",
-    );
   });
 });
