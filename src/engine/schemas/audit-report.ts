@@ -1,16 +1,5 @@
 import { z } from "zod";
 
-const BLOCKING_STATUSES = new Set([
-  "changes-required",
-  "fail",
-  "failed",
-  "blocked",
-  "error",
-  "critical",
-]);
-
-const BLOCKING_SEVERITIES = new Set(["error", "critical", "blocker"]);
-
 const SeveritySchema = z.string().min(1).optional();
 
 const SeoFindingSchema = z
@@ -85,14 +74,6 @@ export const QaAuditReportSchema = z
   })
   .passthrough()
   .superRefine((report, ctx) => {
-    if (/audit in progress/i.test(report.summary)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["summary"],
-        message: "QA summary cannot be a placeholder such as 'Audit in progress'.",
-      });
-    }
-
     const checkNames = new Set(report.checks.map((check) => check.name.toLowerCase()));
     for (const required of REQUIRED_QA_CHECKS) {
       if (!checkNames.has(required)) {
@@ -145,113 +126,36 @@ export const CroAuditReportSchema = z
 export type AuditReportAgent = "seo-auditor" | "qa-reviewer" | "cro-auditor";
 
 export type AuditReportValidation =
-  | { success: true; blockers: string[] }
-  | { success: false; error: string };
+  | { success: true }
+  | {
+      success: false;
+      error: string;
+    };
 
-function isBlockingStatus(status: string | undefined): boolean {
-  return Boolean(status && BLOCKING_STATUSES.has(status.toLowerCase()));
-}
+const PLACEHOLDER_SUMMARY = /audit in progress|\bpending\b|\btodo\b|\btbd\b/i;
 
-function isBlockingSeverity(severity: string | undefined): boolean {
-  return Boolean(severity && BLOCKING_SEVERITIES.has(severity.toLowerCase()));
-}
-
-function isBlockingPriority(priority: string | number | undefined): boolean {
-  if (priority === undefined) {
-    return false;
+function summaryOf(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
   }
 
-  const normalized = String(priority).toLowerCase();
-  return normalized === "p0" || normalized.includes("critical");
+  const summary = (value as { summary?: unknown }).summary;
+  return typeof summary === "string" ? summary : undefined;
 }
 
-function describeFinding(finding: { code?: string; message?: string; path?: string }): string {
-  return [finding.code, finding.message, finding.path].filter(Boolean).join(": ");
+export function placeholderSummaryError(value: unknown): string | undefined {
+  const summary = summaryOf(value);
+  if (summary && PLACEHOLDER_SUMMARY.test(summary)) {
+    return "is invalid: the summary cannot be a placeholder; write the confirmed audit result.";
+  }
+
+  return undefined;
 }
 
-function describeFailure(failure: {
-  selector?: string;
-  message?: string;
-  actual?: string;
-  viewport?: string;
-}): string {
-  return [failure.selector, failure.message, failure.actual, failure.viewport]
-    .filter(Boolean)
-    .join(": ");
-}
-
-function describeIssue(issue: {
-  priority?: string | number;
-  issue?: string;
-  recommendation?: string;
-  section?: string;
-}): string {
-  return [issue.priority, issue.section, issue.issue, issue.recommendation]
-    .filter(Boolean)
-    .join(": ");
-}
-
-function validateSeoReport(report: z.infer<typeof SeoAuditReportSchema>): string[] {
-  const blockers: string[] = [];
-
-  if (isBlockingStatus(report.status)) {
-    blockers.push(`status is ${report.status}`);
-  }
-
-  for (const finding of report.findings) {
-    if (
-      finding.blocking === true ||
-      isBlockingSeverity(finding.severity) ||
-      isBlockingStatus(finding.severity)
-    ) {
-      blockers.push(describeFinding(finding));
-    }
-  }
-
-  return blockers;
-}
-
-function validateQaReport(report: z.infer<typeof QaAuditReportSchema>): string[] {
-  const blockers: string[] = [];
-
-  if (report.status !== "pass") {
-    blockers.push(`status is ${report.status}`);
-  }
-
-  for (const failure of report.failures) {
-    blockers.push(describeFailure(failure));
-  }
-
-  for (const check of report.checks) {
-    if (check.status === "fail") {
-      blockers.push(`check ${check.name} failed: ${check.evidence}`);
-    }
-    if (check.status === "skipped") {
-      blockers.push(`check ${check.name} was skipped: ${check.evidence}`);
-    }
-  }
-
-  return blockers;
-}
-
-function validateCroReport(report: z.infer<typeof CroAuditReportSchema>): string[] {
-  const blockers: string[] = [];
-
-  if (isBlockingStatus(report.status)) {
-    blockers.push(`status is ${report.status}`);
-  }
-
-  for (const issue of report.issues) {
-    if (
-      issue.blocking === true ||
-      isBlockingSeverity(issue.severity) ||
-      isBlockingPriority(issue.priority)
-    ) {
-      blockers.push(describeIssue(issue));
-    }
-  }
-
-  return blockers;
+function schemaError(error: z.ZodError): string {
+  return `is invalid: ${error.issues
+    .map((issue) => `${issue.path.join(".") || "report"}: ${issue.message}`)
+    .join("; ")}`;
 }
 
 export function validateAuditReport(
@@ -268,36 +172,21 @@ export function validateAuditReport(
     };
   }
 
+  const placeholder = placeholderSummaryError(parsed);
+  if (placeholder) {
+    return { success: false, error: placeholder };
+  }
+
   if (agent === "seo-auditor") {
     const report = SeoAuditReportSchema.safeParse(parsed);
-    if (!report.success) {
-      return {
-        success: false,
-        error: `is invalid: ${report.error.issues.map((issue) => issue.message).join("; ")}`,
-      };
-    }
-    return { success: true, blockers: validateSeoReport(report.data) };
+    return report.success ? { success: true } : { success: false, error: schemaError(report.error) };
   }
 
   if (agent === "qa-reviewer") {
     const report = QaAuditReportSchema.safeParse(parsed);
-    if (!report.success) {
-      return {
-        success: false,
-        error: `is invalid: ${report.error.issues
-          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-          .join("; ")}`,
-      };
-    }
-    return { success: true, blockers: validateQaReport(report.data) };
+    return report.success ? { success: true } : { success: false, error: schemaError(report.error) };
   }
 
   const report = CroAuditReportSchema.safeParse(parsed);
-  if (!report.success) {
-    return {
-      success: false,
-      error: `is invalid: ${report.error.issues.map((issue) => issue.message).join("; ")}`,
-    };
-  }
-  return { success: true, blockers: validateCroReport(report.data) };
+  return report.success ? { success: true } : { success: false, error: schemaError(report.error) };
 }

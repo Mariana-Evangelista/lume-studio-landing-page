@@ -563,19 +563,21 @@ function parseArgs(argv: string[]): MaterializeOptions & { specPath: string } {
   let specPath = "page-spec.json";
   let root = process.cwd();
   let prototypeRoot: string | undefined;
+  let force = false;
 
   while (args.length > 0) {
     const arg = args.shift();
     if (arg === "--spec") specPath = args.shift() ?? specPath;
     else if (arg === "--root") root = args.shift() ?? root;
     else if (arg === "--prototype") prototypeRoot = args.shift();
+    else if (arg === "--force") force = true;
     else if (arg === "--help" || arg === "-h") continue;
     else {
       throw new Error(`Unknown argument "${arg}". Run with --help to list the supported flags.`);
     }
   }
 
-  return { specPath, root, prototypeRoot, spec: {} };
+  return { specPath, root, prototypeRoot, force, spec: {} };
 }
 
 function materializeUsage(): string {
@@ -589,6 +591,7 @@ function materializeUsage(): string {
     "  --spec <file>       PageSpec path (default: page-spec.json)",
     "  --root <dir>        Project root (default: current directory)",
     "  --prototype <dir>   Prototype root (default: prototype)",
+    "  --force             Overwrite generated files without asking",
     "  --help              Show this message",
   ].join("\n");
 }

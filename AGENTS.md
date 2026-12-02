@@ -17,11 +17,11 @@ These are the canonical rules for agents working in this repository. The README 
 | `astro-builder`                                                      | Product components, layouts, pages, section scripts, product assets, SEO/404 code and project tests | `page-spec.json`, `prototype/**`, `prototype/copy.json`, generated static data, visual baselines outside the task |
 | `architecture-refactor` task                                         | Reuse, section boundaries, asset placement and dead-code fixes                                      | Copy, routes, SEO, interactions or visual baselines                                                               |
 | `architecture-reviewer`, `seo-auditor`, `qa-reviewer`, `cro-auditor` | Only `.workflow/*-report.json`                                                                      | Product code, tests, copy, PRs                                                                                    |
-| `astro-builder` on a `remediation` task                              | Fixes for non-blocking audit findings and gate failures                                             | New scope; it opens no PR when nothing needs fixing                                                               |
+| `remediation-engineer` on a `remediation` task                       | Product code, tests, assets, styles, `prototype/copy.json` and `page-spec.json`                     | Engine, workflow, scripts, package files, other prototype files and direct generated outputs                      |
 | `page-spec-generator`                                                | `page-spec.json`                                                                                    | Product code, worktrees, tasks or PRs                                                                             |
 | `sanity-integrator`                                                  | Sanity files and integration code only when `integrations.sanity` is present                        | Sanity dependencies, routes, env vars or schemas in projects without integration                                  |
 
-Auditor tasks are `reportOnly`: they complete without a PR, and their reports are preserved under `data/artifacts/<runId>/.workflow`.
+Auditor tasks are `reportOnly`: they complete without a PR, their reports are preserved under `data/artifacts/<runId>/.workflow` and copied into the final remediation worktree. No audit finding, severity, failure or skipped check blocks the workflow; only a missing or invalid report fails the task contract.
 
 ## Repository contracts
 
@@ -33,7 +33,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - Generated outputs `src/config/site.ts`, `src/static-data/pages.ts` and `public/fonts/**` are read-only for agents. Write them only through the sanctioned materializers (`npm run page-spec:generate` for remote font download, `npm run content:materialize` for local font installation). `src/styles/global.css` is generated for theme tokens and fonts, but agents may edit it to add keyframes, animation utilities, base defaults and motion rules; never change its generated `@theme` tokens, `@font-face` rules or top-level imports.
 
-- The engine prepares every worktree before the builder starts: `create-worktree` syncs the prototype media into `src/assets/`, and `materialize-worktree` installs copy, page definitions, site config, fonts, theme tokens and composed icons, validates the brand assets and commits the result to the task branch. Agents never run the materializers themselves. `page-spec:generate` is the only preparation step that stays manual.
+- The engine prepares every worktree before the builder starts: `create-worktree` syncs the prototype media into `src/assets/`, and `materialize-worktree` installs copy, page definitions, site config, fonts, theme tokens and composed icons, validates the brand assets and commits the result to the task branch. Preparation agents never run the materializers themselves. The final `remediation-engineer` may run `npm run content:materialize -- --force` after changing `prototype/copy.json` or `page-spec.json`. `page-spec:generate` is the only preparation step that stays manual.
 
 - Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
 
@@ -139,7 +139,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, and their reports ar
 
 - `astro-builder` implements UI, SEO assets/404 and e2e/visual test code. `architecture-reviewer`, `seo-auditor`, `qa-reviewer` and `cro-auditor` are read-only auditors that write only `.workflow/*-report.json`. Auditor tasks are `reportOnly`: they complete without a PR, and their reports are preserved under `data/artifacts/<runId>/.workflow`.
 
-- After `e2e-and-gates`, the plan runs a bounded `architecture-refactor` task and then an independent `architecture-audit`, before SEO, QA and CRO. The refactor may only address reuse, section boundaries, asset placement and dead code; it must not change copy, routes, SEO, interactions or visual baselines. The audit reports `error` findings that block the workflow before any PR is created. After the audits, one `remediation` builder task consumes the reports, fixes non-blocking findings such as warnings, reruns the gates, and completes without a PR when nothing needs fixing.
+- After `e2e-and-gates`, the plan runs a bounded `architecture-refactor` task and then an independent `architecture-audit`, before SEO, QA and CRO. The refactor may only address reuse, section boundaries, asset placement and dead code; it must not change copy, routes, SEO, interactions or visual baselines. The four audits only report: their findings never block the workflow and are copied into the final `remediation` worktree. The `remediation-engineer` task consumes the reports, fixes every finding — including copy and PageSpec findings through the materializers — reruns the gates, and completes without a PR when nothing needs fixing. Only a missing or invalid audit report, or a workflow/engine failure, stops the run.
 
 - Tests must never change the UI to satisfy an assertion. Fix the test or the implementation instead.
 

@@ -34,10 +34,32 @@ describe("copyLatestAuditReports", () => {
       const artifactsDir = join(root, "artifacts");
       const targetWorktree = join(root, "target");
       const reportPath = join(artifactsDir, "run-1", ".workflow", "seo-report.json");
+      const qaReportPath = join(artifactsDir, "run-2", ".workflow", "qa-report.json");
       await mkdir(join(artifactsDir, "run-1", ".workflow"), { recursive: true });
+      await mkdir(join(artifactsDir, "run-2", ".workflow"), { recursive: true });
       await writeFile(
         reportPath,
         JSON.stringify({ status: "clean", summary: "No findings.", findings: [] }),
+      );
+      await writeFile(
+        qaReportPath,
+        JSON.stringify({
+          status: "fail",
+          summary: "One product finding.",
+          checks: [
+            { name: "route-coverage", status: "pass", evidence: "All routes passed." },
+            { name: "visual-coverage", status: "pass", evidence: "All viewports captured." },
+            { name: "accessibility", status: "fail", evidence: "Label is static." },
+          ],
+          failures: [
+            {
+              selector: "[data-hero-video-control]",
+              viewport: "all",
+              expected: "Play film",
+              actual: "Pause film",
+            },
+          ],
+        }),
       );
 
       const repo = {
@@ -55,12 +77,15 @@ describe("copyLatestAuditReports", () => {
       });
 
       expect(result.copied).toContain(".workflow/seo-report.json");
+      expect(result.copied).toContain(".workflow/qa-report.json");
       expect(result.missing).toContain(".workflow/architecture-report.json");
-      expect(result.missing).toContain(".workflow/qa-report.json");
       expect(result.missing).toContain(".workflow/cro-report.json");
       await expect(
         readFile(join(targetWorktree, ".workflow", "seo-report.json"), "utf8"),
       ).resolves.toContain("No findings.");
+      await expect(
+        readFile(join(targetWorktree, ".workflow", "qa-report.json"), "utf8"),
+      ).resolves.toContain("One product finding.");
     } finally {
       await rm(root, { recursive: true, force: true });
     }

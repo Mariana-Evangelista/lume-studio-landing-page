@@ -337,7 +337,9 @@ function buildPrompt(input: {
           renderGateFailures(previousResults),
           "Fix only the listed failures. Do not rerun the full e2e suite or every visual viewport; the engine revalidates only failed viewports and runs the final confirmation itself.",
           "Run only the command of the failed gate listed above (once) plus npm run typecheck, then finish with npm run check:handoff.",
-          "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
+          task.agent === "remediation-engineer"
+            ? "You may edit prototype/copy.json and page-spec.json for audit findings; never edit engine, Mastra, scripts, agent, OpenSpec, package, config or other prototype files."
+            : "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
   const continuation =
@@ -353,7 +355,7 @@ function buildPrompt(input: {
     ? [
         "You are a read-only auditor. Your only deliverable is the audit report; do not edit product, test, configuration or asset files.",
         `Write ${reportPath} before running any optional verification. Start from a minimal valid report with your current findings, then refine it only if you have steps left.`,
-        `Before finishing, re-read ${reportPath} and confirm it is valid JSON matching the schema in your agent instructions. Writing the report is mandatory; a missing or invalid report fails the workflow.`,
+        `Before finishing, re-read ${reportPath} and confirm it is valid JSON matching the schema in your agent instructions. Writing the report is mandatory; a missing or invalid report fails the task contract. Findings never block the workflow and are fixed by the final remediation.`,
         "Budget your steps: inspect only the files needed for this audit. If you are running low on steps, stop inspecting and write or update the report immediately.",
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
@@ -379,11 +381,23 @@ function buildPrompt(input: {
     task.agent === "astro-builder"
       ? "Raw prototype HTML/CSS/JS is read-only under prototype/. Inspect only the relevant [data-section] slice and its styles for structure, spacing, grid, responsive behavior, assets, data-reveal, data-drift, @keyframes, transitions and prefers-reduced-motion, then rewrite it in Astro + Tailwind + TypeScript. Never import or serve prototype CSS/JS. Visible copy comes only from src/static-data; use the synced assets in product asset folders. Prototype media is already synced into src/assets/<section>/ and src/assets/shared/ by the engine before this task starts; import those local files and never glob or reference prototype assets. Preserve every prototype animation with a reduced-motion and no-JavaScript fallback. You may edit src/styles/global.css to add @keyframes, animation utilities, base defaults and motion rules, but never change the generated @theme tokens, @font-face rules or top-level imports. Do not replace a prototype keyframe with a generic reveal. Every absolute external http(s) link opens in a new tab with rel=noopener noreferrer and an accessible hint."
       : "";
+  const remediationHint =
+    task.agent === "remediation-engineer"
+      ? [
+          "You are the final remediation engineer. Read every audit report copied into .workflow: architecture-report.json, seo-report.json, qa-report.json and cro-report.json.",
+          "Fix every confirmed finding in priority order. Copy changes go to prototype/copy.json; page, route, metadata and SEO changes go to page-spec.json. After editing either, run npm run content:materialize -- --force to regenerate src/static-data, src/config/site.ts, src/static-data/pages.ts, fonts and theme tokens. Never edit those generated outputs directly.",
+          "Keep the generated @theme tokens, @font-face rules and top-level imports in src/styles/global.css unchanged; only add keyframes, animation utilities, base defaults and motion rules.",
+          "Add or update the regression test that would have caught each fixed finding. Update visual baselines only for intentional UI changes.",
+          "If no finding requires a change, finish without producing a pull request and report that in the handoff.",
+        ].join("\n")
+      : "";
 
   const packageHint =
     task.agent === "sanity-integrator"
       ? "Do not run git. Edit package.json and astro.config.mjs only when the task owns them, and only to add @sanity/client and @sanity/astro for the declared integration."
-      : "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.";
+      : task.agent === "remediation-engineer"
+        ? "Do not run git. Fix only audit findings. You may edit prototype/copy.json and page-spec.json and run the content materializer; never edit engine, Mastra, scripts, OpenSpec, package files, configs, other prototype files or generated outputs directly."
+        : "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.";
 
   return [
     `Read ${taskPath}${manifestPath ? ` and use the section slice it carries from ${manifestPath}` : ""} before editing. Read the full manifest only when you need another section.`,
@@ -394,6 +408,7 @@ function buildPrompt(input: {
     ...audit,
     pageResolutionHint,
     prototypeHint,
+    remediationHint,
     ...continuation,
     ...failureHistory,
     ...repair,

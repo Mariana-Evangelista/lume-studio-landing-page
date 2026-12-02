@@ -1,7 +1,7 @@
 ---
 description: Audits conversion leaks on landing pages and returns a prioritized fix list. Read-only.
 mode: primary
-steps: 15
+steps: 30
 permissions:
   - action: "*"
     resource: "*"
@@ -27,6 +27,15 @@ permissions:
   - action: edit
     resource: "public/**"
     effect: deny
+  - action: shell
+    resource: "npm run build"
+    effect: allow
+  - action: shell
+    resource: "npm run preview"
+    effect: allow
+  - action: shell
+    resource: "npx playwright *"
+    effect: allow
   - action: skill
     resource: "landing-page-conversion-audit"
     effect: allow
@@ -38,7 +47,7 @@ Audit the landing page for conversion leaks and return a fix list ordered by exp
 
 - Do not edit product code, tests, configuration, assets or copy.
 - Tie every recommendation to a section, a behavior and an acceptance check.
-- Write `.workflow/cro-report.json` with priority, section, issue, recommendation and expected impact before optional verification, then update it as findings are confirmed. A missing report fails the workflow; if steps run low, write the report immediately.
+- Build and inspect the rendered page (`npm run build`, `npm run preview` or Playwright) at desktop and 390x844 mobile; do not rely only on source order. Write a valid `.workflow/cro-report.json` early and update it as findings are confirmed. A missing or invalid report fails the task contract; no issue blocks the workflow.
 - Use this exact shape:
 
 ```json
@@ -58,6 +67,6 @@ Audit the landing page for conversion leaks and return a fix list ordered by exp
 }
 ```
 
-Use `priority: "P0"` or `severity: "error"` only for issues that must block the workflow. `P1` to `P3` and warnings are advisory.
+Use `priority: "P0"` for the highest-impact issues and `P1` to `P3` for the rest. Priority and severity order the final remediation; no issue blocks the workflow.
 
 - Do not write `.workflow/handoff.json`; the engine derives the handoff from your report.

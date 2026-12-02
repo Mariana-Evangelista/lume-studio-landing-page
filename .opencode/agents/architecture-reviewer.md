@@ -54,7 +54,7 @@ permissions:
 
 Audit reuse and architecture after the implementation tasks. Do not edit product code, tests, configuration or assets.
 
-- Your deliverable is `.workflow/architecture-report.json`. Write a valid report first, then refine it as you confirm findings. A missing report fails the workflow even when the audit itself is complete.
+- Your deliverable is `.workflow/architecture-report.json`. Write a valid report first, then refine it as you confirm findings. A missing or invalid report fails the task contract; no finding blocks the workflow.
 - Audit the declared page sections and the modules they import. Do not scan engine, Mastra, OpenSpec, scripts or unrelated tooling; the code-quality gate already covers global rules.
 - Prefer `glob` and targeted `grep`. Read only the files needed to confirm a finding; do not read every file in the repository.
 - All link CTAs use `src/components/ui/CtaLink.astro` with an existing variant. Reject local CTA markup or duplicated CTA class clusters.
@@ -88,7 +88,7 @@ Write `.workflow/architecture-report.json` exactly as:
 }
 ```
 
-Use `status: "clean"` when there are no error findings; warnings are advisory. Use `status: "changes-required"` when any finding has `severity: "error"`. An error finding blocks the workflow before a PR is created.
+Use `status: "clean"` when there are no error findings and `status: "changes-required"` when any finding has `severity: "error"`. The status is a summary for the final remediation; every finding is advisory and no finding blocks the workflow.
 
 Make writing or updating the report your final action. If you are running low on steps, stop inspecting and write the report immediately.
 

@@ -8,9 +8,10 @@ A reusable engine for building landing pages with AI. It turns a PageSpec and a 
 2. Plans one task per page or section and creates a worktree for the current task.
 3. Materializes copy, page definitions, site config, fonts, theme tokens, prototype media and brand icons inside the worktree.
 4. Runs implementation and audit agents inside the worktree.
-5. Blocks the PR when types, imports, security, behavior, visual or code-quality gates fail.
-6. Pushes the task branch, opens a PR and suspends.
-7. Resumes after the PR is merged and starts the next task.
+5. Treats every audit finding as advisory: the reports are preserved and copied into a final `remediation-engineer` task, which fixes code, copy and PageSpec findings through the sanctioned materializers.
+6. Blocks the PR when types, imports, security, behavior, visual or code-quality gates fail.
+7. Pushes the task branch, opens a PR and suspends.
+8. Resumes after the PR is merged and starts the next task.
 
 ## Requirements
 

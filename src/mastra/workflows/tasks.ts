@@ -9,6 +9,7 @@ import {
   GateErrorSchema,
   HandoffSchema,
   TasksFileSchema,
+  placeholderSummaryError,
   validateAuditReport,
   type DesignManifest,
   type GateError,
@@ -585,18 +586,14 @@ export async function writeAuditorHandoff(
       if (!parsed.success) {
         return {
           success: false,
-          error: `${reportPath} is invalid: ${parsed.error.issues.map((issue) => issue.message).join("; ")}`,
+          error: `${reportPath} is invalid: ${parsed.error.issues
+            .map((issue) => `${issue.path.join(".") || "report"}: ${issue.message}`)
+            .join("; ")}`,
         };
       }
-      const errors = parsed.data.findings.filter((finding) => finding.severity === "error");
-      if (parsed.data.status === "changes-required" || errors.length > 0) {
-        const findings = errors
-          .map((finding) => `${finding.rule} at ${finding.file}: ${finding.evidence}`)
-          .join("; ");
-        return {
-          success: false,
-          error: `Architecture review blocked the workflow: ${parsed.data.summary}${findings ? ` (${findings})` : ""}`,
-        };
+      const placeholder = placeholderSummaryError(parsed.data);
+      if (placeholder) {
+        return { success: false, error: `${reportPath} ${placeholder}` };
       }
     } catch (error) {
       return {
@@ -614,12 +611,6 @@ export async function writeAuditorHandoff(
     const audit = validateAuditReport(task.agent, reportText);
     if (!audit.success) {
       return { success: false, error: `${reportPath} ${audit.error}` };
-    }
-    if (audit.blockers.length > 0) {
-      return {
-        success: false,
-        error: `${reportPath} blocked the workflow: ${audit.blockers.join("; ")}`,
-      };
     }
   }
 
