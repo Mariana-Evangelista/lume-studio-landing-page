@@ -1269,7 +1269,7 @@
         "19-architecture-audit"
       ],
       "reportOnly": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "21-qa-audit",
