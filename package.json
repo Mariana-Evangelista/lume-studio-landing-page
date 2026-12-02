@@ -32,6 +32,7 @@
     "design:manifest": "npx tsx scripts/design/manifest.ts",
     "design:capture": "npx tsx scripts/design/capture.ts",
     "content:materialize": "npx tsx scripts/design/materialize-content.ts",
+    "content:materialize:force": "npx tsx scripts/design/materialize-content.ts --force",
     "assets:sync": "npx tsx scripts/design/sync-assets.ts",
     "check:localization": "npx tsx scripts/design/check-localization.ts",
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
