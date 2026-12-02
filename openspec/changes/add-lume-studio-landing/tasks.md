@@ -359,7 +359,7 @@
 
 ## 14. [index] Sanity foundation: dependencies and deployment adapter
 
-- [ ] 14-sanity-foundation [page:index] [section:global] Install the Sanity packages and the deployment adapter, then register the adapter for Lume Studio - Pilates.
+- [x] 14-sanity-foundation [page:index] [section:global] Install the Sanity packages and the deployment adapter, then register the adapter for Lume Studio - Pilates.
 
 **Files:** package.json, package-lock.json, astro.config.mjs
 
