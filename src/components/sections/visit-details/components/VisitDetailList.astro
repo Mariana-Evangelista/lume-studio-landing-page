@@ -1,0 +1,16 @@
+---
+import type { VisitDetail } from "../scripts/visit-details-content";
+import VisitDetailRow from "./VisitDetailRow.astro";
+
+export interface Props {
+  readonly details: readonly VisitDetail[];
+}
+
+const { details } = Astro.props;
+---
+
+<dl data-reveal class="mt-[clamp(1.75rem,4vw,2.5rem)]">
+  {details.map((detail) => (
+    <VisitDetailRow detail={detail} />
+  ))}
+</dl>

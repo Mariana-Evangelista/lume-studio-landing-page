@@ -1,17 +1,59 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { VisitDetailsCopy } from "../../../static-data/types";
+import CtaLink from "../../ui/CtaLink.astro";
+import VisitDetailList from "./components/VisitDetailList.astro";
+import VisitMap from "./components/VisitMap.astro";
+import { resolveVisitDetails } from "./scripts/visit-details-content";
 
 interface Props {
   readonly copy: VisitDetailsCopy;
 }
 
 const { copy } = Astro.props;
+const details = resolveVisitDetails(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]";
+const bodyClasses =
+  "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9";
 ---
 
-<SectionPlaceholder
+<section
   id="visit-details"
-  heading={copy.headline}
-  body={copy.body}
-  className="bg-surface-warm"
-/>
+  data-section="visit-details"
+  aria-labelledby="visit-title"
+  class="bg-surface-warm pb-[clamp(5rem,9vw,8rem)]"
+>
+  <div class:list={[containerClasses, bodyClasses]}>
+    <div class="min-[64.0625rem]:col-span-5">
+      <h2
+        id="visit-title"
+        data-reveal
+        class="font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text"
+      >
+        {copy.headline}
+      </h2>
+
+      <p data-reveal class="mt-5 max-w-[30rem] text-[0.9375rem] leading-[1.6] text-body-ink">
+        {copy.body}
+      </p>
+
+      <VisitDetailList details={details} />
+
+      <div data-reveal class="mt-8">
+        <CtaLink
+          href={copy.cta.href}
+          label={copy.cta.label}
+          variant="solid"
+          size="sm"
+          class="max-[47.9375rem]:min-h-11"
+        />
+      </div>
+    </div>
+
+    <VisitMap />
+  </div>
+
+  <script src="./scripts/reveal.ts"></script>
+  <script src="./scripts/drift.ts"></script>
+</section>

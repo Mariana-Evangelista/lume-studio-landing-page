@@ -1,0 +1,27 @@
+---
+import type { VisitDetail } from "../scripts/visit-details-content";
+
+export interface Props {
+  readonly detail: VisitDetail;
+}
+
+const { detail } = Astro.props;
+---
+
+<div class="grid grid-cols-[8.25rem_minmax(0,1fr)] gap-5 py-3.5 max-[47.9375rem]:grid-cols-1 max-[47.9375rem]:gap-1">
+  <dt class="pt-[0.1875rem] text-[0.6875rem] leading-[0.875rem] font-semibold tracking-[0.06em] text-muted uppercase max-[47.9375rem]:pt-0">
+    {detail.label}
+  </dt>
+  <dd class="text-[0.9375rem] leading-[1.6] text-text">
+    {detail.href ? (
+      <a
+        href={detail.href}
+        class="underline decoration-line decoration-1 underline-offset-[0.1875rem] transition-colors duration-300 hover:decoration-primary focus-visible:decoration-primary"
+      >
+        {detail.value}
+      </a>
+    ) : (
+      detail.value
+    )}
+  </dd>
+</div>
