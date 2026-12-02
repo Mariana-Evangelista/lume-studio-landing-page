@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
 import react from "@astrojs/react";
+import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 
 const require = createRequire(import.meta.url);
@@ -15,6 +16,8 @@ const hoistedNodeModules = resolve(
 
 export default defineConfig({
   output: "static",
+
+  adapter: vercel(),
 
   integrations: [react()],
 
