@@ -109,10 +109,18 @@ describe("agent role separation", () => {
     expect(allows("remediation-engineer", "edit", "public/**")).toBe(true);
     expect(allows("remediation-engineer", "edit", "prototype/copy.json")).toBe(true);
     expect(allows("remediation-engineer", "edit", "page-spec.json")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "astro.config.mjs")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "astro.config.ts")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "sanity.config.ts")).toBe(true);
+    expect(allows("remediation-engineer", "edit", "sanity.cli.ts")).toBe(true);
     expect(denies("remediation-engineer", "edit", "prototype/index.html")).toBe(true);
     expect(denies("remediation-engineer", "edit", "src/engine/**")).toBe(true);
     expect(denies("remediation-engineer", "edit", "src/static-data/site-content.ts")).toBe(true);
     expect(denies("remediation-engineer", "edit", "src/config/**")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "package.json")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "playwright.config.*")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "tsconfig*.json")).toBe(true);
+    expect(denies("remediation-engineer", "edit", "eslint.config.*")).toBe(true);
     expect(allows("remediation-engineer", "shell", "npm run *")).toBe(true);
     expect(denies("remediation-engineer", "shell", "git *")).toBe(true);
   });

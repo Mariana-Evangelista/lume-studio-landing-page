@@ -219,10 +219,16 @@ describe("buildTaskPlan", () => {
     expect(tasks.tasks[10]?.files.owned).toContain("src/components/**");
     expect(tasks.tasks[10]?.files.owned).toContain("prototype/copy.json");
     expect(tasks.tasks[10]?.files.owned).toContain("page-spec.json");
+    expect(tasks.tasks[10]?.files.owned).toContain("astro.config.mjs");
+    expect(tasks.tasks[10]?.files.owned).toContain("astro.config.ts");
+    expect(tasks.tasks[10]?.files.owned).not.toContain("src/sanity/**");
+    expect(tasks.tasks[10]?.files.owned).not.toContain("sanity.config.ts");
+    expect(tasks.tasks[10]?.files.owned).not.toContain("sanity.cli.ts");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/architecture-report.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/seo-report.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/qa-report.json");
     expect(tasks.tasks[10]?.files.readOnly).toContain(".workflow/cro-report.json");
+    expect(tasks.tasks.some((task) => task.id.includes("sanity-"))).toBe(false);
     for (const task of tasks.tasks) {
       expect(task.files.owned.length).toBeGreaterThan(0);
       expect(task.files.owned.join(" ")).not.toContain("src/engine/");
@@ -307,6 +313,10 @@ describe("buildTaskPlan", () => {
     expect(overrides?.files.owned).not.toContain("src/static-data/index.ts");
     expect(tasks.tasks.at(-1)?.agent).toBe("remediation-engineer");
     expect(tasks.tasks.at(-1)?.id).toMatch(/-remediation$/);
+    expect(tasks.tasks.at(-1)?.files.owned).toContain("src/sanity/**");
+    expect(tasks.tasks.at(-1)?.files.owned).toContain("sanity.config.ts");
+    expect(tasks.tasks.at(-1)?.files.owned).toContain("sanity.cli.ts");
+    expect(tasks.tasks.at(-1)?.files.owned).toContain("astro.config.mjs");
   });
 
   it("fails before worktree creation when a section has no usable copy", () => {
