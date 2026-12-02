@@ -605,7 +605,7 @@
       "dependsOn": [
         "01-foundation"
       ],
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "10-faq",
