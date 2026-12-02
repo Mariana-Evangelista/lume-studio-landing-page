@@ -1,0 +1,61 @@
+---
+import type { FaqItem } from "../scripts/faq-content";
+
+export interface Props {
+  readonly item: FaqItem;
+  readonly open: boolean;
+}
+
+const { item, open } = Astro.props;
+---
+
+<div
+  data-faq-row
+  data-open={open ? "true" : "false"}
+  data-reveal
+  class="group border-b border-line last:border-b-0"
+>
+  <h3>
+    <button
+      type="button"
+      data-faq-btn
+      aria-expanded={open ? "true" : "false"}
+      aria-controls={item.panelId}
+      class="group grid min-h-18 w-full grid-cols-[minmax(0,1fr)_3.5rem_1.25rem] items-center gap-3 py-3 text-left text-[0.9375rem] leading-6 text-body-ink transition-colors duration-300 group-data-[open=true]:text-text hover:text-text max-md:min-h-16 max-md:grid-cols-[minmax(0,1fr)_2.75rem_1.125rem] max-md:gap-2"
+    >
+      <span
+        data-faq-question
+        class="pr-6 group-hover:underline group-focus-visible:underline decoration-primary decoration-1 underline-offset-[0.3125rem] max-md:pr-2"
+      >
+        {item.question}
+      </span>
+      <span
+        aria-hidden="true"
+        class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-[350ms] ease-[var(--ease)] group-data-[open=true]:text-[2.75rem] group-aria-expanded:text-primary"
+      >
+        {item.folio}
+      </span>
+      <span
+        aria-hidden="true"
+        class="text-right text-lg leading-6 transition-colors duration-300 group-data-[open=true]:text-primary"
+      >
+        <span class="group-data-[open=true]:hidden">+</span>
+        <span class="hidden group-data-[open=true]:inline">&minus;</span>
+      </span>
+    </button>
+  </h3>
+
+  <div
+    id={item.panelId}
+    data-faq-panel
+    aria-hidden={open ? "false" : "true"}
+    inert={!open}
+    class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-[400ms] ease-[var(--ease)] group-data-[open=true]:grid-rows-[1fr]"
+  >
+    <div class="overflow-hidden">
+      <p class="max-w-[35rem] border-l border-line pt-0 pr-0 pb-8 pl-5.5 text-[0.9375rem] leading-[1.6] text-body-ink max-md:max-w-none max-md:pb-6.5 max-md:pl-4">
+        {item.answer}
+      </p>
+    </div>
+  </div>
+</div>

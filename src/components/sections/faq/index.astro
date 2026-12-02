@@ -1,12 +1,47 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { FaqCopy } from "../../../static-data/types";
+import FaqRow from "./components/FaqRow.astro";
+import { resolveFaqItems } from "./scripts/faq-content";
 
 interface Props {
   readonly copy: FaqCopy;
 }
 
 const { copy } = Astro.props;
+const items = resolveFaqItems(copy);
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]";
+
+const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9";
 ---
 
-<SectionPlaceholder id="faq" heading={copy.headline} body={copy.body} className="bg-surface" />
+<section
+  id="faq"
+  data-section="faq"
+  aria-labelledby="faq-title"
+  class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-22"
+>
+  <div class={containerClasses}>
+    <div class={gridClasses}>
+      <div class="min-[64.0625rem]:col-span-6">
+        <h2
+          id="faq-title"
+          data-reveal
+          class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text"
+        >
+          {copy.headline}
+        </h2>
+
+        <div class="mt-9 border-t border-line min-[64.0625rem]:mt-[clamp(2.25rem,4vw,3.5rem)]">
+          {items.map((item, index) => (
+            <FaqRow item={item} open={index === 0} />
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./scripts/faq-accordion.ts"></script>
+  <script src="./scripts/scroll-motion.ts"></script>
+</section>
