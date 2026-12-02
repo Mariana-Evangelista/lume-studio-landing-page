@@ -527,7 +527,7 @@
 - Every route in acceptance.routes has an e2e test that covers the section order from the PageSpec.
 - Visual coverage exists for desktop, tablet and mobile.
 - Accessibility findings include the selector, viewport, expected and actual result.
-- Findings are written to .workflow/qa-report.json and no product file is edited.
+- Findings are written to .workflow/qa-report.json, are advisory and are resolved by the final remediation; no product file is edited.
 
 **Quality:**
 - No comments in product code.
@@ -547,6 +547,7 @@
 **Acceptance:**
 - A written CRO audit covers hierarchy, CTA clarity, trust and mobile reading order.
 - The audit is written to .workflow/cro-report.json without editing product files.
+- Findings are advisory and resolved by the final remediation.
 
 **Quality:**
 - No comments in product code.
@@ -559,14 +560,15 @@
 
 ## 23. [index] Audit remediation
 
-- [ ] 23-remediation [page:index] [section:global] Fix the non-blocking audit findings for Lume Studio - Pilates without changing copy, routes, PageSpec or generated outputs.
+- [ ] 23-remediation [page:index] [section:global] Fix every audit finding for Lume Studio - Pilates, including copy and PageSpec findings, without changing engine or workflow code.
 
-**Files:** src/components/**, src/layouts/**, src/pages/**, src/assets/**, src/scripts/**, src/i18n/**, tests/project/**, tests/utils/**, public/**
+**Files:** src/components/**, src/layouts/**, src/pages/**, src/assets/**, src/scripts/**, src/i18n/**, src/styles/global.css, src/static-data/types.ts, src/static-data/index.ts, tests/project/**, tests/utils/**, public/**, prototype/copy.json, page-spec.json
 
 **Acceptance:**
-- Read the newest .workflow/*-report.json audit reports copied into the worktree.
-- Fix every warning and other non-blocking finding that can be corrected safely without changing copy, routes, PageSpec or generated outputs.
-- Blocking findings stop the workflow before this task; do not edit the audit reports.
+- Read every .workflow/*-report.json audit report copied into the worktree.
+- Fix every confirmed finding, including copy and PageSpec findings; use prototype/copy.json and page-spec.json as the sources and run npm run content:materialize:force for generated outputs.
+- Add or update the regression test that would have caught each fixed finding and update visual baselines only for intentional UI changes.
+- Do not edit the audit reports, engine, workflow, scripts, package files or generated outputs directly.
 - npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.
 - If no remediation is needed, complete without producing a pull request.
 
