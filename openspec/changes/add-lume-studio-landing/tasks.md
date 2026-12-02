@@ -336,7 +336,7 @@
 
 ## 13. [index] SEO, assets and 404 implementation
 
-- [ ] 13-seo-assets-404 [page:index] [section:global] Implement metadata, sitemap, robots, manifest, composed app icons and the localized 404 page for Lume Studio - Pilates. Keep the provided favicon.ico, favicon.svg and og.png unchanged.
+- [x] 13-seo-assets-404 [page:index] [section:global] Implement metadata, sitemap, robots, manifest, composed app icons and the localized 404 page for Lume Studio - Pilates. Keep the provided favicon.ico, favicon.svg and og.png unchanged.
 
 **Files:** src/pages/404.astro, src/pages/robots.txt.ts, src/pages/sitemap.xml.ts, src/pages/site.webmanifest.ts, src/components/seo/StructuredMeta.astro, public/apple-touch-icon.png, public/icon-192.png, public/icon-512.png, public/site.webmanifest, tests/project/seo.spec.ts
 
