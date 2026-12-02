@@ -1,0 +1,58 @@
+---
+import { FiInstagram, FiMail } from "react-icons/fi";
+import CtaLink from "../../../ui/CtaLink.astro";
+import { EXTERNAL_LINK_HINT, isExternalHref } from "../../../ui/scripts/external-link";
+import type { CopyLink } from "../../../../static-data/types";
+import type { FooterContactLink } from "../scripts/footer-content";
+
+export interface Props {
+  readonly contacts: readonly FooterContactLink[];
+  readonly cta: CopyLink;
+}
+
+const { contacts, cta }: Props = Astro.props;
+
+const contactIcons = {
+  email: FiMail,
+  instagram: FiInstagram,
+} as const;
+
+const contactLinkClasses =
+  "group inline-flex min-h-5 items-center gap-2.5 text-sm leading-[1.5] tracking-[0.01em] text-body-ink";
+const contactLabelClasses =
+  "max-[47.9375rem]:sr-only group-hover:underline group-hover:decoration-primary group-hover:underline-offset-4 group-focus-visible:underline group-focus-visible:decoration-primary group-focus-visible:underline-offset-4";
+---
+
+<div class="col-start-2 row-start-1 flex flex-col items-center min-[48rem]:items-start min-[64.0625rem]:col-start-3">
+  <div class="flex flex-row items-center gap-4 min-[48rem]:w-full min-[48rem]:flex-col min-[48rem]:items-start min-[48rem]:gap-2.5">
+    {contacts.map((contact) => {
+      const Icon = contactIcons[contact.kind];
+      const external = isExternalHref(contact.href);
+
+      return (
+        <a
+          href={contact.href}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+          class={contactLinkClasses}
+        >
+          <Icon
+            aria-hidden="true"
+            className="size-5 shrink-0 text-primary transition-colors duration-300 group-hover:text-text"
+          />
+          <span class={contactLabelClasses}>{contact.label}</span>
+          {external && <span class="sr-only"> ({EXTERNAL_LINK_HINT})</span>}
+        </a>
+      );
+    })}
+  </div>
+
+  <CtaLink
+    href={cta.href}
+    label={cta.label}
+    variant="solid"
+    size="sm"
+    fullWidth
+    class="mt-4 text-[0.6875rem] normal-case! max-[47.9375rem]:min-h-11 max-[47.9375rem]:w-auto min-[48rem]:mt-6 min-[48rem]:justify-between"
+  />
+</div>

@@ -1,0 +1,28 @@
+---
+import { Image } from "astro:assets";
+import logo from "../../../../assets/shared/logo.svg";
+
+export interface Props {
+  readonly ariaLabel: string;
+  readonly tagline: string;
+  readonly brandName: string;
+}
+
+const { ariaLabel, tagline, brandName }: Props = Astro.props;
+---
+
+<div class="col-start-1 row-start-1">
+  <a href="#global" aria-label={ariaLabel} class="inline-block">
+    <Image
+      src={logo}
+      alt={brandName}
+      width={136}
+      height={67}
+      class="h-auto w-23 min-[48rem]:w-24"
+    />
+  </a>
+
+  <p class="mt-4.5 font-display text-xl leading-[1.3] font-medium tracking-[-0.01em] text-muted max-[47.9375rem]:hidden">
+    {tagline}
+  </p>
+</div>

@@ -1,0 +1,13 @@
+---
+export interface Props {
+  readonly copyright: string;
+  readonly disclosure: string;
+}
+
+const { copyright, disclosure }: Props = Astro.props;
+---
+
+<div class="mt-11 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-t border-line pt-6 pb-10 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted max-[47.9375rem]:block max-[47.9375rem]:pb-8">
+  <p>{copyright}</p>
+  <p class="max-[47.9375rem]:mt-1.5">{disclosure}</p>
+</div>
