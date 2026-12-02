@@ -1,5 +1,6 @@
 ---
 import type { AboutFirstVisitCopy } from "../../../static-data/types";
+import SectionHeading from "../../ui/SectionHeading.astro";
 import FirstVisitStep from "./components/FirstVisitStep.astro";
 import { resolveFirstVisitSteps } from "./scripts/about-first-visit-content";
 
@@ -32,13 +33,9 @@ const gridClasses =
         {copy.eyebrow}
       </p>
 
-      <h2
-        id="first-visit-title"
-        data-reveal
-        class="max-w-[50.375rem] font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text"
-      >
+      <SectionHeading id="first-visit-title" data-reveal class="max-w-[50.375rem]">
         {copy.headline}
-      </h2>
+      </SectionHeading>
 
       <p data-reveal class="mt-5 max-w-[27.5rem] text-[0.9375rem] leading-[1.6] text-body-ink">
         {copy.body}

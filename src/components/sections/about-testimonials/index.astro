@@ -1,5 +1,6 @@
 ---
 import type { AboutTestimonialsCopy } from "../../../static-data/types";
+import SectionHeading from "../../ui/SectionHeading.astro";
 import TestimonialQuote from "./components/TestimonialQuote.astro";
 import { resolveTestimonials } from "./scripts/testimonials-content";
 
@@ -25,13 +26,14 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
 >
   <div class={containerClasses}>
     <div class={gridClasses}>
-      <h2
+      <SectionHeading
         id="testimonials-title"
         data-reveal
-        class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-1"
+        size="fluid"
+        class="min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-1"
       >
         {copy.headline}
-      </h2>
+      </SectionHeading>
 
       <div class="mt-8 min-[64.0625rem]:contents">
         {testimonials.map((testimonial, index) => (

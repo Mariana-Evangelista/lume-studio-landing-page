@@ -23,7 +23,7 @@ export type PricingContent = {
   readonly cta: CopyLink;
 };
 
-export type PricingPrice = {
+type PricingPrice = {
   readonly amount: string;
   readonly period: string;
 };

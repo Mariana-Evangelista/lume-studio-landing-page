@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export type SectionHeadingSize = "fixed" | "fluid";
+export type SectionHeadingTone = "default" | "inverse";
+
+export interface Props extends HTMLAttributes<"h2"> {
+  readonly id: string;
+  readonly size?: SectionHeadingSize;
+  readonly tone?: SectionHeadingTone;
+}
+
+const { id, size = "fixed", tone = "default", class: className, ...rest } = Astro.props;
+
+const sizeClasses: Record<SectionHeadingSize, string> = {
+  fixed: "text-5xl leading-none tracking-[-0.028em]",
+  fluid: "text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] tracking-[-0.033em]",
+};
+
+const toneClasses: Record<SectionHeadingTone, string> = {
+  default: "text-text",
+  inverse: "text-[#ded3c4]",
+};
+---
+
+<h2
+  id={id}
+  class:list={[
+    "font-display font-medium text-balance",
+    sizeClasses[size],
+    toneClasses[tone],
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</h2>

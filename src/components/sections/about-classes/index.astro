@@ -1,5 +1,6 @@
 ---
 import type { AboutClassesCopy } from "../../../static-data/types";
+import SectionHeading from "../../ui/SectionHeading.astro";
 import ClassRow from "./components/ClassRow.astro";
 import { resolveClassFormats } from "./scripts/about-classes-content";
 
@@ -28,13 +29,9 @@ const containerClasses =
       {copy.eyebrow}
     </p>
 
-    <h2
-      id="classes-title"
-      data-reveal
-      class="max-w-[55rem] font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text"
-    >
+    <SectionHeading id="classes-title" data-reveal class="max-w-[55rem]">
       {copy.headline}
-    </h2>
+    </SectionHeading>
 
     <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line max-md:mt-9">
       {classFormats.map((classFormat, index) => (

@@ -3,7 +3,7 @@ import type { AboutInstructorsCopy } from "../../../../static-data/types";
 import founderPortrait from "../../../../assets/about-instructors/instructor-founder.jpg";
 import seniorPortrait from "../../../../assets/about-instructors/instructor-senior.jpg";
 
-export type InstructorPosition = "founder" | "senior";
+type InstructorPosition = "founder" | "senior";
 
 export type InstructorProfile = {
   readonly position: InstructorPosition;

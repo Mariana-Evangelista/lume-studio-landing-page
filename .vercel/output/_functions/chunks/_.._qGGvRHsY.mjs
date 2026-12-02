@@ -1,6 +1,6 @@
 import { t as __exportAll } from "./rolldown-runtime_D3KUYPsf.mjs";
 import { createClient } from "@sanity/client";
-import { d as createComponent, i as createImageAsset, n as $$Image, u as createAstro } from "./_astro_assets_BhEX0DbW.mjs";
+import { d as createComponent, i as createImageAsset, n as $$Image, u as createAstro } from "./_astro_assets_BigVB6vu.mjs";
 import { d as SANITY_PREVIEW_PATH, h as site, i as PREVIEW_COOKIE_NAME, m as absoluteUrl, p as SANITY_READ_TOKEN_ENV, r as isPreviewRequestAllowed, s as verifyPreviewSession, t as getPreviewSecret, u as SANITY_DOCUMENT_TYPE } from "./secret_BOwf4lqZ.mjs";
 import { H as generateCspDigest, _ as createRenderInstruction, g as addAttribute, h as renderHead, i as spreadAttributes, m as maybeRenderHead, p as renderTemplate, s as renderComponent, u as renderSlot, w as unescapeHTML } from "./console_CUt8Lkau.mjs";
 import { FiArrowUpRight, FiChevronDown, FiInstagram, FiMail, FiPause, FiPlay } from "react-icons/fi";
@@ -55,7 +55,7 @@ var $$Seo = createComponent(($$result, $$props, $$slots) => {
 	const { title, description, canonical, robots = "index,follow", ogImage, ogType = "website", ogSiteName, locale, keywords = [], twitterCard = "summary_large_image", jsonLd = [] } = Astro.props;
 	const serializeJsonLd = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 	return renderTemplate`<title>${title}</title><meta name="description"${addAttribute(description, "content")}><meta name="robots"${addAttribute(robots, "content")}>${canonical && renderTemplate`<link rel="canonical"${addAttribute(canonical, "href")}>`}${keywords.length > 0 && renderTemplate`<meta name="keywords"${addAttribute(keywords.join(", "), "content")}>`}<meta property="og:type"${addAttribute(ogType, "content")}><meta property="og:title"${addAttribute(title, "content")}><meta property="og:description"${addAttribute(description, "content")}>${canonical && renderTemplate`<meta property="og:url"${addAttribute(canonical, "content")}>`}${ogSiteName && renderTemplate`<meta property="og:site_name"${addAttribute(ogSiteName, "content")}>`}${locale && renderTemplate`<meta property="og:locale"${addAttribute(locale, "content")}>`}<meta property="og:image"${addAttribute(ogImage.url, "content")}><meta property="og:image:alt"${addAttribute(ogImage.alt, "content")}><meta property="og:image:width"${addAttribute(String(ogImage.width), "content")}><meta property="og:image:height"${addAttribute(String(ogImage.height), "content")}><meta property="og:image:type"${addAttribute(ogImage.type, "content")}><meta name="twitter:card"${addAttribute(twitterCard, "content")}><meta name="twitter:title"${addAttribute(title, "content")}><meta name="twitter:description"${addAttribute(description, "content")}><meta name="twitter:image"${addAttribute(ogImage.url, "content")}><meta name="twitter:image:alt"${addAttribute(ogImage.alt, "content")}>${jsonLd.map((data) => renderTemplate`<script type="application/ld+json">${unescapeHTML(serializeJsonLd(data))}<\/script>`)}`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/seo/Seo.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/seo/Seo.astro", void 0);
 // src/layouts/Default.astro
 createAstro("https://astro.build");
 var $$Default = createComponent(($$result, $$props, $$slots) => {
@@ -81,7 +81,7 @@ var $$Default = createComponent(($$result, $$props, $$slots) => {
 		"twitterCard": site.twitterCard,
 		"jsonLd": jsonLd
 	})}${renderHead($$result)}</head><body id="global" class="flex min-h-screen flex-col overflow-x-hidden font-body antialiased"><a href="#main" class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4">${skipLinkLabel}</a>${renderSlot($$result, $$slots["default"])}</body></html>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/layouts/Default.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/layouts/Default.astro", void 0);
 // node_modules/astro/dist/assets/runtime.js
 function createSvgComponent({ meta, attributes, children, styles }) {
 	const hasStyles = styles.length > 0;
@@ -187,7 +187,7 @@ var $$CtaLink = createComponent(($$result, $$props, $$slots) => {
 		"aria-hidden": "true",
 		"className": "size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
 	})}</a>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/ui/CtaLink.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/ui/CtaLink.astro", void 0);
 // src/static-data/site-content.ts
 var siteContent = {
 	meta: {
@@ -772,7 +772,7 @@ var headerLabels = {
 // src/components/sections/header/components/MenuButton.astro
 var $$MenuButton = createComponent(($$result, $$props, $$slots) => {
 	return renderTemplate`${maybeRenderHead($$result)}<button type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-menu"${addAttribute(headerLabels.openMenu, "aria-label")} class="group inline-flex h-11 min-w-11 items-center justify-end gap-3 bg-transparent p-0 text-xs leading-3.5 font-semibold tracking-[0.08em]"><span class="hidden md:inline">${headerLabels.menu}</span><span aria-hidden="true" class="relative inline-block h-3 w-5"><span class="absolute top-0.75 left-0 h-px w-5 bg-current transition-all duration-300 group-aria-expanded:top-1.5 group-aria-expanded:rotate-45"></span><span class="absolute top-2.25 left-0 h-px w-5 bg-current transition-all duration-300 group-aria-expanded:top-1.5 group-aria-expanded:-rotate-45"></span></span></button>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/components/MenuButton.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/components/MenuButton.astro", void 0);
 // src/components/sections/header/components/MobileMenu.astro
 createAstro("https://astro.build");
 var $$MobileMenu = createComponent(($$result, $$props, $$slots) => {
@@ -784,7 +784,7 @@ var $$MobileMenu = createComponent(($$result, $$props, $$slots) => {
 		"label": navigation.cta.label,
 		"fullWidth": true
 	})}</div></nav></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/components/MobileMenu.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/components/MobileMenu.astro", void 0);
 // src/components/sections/header/components/AboutDropdown.astro
 createAstro("https://astro.build");
 var $$AboutDropdown = createComponent(($$result, $$props, $$slots) => {
@@ -795,7 +795,7 @@ var $$AboutDropdown = createComponent(($$result, $$props, $$slots) => {
 		"aria-hidden": "true",
 		"className": "size-3 shrink-0 transition-transform duration-300 group-aria-expanded:rotate-180"
 	})}</button><div id="about-menu" data-about-panel hidden class="motion-drop-in absolute top-full -left-5.5 z-20 mt-2.5 min-w-72 rounded-xl border border-line bg-surface-warm py-1.25"><ul>${links.map((link, index) => renderTemplate`<li${addAttribute([index > 0 && "border-t border-line"], "class:list")}><a${addAttribute(link.href, "href")} class="group/item grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2.5 px-5 py-3 text-sm leading-4.5 tracking-[0.02em] text-text"><span aria-hidden="true" class="font-display text-sm leading-4.5 text-muted tabular-nums">${String(index + 1).padStart(2, "0")}</span><span class="group-hover/item:underline group-hover/item:decoration-primary group-hover/item:underline-offset-4 group-focus-visible/item:underline group-focus-visible/item:decoration-primary group-focus-visible/item:underline-offset-4">${link.label}</span></a></li>`)}</ul></div></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/components/AboutDropdown.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/components/AboutDropdown.astro", void 0);
 // src/components/sections/header/components/NavLink.astro
 createAstro("https://astro.build");
 var $$NavLink = createComponent(($$result, $$props, $$slots) => {
@@ -803,7 +803,7 @@ var $$NavLink = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$NavLink;
 	const { href, label } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<a${addAttribute(href, "href")} class="relative inline-flex items-center py-2 text-sm leading-4.5 tracking-[0.03em] text-text after:absolute after:inset-x-0 after:bottom-0.75 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100">${label}</a>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/components/NavLink.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/components/NavLink.astro", void 0);
 // src/components/sections/header/components/PrimaryNav.astro
 createAstro("https://astro.build");
 var $$PrimaryNav = createComponent(($$result, $$props, $$slots) => {
@@ -822,7 +822,7 @@ var $$PrimaryNav = createComponent(($$result, $$props, $$slots) => {
 		"size": "sm",
 		"class": "normal-case!"
 	})}</div></nav>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/components/PrimaryNav.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/components/PrimaryNav.astro", void 0);
 // src/components/sections/header/scripts/navigation.ts
 function buildHeaderNavigation(copy) {
 	const aboutLinks = copy.items.flatMap((item) => item.meta ? [{
@@ -862,8 +862,8 @@ var $$Index$10 = createComponent(($$result, $$props, $$slots) => {
 		"label": navigation.cta.label,
 		"size": "sm",
 		"class": "normal-case!"
-	})}</span>${renderComponent($$result, "MenuButton", $$MenuButton, {})}</div></div></div>${renderComponent($$result, "MobileMenu", $$MobileMenu, { "navigation": navigation })}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/index.astro?astro&type=script&index=1&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/index.astro?astro&type=script&index=2&lang.ts")}</header>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/header/index.astro", void 0);
+	})}</span>${renderComponent($$result, "MenuButton", $$MenuButton, {})}</div></div></div>${renderComponent($$result, "MobileMenu", $$MobileMenu, { "navigation": navigation })}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/index.astro?astro&type=script&index=1&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/index.astro?astro&type=script&index=2&lang.ts")}</header>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/header/index.astro", void 0);
 // src/assets/hero/hero-presentation-video.mp4
 var hero_presentation_video_default = "/_astro/hero-presentation-video.C2yJJ6OM.mp4";
 // src/assets/hero/film-still.png
@@ -872,7 +872,7 @@ var film_still_default = createImageAsset({
 	"width": 1280,
 	"height": 720,
 	"format": "png"
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/hero/film-still.png", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/hero/film-still.png", false);
 // src/assets/hero/fallback-poster.jpg
 var fallback_poster_default = createImageAsset({
 	"src": "/_astro/fallback-poster.BhRrMWx9.jpg",
@@ -880,7 +880,7 @@ var fallback_poster_default = createImageAsset({
 	"height": 1707,
 	"format": "jpg",
 	"orientation": 1
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/hero/fallback-poster.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/hero/fallback-poster.jpg", false);
 // src/components/sections/hero/components/FilmControl.astro
 createAstro("https://astro.build");
 var $$FilmControl = createComponent(($$result, $$props, $$slots) => {
@@ -888,7 +888,7 @@ var $$FilmControl = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$FilmControl;
 	const { label } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<button type="button" data-hero-video-control aria-pressed="false" class="ml-auto inline-flex h-11 shrink-0 items-center gap-2.5 bg-transparent text-xs leading-none font-semibold tracking-[0.08em] text-[#f1e8dd] transition-colors duration-300 hover:text-ink-on-deep focus-visible:outline-offset-4 focus-visible:outline-ink-on-deep max-[27.1875rem]:ml-0 max-[27.1875rem]:self-start"><span aria-hidden="true" class="relative inline-flex size-3 shrink-0 items-center justify-center">${renderComponent($$result, "FiPause", FiPause, { "className": "absolute size-3 group-data-[paused=true]:hidden" })}${renderComponent($$result, "FiPlay", FiPlay, { "className": "absolute hidden size-3 group-data-[paused=true]:block" })}</span><span>${label}</span></button>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/components/FilmControl.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/components/FilmControl.astro", void 0);
 // src/components/sections/hero/components/HeroHeading.astro
 createAstro("https://astro.build");
 var $$HeroHeading = createComponent(($$result, $$props, $$slots) => {
@@ -897,7 +897,7 @@ var $$HeroHeading = createComponent(($$result, $$props, $$slots) => {
 	const { heading } = Astro.props;
 	const lineClasses = "motion-hero-in-heading inline-block text-[2.5rem] leading-[0.86] tracking-[var(--hero-track)] whitespace-nowrap min-[27.25rem]:text-[5rem] min-[56.3125rem]:text-[6.25rem] min-[64.0625rem]:text-[7.5rem] xl:text-[8.75rem] max-md:leading-[0.92] max-md:whitespace-normal";
 	return renderTemplate`${maybeRenderHead($$result)}<h1 id="hero-title" class="mt-3.5 flex flex-wrap items-start gap-x-[0.3em] font-display font-medium text-ink-on-deep text-[5rem] min-[48rem]:text-[clamp(2.875rem,9.2vw,8.375rem)]"><span${addAttribute(lineClasses, "class")}>${heading.firstLine}</span><span${addAttribute([lineClasses, "mt-[0.3em]"], "class:list")}>${heading.secondLine}</span></h1>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/components/HeroHeading.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/components/HeroHeading.astro", void 0);
 // src/components/sections/hero/components/HeroMedia.astro
 createAstro("https://astro.build");
 var $$HeroMedia = createComponent(($$result, $$props, $$slots) => {
@@ -932,7 +932,7 @@ var $$HeroMedia = createComponent(($$result, $$props, $$slots) => {
 		"fetchpriority": "high",
 		"class": "absolute inset-0 z-15 h-full w-full object-cover object-[50%_42%] transition-opacity duration-500 group-data-[poster=hidden]:opacity-0"
 	})}<div aria-hidden="true"${addAttribute(["absolute inset-0 z-20", "bg-[linear-gradient(180deg,rgba(23,19,16,0.08)_0%,rgba(23,19,16,0.03)_20%,rgba(23,19,16,0.28)_38%,rgba(23,19,16,0.62)_50%,rgba(23,19,16,0.82)_66%,rgba(23,19,16,0.9)_84%,rgba(23,19,16,0.94)_100%)]"], "class:list")}></div><div aria-hidden="true"${addAttribute(["absolute inset-0 z-20", "bg-[linear-gradient(90deg,rgba(23,19,16,0.32)_0%,rgba(23,19,16,0.08)_58%,rgba(23,19,16,0)_100%)]"], "class:list")}></div></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/components/HeroMedia.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/components/HeroMedia.astro", void 0);
 // src/components/sections/hero/scripts/hero-content.ts
 function splitHeroHeadline(headline) {
 	const trimmed = headline.trim();
@@ -990,23 +990,47 @@ var $$Index$9 = createComponent(($$result, $$props, $$slots) => {
 		"tone": "inverse",
 		"size": "md",
 		"class": "motion-hero-in-action normal-case! focus-visible:outline-ink-on-deep"
-	})}${renderComponent($$result, "FilmControl", $$FilmControl, { "label": filmControlLabel })}</div></div></div><p class="sr-only">${"The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class."}</p>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/hero/index.astro", void 0);
+	})}${renderComponent($$result, "FilmControl", $$FilmControl, { "label": filmControlLabel })}</div></div></div><p class="sr-only">${"The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class."}</p>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/hero/index.astro", void 0);
+// src/components/ui/SectionHeading.astro
+createAstro("https://astro.build");
+var $$SectionHeading = createComponent(($$result, $$props, $$slots) => {
+	const Astro = $$result.createAstro($$props, $$slots);
+	Astro.self = $$SectionHeading;
+	const { id, size = "fixed", tone = "default", class: className, ...rest } = Astro.props;
+	return renderTemplate`${maybeRenderHead($$result)}<h2${addAttribute(id, "id")}${addAttribute([
+		"font-display font-medium text-balance",
+		{
+			fixed: "text-5xl leading-none tracking-[-0.028em]",
+			fluid: "text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] tracking-[-0.033em]"
+		}[size],
+		{
+			default: "text-text",
+			inverse: "text-[#ded3c4]"
+		}[tone],
+		className
+	], "class:list")}${spreadAttributes(rest)}>${renderSlot($$result, $$slots["default"])}</h2>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/ui/SectionHeading.astro", void 0);
 // src/components/sections/about-introduction/components/IntroHeading.astro
 createAstro("https://astro.build");
 var $$IntroHeading = createComponent(($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$IntroHeading;
 	const { heading } = Astro.props;
-	return renderTemplate`${maybeRenderHead($$result)}<h2 id="intro-title" data-reveal class="motion-stagger-1 max-w-[50.375rem] font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text min-[64.0625rem]:col-start-1 min-[64.0625rem]:max-w-none">${heading.firstLine}<br><span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">${heading.secondLine}</span></h2>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-introduction/components/IntroHeading.astro", void 0);
+	return renderTemplate`${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "intro-title",
+		"data-reveal": true,
+		"size": "fluid",
+		"class": "motion-stagger-1 max-w-[50.375rem] min-[64.0625rem]:col-start-1 min-[64.0625rem]:max-w-none"
+	}, { "default": ($$result) => renderTemplate`${heading.firstLine}${maybeRenderHead($$result)}<br><span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">${heading.secondLine}</span>` })}`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-introduction/components/IntroHeading.astro", void 0);
 // src/assets/about-introduction/studio-structure.png
 var studio_structure_default = createImageAsset({
 	"src": "/_astro/studio-structure.DjETTR-r.png",
 	"width": 1264,
 	"height": 842,
 	"format": "png"
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-introduction/studio-structure.png", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-introduction/studio-structure.png", false);
 // src/components/sections/about-introduction/components/StudioPlate.astro
 createAstro("https://astro.build");
 var $$StudioPlate = createComponent(($$result, $$props, $$slots) => {
@@ -1021,7 +1045,7 @@ var $$StudioPlate = createComponent(($$result, $$props, $$slots) => {
 		"decoding": "async",
 		"class": "absolute inset-0 size-full object-cover"
 	})}</figure>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-introduction/components/StudioPlate.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-introduction/components/StudioPlate.astro", void 0);
 // src/components/sections/about-introduction/scripts/about-introduction-content.ts
 function formatEyebrow(value) {
 	const lowerCased = value.toLocaleLowerCase();
@@ -1048,8 +1072,8 @@ var $$Index$8 = createComponent(($$result, $$props, $$slots) => {
 	const { copy } = Astro.props;
 	const eyebrow = formatEyebrow(copy.eyebrow);
 	const heading = splitIntroHeadline(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="about-introduction" data-section="about-introduction" aria-labelledby="intro-title" class="bg-surface pb-[clamp(3rem,6vw,5rem)]"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]", "class")}><div class="flex min-h-[52svh] flex-col justify-center pt-24 pb-16 max-[56.25rem]:min-h-0 max-[56.25rem]:pt-22 max-md:pt-20 max-md:pb-12 min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[64.0625rem]:content-center min-[64.0625rem]:items-end min-[64.0625rem]:gap-x-[clamp(3rem,5.5vw,6rem)]"><p data-reveal class="mb-[clamp(2rem,5vh,3.5rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase min-[64.0625rem]:col-span-full">${eyebrow}</p>${renderComponent($$result, "IntroHeading", $$IntroHeading, { "heading": heading })}<p data-reveal class="motion-stagger-2 mt-7 max-w-[40rem] text-[0.9375rem] leading-[1.6] text-body-ink min-[64.0625rem]:col-start-2 min-[64.0625rem]:mt-0 min-[64.0625rem]:max-w-none min-[64.0625rem]:pb-1.5">${copy.body}</p></div></div>${renderComponent($$result, "StudioPlate", $$StudioPlate, { "alt": studioPlateAlt })}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-introduction/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-introduction/index.astro", void 0);
+	return renderTemplate`${maybeRenderHead($$result)}<section id="about-introduction" data-section="about-introduction" aria-labelledby="intro-title" class="bg-surface pb-[clamp(3rem,6vw,5rem)]"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]", "class")}><div class="flex min-h-[52svh] flex-col justify-center pt-24 pb-16 max-[56.25rem]:min-h-0 max-[56.25rem]:pt-22 max-md:pt-20 max-md:pb-12 min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[64.0625rem]:content-center min-[64.0625rem]:items-end min-[64.0625rem]:gap-x-[clamp(3rem,5.5vw,6rem)]"><p data-reveal class="mb-[clamp(2rem,5vh,3.5rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase min-[64.0625rem]:col-span-full">${eyebrow}</p>${renderComponent($$result, "IntroHeading", $$IntroHeading, { "heading": heading })}<p data-reveal class="motion-stagger-2 mt-7 max-w-[40rem] text-[0.9375rem] leading-[1.6] text-body-ink min-[64.0625rem]:col-start-2 min-[64.0625rem]:mt-0 min-[64.0625rem]:max-w-none min-[64.0625rem]:pb-1.5">${copy.body}</p></div></div>${renderComponent($$result, "StudioPlate", $$StudioPlate, { "alt": studioPlateAlt })}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-introduction/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-introduction/index.astro", void 0);
 // src/components/sections/about-classes/components/ClassRow.astro
 createAstro("https://astro.build");
 var $$ClassRow = createComponent(($$result, $$props, $$slots) => {
@@ -1069,7 +1093,7 @@ var $$ClassRow = createComponent(($$result, $$props, $$slots) => {
 		"decoding": "async",
 		"class": "absolute inset-0 size-full object-cover"
 	})}</figure></article>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-classes/components/ClassRow.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-classes/components/ClassRow.astro", void 0);
 // src/assets/about-classes/class-small-group.jpg
 var class_small_group_default = createImageAsset({
 	"src": "/_astro/class-small-group.CSLEi_CX.jpg",
@@ -1077,14 +1101,14 @@ var class_small_group_default = createImageAsset({
 	"height": 853,
 	"format": "jpg",
 	"orientation": 1
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-classes/class-small-group.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-classes/class-small-group.jpg", false);
 // src/assets/about-classes/class-private.jpg
 var class_private_default = createImageAsset({
 	"src": "/_astro/class-private.STbPsSYr.jpg",
 	"width": 1280,
 	"height": 714,
 	"format": "jpg"
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-classes/class-private.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-classes/class-private.jpg", false);
 // src/assets/about-classes/class-trial.jpg
 var class_trial_default = createImageAsset({
 	"src": "/_astro/class-trial.ChFRSgL2.jpg",
@@ -1092,7 +1116,7 @@ var class_trial_default = createImageAsset({
 	"height": 853,
 	"format": "jpg",
 	"orientation": 1
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-classes/class-trial.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-classes/class-trial.jpg", false);
 // src/components/sections/about-classes/scripts/about-classes-content.ts
 var classMedia = [
 	{
@@ -1135,11 +1159,15 @@ var $$Index$7 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$7;
 	const { copy } = Astro.props;
 	const classFormats = resolveClassFormats(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="about-classes" data-section="about-classes" aria-labelledby="classes-title" class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}><p data-reveal class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase max-md:mb-8">${copy.eyebrow}</p><h2 id="classes-title" data-reveal class="max-w-[55rem] font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text">${copy.headline}</h2><div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line max-md:mt-9">${classFormats.map((classFormat, index) => renderTemplate`${renderComponent($$result, "ClassRow", $$ClassRow, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="about-classes" data-section="about-classes" aria-labelledby="classes-title" class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}><p data-reveal class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase max-md:mb-8">${copy.eyebrow}</p>${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "classes-title",
+		"data-reveal": true,
+		"class": "max-w-[55rem]"
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line max-md:mt-9">${classFormats.map((classFormat, index) => renderTemplate`${renderComponent($$result, "ClassRow", $$ClassRow, {
 		"format": classFormat,
 		"secondary": index > 0
-	})}`)}</div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-classes/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-classes/index.astro", void 0);
+	})}`)}</div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-classes/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-classes/index.astro", void 0);
 // src/components/sections/about-first-visit/components/FirstVisitStep.astro
 createAstro("https://astro.build");
 var $$FirstVisitStep = createComponent(($$result, $$props, $$slots) => {
@@ -1147,7 +1175,7 @@ var $$FirstVisitStep = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$FirstVisitStep;
 	const { step } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<li data-reveal class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-6 border-b border-line py-8 max-md:grid-cols-[2.5rem_minmax(0,1fr)] max-md:gap-4 max-md:py-6.5"><span aria-hidden="true" class="font-display text-[2.5rem] leading-[0.9] font-medium tracking-[-0.03em] text-muted max-md:text-3xl">${step.number}</span><div><h3 class="text-3xl leading-[1.3] font-normal tracking-[0.005em] text-balance text-text">${step.title}</h3><p class="mt-2.5 max-w-[35rem] text-[0.9375rem] leading-[1.6] text-body-ink">${step.body}</p></div></li>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-first-visit/components/FirstVisitStep.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-first-visit/components/FirstVisitStep.astro", void 0);
 // src/components/sections/about-first-visit/scripts/about-first-visit-content.ts
 function formatStepNumber(index) {
 	return String(index + 1).padStart(2, "0");
@@ -1166,8 +1194,12 @@ var $$Index$6 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$6;
 	const { copy } = Astro.props;
 	const steps = resolveFirstVisitSteps(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="about-first-visit" data-section="about-first-visit" aria-labelledby="first-visit-title" class="bg-surface pt-[clamp(5rem,9vw,7.5rem)] pb-[clamp(5.5rem,10vw,8.25rem)]"><div${addAttribute(["mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-6 min-[80rem]:gap-9"], "class:list")}><div class="min-[64.0625rem]:col-span-6"><p data-reveal class="mb-[clamp(2rem,4vw,3rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.12em] text-muted uppercase">${copy.eyebrow}</p><h2 id="first-visit-title" data-reveal class="max-w-[50.375rem] font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text">${copy.headline}</h2><p data-reveal class="mt-5 max-w-[27.5rem] text-[0.9375rem] leading-[1.6] text-body-ink">${copy.body}</p><ol class="mt-[clamp(2.5rem,5vw,4rem)] max-w-[56.25rem] border-t border-line">${steps.map((step) => renderTemplate`${renderComponent($$result, "FirstVisitStep", $$FirstVisitStep, { "step": step })}`)}</ol></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-first-visit/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-first-visit/index.astro", void 0);
+	return renderTemplate`${maybeRenderHead($$result)}<section id="about-first-visit" data-section="about-first-visit" aria-labelledby="first-visit-title" class="bg-surface pt-[clamp(5rem,9vw,7.5rem)] pb-[clamp(5.5rem,10vw,8.25rem)]"><div${addAttribute(["mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-6 min-[80rem]:gap-9"], "class:list")}><div class="min-[64.0625rem]:col-span-6"><p data-reveal class="mb-[clamp(2rem,4vw,3rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.12em] text-muted uppercase">${copy.eyebrow}</p>${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "first-visit-title",
+		"data-reveal": true,
+		"class": "max-w-[50.375rem]"
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<p data-reveal class="mt-5 max-w-[27.5rem] text-[0.9375rem] leading-[1.6] text-body-ink">${copy.body}</p><ol class="mt-[clamp(2.5rem,5vw,4rem)] max-w-[56.25rem] border-t border-line">${steps.map((step) => renderTemplate`${renderComponent($$result, "FirstVisitStep", $$FirstVisitStep, { "step": step })}`)}</ol></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-first-visit/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-first-visit/index.astro", void 0);
 // src/components/sections/about-instructors/components/InstructorProfile.astro
 createAstro("https://astro.build");
 var $$InstructorProfile = createComponent(($$result, $$props, $$slots) => {
@@ -1187,21 +1219,21 @@ var $$InstructorProfile = createComponent(($$result, $$props, $$slots) => {
 		"decoding": "async",
 		"class:list": ["absolute inset-0 size-full object-cover", imageClasses]
 	})}</figure></article>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-instructors/components/InstructorProfile.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-instructors/components/InstructorProfile.astro", void 0);
 // src/assets/about-instructors/instructor-founder.jpg
 var instructor_founder_default = createImageAsset({
 	"src": "/_astro/instructor-founder.DcoBzgcY.jpg",
 	"width": 1920,
 	"height": 2880,
 	"format": "jpg"
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-instructors/instructor-founder.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-instructors/instructor-founder.jpg", false);
 // src/assets/about-instructors/instructor-senior.jpg
 var instructor_senior_default = createImageAsset({
 	"src": "/_astro/instructor-senior.B68mUh1K.jpg",
 	"width": 1920,
 	"height": 2131,
 	"format": "jpg"
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/assets/about-instructors/instructor-senior.jpg", false);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/assets/about-instructors/instructor-senior.jpg", false);
 // src/components/sections/about-instructors/scripts/about-instructors-content.ts
 var instructorMedia = [{
 	position: "founder",
@@ -1243,11 +1275,14 @@ var $$Index$5 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$5;
 	const { copy } = Astro.props;
 	const profiles = resolveInstructorProfiles(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="about-instructors" data-section="about-instructors" aria-labelledby="instructors-title" class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}><h2 id="instructors-title" data-reveal class="font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text">${copy.headline}</h2><div class="mt-8 grid grid-cols-1 justify-items-start gap-12 min-[48rem]:mt-[clamp(3rem,5vw,5rem)] min-[48rem]:grid-cols-2 min-[48rem]:gap-[clamp(3.5rem,6vw,7rem)] max-md:justify-items-stretch">${profiles.map((profile, index) => renderTemplate`${renderComponent($$result, "InstructorProfile", $$InstructorProfile, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="about-instructors" data-section="about-instructors" aria-labelledby="instructors-title" class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}>${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "instructors-title",
+		"data-reveal": true
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<div class="mt-8 grid grid-cols-1 justify-items-start gap-12 min-[48rem]:mt-[clamp(3rem,5vw,5rem)] min-[48rem]:grid-cols-2 min-[48rem]:gap-[clamp(3.5rem,6vw,7rem)] max-md:justify-items-stretch">${profiles.map((profile, index) => renderTemplate`${renderComponent($$result, "InstructorProfile", $$InstructorProfile, {
 		"profile": profile,
 		"staggered": index > 0
-	})}`)}</div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-instructors/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-instructors/index.astro", void 0);
+	})}`)}</div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-instructors/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-instructors/index.astro", void 0);
 // src/components/sections/about-testimonials/components/TestimonialQuote.astro
 createAstro("https://astro.build");
 var $$TestimonialQuote = createComponent(($$result, $$props, $$slots) => {
@@ -1262,7 +1297,7 @@ var $$TestimonialQuote = createComponent(($$result, $$props, $$slots) => {
 	const captionClasses = layout === "lead" ? "mb-5 text-[0.6875rem] leading-3.5 font-semibold tracking-[0.09em] text-muted uppercase" : "mb-4 text-[0.6875rem] leading-3.5 font-semibold tracking-[0.09em] text-muted uppercase";
 	const quoteClasses = layout === "lead" ? "font-display text-[clamp(1.6875rem,3.3vw,2.875rem)] leading-[1.04] font-medium tracking-[-0.03em] text-balance text-muted max-md:text-[1.5rem]" : "font-display text-[clamp(1.375rem,2.5vw,2.25rem)] leading-[1.04] font-medium tracking-[-0.03em] text-balance text-muted max-md:text-[1.25rem]";
 	return renderTemplate`${maybeRenderHead($$result)}<figure data-reveal${addAttribute([layoutClasses[layout], "border-t border-line py-9 max-md:py-7"], "class:list")}><figcaption${addAttribute(captionClasses, "class")}>${testimonial.speaker}${testimonial.detail && renderTemplate`<span class="whitespace-pre before:content-['_·_'] min-[48rem]:before:content-['__·__']">${testimonial.detail}</span>`}</figcaption><blockquote><p${addAttribute([quoteClasses, "before:content-['“'] after:content-['”']"], "class:list")}>${testimonial.quote}</p></blockquote></figure>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-testimonials/components/TestimonialQuote.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-testimonials/components/TestimonialQuote.astro", void 0);
 // src/components/sections/about-testimonials/scripts/testimonials-content.ts
 function resolveDetail(name, texts) {
 	return texts.map((value) => value.trim()).filter((value) => value.length > 0 && value !== name && name.endsWith(value)).sort((left, right) => right.length - left.length)[0] ?? "";
@@ -1294,11 +1329,16 @@ var $$Index$4 = createComponent(($$result, $$props, $$slots) => {
 		"left",
 		"right"
 	];
-	return renderTemplate`${maybeRenderHead($$result)}<section id="about-testimonials" data-section="about-testimonials" aria-labelledby="testimonials-title" class="flex min-h-[85svh] items-center bg-surface py-[clamp(5rem,9vw,7.5rem)] max-md:min-h-0"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]", "class")}><div${addAttribute("min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9", "class")}><h2 id="testimonials-title" data-reveal class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-1">${copy.headline}</h2><div class="mt-8 min-[64.0625rem]:contents">${testimonials.map((testimonial, index) => renderTemplate`${renderComponent($$result, "TestimonialQuote", $$TestimonialQuote, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="about-testimonials" data-section="about-testimonials" aria-labelledby="testimonials-title" class="flex min-h-[85svh] items-center bg-surface py-[clamp(5rem,9vw,7.5rem)] max-md:min-h-0"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]", "class")}><div${addAttribute("min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9", "class")}>${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "testimonials-title",
+		"data-reveal": true,
+		"size": "fluid",
+		"class": "min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-1"
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<div class="mt-8 min-[64.0625rem]:contents">${testimonials.map((testimonial, index) => renderTemplate`${renderComponent($$result, "TestimonialQuote", $$TestimonialQuote, {
 		"testimonial": testimonial,
 		"layout": layouts[index] ?? "left"
-	})}`)}</div><p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">${copy.body}</p></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-testimonials/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/about-testimonials/index.astro", void 0);
+	})}`)}</div><p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">${copy.body}</p></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-testimonials/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/about-testimonials/index.astro", void 0);
 // src/components/sections/pricing/components/PriceRow.astro
 createAstro("https://astro.build");
 var $$PriceRow = createComponent(($$result, $$props, $$slots) => {
@@ -1319,7 +1359,7 @@ var $$PriceRow = createComponent(($$result, $$props, $$slots) => {
 		"size": "sm",
 		"class": "mt-4.5 max-md:min-h-11 normal-case!"
 	})}` : renderTemplate`<a${addAttribute(plan.link.href, "href")}${addAttribute(external ? "_blank" : void 0, "target")}${addAttribute(external ? "noopener noreferrer" : void 0, "rel")} class="mt-3.5 inline-block text-[0.8125rem] leading-5 font-semibold tracking-[0.02em] text-[#ded3c4] underline decoration-1 underline-offset-4 transition-colors duration-300 hover:text-accent-on-deep">${plan.link.label}${external && renderTemplate`<span class="sr-only"> (${"opens in a new tab"})</span>`}</a>`}</div><div class="text-right max-md:mt-3 max-md:flex max-md:items-baseline max-md:gap-3 max-md:text-left"><span data-plan-amount class="block font-display text-5xl leading-[0.9] font-medium tracking-[-0.03em] text-accent-on-deep tabular-nums max-md:text-[2.5rem]">${plan.amount}</span><span class="mt-2 block text-[0.6875rem] leading-3.5 font-semibold tracking-[0.06em] text-[#ded3c4]/55 uppercase max-md:mt-0">${plan.period}</span></div></article>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/pricing/components/PriceRow.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/pricing/components/PriceRow.astro", void 0);
 // src/components/sections/pricing/scripts/pricing-content.ts
 var AMOUNT_PATTERN = /^(\$\d[\d,]*)\s+(.+)$/;
 var CAPS_PATTERN = /^[A-Z0-9$.,\s&'-]+$/;
@@ -1406,15 +1446,21 @@ var $$Index$3 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$3;
 	const { copy } = Astro.props;
 	const content = resolvePricingContent(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="pricing" data-section="pricing" aria-labelledby="pricing-title" class="flex min-h-svh items-center bg-surface-deep py-[clamp(6rem,11vw,9.5rem)] text-[#ded3c4] max-md:min-h-0 max-md:pt-20 max-md:pb-22"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}><p data-reveal class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-[#ded3c4]/55 uppercase max-md:mb-8">${copy.eyebrow}</p><h2 id="pricing-title" data-reveal class="max-w-[56.25rem] font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-[#ded3c4]">${content.headline.lead}<br>${content.headline.accent && renderTemplate`<span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">${content.headline.accent}</span>`}</h2><p data-reveal class="mt-5 max-w-[28.75rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80">${content.lede}</p><div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">${content.plans.map((plan) => renderTemplate`${renderComponent($$result, "PriceRow", $$PriceRow, { "plan": plan })}`)}</div><p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80 max-md:mt-8">${content.note}</p>${renderComponent($$result, "CtaLink", $$CtaLink, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="pricing" data-section="pricing" aria-labelledby="pricing-title" class="flex min-h-svh items-center bg-surface-deep py-[clamp(6rem,11vw,9.5rem)] text-[#ded3c4] max-md:min-h-0 max-md:pt-20 max-md:pb-22"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]", "class")}><p data-reveal class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-[#ded3c4]/55 uppercase max-md:mb-8">${copy.eyebrow}</p>${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "pricing-title",
+		"data-reveal": true,
+		"size": "fluid",
+		"tone": "inverse",
+		"class": "max-w-[56.25rem]"
+	}, { "default": ($$result) => renderTemplate`${content.headline.lead}<br>${content.headline.accent && renderTemplate`<span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">${content.headline.accent}</span>`}` })}<p data-reveal class="mt-5 max-w-[28.75rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80">${content.lede}</p><div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">${content.plans.map((plan) => renderTemplate`${renderComponent($$result, "PriceRow", $$PriceRow, { "plan": plan })}`)}</div><p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80 max-md:mt-8">${content.note}</p>${renderComponent($$result, "CtaLink", $$CtaLink, {
 		"href": content.cta.href,
 		"label": content.cta.label,
 		"variant": "solid",
 		"tone": "inverse",
 		"size": "sm",
 		"class": "mt-12 max-md:min-h-11 normal-case!"
-	})}</div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/pricing/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/pricing/index.astro", void 0);
+	})}</div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/pricing/index.astro?astro&type=script&index=0&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/pricing/index.astro", void 0);
 // src/components/sections/faq/components/FaqRow.astro
 createAstro("https://astro.build");
 var $$FaqRow = createComponent(($$result, $$props, $$slots) => {
@@ -1422,7 +1468,7 @@ var $$FaqRow = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$FaqRow;
 	const { item, open } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<div data-faq-row${addAttribute(open ? "true" : "false", "data-open")} data-reveal class="group border-b border-line last:border-b-0"><h3><button type="button" data-faq-btn${addAttribute(open ? "true" : "false", "aria-expanded")}${addAttribute(item.panelId, "aria-controls")} class="group grid min-h-18 w-full grid-cols-[minmax(0,1fr)_3.5rem_1.25rem] items-center gap-3 py-3 text-left text-[0.9375rem] leading-6 text-body-ink transition-colors duration-300 group-data-[open=true]:text-text hover:text-text max-md:min-h-16 max-md:grid-cols-[minmax(0,1fr)_2.75rem_1.125rem] max-md:gap-2"><span data-faq-question class="pr-6 group-hover:underline group-focus-visible:underline decoration-primary decoration-1 underline-offset-[0.3125rem] max-md:pr-2">${item.question}</span><span aria-hidden="true" class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-[350ms] ease-[var(--ease)] group-data-[open=true]:text-[2.75rem] group-aria-expanded:text-primary">${item.folio}</span><span aria-hidden="true" class="text-right text-lg leading-6 transition-colors duration-300 group-data-[open=true]:text-primary"><span class="group-data-[open=true]:hidden">+</span><span class="hidden group-data-[open=true]:inline">&minus;</span></span></button></h3><div${addAttribute(item.panelId, "id")} data-faq-panel${addAttribute(open ? "false" : "true", "aria-hidden")}${addAttribute(!open, "inert")} class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-[400ms] ease-[var(--ease)] group-data-[open=true]:grid-rows-[1fr]"><div class="overflow-hidden"><p class="max-w-[35rem] border-l border-line pt-0 pr-0 pb-8 pl-5.5 text-[0.9375rem] leading-[1.6] text-body-ink max-md:max-w-none max-md:pb-6.5 max-md:pl-4">${item.answer}</p></div></div></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/faq/components/FaqRow.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/faq/components/FaqRow.astro", void 0);
 // src/components/sections/faq/scripts/faq-content.ts
 function resolveFaqItems(copy) {
 	return copy.faq.map((entry, index) => ({
@@ -1439,11 +1485,15 @@ var $$Index$2 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$2;
 	const { copy } = Astro.props;
 	const items = resolveFaqItems(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="faq" data-section="faq" aria-labelledby="faq-title" class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-22"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]", "class")}><div${addAttribute("min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9", "class")}><div class="min-[64.0625rem]:col-span-6"><h2 id="faq-title" data-reveal class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text">${copy.headline}</h2><div class="mt-9 border-t border-line min-[64.0625rem]:mt-[clamp(2.25rem,4vw,3.5rem)]">${items.map((item, index) => renderTemplate`${renderComponent($$result, "FaqRow", $$FaqRow, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="faq" data-section="faq" aria-labelledby="faq-title" class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-22"><div${addAttribute("mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]", "class")}><div${addAttribute("min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9", "class")}><div class="min-[64.0625rem]:col-span-6">${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "faq-title",
+		"data-reveal": true,
+		"size": "fluid"
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<div class="mt-9 border-t border-line min-[64.0625rem]:mt-[clamp(2.25rem,4vw,3.5rem)]">${items.map((item, index) => renderTemplate`${renderComponent($$result, "FaqRow", $$FaqRow, {
 		"item": item,
 		"open": index === 0
-	})}`)}</div></div></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/faq/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/faq/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/faq/index.astro", void 0);
+	})}`)}</div></div></div></div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/faq/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/faq/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/faq/index.astro", void 0);
 // src/components/sections/visit-details/components/VisitDetailRow.astro
 createAstro("https://astro.build");
 var $$VisitDetailRow = createComponent(($$result, $$props, $$slots) => {
@@ -1451,7 +1501,7 @@ var $$VisitDetailRow = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$VisitDetailRow;
 	const { detail } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<div class="grid grid-cols-[8.25rem_minmax(0,1fr)] gap-5 py-3.5 max-[47.9375rem]:grid-cols-1 max-[47.9375rem]:gap-1"><dt class="pt-[0.1875rem] text-[0.6875rem] leading-[0.875rem] font-semibold tracking-[0.06em] text-muted uppercase max-[47.9375rem]:pt-0">${detail.label}</dt><dd class="text-[0.9375rem] leading-[1.6] text-text">${detail.href ? renderTemplate`<a${addAttribute(detail.href, "href")} class="underline decoration-line decoration-1 underline-offset-[0.1875rem] transition-colors duration-300 hover:decoration-primary focus-visible:decoration-primary">${detail.value}</a>` : detail.value}</dd></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/components/VisitDetailRow.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/components/VisitDetailRow.astro", void 0);
 // src/components/sections/visit-details/components/VisitDetailList.astro
 createAstro("https://astro.build");
 var $$VisitDetailList = createComponent(($$result, $$props, $$slots) => {
@@ -1459,7 +1509,7 @@ var $$VisitDetailList = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$VisitDetailList;
 	const { details } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<dl data-reveal class="mt-[clamp(1.75rem,4vw,2.5rem)]">${details.map((detail) => renderTemplate`${renderComponent($$result, "VisitDetailRow", $$VisitDetailRow, { "detail": detail })}`)}</dl>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/components/VisitDetailList.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/components/VisitDetailList.astro", void 0);
 // src/assets/visit-details/map.svg
 var map_default = createSvgComponent({
 	"meta": {
@@ -1503,7 +1553,7 @@ var $$VisitMap = createComponent(($$result, $$props, $$slots) => {
 		"decoding": "async",
 		"class": "size-full object-cover"
 	})}</figure>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/components/VisitMap.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/components/VisitMap.astro", void 0);
 // src/components/sections/visit-details/index.astro
 createAstro("https://astro.build");
 var $$Index$1 = createComponent(($$result, $$props, $$slots) => {
@@ -1511,14 +1561,17 @@ var $$Index$1 = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$Index$1;
 	const { copy } = Astro.props;
 	const details = resolveVisitDetails$1(copy);
-	return renderTemplate`${maybeRenderHead($$result)}<section id="visit-details" data-section="visit-details" aria-labelledby="visit-title" class="bg-surface-warm pb-[clamp(5rem,9vw,8rem)]"><div${addAttribute(["mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]", "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9"], "class:list")}><div class="min-[64.0625rem]:col-span-5"><h2 id="visit-title" data-reveal class="font-display text-5xl leading-none font-medium tracking-[-0.028em] text-balance text-text">${copy.headline}</h2><p data-reveal class="mt-5 max-w-[30rem] text-[0.9375rem] leading-[1.6] text-body-ink">${copy.body}</p>${renderComponent($$result, "VisitDetailList", $$VisitDetailList, { "details": details })}<div data-reveal class="mt-8">${renderComponent($$result, "CtaLink", $$CtaLink, {
+	return renderTemplate`${maybeRenderHead($$result)}<section id="visit-details" data-section="visit-details" aria-labelledby="visit-title" class="bg-surface-warm pb-[clamp(5rem,9vw,8rem)]"><div${addAttribute(["mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]", "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9"], "class:list")}><div class="min-[64.0625rem]:col-span-5">${renderComponent($$result, "SectionHeading", $$SectionHeading, {
+		"id": "visit-title",
+		"data-reveal": true
+	}, { "default": ($$result) => renderTemplate`${copy.headline}` })}<p data-reveal class="mt-5 max-w-[30rem] text-[0.9375rem] leading-[1.6] text-body-ink">${copy.body}</p>${renderComponent($$result, "VisitDetailList", $$VisitDetailList, { "details": details })}<div data-reveal class="mt-8">${renderComponent($$result, "CtaLink", $$CtaLink, {
 		"href": copy.cta.href,
 		"label": copy.cta.label,
 		"variant": "solid",
 		"size": "sm",
 		"class": "max-[47.9375rem]:min-h-11"
-	})}</div></div>${renderComponent($$result, "VisitMap", $$VisitMap, {})}</div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/visit-details/index.astro", void 0);
+	})}</div></div>${renderComponent($$result, "VisitMap", $$VisitMap, {})}</div>${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/index.astro?astro&type=script&index=0&lang.ts")}${renderScript($$result, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/index.astro?astro&type=script&index=1&lang.ts")}</section>`;
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/visit-details/index.astro", void 0);
 // src/components/sections/footer/components/FooterBrand.astro
 createAstro("https://astro.build");
 var $$FooterBrand = createComponent(($$result, $$props, $$slots) => {
@@ -1532,7 +1585,7 @@ var $$FooterBrand = createComponent(($$result, $$props, $$slots) => {
 		"height": 67,
 		"class": "h-auto w-23 min-[48rem]:w-24"
 	})}</a><p class="mt-4.5 font-display text-xl leading-[1.3] font-medium tracking-[-0.01em] text-muted max-[47.9375rem]:hidden">${tagline}</p></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/footer/components/FooterBrand.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/footer/components/FooterBrand.astro", void 0);
 // src/components/sections/footer/components/FooterContact.astro
 createAstro("https://astro.build");
 var $$FooterContact = createComponent(($$result, $$props, $$slots) => {
@@ -1560,7 +1613,7 @@ var $$FooterContact = createComponent(($$result, $$props, $$slots) => {
 		"fullWidth": true,
 		"class": "mt-4 text-[0.6875rem] normal-case! max-[47.9375rem]:min-h-11 max-[47.9375rem]:w-auto min-[48rem]:mt-6 min-[48rem]:justify-between"
 	})}</div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/footer/components/FooterContact.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/footer/components/FooterContact.astro", void 0);
 // src/components/sections/footer/components/FooterLegal.astro
 createAstro("https://astro.build");
 var $$FooterLegal = createComponent(($$result, $$props, $$slots) => {
@@ -1568,7 +1621,7 @@ var $$FooterLegal = createComponent(($$result, $$props, $$slots) => {
 	Astro.self = $$FooterLegal;
 	const { copyright, disclosure } = Astro.props;
 	return renderTemplate`${maybeRenderHead($$result)}<div class="mt-11 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-t border-line pt-6 pb-10 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted max-[47.9375rem]:block max-[47.9375rem]:pb-8"><p>${copyright}</p><p class="max-[47.9375rem]:mt-1.5">${disclosure}</p></div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/footer/components/FooterLegal.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/footer/components/FooterLegal.astro", void 0);
 // src/components/sections/footer/components/FooterNavigation.astro
 createAstro("https://astro.build");
 var $$FooterNavigation = createComponent(($$result, $$props, $$slots) => {
@@ -1578,7 +1631,7 @@ var $$FooterNavigation = createComponent(($$result, $$props, $$slots) => {
 	const labelClasses = "mb-4 block text-[0.6875rem] leading-3.5 font-semibold tracking-[0.1em] text-muted";
 	const linkClasses = "text-sm leading-[1.5] tracking-[0.01em] hover:underline hover:decoration-primary hover:underline-offset-4 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4";
 	return renderTemplate`${maybeRenderHead($$result)}<nav aria-label="Footer" class="col-span-2 col-start-1 row-start-2 mt-6 grid grid-cols-[max-content_max-content] justify-between gap-8 min-[64.0625rem]:col-span-1 min-[64.0625rem]:col-start-2 min-[64.0625rem]:row-start-1 min-[64.0625rem]:mt-0 min-[64.0625rem]:justify-center min-[64.0625rem]:gap-22">${columns.map((column) => renderTemplate`<div><span${addAttribute(labelClasses, "class")}>${column.label}</span><ul class="grid gap-2.5">${column.links.map((link) => renderTemplate`<li><a${addAttribute(link.href, "href")}${addAttribute(linkClasses, "class")}>${link.label}</a></li>`)}</ul></div>`)}</nav>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/footer/components/FooterNavigation.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/footer/components/FooterNavigation.astro", void 0);
 // src/components/sections/footer/scripts/footer-content.ts
 function toTitleCase(value) {
 	return value.toLocaleLowerCase().split(/\s+/).map((word) => word ? word.charAt(0).toLocaleUpperCase() + word.slice(1) : word).join(" ");
@@ -1647,7 +1700,7 @@ var $$Index = createComponent(($$result, $$props, $$slots) => {
 		"copyright": content.copyright,
 		"disclosure": content.disclosure
 	})}</div></footer>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/components/sections/footer/index.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/components/sections/footer/index.astro", void 0);
 // src/sanity/preview/links.ts
 var LINK_FIELDS = /* @__PURE__ */ new Set(["href", "meta"]);
 function isInternalLink(field, value) {
@@ -1669,7 +1722,7 @@ var previewMessages = { banner: "Unpublished preview" };
 // src/sanity/preview/PreviewBanner.astro
 var $$PreviewBanner = createComponent(($$result, $$props, $$slots) => {
 	return renderTemplate`${maybeRenderHead($$result)}<div role="status" class="fixed bottom-4 left-4 z-50 rounded-xs border border-line bg-surface-warm px-4 py-2 text-xs font-semibold tracking-wide text-text shadow-lg">${previewMessages.banner}</div>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/sanity/preview/PreviewBanner.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/sanity/preview/PreviewBanner.astro", void 0);
 // src/sanity/client.ts
 var readClient;
 function readEnvironment(name) {
@@ -2034,8 +2087,8 @@ var $$Component = createComponent(async ($$result, $$props, $$slots) => {
 		"robots": "noindex,nofollow",
 		"skipLinkLabel": shellCopy.skipToContent
 	}, { "default": ($$result) => renderTemplate`${renderComponent($$result, "PreviewBanner", $$PreviewBanner, {})}${renderComponent($$result, "Header", $$Index$10, { "copy": content.header })}${maybeRenderHead($$result)}<main id="main" class="flex-1">${renderComponent($$result, "Hero", $$Index$9, { "copy": content.hero })}${renderComponent($$result, "AboutIntroduction", $$Index$8, { "copy": content.aboutIntroduction })}${renderComponent($$result, "AboutClasses", $$Index$7, { "copy": content.aboutClasses })}${renderComponent($$result, "AboutFirstVisit", $$Index$6, { "copy": content.aboutFirstVisit })}${renderComponent($$result, "AboutInstructors", $$Index$5, { "copy": content.aboutInstructors })}${renderComponent($$result, "AboutTestimonials", $$Index$4, { "copy": content.aboutTestimonials })}${renderComponent($$result, "Pricing", $$Index$3, { "copy": content.pricing })}${renderComponent($$result, "Faq", $$Index$2, { "copy": content.faq })}${renderComponent($$result, "VisitDetails", $$Index$1, { "copy": content.visitDetails })}</main>${renderComponent($$result, "Footer", $$Index, { "copy": content.footer })}` })}`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/pages/preview/[...path].astro", void 0);
-var $$file = "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/src/pages/preview/[...path].astro";
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/pages/preview/[...path].astro", void 0);
+var $$file = "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-18-architecture-refactor/src/pages/preview/[...path].astro";
 var $$url = "/preview/[...path]";
 // \0virtual:astro:page:src/pages/preview/[...path]@_@astro
 var page = () => ____path__exports;

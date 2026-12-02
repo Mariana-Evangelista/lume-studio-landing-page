@@ -1,5 +1,6 @@
 ---
 import type { FaqCopy } from "../../../static-data/types";
+import SectionHeading from "../../ui/SectionHeading.astro";
 import FaqRow from "./components/FaqRow.astro";
 import { resolveFaqItems } from "./scripts/faq-content";
 
@@ -25,13 +26,9 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
   <div class={containerClasses}>
     <div class={gridClasses}>
       <div class="min-[64.0625rem]:col-span-6">
-        <h2
-          id="faq-title"
-          data-reveal
-          class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text"
-        >
+        <SectionHeading id="faq-title" data-reveal size="fluid">
           {copy.headline}
-        </h2>
+        </SectionHeading>
 
         <div class="mt-9 border-t border-line min-[64.0625rem]:mt-[clamp(2.25rem,4vw,3.5rem)]">
           {items.map((item, index) => (

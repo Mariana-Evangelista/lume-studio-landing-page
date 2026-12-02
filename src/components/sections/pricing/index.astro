@@ -1,6 +1,7 @@
 ---
 import type { PricingCopy } from "../../../static-data/types";
 import CtaLink from "../../ui/CtaLink.astro";
+import SectionHeading from "../../ui/SectionHeading.astro";
 import PriceRow from "./components/PriceRow.astro";
 import { resolvePricingContent } from "./scripts/pricing-content";
 
@@ -29,10 +30,12 @@ const containerClasses =
       {copy.eyebrow}
     </p>
 
-    <h2
+    <SectionHeading
       id="pricing-title"
       data-reveal
-      class="max-w-[56.25rem] font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-[#ded3c4]"
+      size="fluid"
+      tone="inverse"
+      class="max-w-[56.25rem]"
     >
       {content.headline.lead}
       <br />
@@ -41,7 +44,7 @@ const containerClasses =
           {content.headline.accent}
         </span>
       )}
-    </h2>
+    </SectionHeading>
 
     <p data-reveal class="mt-5 max-w-[28.75rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80">
       {content.lede}

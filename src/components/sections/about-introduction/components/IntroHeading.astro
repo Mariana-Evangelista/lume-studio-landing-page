@@ -1,4 +1,5 @@
 ---
+import SectionHeading from "../../../ui/SectionHeading.astro";
 import type { IntroHeading as IntroHeadingContent } from "../scripts/about-introduction-content";
 
 export interface Props {
@@ -8,12 +9,13 @@ export interface Props {
 const { heading } = Astro.props;
 ---
 
-<h2
+<SectionHeading
   id="intro-title"
   data-reveal
-  class="motion-stagger-1 max-w-[50.375rem] font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text min-[64.0625rem]:col-start-1 min-[64.0625rem]:max-w-none"
+  size="fluid"
+  class="motion-stagger-1 max-w-[50.375rem] min-[64.0625rem]:col-start-1 min-[64.0625rem]:max-w-none"
 >
   {heading.firstLine}
   <br />
   <span class="inline-block pl-[clamp(1.5rem,5.6vw,5.5rem)] max-md:pl-0">{heading.secondLine}</span>
-</h2>
+</SectionHeading>
