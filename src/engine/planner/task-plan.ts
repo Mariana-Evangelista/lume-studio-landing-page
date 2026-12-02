@@ -1053,7 +1053,7 @@ export function buildTaskPlan(
       },
       acceptance: [
         "Read every .workflow/*-report.json audit report copied into the worktree.",
-        "Fix every confirmed finding, including copy and PageSpec findings; use prototype/copy.json and page-spec.json as the sources and run npm run content:materialize -- --force for generated outputs.",
+        "Fix every confirmed finding, including copy and PageSpec findings; use prototype/copy.json and page-spec.json as the sources and run npm run content:materialize:force for generated outputs.",
         "Add or update the regression test that would have caught each fixed finding and update visual baselines only for intentional UI changes.",
         "Do not edit the audit reports, engine, workflow, scripts, package files or generated outputs directly.",
         "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",

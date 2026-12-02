@@ -385,7 +385,7 @@ function buildPrompt(input: {
     task.agent === "remediation-engineer"
       ? [
           "You are the final remediation engineer. Read every audit report copied into .workflow: architecture-report.json, seo-report.json, qa-report.json and cro-report.json.",
-          "Fix every confirmed finding in priority order. Copy changes go to prototype/copy.json; page, route, metadata and SEO changes go to page-spec.json. After editing either, run npm run content:materialize -- --force to regenerate src/static-data, src/config/site.ts, src/static-data/pages.ts, fonts and theme tokens. Never edit those generated outputs directly.",
+          "Fix every confirmed finding in priority order. Copy changes go to prototype/copy.json; page, route, metadata and SEO changes go to page-spec.json. After editing either, run npm run content:materialize:force to regenerate src/static-data, src/config/site.ts, src/static-data/pages.ts, fonts and theme tokens. Never edit those generated outputs directly.",
           "Keep the generated @theme tokens, @font-face rules and top-level imports in src/styles/global.css unchanged; only add keyframes, animation utilities, base defaults and motion rules.",
           "Add or update the regression test that would have caught each fixed finding. Update visual baselines only for intentional UI changes.",
           "If no finding requires a change, finish without producing a pull request and report that in the handoff.",
