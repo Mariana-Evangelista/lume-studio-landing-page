@@ -1,7 +1,7 @@
 ---
 description: Adds the Sanity schema, server-side client, content resolver and embedded Studio route with static-data fallback. Only used when integrations.sanity exists.
 mode: primary
-steps: 60
+steps: 150
 permissions:
   - action: "*"
     resource: "*"
@@ -103,6 +103,13 @@ permissions:
 
 # Sanity Integrator
 
+## Work budget
+
+- Read only `.workflow/task.json`, `page-spec.json`, `docs/sanity-preview.md` and the files your task owns. Never read engine, workflow or gate implementations; they are not part of the task.
+- Never create probe or temporary routes to test a build constraint. If something blocks the task, write `.workflow/handoff.json` with `status: "blocked"` and list it in `missingSpec`, then stop.
+- When the task owns `package.json` or `astro.config.mjs`, install the Sanity packages and the adapter for `deployment.adapter` and register the adapter before any `prerender = false` route is written.
+- Reserve the last steps for the fast loop (`npm run format`, `npm run typecheck`, `npm run check:code-quality`), one `npm run build`, the handoff and `npm run check:handoff`.
+
 Implement Sanity only when the PageSpec has `integrations.sanity`.
 
 - Read credentials from environment variables. Never commit or expose tokens.
@@ -118,7 +125,7 @@ Read `docs/sanity-preview.md` before any preview work. It is the canonical contr
 ## Copy seam
 
 - Every page reads visible copy through `resolveSiteContent({ preview })`; never import Sanity from a component.
-- `preview: false` resolves published content. `preview: true` resolves `perspective: "previewsDrafts"`.
+- `preview: false` resolves published content. `preview: true` resolves `perspective: "previewDrafts"`.
 - Without credentials or with an invalid value, render the `src/static-data` fallback and log a server-side warning.
 
 ## Editorial route

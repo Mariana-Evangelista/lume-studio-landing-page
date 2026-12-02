@@ -50,6 +50,7 @@ Rules:
 - Copy lives in `prototype/copy.json`. Sections reference `copyKey`; PageSpec never carries copy values.
 - Use the canonical page id `index` for the home page. Never emit `home`. The command reindexes sections to `0..N-1`.
 - Page `source` values are relative to the prototype root. Fonts are collected by the command; do not invent font families or files.
+- When the project asks for Sanity, emit `integrations.sanity` with `preview.mode: "on-demand"`, set `deployment.adapter` to the host declared in `rules.md`, and add `@sanity/client`, `@sanity/astro` and the matching adapter package to `libraries.allowed`. Never emit `preview.mode: "off"` for a Sanity project.
 - Keep `schemaVersion` at 2 and use only fields from the schema.
 - Never write `page-spec.json`, product files or config. The command owns the output.
 - Load the `page-spec-authoring` skill for the field contract before answering.
