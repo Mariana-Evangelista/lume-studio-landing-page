@@ -310,7 +310,7 @@
 
 ## 12. [index] Section: footer
 
-- [ ] 12-footer [page:index] [section:footer] Build the footer section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 12-footer [page:index] [section:footer] Build the footer section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/footer/**, src/assets/footer/**, tests/project/visual/footer.spec.ts, tests/project/visual/footer.spec.ts-snapshots/**, src/styles/global.css
 
