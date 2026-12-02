@@ -1378,6 +1378,11 @@
       "sectionId": "global",
       "files": {
         "owned": [
+          "src/sanity/**",
+          "sanity.config.ts",
+          "sanity.cli.ts",
+          "astro.config.mjs",
+          "astro.config.ts",
           "src/components/**",
           "src/layouts/**",
           "src/pages/**",
@@ -1416,7 +1421,6 @@
           ".workflow/cro-report.json",
           "package.json",
           "package-lock.json",
-          "astro.config.*",
           "playwright.config.ts",
           "tsconfig.json",
           "eslint.config.mjs",
