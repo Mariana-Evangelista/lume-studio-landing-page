@@ -94,9 +94,6 @@ permissions:
     resource: "package-lock.json"
     effect: deny
   - action: edit
-    resource: "astro.config.*"
-    effect: deny
-  - action: edit
     resource: "playwright.config.*"
     effect: deny
   - action: edit
@@ -105,6 +102,18 @@ permissions:
   - action: edit
     resource: "eslint.config.*"
     effect: deny
+  - action: edit
+    resource: "astro.config.mjs"
+    effect: allow
+  - action: edit
+    resource: "astro.config.ts"
+    effect: allow
+  - action: edit
+    resource: "sanity.config.ts"
+    effect: allow
+  - action: edit
+    resource: "sanity.cli.ts"
+    effect: allow
   - action: edit
     resource: "opencode.json"
     effect: deny
@@ -182,9 +191,9 @@ Fix every confirmed finding from the audit reports. This is the final quality pa
 
 - Read `.workflow/architecture-report.json`, `.workflow/seo-report.json`, `.workflow/qa-report.json` and `.workflow/cro-report.json` first. A missing report is a gap, not permission to skip the others.
 - Fix findings in priority order: errors/P0 first, then warnings and P1-P3. Fix the cause, not the symptom.
-- You may edit product code, layouts, pages, assets, scripts, i18n, `src/styles/global.css`, `src/static-data/types.ts`, `src/static-data/index.ts`, project tests, `public/**`, `prototype/copy.json` and `page-spec.json`.
+- You may edit product code, layouts, pages, assets, scripts, i18n, `src/styles/global.css`, `src/static-data/types.ts`, `src/static-data/index.ts`, project tests, `public/**`, `prototype/copy.json`, `page-spec.json`, `astro.config.mjs` and `astro.config.ts`. On Sanity projects you may also edit `src/sanity/**`, `sanity.config.ts` and `sanity.cli.ts` when the task lists them.
 - Copy changes belong in `prototype/copy.json`. Page, route, metadata and SEO changes belong in `page-spec.json`. After editing either file, run `npm run content:materialize:force` to regenerate `src/static-data`, `src/config/site.ts`, `src/static-data/pages.ts`, fonts and theme tokens. Never edit those generated files directly.
-- Never edit `src/engine`, `src/mastra`, `scripts`, `openspec`, `.opencode`, package files, Astro/Playwright/TypeScript/ESLint configs, the PageSpec schema, or the prototype HTML/CSS/JavaScript/assets. Only `prototype/copy.json` is writable inside `prototype/`.
+- Never edit `src/engine`, `src/mastra`, `scripts`, `openspec`, `.opencode`, package files, Playwright/TypeScript/ESLint configs, the PageSpec schema, or the prototype HTML/CSS/JavaScript/assets. Project Astro and Sanity config files are writable when the task owns them. Only `prototype/copy.json` is writable inside `prototype/`.
 - `src/styles/global.css` is generated for theme tokens and fonts. You may add keyframes, animation utilities, base defaults and motion rules; never change the generated `@theme` tokens, `@font-face` rules or top-level imports.
 - Add or update the regression test that would have caught each fixed finding. Update visual baselines only when the UI change is intentional and reviewed.
 - Keep the design and copy consistent with the prototype. Do not rewrite copy that is not part of a finding.

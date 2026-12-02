@@ -338,7 +338,7 @@ function buildPrompt(input: {
           "Fix only the listed failures. Do not rerun the full e2e suite or every visual viewport; the engine revalidates only failed viewports and runs the final confirmation itself.",
           "Run only the command of the failed gate listed above (once) plus npm run typecheck, then finish with npm run check:handoff.",
           task.agent === "remediation-engineer"
-            ? "You may edit prototype/copy.json and page-spec.json for audit findings; never edit engine, Mastra, scripts, agent, OpenSpec, package, config or other prototype files."
+            ? "You may edit prototype/copy.json, page-spec.json, astro.config.* and, on Sanity projects, sanity.config.ts/sanity.cli.ts for audit findings; never edit engine, Mastra, scripts, agent, OpenSpec, package files, Playwright/TypeScript/ESLint configs or other prototype files."
             : "Do not modify engine, Mastra, scripts, agent, OpenSpec, config, package, prototype or page-spec files.",
         ]
       : [];
@@ -385,7 +385,7 @@ function buildPrompt(input: {
     task.agent === "remediation-engineer"
       ? [
           "You are the final remediation engineer. Read every audit report copied into .workflow: architecture-report.json, seo-report.json, qa-report.json and cro-report.json.",
-          "Fix every confirmed finding in priority order. Copy changes go to prototype/copy.json; page, route, metadata and SEO changes go to page-spec.json. After editing either, run npm run content:materialize:force to regenerate src/static-data, src/config/site.ts, src/static-data/pages.ts, fonts and theme tokens. Never edit those generated outputs directly.",
+          "Fix every confirmed finding in priority order. Copy changes go to prototype/copy.json; page, route, metadata and SEO changes go to page-spec.json. Astro and Sanity config changes go to astro.config.mjs/astro.config.ts and, on Sanity projects, sanity.config.ts/sanity.cli.ts. After editing copy or page-spec, run npm run content:materialize:force to regenerate src/static-data, src/config/site.ts, src/static-data/pages.ts, fonts and theme tokens. Never edit those generated outputs directly.",
           "Keep the generated @theme tokens, @font-face rules and top-level imports in src/styles/global.css unchanged; only add keyframes, animation utilities, base defaults and motion rules.",
           "Add or update the regression test that would have caught each fixed finding. Update visual baselines only for intentional UI changes.",
           "If no finding requires a change, finish without producing a pull request and report that in the handoff.",
@@ -396,7 +396,7 @@ function buildPrompt(input: {
     task.agent === "sanity-integrator"
       ? "Do not run git. Edit package.json and astro.config.mjs only when the task owns them, and only to add @sanity/client and @sanity/astro for the declared integration."
       : task.agent === "remediation-engineer"
-        ? "Do not run git. Fix only audit findings. You may edit prototype/copy.json and page-spec.json and run the content materializer; never edit engine, Mastra, scripts, OpenSpec, package files, configs, other prototype files or generated outputs directly."
+        ? "Do not run git. Fix only audit findings. You may edit prototype/copy.json, page-spec.json, astro.config.* and, on Sanity projects, sanity.config.ts/sanity.cli.ts, and run the content materializer; never edit engine, Mastra, scripts, OpenSpec, package files, Playwright/TypeScript/ESLint configs, other prototype files or generated outputs directly."
         : "Do not run git. Do not edit package files, configs, prototype, page-spec, engine, Mastra, OpenSpec or scripts.";
 
   return [

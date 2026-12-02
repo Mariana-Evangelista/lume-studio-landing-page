@@ -33,7 +33,12 @@ const SANITY_OWNED_PROTECTED_PATHS = new Set([
   "package-lock.json",
 ]);
 
-const REMEDIATION_OWNED_PROTECTED_PATHS = new Set(["page-spec.json", "prototype/copy.json"]);
+const REMEDIATION_OWNED_PROTECTED_PATHS = new Set([
+  "page-spec.json",
+  "prototype/copy.json",
+  "astro.config.mjs",
+  "astro.config.ts",
+]);
 
 const ADAPTER_PACKAGES: Record<string, string> = {
   node: "@astrojs/node",
@@ -1006,6 +1011,11 @@ export function buildTaskPlan(
       sectionId: "global",
       files: {
         owned: [
+          ...(spec.integrations.sanity
+            ? ["src/sanity/**", "sanity.config.ts", "sanity.cli.ts"]
+            : []),
+          "astro.config.mjs",
+          "astro.config.ts",
           "src/components/**",
           "src/layouts/**",
           "src/pages/**",
@@ -1044,7 +1054,6 @@ export function buildTaskPlan(
           ".workflow/cro-report.json",
           "package.json",
           "package-lock.json",
-          "astro.config.*",
           "playwright.config.ts",
           "tsconfig.json",
           "eslint.config.mjs",
