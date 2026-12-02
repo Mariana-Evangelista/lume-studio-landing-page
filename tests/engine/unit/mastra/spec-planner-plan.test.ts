@@ -67,6 +67,39 @@ describe("buildTaskPlan", () => {
     ]);
   });
 
+  it("adds a Sanity foundation task that prepares the deployment adapter", () => {
+    const normalized = normalizePageSpec({
+      ...single,
+      integrations: {
+        sanity: {
+          projectId: "project",
+          dataset: "production",
+          preview: { mode: "on-demand", route: "/preview" },
+        },
+      },
+      deployment: { mode: "static", adapter: "vercel", prerender: [] },
+    });
+    if (!normalized.success) throw new Error(JSON.stringify(normalized.errors));
+
+    const tasks = buildTaskPlan(normalized.data, CHANGE_ID);
+    const ids = tasks.tasks.map((task) => task.id);
+    const foundation = tasks.tasks.find((task) => task.id.endsWith("-sanity-foundation"));
+    const overrides = tasks.tasks.find((task) => task.id.endsWith("-sanity-overrides"));
+    const admin = tasks.tasks.find((task) => task.id.endsWith("-sanity-admin-studio"));
+
+    expect(foundation).toBeDefined();
+    expect(ids.indexOf(foundation!.id)).toBeLessThan(ids.indexOf(overrides!.id));
+    expect(ids.indexOf(overrides!.id)).toBeLessThan(ids.indexOf(admin!.id));
+    expect(foundation?.files.owned).toEqual([
+      "package.json",
+      "package-lock.json",
+      "astro.config.mjs",
+    ]);
+    expect(foundation?.acceptance.join(" ")).toContain("@astrojs/vercel");
+    expect(overrides?.dependsOn).toContain(foundation!.id);
+    expect(admin?.dependsOn).toContain(foundation!.id);
+  });
+
   it("keeps unmapped behaviors on the global task when no manifest is available", () => {
     const behaviors: PageSpecV2["behaviors"] = [
       {
