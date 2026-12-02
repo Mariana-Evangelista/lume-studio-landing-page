@@ -1,0 +1,112 @@
+import { test, expect } from "@playwright/test";
+import { absoluteUrl, site } from "../../src/config/site";
+import { notFoundCopy } from "../../src/static-data";
+import { pages } from "../../src/static-data/pages";
+
+type ManifestIcon = {
+  readonly src: string;
+  readonly type: string;
+};
+
+type SiteManifest = {
+  readonly name: string;
+  readonly short_name: string;
+  readonly description: string;
+  readonly start_url: string;
+  readonly display: string;
+  readonly theme_color: string;
+  readonly icons: readonly ManifestIcon[];
+};
+
+const homePage = pages[0];
+const notFoundRobots = "noindex,follow";
+
+test.describe("seo surface", () => {
+  test("home metadata matches the page spec", async ({ page }) => {
+    await page.goto(homePage.path, { waitUntil: "domcontentloaded" });
+
+    await expect(page).toHaveTitle(site.title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      site.description,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", site.robots);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site.url);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      absoluteUrl(site.ogImage.path),
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      site.twitterCard,
+    );
+    await expect(page.locator("html")).toHaveAttribute("lang", site.language);
+    await expect(page.locator("h1")).toHaveCount(1);
+
+    const jsonLdBlocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    for (const block of jsonLdBlocks) {
+      expect(() => JSON.parse(block)).not.toThrow();
+    }
+  });
+
+  test("not found page stays localized and unindexed", async ({ page }) => {
+    await page.goto("/404.html", { waitUntil: "domcontentloaded" });
+
+    await expect(page).toHaveTitle(`${notFoundCopy.title} — ${site.name}`);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      notFoundCopy.description,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", notFoundRobots);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator("h1")).toHaveText(notFoundCopy.title);
+    await expect(page.getByText(notFoundCopy.description, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: notFoundCopy.backHome, exact: true }),
+    ).toHaveAttribute("href", "/");
+  });
+
+  test("sitemap and robots reference every route", async ({ request }) => {
+    const sitemapResponse = await request.get("/sitemap.xml");
+    expect(sitemapResponse.status()).toBe(200);
+
+    const sitemap = await sitemapResponse.text();
+    for (const routePage of pages) {
+      expect(sitemap).toContain(`<loc>${absoluteUrl(routePage.path)}</loc>`);
+    }
+
+    const robotsResponse = await request.get("/robots.txt");
+    expect(robotsResponse.status()).toBe(200);
+
+    const robots = await robotsResponse.text();
+    expect(robots).toMatch(/^User-agent:\s*\*/m);
+    expect(robots).toMatch(/^Allow:\s*\/$/m);
+    expect(robots).toContain(`Sitemap: ${absoluteUrl("/sitemap.xml")}`);
+  });
+
+  test("manifest and app icons are published", async ({ request }) => {
+    const manifestResponse = await request.get("/site.webmanifest");
+    expect(manifestResponse.status()).toBe(200);
+
+    const manifest = (await manifestResponse.json()) as SiteManifest;
+    expect(manifest.name).toBe(site.name);
+    expect(manifest.short_name).toBe(site.name);
+    expect(manifest.description).toBe(site.description);
+    expect(manifest.theme_color).toBe(site.themeColor);
+    expect(manifest.start_url).toBe("/");
+    expect(manifest.display).toBe("standalone");
+
+    for (const icon of manifest.icons) {
+      const iconResponse = await request.get(icon.src);
+      expect(iconResponse.status()).toBe(200);
+      if (icon.type === "image/png") {
+        expect(iconResponse.headers()["content-type"]).toContain("image/png");
+      }
+    }
+
+    const socialImageResponse = await request.get(site.ogImage.path);
+    expect(socialImageResponse.status()).toBe(200);
+    expect(socialImageResponse.headers()["content-type"]).toContain("image/png");
+  });
+});
