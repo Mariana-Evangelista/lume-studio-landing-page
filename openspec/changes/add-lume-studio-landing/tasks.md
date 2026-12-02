@@ -357,9 +357,32 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 14. [index] Sanity overrides
+## 14. [index] Sanity foundation: dependencies and deployment adapter
 
-- [ ] 14-sanity-overrides [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
+- [ ] 14-sanity-foundation [page:index] [section:global] Install the Sanity packages and the deployment adapter, then register the adapter for Lume Studio - Pilates.
+
+**Files:** package.json, package-lock.json, astro.config.mjs
+
+**Acceptance:**
+- package.json declares @sanity/client and @sanity/astro.
+- package.json declares @astrojs/vercel for the vercel deployment adapter.
+- astro.config.mjs registers @astrojs/vercel as the deployment adapter while output stays "static".
+- No preview or Studio route is created by this task; it only prepares dependencies and the adapter.
+- npm run build passes with the configured adapter.
+- npm run check:routes passes.
+
+**Quality:**
+- No comments in product code.
+- Use English semantic identifiers.
+- Do not use px; use canonical Tailwind utilities or relative units.
+- Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.
+- Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.
+- Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
+- Hydrate React islands only for interaction.
+
+## 15. [index] Sanity overrides
+
+- [ ] 15-sanity-overrides [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
 
 **Files:** src/sanity/**, src/pages/preview/**, src/pages/index.astro, package.json, tests/project/sanity-resolver.spec.ts, tests/project/sanity-preview.spec.ts
 
@@ -384,9 +407,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 15. [index] Sanity Studio at /admin
+## 16. [index] Sanity Studio at /admin
 
-- [ ] 15-sanity-admin-studio [page:index] [section:global] Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.
+- [ ] 16-sanity-admin-studio [page:index] [section:global] Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.
 
 **Files:** sanity.config.ts, sanity.cli.ts, src/sanity/studio/**, src/pages/admin/**, public/_headers, astro.config.mjs, tests/project/e2e/admin.spec.ts
 
@@ -409,9 +432,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 16. [index] End-to-end tests and gates implementation
+## 17. [index] End-to-end tests and gates implementation
 
-- [ ] 16-e2e-and-gates [page:index] [section:global] Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.
+- [ ] 17-e2e-and-gates [page:index] [section:global] Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.
 
 **Files:** tests/utils/navigation.ts, tests/utils/visual.ts, tests/project/e2e/**
 
@@ -432,9 +455,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 17. [index] Architecture and reuse refactor
+## 18. [index] Architecture and reuse refactor
 
-- [ ] 17-architecture-refactor [page:index] [section:global] Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.
+- [ ] 18-architecture-refactor [page:index] [section:global] Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.
 
 **Files:** src/components/**, src/assets/**
 
@@ -454,9 +477,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 18. [index] Architecture audit
+## 19. [index] Architecture audit
 
-- [ ] 18-architecture-audit [page:index] [section:global] Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.
+- [ ] 19-architecture-audit [page:index] [section:global] Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.
 
 **Files:** .workflow/architecture-report.json
 
@@ -474,9 +497,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 19. [index] SEO audit
+## 20. [index] SEO audit
 
-- [ ] 19-seo-audit [page:index] [section:global] Audit the built SEO surface and report findings for Lume Studio - Pilates.
+- [ ] 20-seo-audit [page:index] [section:global] Audit the built SEO surface and report findings for Lume Studio - Pilates.
 
 **Files:** .workflow/seo-report.json
 
@@ -494,9 +517,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 20. [index] QA audit
+## 21. [index] QA audit
 
-- [ ] 20-qa-audit [page:index] [section:global] Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.
+- [ ] 21-qa-audit [page:index] [section:global] Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.
 
 **Files:** .workflow/qa-report.json
 
@@ -515,9 +538,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 21. [index] CRO audit
+## 22. [index] CRO audit
 
-- [ ] 21-cro-audit [page:index] [section:global] Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.
+- [ ] 22-cro-audit [page:index] [section:global] Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.
 
 **Files:** .workflow/cro-report.json
 
@@ -534,9 +557,9 @@
 - Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
 - Hydrate React islands only for interaction.
 
-## 22. [index] Audit remediation
+## 23. [index] Audit remediation
 
-- [ ] 22-remediation [page:index] [section:global] Fix the non-blocking audit findings for Lume Studio - Pilates without changing copy, routes, PageSpec or generated outputs.
+- [ ] 23-remediation [page:index] [section:global] Fix the non-blocking audit findings for Lume Studio - Pilates without changing copy, routes, PageSpec or generated outputs.
 
 **Files:** src/components/**, src/layouts/**, src/pages/**, src/assets/**, src/scripts/**, src/i18n/**, tests/project/**, tests/utils/**, public/**
 

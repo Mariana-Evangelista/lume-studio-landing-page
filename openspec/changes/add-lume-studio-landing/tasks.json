@@ -869,7 +869,57 @@
       "status": "done"
     },
     {
-      "id": "14-sanity-overrides",
+      "id": "14-sanity-foundation",
+      "title": "[index] Sanity foundation: dependencies and deployment adapter",
+      "description": "Install the Sanity packages and the deployment adapter, then register the adapter for Lume Studio - Pilates.",
+      "agent": "sanity-integrator",
+      "pageId": "index",
+      "sectionId": "global",
+      "files": {
+        "owned": [
+          "package.json",
+          "package-lock.json",
+          "astro.config.mjs"
+        ],
+        "readOnly": [
+          "page-spec.json",
+          "docs/sanity-preview.md",
+          "src/config/site.ts",
+          "src/static-data/pages.ts",
+          "public/fonts/**",
+          ".workflow/design-manifests/**",
+          ".workflow/prototype-screenshots/**"
+        ]
+      },
+      "acceptance": [
+        "package.json declares @sanity/client and @sanity/astro.",
+        "package.json declares @astrojs/vercel for the vercel deployment adapter.",
+        "astro.config.mjs registers @astrojs/vercel as the deployment adapter while output stays \"static\".",
+        "No preview or Studio route is created by this task; it only prepares dependencies and the adapter.",
+        "npm run build passes with the configured adapter.",
+        "npm run check:routes passes."
+      ],
+      "behaviors": [],
+      "skills": [
+        "astro-production",
+        "frontend-design"
+      ],
+      "quality": [
+        "No comments in product code.",
+        "Use English semantic identifiers.",
+        "Do not use px; use canonical Tailwind utilities or relative units.",
+        "Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.",
+        "Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.",
+        "Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.",
+        "Hydrate React islands only for interaction."
+      ],
+      "dependsOn": [
+        "01-foundation"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "15-sanity-overrides",
       "title": "[index] Sanity overrides",
       "description": "Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -927,12 +977,13 @@
       ],
       "dependsOn": [
         "01-foundation",
-        "13-seo-assets-404"
+        "13-seo-assets-404",
+        "14-sanity-foundation"
       ],
-      "status": "in_progress"
+      "status": "pending"
     },
     {
-      "id": "15-sanity-admin-studio",
+      "id": "16-sanity-admin-studio",
       "title": "[index] Sanity Studio at /admin",
       "description": "Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -991,12 +1042,13 @@
       "dependsOn": [
         "01-foundation",
         "13-seo-assets-404",
-        "14-sanity-overrides"
+        "14-sanity-foundation",
+        "15-sanity-overrides"
       ],
       "status": "pending"
     },
     {
-      "id": "16-e2e-and-gates",
+      "id": "17-e2e-and-gates",
       "title": "[index] End-to-end tests and gates implementation",
       "description": "Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.",
       "agent": "astro-builder",
@@ -1057,13 +1109,13 @@
         "11-visit-details",
         "12-footer",
         "13-seo-assets-404",
-        "14-sanity-overrides",
-        "15-sanity-admin-studio"
+        "15-sanity-overrides",
+        "16-sanity-admin-studio"
       ],
       "status": "pending"
     },
     {
-      "id": "17-architecture-refactor",
+      "id": "18-architecture-refactor",
       "title": "[index] Architecture and reuse refactor",
       "description": "Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.",
       "agent": "astro-builder",
@@ -1115,13 +1167,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "16-e2e-and-gates"
+        "17-e2e-and-gates"
       ],
       "allowEmpty": true,
       "status": "pending"
     },
     {
-      "id": "18-architecture-audit",
+      "id": "19-architecture-audit",
       "title": "[index] Architecture audit",
       "description": "Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.",
       "agent": "architecture-reviewer",
@@ -1165,13 +1217,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "17-architecture-refactor"
+        "18-architecture-refactor"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "19-seo-audit",
+      "id": "20-seo-audit",
       "title": "[index] SEO audit",
       "description": "Audit the built SEO surface and report findings for Lume Studio - Pilates.",
       "agent": "seo-auditor",
@@ -1214,13 +1266,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "18-architecture-audit"
+        "19-architecture-audit"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "20-qa-audit",
+      "id": "21-qa-audit",
       "title": "[index] QA audit",
       "description": "Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.",
       "agent": "qa-reviewer",
@@ -1264,13 +1316,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "16-e2e-and-gates"
+        "17-e2e-and-gates"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "21-cro-audit",
+      "id": "22-cro-audit",
       "title": "[index] CRO audit",
       "description": "Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.",
       "agent": "cro-auditor",
@@ -1311,13 +1363,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "20-qa-audit"
+        "21-qa-audit"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "22-remediation",
+      "id": "23-remediation",
       "title": "[index] Audit remediation",
       "description": "Fix the non-blocking audit findings for Lume Studio - Pilates without changing copy, routes, PageSpec or generated outputs.",
       "agent": "astro-builder",
@@ -1377,7 +1429,7 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "21-cro-audit"
+        "22-cro-audit"
       ],
       "allowEmpty": true,
       "status": "pending"
