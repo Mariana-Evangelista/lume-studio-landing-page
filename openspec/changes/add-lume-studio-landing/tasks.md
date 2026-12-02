@@ -519,7 +519,7 @@
 
 ## 21. [index] QA audit
 
-- [ ] 21-qa-audit [page:index] [section:global] Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.
+- [x] 21-qa-audit [page:index] [section:global] Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.
 
 **Files:** .workflow/qa-report.json
 
