@@ -5,7 +5,7 @@ import {
   reconcileTaskPlan,
   validateTaskPlanAgainstSpec,
 } from "../../../../src/engine/planner/task-plan-validation";
-import type { PageSpecV2, TasksFile } from "../../../../src/engine/schemas";
+import type { PageSpecV2, TasksFile, WorkflowTask } from "../../../../src/engine/schemas";
 import single from "../../fixtures/page-spec-v2/valid-single-locale.json" with { type: "json" };
 
 const CHANGE_ID = "add-acme-landing";
@@ -110,5 +110,93 @@ describe("reconcileTaskPlan", () => {
 
     expect(result.regenerated).toBe(false);
     expect(result.issues.length).toBeGreaterThan(0);
+  });
+
+  it("updates pending task definitions while preserving done work", () => {
+    const pageSpec = spec();
+    const existing = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    existing.tasks[0]!.status = "done";
+    const pending = existing.tasks.find((task) => task.status === "pending")!;
+    pending.files.owned = ["src/components/sections/legacy/**"];
+
+    const expected = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    expected.tasks.find((task) => task.id === pending.id)!.files.owned = [
+      "src/components/sections/modern/**",
+    ];
+
+    const result = reconcileTaskPlan(pageSpec, CHANGE_ID, existing, expected);
+
+    expect(result.regenerated).toBe(true);
+    expect(result.tasks.tasks[0]?.status).toBe("done");
+    expect(result.tasks.tasks[0]?.acceptance).toEqual(existing.tasks[0]?.acceptance);
+    expect(result.tasks.tasks.find((task) => task.id === pending.id)?.files.owned).toEqual([
+      "src/components/sections/modern/**",
+    ]);
+  });
+
+  it("preserves the in-progress status of an updated task", () => {
+    const pageSpec = spec();
+    const existing = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    const task = existing.tasks[1]!;
+    task.status = "in_progress";
+    task.files.owned = ["src/components/sections/legacy/**"];
+
+    const expected = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    expected.tasks.find((candidate) => candidate.id === task.id)!.files.owned = [
+      "src/components/sections/new/**",
+    ];
+
+    const result = reconcileTaskPlan(pageSpec, CHANGE_ID, existing, expected);
+    const updated = result.tasks.tasks.find((candidate) => candidate.id === task.id);
+
+    expect(result.regenerated).toBe(true);
+    expect(updated?.status).toBe("in_progress");
+    expect(updated?.files.owned).toEqual(["src/components/sections/new/**"]);
+  });
+
+  it("adds new pending globals and drops removed pending globals", () => {
+    const pageSpec = spec();
+    const existing = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    const e2e = existing.tasks.find((task) => task.id.includes("e2e"))!;
+    existing.tasks = existing.tasks.filter((task) => task.id !== e2e.id);
+    const orphan: WorkflowTask = { ...e2e, id: "99-orphan", status: "pending" };
+    existing.tasks.push(orphan);
+
+    const expected = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    const extra: WorkflowTask = { ...e2e, id: "00-extra", status: "pending" };
+    expected.tasks.push(extra);
+
+    const result = reconcileTaskPlan(pageSpec, CHANGE_ID, existing, expected);
+    const ids = result.tasks.tasks.map((task) => task.id);
+
+    expect(result.regenerated).toBe(true);
+    expect(ids).toContain("00-extra");
+    expect(ids).not.toContain("99-orphan");
+  });
+
+  it("keeps completed tasks removed from the new plan", () => {
+    const pageSpec = spec();
+    const existing = structuredClone(buildTaskPlan(pageSpec, CHANGE_ID));
+    const orphan: WorkflowTask = { ...existing.tasks[0]!, id: "99-legacy", status: "done" };
+    existing.tasks.push(orphan);
+
+    const result = reconcileTaskPlan(
+      pageSpec,
+      CHANGE_ID,
+      existing,
+      buildTaskPlan(pageSpec, CHANGE_ID),
+    );
+
+    expect(result.tasks.tasks.map((task) => task.id)).toContain("99-legacy");
+  });
+
+  it("does not rewrite an unchanged plan", () => {
+    const pageSpec = spec();
+    const plan = buildTaskPlan(pageSpec, CHANGE_ID);
+
+    const result = reconcileTaskPlan(pageSpec, CHANGE_ID, plan, structuredClone(plan));
+
+    expect(result.regenerated).toBe(false);
+    expect(result.tasks).toBe(plan);
   });
 });

@@ -44,6 +44,8 @@ Enable the integration and choose a preview mode:
 
 `off` is not valid when `integrations.sanity` is present: validation reports `sanity_preview_off`. The enum keeps `off` only to read legacy specs, which are lifted to `on-demand` by the PageSpec generator.
 
+The task plan installs the Sanity packages and the adapter package for `deployment.adapter` in a Sanity foundation task, and registers the adapter in `astro.config.mjs` before any `prerender = false` preview route is written. Preview and Studio tasks depend on that foundation task.
+
 `preview.route` defaults to `/preview`. It must be an absolute path other than `/`. `preview.origin` is the separate origin that serves the preview build; it must differ from `project.baseUrl`.
 
 Public pages stay prerendered in every mode. Only the preview route sets `prerender = false`.
@@ -98,7 +100,7 @@ const siteContent = await resolveSiteContent({ preview: false });
 ```
 
 - `preview: false` resolves published content.
-- `preview: true` uses the `previewsDrafts` perspective.
+- `preview: true` uses the `previewDrafts` perspective.
 - `src/static-data` remains the fallback and the only copy source when Sanity is absent or a value is invalid.
 - The resolver validates every Sanity value against `SANITY_ALLOWLIST` and keeps the static value when a field is missing, empty or invalid.
 - A failed request or a missing document logs a server-side warning and falls back to static copy. It never blocks the page.

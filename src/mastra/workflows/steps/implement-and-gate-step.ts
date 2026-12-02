@@ -711,6 +711,7 @@ export const implementAndGateStep = createStep({
               roundHead,
               `chore(${inputData.taskId}): preserve attempt ${attempt} before spec fix`,
               result.filesChanged,
+              { allowedProtected: task.files.owned },
             );
             commitSha = preserved.head;
             if (preserved.protectedFiles.length > 0) {
@@ -796,6 +797,7 @@ export const implementAndGateStep = createStep({
                 ? `feat(${inputData.taskId}): attempt ${attempt}`
                 : `fix(${inputData.taskId}): attempt ${attempt} repair ${round}`,
               result.filesChanged,
+              { allowedProtected: task.files.owned },
             );
             commitSha = attemptChanges.head;
 

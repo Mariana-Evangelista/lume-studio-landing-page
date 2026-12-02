@@ -56,12 +56,40 @@ export type AttemptChanges = {
   protectedFiles: string[];
 };
 
+export type AttemptChangeOptions = {
+  /** Protected paths the task owns; the engine accepts changes to them. */
+  allowedProtected?: readonly string[];
+};
+
+function normalizeRepoPath(file: string): string {
+  return file.replaceAll("\\", "/");
+}
+
+function isAllowedProtected(file: string, allowed: readonly string[]): boolean {
+  const normalized = normalizeRepoPath(file);
+
+  return allowed.some((entry) => {
+    const value = normalizeRepoPath(entry);
+    if (value.endsWith("/**")) {
+      const prefix = value.slice(0, -2);
+      return normalized === prefix.slice(0, -1) || normalized.startsWith(prefix);
+    }
+    return normalized === value;
+  });
+}
+
 export async function commitAttemptChanges(
   worktreePath: string,
   headBefore: string,
   message: string,
   files?: string[],
+  options: AttemptChangeOptions = {},
 ): Promise<AttemptChanges> {
+  const allowedProtected = options.allowedProtected ?? [];
+  const blocks = (file: string): boolean =>
+    isProtectedPath(file) &&
+    !WORKFLOW_MANAGED_PATHS.has(file) &&
+    !isAllowedProtected(file, allowedProtected);
   const { stdout: status } = await execFileAsync(
     "git",
     ["status", "--porcelain", "--untracked-files=all"],
@@ -83,17 +111,17 @@ export async function commitAttemptChanges(
   }
 
   const statusFiles = statusPaths(status);
-  const protectedFromStatus = statusFiles.filter(
-    (file) => isProtectedPath(file) && !WORKFLOW_MANAGED_PATHS.has(file),
+  const blockedFiles = statusFiles.filter(
+    (file) => !WORKFLOW_MANAGED_PATHS.has(file) && blocks(file),
   );
   const allowedFiles = statusFiles.filter(
-    (file) => !isProtectedPath(file) && !WORKFLOW_MANAGED_PATHS.has(file),
+    (file) => !WORKFLOW_MANAGED_PATHS.has(file) && !blocks(file),
   );
 
   if (allowedFiles.length > 0) {
     await git(worktreePath, ["add", "-A", "--", ...allowedFiles]);
     await git(worktreePath, ["commit", "-m", message]);
-  } else if (protectedFromStatus.length === 0 && headAfterAgent === headBefore) {
+  } else if (blockedFiles.length === 0 && headAfterAgent === headBefore) {
     throw new Error("The builder produced no product file changes. Nothing was validated.");
   }
 
@@ -102,9 +130,7 @@ export async function commitAttemptChanges(
     .split("\n")
     .map((file) => file.trim())
     .filter(Boolean);
-  const protectedFiles = [
-    ...new Set([...changedFiles.filter(isProtectedPath), ...protectedFromStatus]),
-  ];
+  const protectedFiles = [...new Set([...changedFiles.filter(blocks), ...blockedFiles])];
 
   return { head, changedFiles, protectedFiles };
 }

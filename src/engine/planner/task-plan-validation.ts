@@ -171,10 +171,29 @@ export type ReconcileTaskPlanResult = {
   issues: TaskPlanIssue[];
 };
 
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([first], [second]) =>
+      first.localeCompare(second),
+    );
+    return `{${entries
+      .map(([key, entry]) => `${JSON.stringify(key)}:${canonical(entry)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function taskContent(task: WorkflowTask): string {
+  const clone: Record<string, unknown> = { ...task };
+  delete clone.status;
+  return canonical(clone);
+}
+
 /**
- * Reuses a matching plan (preserving statuses) and regenerates a stale plan
- * only while no work has completed. A plan with completed work cannot be
- * silently replaced; the caller fails as an engine error instead.
+ * Reuses a matching plan, regenerates a stale plan while no work has completed,
+ * and otherwise merges plan changes into the tasks that are still open. Done
+ * tasks are never rewritten, so completed and reviewed work stays untouched.
  */
 export function reconcileTaskPlan(
   spec: PageSpecV2,
@@ -187,17 +206,53 @@ export function reconcileTaskPlan(
   }
 
   const issues = validateTaskPlanAgainstSpec(spec, existing);
-  if (issues.length === 0) {
+  if (issues.length > 0) {
+    if (existing.tasks.some((task) => task.status === "done")) {
+      return { tasks: existing, regenerated: false, issues };
+    }
+
+    return {
+      tasks: {
+        ...expected,
+        tasks: expected.tasks.map((task) => ({ ...task, status: "pending" })),
+      },
+      regenerated: true,
+      issues,
+    };
+  }
+
+  const existingById = new Map(existing.tasks.map((task) => [task.id, task]));
+  const expectedIds = new Set(expected.tasks.map((task) => task.id));
+  const merged: WorkflowTask[] = [];
+  let changed = false;
+
+  for (const expectedTask of expected.tasks) {
+    const current = existingById.get(expectedTask.id);
+
+    if (current?.status === "done") {
+      merged.push(current);
+      continue;
+    }
+
+    const next: WorkflowTask = { ...expectedTask, status: current?.status ?? "pending" };
+    if (!current || taskContent(current) !== taskContent(next)) {
+      changed = true;
+    }
+    merged.push(next);
+  }
+
+  for (const current of existing.tasks) {
+    if (expectedIds.has(current.id)) continue;
+    if (current.status === "done") {
+      merged.push(current);
+      continue;
+    }
+    changed = true;
+  }
+
+  if (!changed) {
     return { tasks: existing, regenerated: false, issues: [] };
   }
 
-  if (existing.tasks.some((task) => task.status === "done")) {
-    return { tasks: existing, regenerated: false, issues };
-  }
-
-  return {
-    tasks: { ...expected, tasks: expected.tasks.map((task) => ({ ...task, status: "pending" })) },
-    regenerated: true,
-    issues,
-  };
+  return { tasks: { ...existing, tasks: merged }, regenerated: true, issues: [] };
 }

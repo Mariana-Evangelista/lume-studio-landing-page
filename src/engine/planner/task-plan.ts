@@ -27,7 +27,18 @@ const PROTECTED_PREFIXES = [
   "public/fonts/",
 ];
 
-const SANITY_OWNED_PROTECTED_PATHS = new Set(["astro.config.mjs", "package.json"]);
+const SANITY_OWNED_PROTECTED_PATHS = new Set([
+  "astro.config.mjs",
+  "package.json",
+  "package-lock.json",
+]);
+
+const ADAPTER_PACKAGES: Record<string, string> = {
+  node: "@astrojs/node",
+  vercel: "@astrojs/vercel",
+  netlify: "@astrojs/netlify",
+  cloudflare: "@astrojs/cloudflare",
+};
 
 const PROTECTED_PATHS = [
   "page-spec.json",
@@ -614,10 +625,50 @@ export function buildTaskPlan(
   });
 
   const pageEntries = pages.map((page) => pagePath(page.pageId, page.path));
+  let sanityFoundationId: string | undefined;
   let sanityOverridesId: string | undefined;
   let sanityAdminId: string | undefined;
   if (spec.integrations.sanity) {
     const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "on-demand") !== "off";
+    const adapter = spec.deployment.adapter;
+    const adapterPackage = adapter ? ADAPTER_PACKAGES[adapter] : undefined;
+
+    sanityFoundationId = taskId(index, "sanity-foundation");
+    index += 1;
+    entries.push({
+      pageId: mainPageId,
+      sectionId: "global",
+      task: {
+        id: sanityFoundationId,
+        title: `[${mainPageId}] Sanity foundation: dependencies and deployment adapter`,
+        description: `Install the Sanity packages and the deployment adapter, then register the adapter for ${spec.project.name}.`,
+        agent: "sanity-integrator",
+        pageId: mainPageId,
+        sectionId: "global",
+        files: {
+          owned: ["package.json", "package-lock.json", "astro.config.mjs"],
+          readOnly: ["page-spec.json", "docs/sanity-preview.md", ...GENERATED_READ_ONLY],
+        },
+        acceptance: [
+          "package.json declares @sanity/client and @sanity/astro.",
+          ...(adapter && adapterPackage
+            ? [
+                `package.json declares ${adapterPackage} for the ${adapter} deployment adapter.`,
+                `astro.config.mjs registers ${adapterPackage} as the deployment adapter while output stays "static".`,
+              ]
+            : []),
+          "No preview or Studio route is created by this task; it only prepares dependencies and the adapter.",
+          "npm run build passes with the configured adapter.",
+          "npm run check:routes passes.",
+        ],
+        behaviors: [],
+        skills: ["astro-production", "frontend-design"],
+        quality: quality(),
+        dependsOn: [foundationId],
+        status: "pending",
+      },
+    });
+
     sanityOverridesId = taskId(index, "sanity-overrides");
     index += 1;
     entries.push({
@@ -667,7 +718,7 @@ export function buildTaskPlan(
         behaviors: [],
         skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
         quality: quality(),
-        dependsOn: [foundationId, seoId],
+        dependsOn: [foundationId, seoId, sanityFoundationId],
         status: "pending",
       },
     });
@@ -717,7 +768,7 @@ export function buildTaskPlan(
         behaviors: [],
         skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
         quality: quality(),
-        dependsOn: [foundationId, seoId, sanityOverridesId],
+        dependsOn: [foundationId, seoId, sanityFoundationId, sanityOverridesId],
         status: "pending",
       },
     });
