@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime.BLXQ4ufn.js";import{t}from"./react.CV8pkG9t.js";import{g as n}from"./_singletons.D1Y_r-WN.js";var r=e(t(),1);function i(){let e=(0,r.useContext)(n);if(!e)throw Error(`useComments must be used within a CommentsProvider`);return e}export{i as t};

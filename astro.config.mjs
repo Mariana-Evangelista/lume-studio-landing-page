@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 
 import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
+import sanity from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
 
 const require = createRequire(import.meta.url);
@@ -19,7 +20,17 @@ export default defineConfig({
 
   adapter: vercel(),
 
-  integrations: [react()],
+  integrations: [
+    sanity({
+      projectId: "zpus3dpa",
+      dataset: "production",
+      apiVersion: "2026-01-01",
+      useCdn: false,
+      studioBasePath: "/admin",
+      studioRouterHistory: "hash",
+    }),
+    react(),
+  ],
 
   markdown: {
     syntaxHighlight: false,
@@ -41,6 +52,11 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      alias: {
+        "@sanity/astro/studio/studio-component": "@sanity/astro/studio/studio-component.tsx",
+      },
+    },
     server: {
       fs: {
         allow: [".", hoistedNodeModules],
