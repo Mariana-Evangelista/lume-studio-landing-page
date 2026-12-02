@@ -227,7 +227,7 @@
 
 ## 9. [index] Section: pricing
 
-- [ ] 09-pricing [page:index] [section:pricing] Build the pricing section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 09-pricing [page:index] [section:pricing] Build the pricing section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/pricing/**, src/assets/pricing/**, tests/project/visual/pricing.spec.ts, tests/project/visual/pricing.spec.ts-snapshots/**, src/styles/global.css
 
