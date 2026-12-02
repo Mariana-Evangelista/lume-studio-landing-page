@@ -10,6 +10,7 @@ Astro.csp?.insertDirective("img-src 'self' data: blob: https://cdn.sanity.io htt
 Astro.csp?.insertDirective("font-src 'self' data: https://cdn.sanity.io");
 Astro.csp?.insertDirective("media-src 'self' blob: https://cdn.sanity.io");
 Astro.csp?.insertDirective("worker-src 'self' blob:");
+Astro.csp?.insertScriptResource("'self'");
 Astro.csp?.insertScriptResource("https://cdn.sanity.io");
 Astro.csp?.insertScriptResource("https://*.sanity.io");
 Astro.csp?.insertStyleResource("'self'");

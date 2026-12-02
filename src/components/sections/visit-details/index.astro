@@ -1,6 +1,7 @@
 ---
 import type { VisitDetailsCopy } from "../../../static-data/types";
 import CtaLink from "../../ui/CtaLink.astro";
+import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import VisitDetailList from "./components/VisitDetailList.astro";
 import VisitMap from "./components/VisitMap.astro";
@@ -12,9 +13,8 @@ interface Props {
 
 const { copy } = Astro.props;
 const details = resolveVisitDetails(copy);
+const mapAlt = copy.mediaAlt[0] ?? "";
 
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]";
 const bodyClasses =
   "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9";
 ---
@@ -25,7 +25,7 @@ const bodyClasses =
   aria-labelledby="visit-title"
   class="bg-surface-warm pb-[clamp(5rem,9vw,8rem)]"
 >
-  <div class:list={[containerClasses, bodyClasses]}>
+  <SectionContainer variant="wide" class={bodyClasses}>
     <div class="min-[64.0625rem]:col-span-5">
       <SectionHeading id="visit-title" data-reveal>
         {copy.headline}
@@ -48,9 +48,8 @@ const bodyClasses =
       </div>
     </div>
 
-    <VisitMap />
-  </div>
+    <VisitMap alt={mapAlt} />
+  </SectionContainer>
 
-  <script src="./scripts/reveal.ts"></script>
-  <script src="./scripts/drift.ts"></script>
+  <script src="./scripts/scroll-motion.ts"></script>
 </section>

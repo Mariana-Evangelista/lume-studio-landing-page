@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { indexPageCopy } from "../../../src/static-data";
 import { openIndexPage, sectionLocator } from "./support";
 
 test("hero film control pauses and resumes the background video", async ({ page }) => {
@@ -6,15 +7,28 @@ test("hero film control pauses and resumes the background video", async ({ page 
 
   const hero = sectionLocator(page, "hero");
   const control = page.locator("[data-hero-video-control]");
+  const label = page.locator("[data-hero-video-label]");
 
   await expect(hero).toHaveAttribute("data-poster", "hidden", { timeout: 20000 });
 
   const wasPaused = (await control.getAttribute("aria-pressed")) === "true";
+  const expectedNextLabel = wasPaused
+    ? indexPageCopy.hero.filmControl.pauseLabel
+    : indexPageCopy.hero.filmControl.playLabel;
 
   await control.click();
 
   await expect(hero).toHaveAttribute("data-paused", String(!wasPaused));
   await expect(control).toHaveAttribute("aria-pressed", String(!wasPaused));
+  await expect(label).toHaveText(expectedNextLabel);
+});
+
+test("hero states the offer in the support line", async ({ page }) => {
+  await openIndexPage(page);
+
+  const hero = sectionLocator(page, "hero");
+
+  await expect(hero).toContainText(indexPageCopy.hero.supportLine);
 });
 
 test("hero poster covers the film until the video paints", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 const Studio = lazy(async () => {
   const module = await import("@sanity/astro/studio/studio-component");
@@ -6,6 +6,14 @@ const Studio = lazy(async () => {
 });
 
 export function StudioComponent() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   return (
     <Suspense fallback={null}>
       <Studio history="hash" />

@@ -1,16 +1,19 @@
 ---
 import { FiPause, FiPlay } from "react-icons/fi";
+import type { FilmControlCopy } from "../../../../static-data/types";
 
 export interface Props {
-  readonly label: string;
+  readonly labels: FilmControlCopy;
 }
 
-const { label } = Astro.props;
+const { labels }: Props = Astro.props;
 ---
 
 <button
   type="button"
   data-hero-video-control
+  data-label-play={labels.playLabel}
+  data-label-pause={labels.pauseLabel}
   aria-pressed="false"
   class="ml-auto inline-flex h-11 shrink-0 items-center gap-2.5 bg-transparent text-xs leading-none font-semibold tracking-[0.08em] text-[#f1e8dd] transition-colors duration-300 hover:text-ink-on-deep focus-visible:outline-offset-4 focus-visible:outline-ink-on-deep max-[27.1875rem]:ml-0 max-[27.1875rem]:self-start"
 >
@@ -18,5 +21,5 @@ const { label } = Astro.props;
     <FiPause className="absolute size-3 group-data-[paused=true]:hidden" />
     <FiPlay className="absolute hidden size-3 group-data-[paused=true]:block" />
   </span>
-  <span>{label}</span>
+  <span data-hero-video-label>{labels.pauseLabel}</span>
 </button>

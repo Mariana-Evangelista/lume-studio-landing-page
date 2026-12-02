@@ -32,10 +32,19 @@ export type CopyFaqEntry = {
   readonly answer: string;
 };
 
+export type HeaderLabels = {
+  readonly primaryNav: string;
+  readonly mobileNav: string;
+  readonly menu: string;
+  readonly openMenu: string;
+  readonly closeMenu: string;
+};
+
 export type HeaderCopy = {
   readonly items: readonly CopyItem[];
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
+  readonly labels: HeaderLabels;
   readonly ariaLabels: readonly string[];
   readonly texts: readonly string[];
 };
@@ -49,6 +58,7 @@ export type HeroCopy = {
   readonly eyebrow: string;
   readonly headline: string;
   readonly supportLine: string;
+  readonly filmDescription: string;
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
   readonly texts: readonly string[];
@@ -59,6 +69,7 @@ export type AboutIntroductionCopy = {
   readonly eyebrow: string;
   readonly headline: string;
   readonly body: string;
+  readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
 
@@ -67,6 +78,7 @@ export type AboutClassesCopy = {
   readonly headline: string;
   readonly body: string;
   readonly paragraphs: readonly string[];
+  readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
 
@@ -83,6 +95,7 @@ export type AboutInstructorsCopy = {
   readonly headline: string;
   readonly body: string;
   readonly paragraphs: readonly string[];
+  readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
 
@@ -99,6 +112,7 @@ export type PricingCopy = {
   readonly headline: string;
   readonly body: string;
   readonly paragraphs: readonly string[];
+  readonly trialNote: string;
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
   readonly texts: readonly string[];
@@ -119,6 +133,7 @@ export type VisitDetailsCopy = {
   readonly items: readonly CopyItem[];
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
+  readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
 
@@ -129,6 +144,7 @@ export type FooterCopy = {
   readonly items: readonly CopyItem[];
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
+  readonly navigationLabel: string;
   readonly ariaLabels: readonly string[];
   readonly texts: readonly string[];
 };

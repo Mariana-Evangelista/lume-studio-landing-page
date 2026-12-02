@@ -1,18 +1,17 @@
 ---
 import { Image } from "astro:assets";
 import visitMap from "../../../../assets/visit-details/map.svg";
-import { visitMapAlt } from "../scripts/visit-details-content";
+
+export interface Props {
+  readonly alt: string;
+}
+
+const { alt }: Props = Astro.props;
 ---
 
 <figure
   data-drift
   class="mt-10 aspect-[1.65] overflow-hidden bg-surface min-[64.0625rem]:col-span-5 min-[64.0625rem]:mt-0"
 >
-  <Image
-    src={visitMap}
-    alt={visitMapAlt}
-    loading="lazy"
-    decoding="async"
-    class="size-full object-cover"
-  />
+  <Image src={visitMap} alt={alt} loading="lazy" decoding="async" class="size-full object-cover" />
 </figure>

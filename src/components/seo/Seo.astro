@@ -36,6 +36,26 @@ const {
 } = Astro.props;
 
 const serializeJsonLd = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
+
+const OPEN_GRAPH_REGIONS: Record<string, string> = {
+  en: "US",
+  pt: "BR",
+  es: "ES",
+  fr: "FR",
+  de: "DE",
+  it: "IT",
+};
+
+function resolveOpenGraphLocale(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+
+  const [language = "", region] = value.split(/[-_]/);
+  const normalizedRegion = region ?? OPEN_GRAPH_REGIONS[language];
+
+  return normalizedRegion ? `${language}_${normalizedRegion.toUpperCase()}` : language;
+}
+
+const openGraphLocale = resolveOpenGraphLocale(locale);
 ---
 
 <title>{title}</title>
@@ -49,7 +69,7 @@ const serializeJsonLd = (value: unknown): string => JSON.stringify(value).replac
 <meta property="og:description" content={description} />
 {canonical && <meta property="og:url" content={canonical} />}
 {ogSiteName && <meta property="og:site_name" content={ogSiteName} />}
-{locale && <meta property="og:locale" content={locale} />}
+{locale && <meta property="og:locale" content={openGraphLocale} />}
 <meta property="og:image" content={ogImage.url} />
 <meta property="og:image:alt" content={ogImage.alt} />
 <meta property="og:image:width" content={String(ogImage.width)} />

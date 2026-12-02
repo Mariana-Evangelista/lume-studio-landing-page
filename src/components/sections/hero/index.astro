@@ -7,7 +7,7 @@ import type { HeroCopy } from "../../../static-data/types";
 import FilmControl from "./components/FilmControl.astro";
 import HeroHeading from "./components/HeroHeading.astro";
 import HeroMedia from "./components/HeroMedia.astro";
-import { resolveFilmControlLabel, splitHeroHeadline, toSentenceCase } from "./scripts/hero-content";
+import { splitHeroHeadline, toSentenceCase } from "./scripts/hero-content";
 
 interface Props {
   readonly copy: HeroCopy;
@@ -16,9 +16,6 @@ interface Props {
 const { copy } = Astro.props;
 const eyebrow = toSentenceCase(copy.eyebrow);
 const heading = splitHeroHeadline(copy.headline);
-const filmControlLabel = resolveFilmControlLabel(copy);
-const filmDescription =
-  "The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class.";
 ---
 
 <section
@@ -45,6 +42,10 @@ const filmDescription =
 
       <HeroHeading heading={heading} />
 
+      <p class="motion-hero-in-action mt-5 max-w-[34rem] text-[0.9375rem] leading-[1.6] text-[#f1e8dd]/90 max-md:mt-4">
+        {copy.supportLine}
+      </p>
+
       <div class="mt-[clamp(1.75rem,4vh,2.75rem)] flex w-full flex-wrap items-center justify-between gap-x-9 gap-y-4 max-[27.1875rem]:flex-col max-[27.1875rem]:items-start max-[27.1875rem]:gap-4.5">
         <CtaLink
           href={copy.cta.href}
@@ -54,12 +55,12 @@ const filmDescription =
           size="md"
           class="motion-hero-in-action normal-case! focus-visible:outline-ink-on-deep"
         />
-        <FilmControl label={filmControlLabel} />
+        <FilmControl labels={copy.filmControl} />
       </div>
     </div>
   </div>
 
-  <p class="sr-only">{filmDescription}</p>
+  <p class="sr-only">{copy.filmDescription}</p>
 
   <script src="./scripts/hero-video.ts"></script>
   <script src="./scripts/hero-compression.ts"></script>

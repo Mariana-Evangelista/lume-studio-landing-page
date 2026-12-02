@@ -13,6 +13,7 @@ export interface Props {
   readonly tone?: CtaTone;
   readonly size?: CtaSize;
   readonly fullWidth?: boolean;
+  readonly arrow?: boolean;
   readonly class?: string;
 }
 
@@ -23,6 +24,7 @@ const {
   tone = "default",
   size = "md",
   fullWidth = false,
+  arrow = true,
   class: className,
 }: Props = Astro.props;
 
@@ -88,8 +90,10 @@ const classes = [
 >
   <span>{label}</span>
   {external && <span class="sr-only"> ({EXTERNAL_LINK_HINT})</span>}
-  <FiArrowUpRight
-    aria-hidden="true"
-    className="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-  />
+  {arrow && (
+    <FiArrowUpRight
+      aria-hidden="true"
+      className="size-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+    />
+  )}
 </a>

@@ -7,23 +7,49 @@ import {
 } from "./support";
 import {
   expectFirstDriftTargetDrifted,
-  expectRevealTargetsRevealed,
+  expectFirstRevealTargetRevealed,
   readAnimationDurationMs,
-  readMotionState,
   readOpacity,
   scrollSectionIntoView,
   waitForMotionEnabled,
 } from "../../utils/visual";
 
-test("scroll reveals and image drift run once the page becomes interactive", async ({ page }) => {
+const revealSections = [
+  "about-introduction",
+  "about-classes",
+  "about-first-visit",
+  "about-instructors",
+  "about-testimonials",
+  "pricing",
+  "faq",
+  "visit-details",
+] as const;
+
+const driftSections = [
+  "about-introduction",
+  "about-classes",
+  "about-instructors",
+  "visit-details",
+] as const;
+
+test("every declared section reveals its content on scroll", async ({ page }) => {
   await openIndexPage(page);
   await waitForMotionEnabled(page);
 
-  const introduction = await scrollSectionIntoView(page, "about-introduction");
-  await expectRevealTargetsRevealed(introduction);
+  for (const sectionId of revealSections) {
+    const section = await scrollSectionIntoView(page, sectionId);
+    await expectFirstRevealTargetRevealed(section);
+  }
+});
 
-  const classes = await scrollSectionIntoView(page, "about-classes");
-  await expectFirstDriftTargetDrifted(classes);
+test("every declared image drifts into place on scroll", async ({ page }) => {
+  await openIndexPage(page);
+  await waitForMotionEnabled(page);
+
+  for (const sectionId of driftSections) {
+    const section = await scrollSectionIntoView(page, sectionId);
+    await expectFirstDriftTargetDrifted(section);
+  }
 });
 
 test("hero copy keeps the staged entrance keyframes", async ({ page }) => {
@@ -38,20 +64,23 @@ test("hero copy keeps the staged entrance keyframes", async ({ page }) => {
   await expect(action).toHaveCSS("animation-name", "hero-in");
 });
 
-test("reduced motion removes long durations and keeps copy visible", async ({ page }) => {
+test("reduced motion removes long durations and keeps every section visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openIndexPage(page);
 
-  const motionState = await readMotionState(page);
   const eyebrow = page.locator("#hero p").first();
-  const introductionReveal = sectionLocator(page, "about-introduction")
-    .locator("[data-reveal]")
-    .first();
 
-  expect(motionState.prefersReducedMotion).toBe(true);
   expect(await readAnimationDurationMs(eyebrow)).toBeLessThanOrEqual(1);
-  expect(await readOpacity(introductionReveal)).toBe(1);
-  await expect(eyebrow).toHaveCSS("opacity", "1");
+
+  for (const sectionId of revealSections) {
+    const reveal = sectionLocator(page, sectionId).locator("[data-reveal]").first();
+    expect(await readOpacity(reveal)).toBe(1);
+  }
+
+  for (const sectionId of driftSections) {
+    const drift = sectionLocator(page, sectionId).locator("[data-drift]").first();
+    expect(await readOpacity(drift)).toBe(1);
+  }
 });
 
 test.describe("without JavaScript", () => {
@@ -65,10 +94,9 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("#hero-title")).toBeVisible();
     await expect(page.locator("#hero p").first()).toHaveCSS("opacity", "1");
 
-    const introductionReveal = sectionLocator(page, "about-introduction")
-      .locator("[data-reveal]")
-      .first();
-
-    await expect(introductionReveal).toHaveCSS("opacity", "1");
+    for (const sectionId of revealSections) {
+      const reveal = sectionLocator(page, sectionId).locator("[data-reveal]").first();
+      await expect(reveal).toHaveCSS("opacity", "1");
+    }
   });
 });

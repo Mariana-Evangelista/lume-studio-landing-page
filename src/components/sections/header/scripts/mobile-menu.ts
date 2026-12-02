@@ -1,13 +1,15 @@
-import { headerLabels } from "./header-labels";
+import { readMenuLabels } from "./header-labels";
 
 const header = document.querySelector<HTMLElement>("[data-header]");
 const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
 const panel = document.querySelector<HTMLElement>("[data-mobile-panel]");
 
 if (header && toggle && panel) {
+  const labels = readMenuLabels(toggle);
+
   const setMenu = (open: boolean, returnFocus: boolean): void => {
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? headerLabels.closeMenu : headerLabels.openMenu);
+    toggle.setAttribute("aria-label", open ? labels.closeMenu : labels.openMenu);
     panel.hidden = !open;
     header.dataset.open = String(open);
 

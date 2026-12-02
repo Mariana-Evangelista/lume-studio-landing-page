@@ -44,7 +44,7 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
 const content = prefixPreviewLinks(await resolveSiteContent({ preview: true }));
 ---
 
-<Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent}>
+<Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent} skipLink={false}>
   <PreviewBanner />
   <Header copy={content.header} />
   <main id="main" class="flex-1">

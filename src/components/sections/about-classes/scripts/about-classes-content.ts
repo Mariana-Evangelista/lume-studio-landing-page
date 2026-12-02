@@ -12,22 +12,24 @@ export type ClassFormat = {
   readonly reversed: boolean;
 };
 
-type ClassMedia = Pick<ClassFormat, "image" | "alt" | "reversed">;
+type ClassMedia = Pick<ClassFormat, "image" | "reversed"> & {
+  readonly altIndex: number;
+};
 
 const classMedia: readonly ClassMedia[] = [
   {
     image: smallGroupImage,
-    alt: "A small group class practising on mats with an instructor nearby.",
+    altIndex: 0,
     reversed: false,
   },
   {
     image: privateSessionImage,
-    alt: "A one-to-one Pilates session in the studio.",
+    altIndex: 1,
     reversed: true,
   },
   {
     image: introTrialImage,
-    alt: "A first class at Lume Studio.",
+    altIndex: 2,
     reversed: false,
   },
 ];
@@ -46,7 +48,9 @@ export function resolveClassFormats(copy: AboutClassesCopy): readonly ClassForma
   const titles = resolveFormatTitles(copy);
 
   return classMedia.map((media, index) => ({
-    ...media,
+    image: media.image,
+    alt: copy.mediaAlt[media.altIndex] ?? "",
+    reversed: media.reversed,
     title: titles[index] ?? "",
     description: copy.paragraphs[index] ?? "",
   }));

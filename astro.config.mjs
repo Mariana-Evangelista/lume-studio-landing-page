@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, realpathSync, symlinkSync } from "node:fs";
 
 import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
@@ -14,6 +15,28 @@ const hoistedNodeModules = resolve(
   dirname(require.resolve("@astrojs/react")),
   "../../..",
 );
+
+function windowsModulesJunction() {
+  return {
+    name: "windows-modules-junction",
+    hooks: {
+      "astro:build:generated": () => {
+        if (process.platform !== "win32") return;
+
+        const modules = resolve("node_modules");
+        const realModules = realpathSync(modules);
+        if (realModules === modules) return;
+
+        const functionFolder = resolve(".vercel/output/functions/_render.func");
+        const destination = resolve(functionFolder, "node_modules");
+        if (existsSync(destination)) return;
+
+        mkdirSync(functionFolder, { recursive: true });
+        symlinkSync(realModules, destination, "junction");
+      },
+    },
+  };
+}
 
 export default defineConfig({
   output: "static",
@@ -30,6 +53,7 @@ export default defineConfig({
       studioRouterHistory: "hash",
     }),
     react(),
+    windowsModulesJunction(),
   ],
 
   markdown: {

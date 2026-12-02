@@ -1,12 +1,10 @@
 ---
 import type { AboutIntroductionCopy } from "../../../static-data/types";
+import SectionContainer from "../../ui/SectionContainer.astro";
+import SectionEyebrow from "../../ui/SectionEyebrow.astro";
 import IntroHeading from "./components/IntroHeading.astro";
 import StudioPlate from "./components/StudioPlate.astro";
-import {
-  formatEyebrow,
-  splitIntroHeadline,
-  studioPlateAlt,
-} from "./scripts/about-introduction-content";
+import { formatEyebrow, splitIntroHeadline } from "./scripts/about-introduction-content";
 
 interface Props {
   readonly copy: AboutIntroductionCopy;
@@ -15,9 +13,7 @@ interface Props {
 const { copy } = Astro.props;
 const eyebrow = formatEyebrow(copy.eyebrow);
 const heading = splitIntroHeadline(copy);
-
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-4.5rem)]";
+const studioAlt = copy.mediaAlt[0] ?? "";
 ---
 
 <section
@@ -26,14 +22,14 @@ const containerClasses =
   aria-labelledby="intro-title"
   class="bg-surface pb-[clamp(3rem,6vw,5rem)]"
 >
-  <div class={containerClasses}>
+  <SectionContainer variant="wide">
     <div class="flex min-h-[52svh] flex-col justify-center pt-24 pb-16 max-[56.25rem]:min-h-0 max-[56.25rem]:pt-22 max-md:pt-20 max-md:pb-12 min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] min-[64.0625rem]:content-center min-[64.0625rem]:items-end min-[64.0625rem]:gap-x-[clamp(3rem,5.5vw,6rem)]">
-      <p
+      <SectionEyebrow
         data-reveal
-        class="mb-[clamp(2rem,5vh,3.5rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase min-[64.0625rem]:col-span-full"
+        class="mb-[clamp(2rem,5vh,3.5rem)] tracking-[0.08em] min-[64.0625rem]:col-span-full"
       >
         {eyebrow}
-      </p>
+      </SectionEyebrow>
 
       <IntroHeading heading={heading} />
 
@@ -44,9 +40,9 @@ const containerClasses =
         {copy.body}
       </p>
     </div>
-  </div>
+  </SectionContainer>
 
-  <StudioPlate alt={studioPlateAlt} />
+  <StudioPlate alt={studioAlt} />
 
   <script src="./scripts/scroll-motion.ts"></script>
 </section>

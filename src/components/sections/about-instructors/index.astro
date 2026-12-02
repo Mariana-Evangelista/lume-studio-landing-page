@@ -1,5 +1,6 @@
 ---
 import type { AboutInstructorsCopy } from "../../../static-data/types";
+import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import InstructorProfile from "./components/InstructorProfile.astro";
 import { resolveInstructorProfiles } from "./scripts/about-instructors-content";
@@ -10,9 +11,6 @@ interface Props {
 
 const { copy } = Astro.props;
 const profiles = resolveInstructorProfiles(copy);
-
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
 <section
@@ -21,7 +19,7 @@ const containerClasses =
   aria-labelledby="instructors-title"
   class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"
 >
-  <div class={containerClasses}>
+  <SectionContainer>
     <SectionHeading id="instructors-title" data-reveal>
       {copy.headline}
     </SectionHeading>
@@ -31,7 +29,7 @@ const containerClasses =
         <InstructorProfile profile={profile} staggered={index > 0} />
       ))}
     </div>
-  </div>
+  </SectionContainer>
 
   <script src="./scripts/scroll-motion.ts"></script>
 </section>

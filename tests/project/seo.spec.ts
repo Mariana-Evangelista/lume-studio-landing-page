@@ -72,9 +72,17 @@ test.describe("seo surface", () => {
     expect(sitemapResponse.status()).toBe(200);
 
     const sitemap = await sitemapResponse.text();
+    const noindex = site.robots.split(",").some((directive) => directive.trim() === "noindex");
+    const indexablePaths = new Set(noindex ? [] : pages.map((routePage) => routePage.path));
+
     for (const routePage of pages) {
-      expect(sitemap).toContain(`<loc>${absoluteUrl(routePage.path)}</loc>`);
+      if (indexablePaths.has(routePage.path)) {
+        expect(sitemap).toContain(`<loc>${absoluteUrl(routePage.path)}</loc>`);
+      } else {
+        expect(sitemap).not.toContain(`<loc>${absoluteUrl(routePage.path)}</loc>`);
+      }
     }
+    expect(sitemap).not.toContain("<lastmod>");
 
     const robotsResponse = await request.get("/robots.txt");
     expect(robotsResponse.status()).toBe(200);
