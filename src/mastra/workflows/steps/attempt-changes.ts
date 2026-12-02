@@ -111,13 +111,17 @@ export async function commitAttemptChanges(
   }
 
   const statusFiles = statusPaths(status);
-  const protectedFromStatus = statusFiles.filter(blocks);
-  const allowedFiles = statusFiles.filter((file) => !blocks(file));
+  const blockedFiles = statusFiles.filter(
+    (file) => !WORKFLOW_MANAGED_PATHS.has(file) && blocks(file),
+  );
+  const allowedFiles = statusFiles.filter(
+    (file) => !WORKFLOW_MANAGED_PATHS.has(file) && !blocks(file),
+  );
 
   if (allowedFiles.length > 0) {
     await git(worktreePath, ["add", "-A", "--", ...allowedFiles]);
     await git(worktreePath, ["commit", "-m", message]);
-  } else if (protectedFromStatus.length === 0 && headAfterAgent === headBefore) {
+  } else if (blockedFiles.length === 0 && headAfterAgent === headBefore) {
     throw new Error("The builder produced no product file changes. Nothing was validated.");
   }
 
@@ -126,7 +130,7 @@ export async function commitAttemptChanges(
     .split("\n")
     .map((file) => file.trim())
     .filter(Boolean);
-  const protectedFiles = [...new Set([...changedFiles.filter(blocks), ...protectedFromStatus])];
+  const protectedFiles = [...new Set([...changedFiles.filter(blocks), ...blockedFiles])];
 
   return { head, changedFiles, protectedFiles };
 }
