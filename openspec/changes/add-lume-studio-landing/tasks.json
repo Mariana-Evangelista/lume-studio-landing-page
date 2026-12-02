@@ -1170,7 +1170,7 @@
         "17-e2e-and-gates"
       ],
       "allowEmpty": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "19-architecture-audit",
