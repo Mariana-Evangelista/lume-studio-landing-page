@@ -1220,7 +1220,7 @@
         "18-architecture-refactor"
       ],
       "reportOnly": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "20-seo-audit",
