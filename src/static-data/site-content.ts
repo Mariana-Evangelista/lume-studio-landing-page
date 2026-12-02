@@ -119,6 +119,10 @@ export const siteContent = {
             "PAUSE FILM",
           ],
           supportLine: "Free first class in Austin. Small groups of four.",
+          filmControl: {
+            playLabel: "Play film",
+            pauseLabel: "Pause film",
+          },
         },
         "about-introduction": {
           eyebrow: "OUR STUDIO",

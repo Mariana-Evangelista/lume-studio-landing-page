@@ -40,6 +40,11 @@ export type HeaderCopy = {
   readonly texts: readonly string[];
 };
 
+export type FilmControlCopy = {
+  readonly playLabel: string;
+  readonly pauseLabel: string;
+};
+
 export type HeroCopy = {
   readonly eyebrow: string;
   readonly headline: string;
@@ -47,6 +52,7 @@ export type HeroCopy = {
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
   readonly texts: readonly string[];
+  readonly filmControl: FilmControlCopy;
 };
 
 export type AboutIntroductionCopy = {
