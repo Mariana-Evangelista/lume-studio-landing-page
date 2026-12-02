@@ -1367,7 +1367,7 @@
         "21-qa-audit"
       ],
       "reportOnly": true,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "23-remediation",
