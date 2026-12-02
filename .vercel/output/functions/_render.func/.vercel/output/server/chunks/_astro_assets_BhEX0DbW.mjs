@@ -1797,7 +1797,7 @@ var cssFitValues = [
 var configuredImageService;
 async function getConfiguredImageService() {
 	if (!configuredImageService) {
-		const { default: service } = await import("./sharp_B2JTUbmW.mjs").catch((e) => {
+		const { default: service } = await import("./sharp_D7C8HCFm.mjs").catch((e) => {
 			const error = new AstroError(InvalidImageService);
 			error.cause = e;
 			throw error;
@@ -1991,7 +1991,7 @@ var $$Image = createComponent(async ($$result, $$props, $$slots) => {
 		...image.attributes
 	};
 	return renderTemplate`${maybeRenderHead($$result)}<img${addAttribute(image.src, "src")}${spreadAttributes(attributes)}${addAttribute(className, "class")}>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-16-sanity-admin-studio/node_modules/astro/components/Image.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/node_modules/astro/components/Image.astro", void 0);
 var $$Picture = createComponent(async ($$result, $$props, $$slots) => {
 	const Astro = $$result.createAstro($$props, $$slots);
 	Astro.self = $$Picture;
@@ -2054,7 +2054,7 @@ var $$Picture = createComponent(async ($$result, $$props, $$slots) => {
 		const srcsetAttribute = props.densities || !props.densities && !props.widths && !useResponsive ? `${image.src}${image.srcSet.values.length > 0 ? ", " + image.srcSet.attribute : ""}` : image.srcSet.attribute;
 		return renderTemplate`<source${addAttribute(srcsetAttribute, "srcset")}${addAttribute(mime.lookup(image.options.format ?? image.src) ?? `image/${image.options.format}`, "type")}${spreadAttributes(sourceAdditionalAttributes)}>`;
 	})}<img${addAttribute(fallbackImage.src, "src")}${spreadAttributes(attributes)}${addAttribute(className, "class")}></picture>`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-16-sanity-admin-studio/node_modules/astro/components/Picture.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/node_modules/astro/components/Picture.astro", void 0);
 // \0virtual:astro:assets/fonts/internal
 var componentDataByCssVariable = /* @__PURE__ */ new Map([]);
 // node_modules/astro/dist/assets/fonts/core/filter-preloads.js
@@ -2089,7 +2089,7 @@ var $$Font = createComponent(($$result, $$props, $$slots) => {
 	});
 	const filteredPreloadData = filterPreloads(data.preloads, preload);
 	return renderTemplate`<style>${unescapeHTML(data.css)}</style>${filteredPreloadData?.map(({ url, type }) => renderTemplate`<link rel="preload"${addAttribute(url, "href")} as="font"${addAttribute(`font/${type}`, "type")} crossorigin>`)}`;
-}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-16-sanity-admin-studio/node_modules/astro/components/Font.astro", void 0);
+}, "C:/Users/Administrador/Documents/Projects/Workflow Websites/websites-template/worktrees/add-lume-studio-landing-17-e2e-and-gates/node_modules/astro/components/Font.astro", void 0);
 // node_modules/astro/dist/assets/fonts/infra/ssr-runtime-font-file-url-resolver.js
 /**
 * During SSR, we don't know ahead of time where the server is located.

@@ -1,5 +1,5 @@
 import { t as __exportAll } from "./rolldown-runtime_D3KUYPsf.mjs";
-import { r as getConfiguredImageService, s as fetchWithRedirects, t as imageConfig } from "./_astro_assets_CZawPb8j.mjs";
+import { r as getConfiguredImageService, s as fetchWithRedirects, t as imageConfig } from "./_astro_assets_BhEX0DbW.mjs";
 import { t as isRemoteAllowed, u as isRemotePath } from "./remote_kgUnAfiH.mjs";
 import * as mime from "mrmime";
 // node_modules/astro/dist/assets/utils/etag.js
