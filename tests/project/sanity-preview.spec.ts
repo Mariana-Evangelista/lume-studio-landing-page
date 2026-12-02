@@ -1,0 +1,181 @@
+import { expect, test } from "@playwright/test";
+import { site } from "../../src/config/site";
+import { GET } from "../../src/pages/preview/enable";
+import { PREVIEW_COOKIE_NAME, buildPreviewCookie } from "../../src/sanity/preview/cookie";
+import { isPreviewRequestAllowed } from "../../src/sanity/preview/host";
+import { prefixPreviewLinks } from "../../src/sanity/preview/links";
+import { resolvePreviewPathname } from "../../src/sanity/preview/path";
+import { isValidPreviewSecret, isPreviewSecretMatch } from "../../src/sanity/preview/secret";
+import {
+  PREVIEW_SESSION_TTL_MS,
+  createPreviewSession,
+  verifyPreviewSession,
+} from "../../src/sanity/preview/session";
+import { indexPageCopy } from "../../src/static-data";
+
+test.describe.configure({ mode: "serial" });
+
+const FIXTURE_SECRET = "fixture-preview-secret";
+const originalSecret = process.env.SANITY_PREVIEW_SECRET;
+
+type PreviewRouteContext = Parameters<typeof GET>[0];
+
+function createRouteContext(url: string): PreviewRouteContext {
+  return { request: new Request(url) } as unknown as PreviewRouteContext;
+}
+
+function enableUrl(params: Record<string, string>): string {
+  const url = new URL("http://localhost:4321/preview/enable");
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return url.toString();
+}
+
+test.beforeEach(() => {
+  process.env.SANITY_PREVIEW_SECRET = FIXTURE_SECRET;
+});
+
+test.afterAll(() => {
+  if (originalSecret === undefined) {
+    delete process.env.SANITY_PREVIEW_SECRET;
+    return;
+  }
+
+  process.env.SANITY_PREVIEW_SECRET = originalSecret;
+});
+
+test.describe("preview secret and session", () => {
+  test("validates the preview secret with fixture values", () => {
+    expect(isValidPreviewSecret(FIXTURE_SECRET)).toBe(true);
+    expect(isValidPreviewSecret("wrong-fixture-secret")).toBe(false);
+    expect(isValidPreviewSecret(null)).toBe(false);
+    expect(isPreviewSecretMatch(FIXTURE_SECRET, FIXTURE_SECRET)).toBe(true);
+    expect(isPreviewSecretMatch(FIXTURE_SECRET, "wrong-fixture-secret")).toBe(false);
+  });
+
+  test("creates a signed session and rejects tampered or expired tokens", () => {
+    const token = createPreviewSession(FIXTURE_SECRET);
+    expect(verifyPreviewSession(token, FIXTURE_SECRET)).toBe(true);
+    expect(verifyPreviewSession(token, "wrong-fixture-secret")).toBe(false);
+
+    const tampered = `${token.slice(0, -1)}${token.endsWith("a") ? "b" : "a"}`;
+    expect(verifyPreviewSession(tampered, FIXTURE_SECRET)).toBe(false);
+
+    const expired = createPreviewSession(
+      FIXTURE_SECRET,
+      Date.now() - PREVIEW_SESSION_TTL_MS - 1_000,
+    );
+    expect(verifyPreviewSession(expired, FIXTURE_SECRET)).toBe(false);
+  });
+
+  test("scopes the cookie to the preview path without the raw secret", () => {
+    const token = createPreviewSession(FIXTURE_SECRET);
+    const cookie = buildPreviewCookie(token);
+
+    expect(cookie).toContain(`${PREVIEW_COOKIE_NAME}=`);
+    expect(cookie).toContain("Path=/preview");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).not.toContain(FIXTURE_SECRET);
+  });
+});
+
+test.describe("preview paths and hosts", () => {
+  test("prefixes internal preview links only", () => {
+    const externalHref = indexPageCopy.visitDetails.cta.href;
+    const content = prefixPreviewLinks({
+      ...indexPageCopy,
+      header: {
+        ...indexPageCopy.header,
+        links: [
+          { label: "Fixture internal", href: "/classes" },
+          { label: "Fixture anchor", href: "#classes" },
+          { label: "Fixture external", href: externalHref },
+        ],
+      },
+    });
+
+    expect(content.header.links[0].href).toBe("/preview/classes");
+    expect(content.header.links[1].href).toBe("#classes");
+    expect(content.header.links[2].href).toBe(externalHref);
+  });
+
+  test("normalizes preview pathnames and rejects unsafe targets", () => {
+    const protocolRelative = ["", "", new URL(site.url).host].join("/");
+    expect(resolvePreviewPathname("/about")).toBe("/preview/about");
+    expect(resolvePreviewPathname("/")).toBe("/preview");
+    expect(resolvePreviewPathname("/preview/faq")).toBe("/preview/faq");
+    expect(resolvePreviewPathname(site.url)).toBeNull();
+    expect(resolvePreviewPathname(protocolRelative)).toBeNull();
+    expect(resolvePreviewPathname(null)).toBeNull();
+  });
+
+  test("refuses preview on the production origin", () => {
+    expect(isPreviewRequestAllowed("http://localhost:4321/preview")).toBe(true);
+    expect(isPreviewRequestAllowed(`${site.url}/preview`)).toBe(false);
+  });
+});
+
+test.describe("preview enable route", () => {
+  test("exchanges a valid secret for a preview cookie and redirect", async () => {
+    const response = await GET(
+      createRouteContext(
+        enableUrl({
+          "sanity-preview-secret": FIXTURE_SECRET,
+          "sanity-preview-pathname": "/faq",
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/preview/faq");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
+
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain(`${PREVIEW_COOKIE_NAME}=`);
+    expect(cookie).toContain("Path=/preview");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).not.toContain(FIXTURE_SECRET);
+  });
+
+  test("rejects an invalid secret with a generic 404", async () => {
+    const response = await GET(
+      createRouteContext(
+        enableUrl({
+          "sanity-preview-secret": "wrong-fixture-secret",
+          "sanity-preview-pathname": "/faq",
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(await response.text()).toBe("");
+  });
+
+  test("rejects a missing secret or pathname", async () => {
+    const missingSecret = await GET(
+      createRouteContext(enableUrl({ "sanity-preview-pathname": "/faq" })),
+    );
+    const missingPathname = await GET(
+      createRouteContext(enableUrl({ "sanity-preview-secret": FIXTURE_SECRET })),
+    );
+
+    expect(missingSecret.status).toBe(404);
+    expect(missingPathname.status).toBe(404);
+  });
+
+  test("rejects preview on the production origin", async () => {
+    const productionUrl = new URL("/preview/enable", `${site.url}/`);
+    productionUrl.searchParams.set("sanity-preview-secret", FIXTURE_SECRET);
+    productionUrl.searchParams.set("sanity-preview-pathname", "/faq");
+
+    const response = await GET(createRouteContext(productionUrl.toString()));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+});

@@ -1,0 +1,62 @@
+---
+import Default from "../../layouts/Default.astro";
+import Header from "../../components/sections/header/index.astro";
+import Hero from "../../components/sections/hero/index.astro";
+import AboutIntroduction from "../../components/sections/about-introduction/index.astro";
+import AboutClasses from "../../components/sections/about-classes/index.astro";
+import AboutFirstVisit from "../../components/sections/about-first-visit/index.astro";
+import AboutInstructors from "../../components/sections/about-instructors/index.astro";
+import AboutTestimonials from "../../components/sections/about-testimonials/index.astro";
+import Pricing from "../../components/sections/pricing/index.astro";
+import Faq from "../../components/sections/faq/index.astro";
+import VisitDetails from "../../components/sections/visit-details/index.astro";
+import Footer from "../../components/sections/footer/index.astro";
+import { shellCopy } from "../../static-data";
+import { PREVIEW_COOKIE_NAME } from "../../sanity/preview/cookie";
+import { isPreviewRequestAllowed } from "../../sanity/preview/host";
+import { prefixPreviewLinks } from "../../sanity/preview/links";
+import PreviewBanner from "../../sanity/preview/PreviewBanner.astro";
+import { falsePrerender } from "../../sanity/preview/prerender-flag";
+import { getPreviewSecret } from "../../sanity/preview/secret";
+import { verifyPreviewSession } from "../../sanity/preview/session";
+import { resolveSiteContent } from "../../sanity/resolver";
+
+export const prerender = falsePrerender;
+
+const previewSecret = getPreviewSecret();
+const previewToken = Astro.cookies.get(PREVIEW_COOKIE_NAME)?.value;
+const isAuthorized =
+  isPreviewRequestAllowed(Astro.request.url) && verifyPreviewSession(previewToken, previewSecret);
+
+if (!isAuthorized) {
+  return new Response(null, {
+    status: 404,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
+Astro.response.headers.set("Cache-Control", "no-store, private");
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+
+const content = prefixPreviewLinks(await resolveSiteContent({ preview: true }));
+---
+
+<Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent}>
+  <PreviewBanner />
+  <Header copy={content.header} />
+  <main id="main" class="flex-1">
+    <Hero copy={content.hero} />
+    <AboutIntroduction copy={content.aboutIntroduction} />
+    <AboutClasses copy={content.aboutClasses} />
+    <AboutFirstVisit copy={content.aboutFirstVisit} />
+    <AboutInstructors copy={content.aboutInstructors} />
+    <AboutTestimonials copy={content.aboutTestimonials} />
+    <Pricing copy={content.pricing} />
+    <Faq copy={content.faq} />
+    <VisitDetails copy={content.visitDetails} />
+  </main>
+  <Footer copy={content.footer} />
+</Default>
