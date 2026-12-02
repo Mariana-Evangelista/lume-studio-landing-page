@@ -1,17 +1,49 @@
 ---
-import SectionPlaceholder from "../SectionPlaceholder.astro";
 import type { AboutTestimonialsCopy } from "../../../static-data/types";
+import TestimonialQuote from "./components/TestimonialQuote.astro";
+import { resolveTestimonials } from "./scripts/testimonials-content";
 
 interface Props {
   readonly copy: AboutTestimonialsCopy;
 }
 
 const { copy } = Astro.props;
+const testimonials = resolveTestimonials(copy);
+const layouts = ["lead", "left", "right"] as const;
+
+const containerClasses =
+  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]";
+
+const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9";
 ---
 
-<SectionPlaceholder
+<section
   id="about-testimonials"
-  heading={copy.headline}
-  body={copy.body}
-  className="bg-surface"
-/>
+  data-section="about-testimonials"
+  aria-labelledby="testimonials-title"
+  class="flex min-h-[85svh] items-center bg-surface py-[clamp(5rem,9vw,7.5rem)] max-md:min-h-0"
+>
+  <div class={containerClasses}>
+    <div class={gridClasses}>
+      <h2
+        id="testimonials-title"
+        data-reveal
+        class="font-display text-[clamp(3rem,5.3vw,4.75rem)] leading-[0.95] font-medium tracking-[-0.033em] text-balance text-text min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-1"
+      >
+        {copy.headline}
+      </h2>
+
+      <div class="mt-8 min-[64.0625rem]:contents">
+        {testimonials.map((testimonial, index) => (
+          <TestimonialQuote testimonial={testimonial} layout={layouts[index] ?? "left"} />
+        ))}
+      </div>
+
+      <p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">
+        {copy.body}
+      </p>
+    </div>
+  </div>
+
+  <script src="./scripts/reveal.ts"></script>
+</section>
