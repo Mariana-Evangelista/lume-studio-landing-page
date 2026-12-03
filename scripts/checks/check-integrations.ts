@@ -216,6 +216,61 @@ async function envExampleExposesPreviewSecret(root: string): Promise<boolean> {
   return /^PUBLIC_[A-Z0-9_]*PREVIEW/im.test(content);
 }
 
+const ASTRO_CONFIG_CANDIDATES = ["astro.config.mjs", "astro.config.ts", "astro.config.js"];
+const PUBLIC_PAGE_PATTERN = /\.(astro|ts|tsx|js|mjs)$/;
+const SANITY_READ_PATTERN =
+  /resolvePreviewSiteContent|resolveSiteContent|from\s+["'][^"']*sanity\//;
+
+async function astroConfigSource(root: string): Promise<string | undefined> {
+  for (const candidate of ASTRO_CONFIG_CANDIDATES) {
+    const path = join(root, candidate);
+    if (await exists(path)) return readFile(path, "utf8");
+  }
+
+  return undefined;
+}
+
+async function configUsesStudioRoute(root: string): Promise<boolean> {
+  const source = await astroConfigSource(root);
+  return source !== undefined && /studioBasePath/.test(source);
+}
+
+async function configSuppressesStudioRoute(root: string): Promise<boolean> {
+  const source = await astroConfigSource(root);
+  return source !== undefined && /withoutStudioRoute|studioRoute\s*:\s*false/.test(source);
+}
+
+async function publicPagesReadingSanity(root: string): Promise<string[]> {
+  const pagesRoot = join(root, "src", "pages");
+  if (!(await exists(pagesRoot))) return [];
+
+  const files: string[] = [];
+
+  async function walk(directory: string): Promise<void> {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await walk(path);
+        continue;
+      }
+      if (PUBLIC_PAGE_PATTERN.test(entry.name)) files.push(path);
+    }
+  }
+
+  await walk(pagesRoot);
+
+  const offenders: string[] = [];
+  for (const file of files) {
+    const relative = file.slice(root.length + 1).replaceAll("\\", "/");
+    if (relative.startsWith("src/pages/preview/") || relative.startsWith("src/pages/admin/")) {
+      continue;
+    }
+    if (SANITY_READ_PATTERN.test(await readFile(file, "utf8"))) offenders.push(relative);
+  }
+
+  return offenders;
+}
+
 /**
  * Checks that the installed Sanity surface matches the PageSpec integration
  * declaration. It only reads local files; it never talks to the Sanity API.
@@ -345,6 +400,23 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
           message: `The route "${ADMIN_ROUTE}" must never be linked from a public page.`,
         });
       }
+
+      if ((await configUsesStudioRoute(root)) && !(await configSuppressesStudioRoute(root))) {
+        errors.push({
+          code: "admin_route_duplicate",
+          message: `The project owns "${ADMIN_ROUTE}", but astro.config still lets @sanity/astro inject its own Studio route. Suppress the injected route so a single static route exists.`,
+        });
+      }
+    }
+  }
+
+  if (sanityEnabled) {
+    const offenders = await publicPagesReadingSanity(root);
+    if (offenders.length > 0) {
+      errors.push({
+        code: "public_page_reads_sanity",
+        message: `Public pages must render src/static-data and never read Sanity: ${offenders.join(", ")}.`,
+      });
     }
   }
 
