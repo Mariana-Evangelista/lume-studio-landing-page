@@ -1,18 +1,14 @@
 import { test, expect } from "@playwright/test";
+import { revealSection } from "../../utils/motion";
 import { waitForVisualStability } from "../../utils/stability";
 
 test("pricing visual @visual", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
 
   const section = page.locator("#pricing");
-  const revealTargets = section.locator("[data-reveal]");
 
-  for (let index = 0; index < (await revealTargets.count()); index += 1) {
-    await revealTargets.nth(index).scrollIntoViewIfNeeded();
-  }
+  await revealSection(page, "pricing");
 
-  await expect(revealTargets.first()).toHaveClass(/is-revealed/);
-  await expect(revealTargets.last()).toHaveClass(/is-revealed/);
   await expect(section.locator("[data-plan-amount]").first()).toHaveCSS("opacity", "1");
 
   await page.evaluate(() => {
