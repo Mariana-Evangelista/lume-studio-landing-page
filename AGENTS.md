@@ -227,6 +227,8 @@ npm run check:links
 npm run check:brand-assets
 npm run check:code-quality
 npm run check:lockfile
+npm run check:environment
+npm run check:pipeline
 npm run check:eject-ready
 npm run format:check
 ```

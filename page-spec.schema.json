@@ -659,6 +659,31 @@
               "type": "string",
               "minLength": 1
             },
+            "publicContent": {
+              "default": "code",
+              "type": "string",
+              "enum": [
+                "code",
+                "published"
+              ]
+            },
+            "datasets": {
+              "type": "object",
+              "properties": {
+                "development": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "production": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "development",
+                "production"
+              ]
+            },
             "preview": {
               "default": {
                 "mode": "on-demand",
@@ -693,7 +718,8 @@
     "deployment": {
       "default": {
         "mode": "static",
-        "prerender": []
+        "prerender": [],
+        "pipeline": "none"
       },
       "type": "object",
       "properties": {
@@ -721,6 +747,18 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "pipeline": {
+          "default": "none",
+          "type": "string",
+          "enum": [
+            "none",
+            "github-actions"
+          ]
+        },
+        "productionBranch": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

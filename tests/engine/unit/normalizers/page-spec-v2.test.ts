@@ -20,6 +20,7 @@ describe("normalizePageSpec", () => {
       mode: "server",
       adapter: "node",
       prerender: [],
+      pipeline: "none",
     });
     expect(result.data.content.sections[0]?.copy).toEqual(validV1.content.sections[0]?.copy);
     expect(result.data.legacy).toMatchObject({

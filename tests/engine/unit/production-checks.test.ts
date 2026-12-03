@@ -1,0 +1,189 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { checkEnvironment } from "../../../scripts/checks/check-environment";
+import { checkPipeline } from "../../../scripts/checks/check-pipeline";
+
+const roots: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+});
+
+async function createRoot(spec: unknown): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "production-checks-"));
+  roots.push(root);
+  await writeFile(join(root, "page-spec.json"), JSON.stringify(spec));
+  return root;
+}
+
+const SANITY_SPEC = {
+  integrations: {
+    sanity: {
+      publicContent: "published",
+      datasets: { development: "development", production: "production" },
+      preview: { mode: "on-demand", route: "/preview" },
+    },
+  },
+  deployment: { pipeline: "github-actions", productionBranch: "main" },
+};
+
+describe("checkEnvironment", () => {
+  it("skips when no deployment environment is detected", async () => {
+    const root = await createRoot(SANITY_SPEC);
+    const result = await checkEnvironment({ root, env: {} });
+
+    expect(result).toMatchObject({ success: true, skipped: true });
+  });
+
+  it("fails when production uses the development dataset", async () => {
+    const root = await createRoot(SANITY_SPEC);
+    const result = await checkEnvironment({
+      root,
+      env: { VERCEL_ENV: "production", SANITY_DATASET: "development", SANITY_READ_TOKEN: "x" },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("does not match the production dataset");
+    }
+  });
+
+  it("passes when production matches the configured dataset", async () => {
+    const root = await createRoot(SANITY_SPEC);
+    const result = await checkEnvironment({
+      root,
+      env: { VERCEL_ENV: "production", SANITY_DATASET: "production", SANITY_READ_TOKEN: "x" },
+    });
+
+    expect(result).toMatchObject({ success: true, skipped: false, environment: "production" });
+  });
+
+  it("requires a read token for a production build", async () => {
+    const root = await createRoot(SANITY_SPEC);
+    const result = await checkEnvironment({
+      root,
+      env: { VERCEL_ENV: "production", SANITY_DATASET: "production" },
+    });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+async function createPipelineRoot(overrides: {
+  deploy?: string;
+  vercel?: unknown;
+  withRelay?: boolean;
+  branch?: string;
+}): Promise<string> {
+  const root = await createRoot({
+    ...SANITY_SPEC,
+    deployment: {
+      pipeline: "github-actions",
+      productionBranch: overrides.branch ?? "main",
+    },
+  });
+
+  await mkdir(join(root, ".github", "workflows"), { recursive: true });
+  await writeFile(join(root, ".github", "workflows", "ci.yml"), "run: npm run check:code-quality\n");
+  await writeFile(
+    join(root, ".github", "workflows", "deploy.yml"),
+    overrides.deploy ??
+      [
+        "on:",
+        "  push:",
+        "    branches: [main]",
+        "  repository_dispatch:",
+        "    types: [sanity-publish]",
+        "concurrency:",
+        "  group: production",
+        "  cancel-in-progress: true",
+        "steps:",
+        "  - run: npx vercel pull --yes --environment=production",
+        "  - run: npx vercel build --prod",
+        "  - run: npx vercel deploy --prebuilt --prod",
+        "  - if: always()",
+      ].join("\n"),
+  );
+  await writeFile(
+    join(root, "vercel.json"),
+    JSON.stringify(
+      overrides.vercel ?? {
+        git: { deploymentEnabled: { main: false } },
+        headers: [
+          {
+            source: "/(.*)",
+            headers: [
+              { key: "Strict-Transport-Security", value: "max-age=1" },
+              { key: "X-Content-Type-Options", value: "nosniff" },
+              { key: "Referrer-Policy", value: "same-origin" },
+              { key: "Permissions-Policy", value: "geolocation=()" },
+              { key: "X-Frame-Options", value: "DENY" },
+            ],
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+
+  if (overrides.withRelay !== false) {
+    await mkdir(join(root, "src", "pages", "api", "sanity"), { recursive: true });
+    await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "export {};\n");
+    await writeFile(join(root, "src", "pages", "api", "sanity", "status.ts"), "export {};\n");
+  }
+
+  return root;
+}
+
+describe("checkPipeline", () => {
+  it("skips projects without the github-actions pipeline", async () => {
+    const root = await createRoot({ deployment: { pipeline: "none" } });
+    const result = await checkPipeline({ root });
+
+    expect(result).toMatchObject({ success: true, skipped: true });
+  });
+
+  it("passes a complete pipeline", async () => {
+    const root = await createPipelineRoot({});
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("fails when production auto-deploy is still enabled", async () => {
+    const root = await createPipelineRoot({
+      vercel: {
+        git: { deploymentEnabled: {} },
+        headers: [],
+      },
+    });
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("disable automatic deployments");
+    }
+  });
+
+  it("fails when the deploy workflow misses concurrency", async () => {
+    const root = await createPipelineRoot({
+      deploy: "on:\n  repository_dispatch:\n    types: [sanity-publish]\nsteps:\n  - run: npx vercel pull --yes --environment=production\n  - run: npx vercel build --prod\n  - run: npx vercel deploy --prebuilt --prod\n  - if: always()",
+    });
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("fails when the relay routes are missing", async () => {
+    const root = await createPipelineRoot({ withRelay: false });
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("src/pages/api/sanity/publish.ts");
+    }
+  });
+});

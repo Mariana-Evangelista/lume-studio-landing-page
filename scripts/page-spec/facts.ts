@@ -472,6 +472,7 @@ function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
     readTokenEnv: "SANITY_READ_TOKEN",
     writeTokenEnv: "SANITY_WRITE_TOKEN",
     previewSecretEnv: "SANITY_PREVIEW_SECRET",
+    publicContent: "code",
     preview: { mode: "on-demand", route: "/preview" },
   };
   const previewMode =

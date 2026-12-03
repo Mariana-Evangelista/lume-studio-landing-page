@@ -113,6 +113,7 @@ export function normalizePageSpecV1ToV2(spec: PageSpec): PageSpecV2 {
       mode: "server",
       adapter: "node",
       prerender: [],
+      pipeline: "none",
     },
     acceptance: shared.acceptance,
     legacy: {

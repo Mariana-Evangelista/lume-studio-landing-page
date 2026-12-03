@@ -2,37 +2,38 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const VERCEL_OUTPUT = ".vercel/output/static";
-const PREVIEW_ROOT_CANDIDATES = [VERCEL_OUTPUT, "dist/client", "dist"];
 const ADAPTER_CONFIG_FILES = ["astro.config.mjs", "astro.config.ts", "astro.config.js"];
+const ADAPTER_PATTERN = /adapter\s*:|@astrojs\/(node|vercel|netlify|cloudflare)/;
 
-/**
- * A leftover Vercel output from another branch must not hijack the preview:
- * only consider it when the project actually registers the Vercel adapter.
- */
-function usesVercelAdapter(root) {
+function adapterSource(root) {
   for (const file of ADAPTER_CONFIG_FILES) {
     const path = join(root, file);
     if (!existsSync(path)) continue;
-    if (/@astrojs\/vercel/.test(readFileSync(path, "utf8"))) return true;
+    return readFileSync(path, "utf8");
   }
 
-  return false;
+  return "";
+}
+
+function previewCandidates(root) {
+  const source = adapterSource(root);
+  const usesAdapter = ADAPTER_PATTERN.test(source);
+  const usesVercel = /@astrojs\/vercel/.test(source);
+
+  return [...(usesVercel ? [VERCEL_OUTPUT] : []), ...(usesAdapter ? ["dist/client"] : []), "dist"];
 }
 
 /**
  * Resolves the directory that holds the built site. A hybrid build with an
  * adapter emits prerendered pages under `dist/client`, while a fully static
- * build emits them under `dist`.
+ * build emits them under `dist`. Leftover adapter output from another branch is
+ * ignored when the current project registers no adapter.
  *
  * @param {string} root
  * @returns {string}
  */
 export function resolvePreviewRoot(root) {
-  const candidates = usesVercelAdapter(root)
-    ? PREVIEW_ROOT_CANDIDATES
-    : PREVIEW_ROOT_CANDIDATES.filter((relative) => relative !== VERCEL_OUTPUT);
-
-  for (const relative of candidates) {
+  for (const relative of previewCandidates(root)) {
     const candidate = join(root, relative);
     if (existsSync(candidate) && statSync(candidate).isDirectory()) {
       return candidate;
