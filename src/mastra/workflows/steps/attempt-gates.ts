@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { scanAiTraces } from "../../../engine/checks/ai-traces";
+import { findAstroRouteCollisions } from "../../../engine/checks/astro-warnings";
 import { classifyFailure, type FailureSource } from "../../../engine/failures/failure";
 import type { PageSpecV2 } from "../../../engine/schemas";
 import { runBehaviorGate } from "./behavior-gate";
@@ -100,6 +101,22 @@ async function runCommandGate(
       timeout: 300_000,
       maxBuffer: 20 * 1024 * 1024,
     });
+    const rawOutput = [result.stdout ?? "", result.stderr ?? ""].join("\n");
+    const collisions = gate === "build" ? findAstroRouteCollisions(rawOutput) : [];
+
+    if (collisions.length > 0) {
+      return {
+        gate,
+        command: label,
+        status: "failed",
+        exitCode: 0,
+        summary: `Astro route collision detected. Fix the duplicate route before merging:\n${collisions.join("\n")}`,
+        stdout: truncate(result.stdout),
+        stderr: truncate(result.stderr),
+        source: "code",
+      };
+    }
+
     return {
       gate,
       command: label,
