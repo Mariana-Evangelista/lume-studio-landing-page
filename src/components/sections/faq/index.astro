@@ -1,5 +1,7 @@
 ---
 import type { FaqCopy } from "../../../static-data/types";
+import CtaLink from "../../ui/CtaLink.astro";
+import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import FaqRow from "./components/FaqRow.astro";
 import { resolveFaqItems } from "./scripts/faq-content";
@@ -11,9 +13,6 @@ interface Props {
 const { copy } = Astro.props;
 const items = resolveFaqItems(copy);
 
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]";
-
 const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9";
 ---
 
@@ -23,7 +22,7 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
   aria-labelledby="faq-title"
   class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-22"
 >
-  <div class={containerClasses}>
+  <SectionContainer variant="early">
     <div class={gridClasses}>
       <div class="min-[64.0625rem]:col-span-6">
         <SectionHeading id="faq-title" data-reveal size="fluid">
@@ -35,9 +34,19 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
             <FaqRow item={item} open={index === 0} />
           ))}
         </div>
+
+        <div class="mt-10 max-md:mt-8">
+          <CtaLink
+            href={copy.cta.href}
+            label={copy.cta.label}
+            variant="solid"
+            size="md"
+            class="max-md:min-h-11"
+          />
+        </div>
       </div>
     </div>
-  </div>
+  </SectionContainer>
 
   <script src="./scripts/faq-accordion.ts"></script>
   <script src="./scripts/scroll-motion.ts"></script>

@@ -3,9 +3,10 @@ import type { FooterNavigationColumn } from "../scripts/footer-content";
 
 export interface Props {
   readonly columns: readonly FooterNavigationColumn[];
+  readonly label: string;
 }
 
-const { columns }: Props = Astro.props;
+const { columns, label }: Props = Astro.props;
 
 const labelClasses =
   "mb-4 block text-[0.6875rem] leading-3.5 font-semibold tracking-[0.1em] text-muted";
@@ -14,7 +15,7 @@ const linkClasses =
 ---
 
 <nav
-  aria-label="Footer"
+  aria-label={label}
   class="col-span-2 col-start-1 row-start-2 mt-6 grid grid-cols-[max-content_max-content] justify-between gap-8 min-[64.0625rem]:col-span-1 min-[64.0625rem]:col-start-2 min-[64.0625rem]:row-start-1 min-[64.0625rem]:mt-0 min-[64.0625rem]:justify-center min-[64.0625rem]:gap-22"
 >
   {columns.map((column) => (

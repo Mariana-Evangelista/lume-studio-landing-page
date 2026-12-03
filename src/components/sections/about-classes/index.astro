@@ -1,5 +1,7 @@
 ---
 import type { AboutClassesCopy } from "../../../static-data/types";
+import SectionContainer from "../../ui/SectionContainer.astro";
+import SectionEyebrow from "../../ui/SectionEyebrow.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import ClassRow from "./components/ClassRow.astro";
 import { resolveClassFormats } from "./scripts/about-classes-content";
@@ -10,9 +12,6 @@ interface Props {
 
 const { copy } = Astro.props;
 const classFormats = resolveClassFormats(copy);
-
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
 <section
@@ -21,13 +20,10 @@ const containerClasses =
   aria-labelledby="classes-title"
   class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"
 >
-  <div class={containerClasses}>
-    <p
-      data-reveal
-      class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-muted uppercase max-md:mb-8"
-    >
+  <SectionContainer>
+    <SectionEyebrow data-reveal class="mb-[clamp(2.25rem,5vw,4rem)] tracking-[0.08em] max-md:mb-8">
       {copy.eyebrow}
-    </p>
+    </SectionEyebrow>
 
     <SectionHeading id="classes-title" data-reveal class="max-w-[55rem]">
       {copy.headline}
@@ -38,7 +34,7 @@ const containerClasses =
         <ClassRow format={classFormat} secondary={index > 0} />
       ))}
     </div>
-  </div>
+  </SectionContainer>
 
   <script src="./scripts/scroll-motion.ts"></script>
 </section>

@@ -1,6 +1,8 @@
 ---
 import type { PricingCopy } from "../../../static-data/types";
 import CtaLink from "../../ui/CtaLink.astro";
+import SectionContainer from "../../ui/SectionContainer.astro";
+import SectionEyebrow from "../../ui/SectionEyebrow.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import PriceRow from "./components/PriceRow.astro";
 import { resolvePricingContent } from "./scripts/pricing-content";
@@ -11,9 +13,6 @@ interface Props {
 
 const { copy } = Astro.props;
 const content = resolvePricingContent(copy);
-
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[56.25rem]:w-[calc(100%-3rem)] min-[80rem]:w-[calc(100%-4.5rem)]";
 ---
 
 <section
@@ -22,13 +21,14 @@ const containerClasses =
   aria-labelledby="pricing-title"
   class="flex min-h-svh items-center bg-surface-deep py-[clamp(6rem,11vw,9.5rem)] text-[#ded3c4] max-md:min-h-0 max-md:pt-20 max-md:pb-22"
 >
-  <div class={containerClasses}>
-    <p
+  <SectionContainer>
+    <SectionEyebrow
       data-reveal
-      class="mb-[clamp(2.25rem,5vw,4rem)] text-[0.6875rem] leading-3.5 font-semibold tracking-[0.08em] text-[#ded3c4]/55 uppercase max-md:mb-8"
+      tone="inverse"
+      class="mb-[clamp(2.25rem,5vw,4rem)] tracking-[0.08em] max-md:mb-8"
     >
       {copy.eyebrow}
-    </p>
+    </SectionEyebrow>
 
     <SectionHeading
       id="pricing-title"
@@ -50,15 +50,18 @@ const containerClasses =
       {content.lede}
     </p>
 
-    <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">
-      {content.plans.map((plan) => (
-        <PriceRow plan={plan} />
-      ))}
-    </div>
-
-    <p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80 max-md:mt-8">
+    <p
+      data-reveal
+      class="mt-[clamp(2rem,4vw,3rem)] max-w-[32.5rem] text-[0.8125rem] leading-5 text-[#ded3c4]/70"
+    >
       {content.note}
     </p>
+
+    <div class="mt-6 border-t border-line-dark max-md:mt-5">
+      {content.plans.map((plan) => (
+        <PriceRow plan={plan} trialNote={plan.featured ? content.trialNote : ""} />
+      ))}
+    </div>
 
     <CtaLink
       href={content.cta.href}
@@ -68,7 +71,7 @@ const containerClasses =
       size="sm"
       class="mt-12 max-md:min-h-11 normal-case!"
     />
-  </div>
+  </SectionContainer>
 
   <script src="./scripts/scroll-motion.ts"></script>
 </section>

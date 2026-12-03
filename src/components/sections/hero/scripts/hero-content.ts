@@ -1,5 +1,3 @@
-import type { HeroCopy } from "../../../../static-data/types";
-
 export type HeroHeading = {
   readonly firstLine: string;
   readonly secondLine: string;
@@ -27,21 +25,6 @@ export function splitHeroHeadline(headline: string): HeroHeading {
     firstLine: words.slice(0, splitIndex).join(" "),
     secondLine: words.slice(splitIndex).join(" "),
   };
-}
-
-export function resolveFilmControlLabel(copy: HeroCopy): string {
-  const heading = splitHeroHeadline(copy.headline);
-  const knownCopy = new Set([
-    copy.eyebrow,
-    copy.headline,
-    heading.firstLine,
-    heading.secondLine,
-    copy.cta.label,
-  ]);
-
-  const candidates = copy.texts.filter((text) => !knownCopy.has(text));
-
-  return candidates.find((text) => text !== text.toUpperCase()) ?? candidates[0] ?? copy.cta.label;
 }
 
 export function toSentenceCase(value: string): string {

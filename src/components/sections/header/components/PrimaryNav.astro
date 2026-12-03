@@ -1,18 +1,19 @@
 ---
 import CtaLink from "../../../ui/CtaLink.astro";
+import type { HeaderLabels } from "../../../../static-data/types";
 import AboutDropdown from "./AboutDropdown.astro";
 import NavLink from "./NavLink.astro";
-import { headerLabels } from "../scripts/header-labels";
 import type { HeaderNavigation } from "../scripts/navigation";
 
 export interface Props {
   readonly navigation: HeaderNavigation;
+  readonly labels: HeaderLabels;
 }
 
-const { navigation }: Props = Astro.props;
+const { navigation, labels }: Props = Astro.props;
 ---
 
-<nav aria-label={headerLabels.primaryNav} class="hidden items-center gap-7.5 lg:flex">
+<nav aria-label={labels.primaryNav} class="hidden items-center gap-7.5 lg:flex">
   <AboutDropdown label={navigation.aboutLabel} links={navigation.aboutLinks} />
   {navigation.primaryLinks.map((link) => (
     <NavLink href={link.href} label={link.label} />

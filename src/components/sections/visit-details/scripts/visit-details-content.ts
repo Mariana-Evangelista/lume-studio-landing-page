@@ -6,9 +6,6 @@ export type VisitDetail = {
   readonly href?: string;
 };
 
-export const visitMapAlt =
-  "Illustrated map marking Lume Studio on South Congress Avenue in Austin.";
-
 export function resolveVisitDetails(copy: VisitDetailsCopy): readonly VisitDetail[] {
   const linkByLabel = new Map(copy.links.map((link) => [link.label, link]));
 

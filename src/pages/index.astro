@@ -24,11 +24,34 @@ const structuredData = [
     name: site.name,
     url: site.url,
     description: site.description,
+    inLanguage: site.language,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: site.name,
+    url: site.url,
+    description: site.description,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    name: site.title,
+    url: site.url,
+    description: site.description,
+    isPartOf: { "@type": "WebSite", url: site.url, name: site.name },
+    mainEntity: { "@type": "Person", name: site.name, url: site.url },
   },
 ];
 ---
 
-<Default canonical={site.url} jsonLd={structuredData} skipLinkLabel={shellCopy.skipToContent}>
+<Default
+  canonical={site.url}
+  ogType="profile"
+  jsonLd={structuredData}
+  skipLinkLabel={shellCopy.skipToContent}
+  skipLink={false}
+>
   <Header copy={content.header} />
   <main id="main" class="flex-1">
     <Hero copy={content.hero} />

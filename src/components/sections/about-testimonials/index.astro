@@ -1,5 +1,7 @@
 ---
 import type { AboutTestimonialsCopy } from "../../../static-data/types";
+import CtaLink from "../../ui/CtaLink.astro";
+import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import TestimonialQuote from "./components/TestimonialQuote.astro";
 import { resolveTestimonials } from "./scripts/testimonials-content";
@@ -12,9 +14,6 @@ const { copy } = Astro.props;
 const testimonials = resolveTestimonials(copy);
 const layouts = ["lead", "left", "right"] as const;
 
-const containerClasses =
-  "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]";
-
 const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:gap-x-9";
 ---
 
@@ -24,7 +23,7 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
   aria-labelledby="testimonials-title"
   class="flex min-h-[85svh] items-center bg-surface py-[clamp(5rem,9vw,7.5rem)] max-md:min-h-0"
 >
-  <div class={containerClasses}>
+  <SectionContainer variant="early">
     <div class={gridClasses}>
       <SectionHeading
         id="testimonials-title"
@@ -44,8 +43,18 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
       <p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">
         {copy.body}
       </p>
-    </div>
-  </div>
 
-  <script src="./scripts/reveal.ts"></script>
+      <div class="mt-7 min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-5 min-[64.0625rem]:mt-6">
+        <CtaLink
+          href={copy.cta.href}
+          label={copy.cta.label}
+          variant="solid"
+          size="md"
+          class="max-md:min-h-11"
+        />
+      </div>
+    </div>
+  </SectionContainer>
+
+  <script src="./scripts/scroll-motion.ts"></script>
 </section>

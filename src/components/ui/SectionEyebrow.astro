@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export type SectionEyebrowTone = "default" | "inverse";
+
+export interface Props extends HTMLAttributes<"p"> {
+  readonly tone?: SectionEyebrowTone;
+}
+
+const { tone = "default", class: className, ...rest } = Astro.props;
+
+const toneClasses: Record<SectionEyebrowTone, string> = {
+  default: "text-muted",
+  inverse: "text-[#ded3c4]/55",
+};
+---
+
+<p
+  class:list={[
+    "text-[0.6875rem] leading-3.5 font-semibold uppercase",
+    toneClasses[tone],
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</p>

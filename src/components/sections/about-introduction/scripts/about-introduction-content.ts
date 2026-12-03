@@ -26,5 +26,3 @@ export function splitIntroHeadline(copy: AboutIntroductionCopy): IntroHeading {
     secondLine,
   };
 }
-
-export const studioPlateAlt = "The Lume studio practice room in natural light.";

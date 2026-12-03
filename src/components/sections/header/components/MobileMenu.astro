@@ -1,13 +1,14 @@
 ---
 import CtaLink from "../../../ui/CtaLink.astro";
-import { headerLabels } from "../scripts/header-labels";
+import type { HeaderLabels } from "../../../../static-data/types";
 import type { HeaderNavigation } from "../scripts/navigation";
 
 export interface Props {
   readonly navigation: HeaderNavigation;
+  readonly labels: HeaderLabels;
 }
 
-const { navigation }: Props = Astro.props;
+const { navigation, labels }: Props = Astro.props;
 ---
 
 <div
@@ -16,7 +17,7 @@ const { navigation }: Props = Astro.props;
   hidden
   class="absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-b border-line bg-surface-warm px-5 pt-3 pb-9 md:max-h-[calc(100svh-4.75rem)] md:px-6 md:pt-5 lg:hidden"
 >
-  <nav aria-label={headerLabels.mobileNav}>
+  <nav aria-label={labels.mobileNav}>
     <p class="mt-1.5 mb-1 text-xs font-semibold tracking-[0.08em] text-muted uppercase">
       {navigation.aboutLabel}
     </p>

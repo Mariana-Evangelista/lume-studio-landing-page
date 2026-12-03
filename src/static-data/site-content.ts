@@ -91,6 +91,13 @@ export const siteContent = {
             label: "Book a trial",
             href: "https://tally.so/r/1WVXyO",
           },
+          labels: {
+            primaryNav: "Primary",
+            mobileNav: "Mobile",
+            menu: "Menu",
+            openMenu: "Open menu",
+            closeMenu: "Close menu",
+          },
           ariaLabels: ["Lume Studio, back to the top of the page"],
           texts: ["About Us", "Classes", "Pricing", "FAQ", "Visit", "Book a trial"],
           guidance:
@@ -119,6 +126,8 @@ export const siteContent = {
             "PAUSE FILM",
           ],
           supportLine: "Free first class in Austin. Small groups of four.",
+          filmDescription:
+            "The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class.",
           filmControl: {
             playLabel: "Play film",
             pauseLabel: "Pause film",
@@ -136,6 +145,7 @@ export const siteContent = {
           ],
           guidance:
             "Statement beat: one two-line thought alone at a 56% measure, nothing else. The four-photo contact strip (studio-structure.png, class-small-group.jpg, class-private.jpg, class-trial.jpg) follows immediately at 6px gutters, no captions.",
+          mediaAlt: ["The Lume studio practice room in natural light."],
         },
         "about-classes": {
           eyebrow: "CLASSES",
@@ -158,6 +168,11 @@ export const siteContent = {
           ],
           guidance:
             "Three ledger rows with ordinals 01, 02, 03. The active format's photograph is the only one visible, bleeding tracks 7 to 10.",
+          mediaAlt: [
+            "A small group class practising on mats with an instructor nearby.",
+            "A one-to-one Pilates session in the studio.",
+            "A first class at Lume Studio.",
+          ],
         },
         "about-first-visit": {
           eyebrow: "+ YOUR FIRST VISIT",
@@ -224,6 +239,10 @@ export const siteContent = {
           ],
           guidance:
             "Names and roles sit above each portrait, left-aligned to its edge. One 14px line each, no biographies.",
+          mediaAlt: [
+            "Portrait of Emily Carter, founder.",
+            "Portrait of James Brooks, senior instructor.",
+          ],
         },
         "about-testimonials": {
           headline: "In their words.",
@@ -332,6 +351,8 @@ export const siteContent = {
           ],
           guidance:
             "Prices in USD. Monthly plans can be paused or cancelled with seven days' notice. The only dark surface on the page; the CTA is text with a 1px underline, and booking is a request, never a slot picker.",
+          trialNote:
+            "One class and a welcome chat. After that you choose a plan only if you want one.",
         },
         faq: {
           headline: "Before your first class.",
@@ -444,6 +465,7 @@ export const siteContent = {
           ],
           guidance:
             "The street address appears here and nowhere else on the page. Opening hours are the only schedule shown anywhere; booking stays a request. Map holds at 1.65:1 in the right four columns (assets/visit-details/map.svg).",
+          mediaAlt: ["Illustrated map marking Lume Studio on South Congress Avenue in Austin."],
         },
         footer: {
           eyebrow: "EXPLORE",
@@ -537,6 +559,7 @@ export const siteContent = {
             label: "Book a trial",
             href: "https://tally.so/r/1WVXyO",
           },
+          navigationLabel: "Footer",
           ariaLabels: ["Lume Studio, back to the top of the page"],
           texts: [
             "A calmer way to move.",

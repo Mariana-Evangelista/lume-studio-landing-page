@@ -28,7 +28,7 @@ const navigation = buildHeaderNavigation(copy);
 >
   <a
     href="#main"
-    class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus:translate-y-0 focus:underline focus:decoration-primary focus:underline-offset-4"
+    class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
   >
     {shellCopy.skipToContent}
   </a>
@@ -49,7 +49,7 @@ const navigation = buildHeaderNavigation(copy);
     </a>
 
     <div class="flex items-center gap-7">
-      <PrimaryNav navigation={navigation} />
+      <PrimaryNav navigation={navigation} labels={copy.labels} />
 
       <div class="flex items-center gap-7 lg:hidden">
         <span class="hidden md:block">
@@ -60,12 +60,12 @@ const navigation = buildHeaderNavigation(copy);
             class="normal-case!"
           />
         </span>
-        <MenuButton />
+        <MenuButton labels={copy.labels} />
       </div>
     </div>
   </div>
 
-  <MobileMenu navigation={navigation} />
+  <MobileMenu navigation={navigation} labels={copy.labels} />
 
   <script src="./scripts/header-scroll.ts"></script>
   <script src="./scripts/about-dropdown.ts"></script>

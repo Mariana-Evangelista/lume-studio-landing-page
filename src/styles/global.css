@@ -1,5 +1,218 @@
 @import "tailwindcss";
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-surface-warm);
+  }
+
+  :focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.1875rem;
+  }
+
+  section[id],
+  header[id],
+  footer[id] {
+    scroll-margin-top: 6rem;
+  }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.125rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4375rem);
+  }
+}
+
+@layer utilities {
+  .motion-hero-in {
+    animation: hero-in 0.9s var(--ease) both;
+  }
+
+  .motion-hero-in-eyebrow {
+    animation: hero-in 0.9s var(--ease) 0.08s both;
+  }
+
+  .motion-hero-in-heading {
+    animation: hero-in 0.9s var(--ease) 0.28s both;
+  }
+
+  .motion-hero-in-action {
+    animation: hero-in 0.9s var(--ease) 0.44s both;
+  }
+
+  .motion-drop-in {
+    animation: drop-in 0.32s var(--ease) both;
+  }
+
+  .motion-stagger-1 {
+    --reveal-delay: 60ms;
+  }
+
+  .motion-stagger-2 {
+    --reveal-delay: 120ms;
+  }
+
+  .motion-stagger-3 {
+    --reveal-delay: 70ms;
+  }
+
+  html.motion [data-section="pricing"] [data-reveal] [data-plan-amount] {
+    opacity: 0;
+    transform: scale(0.94);
+    transform-origin: 100% 100%;
+  }
+
+  html.motion [data-section="pricing"] [data-reveal].is-revealed [data-plan-amount] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.6s var(--ease-out),
+      transform 0.6s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.motion [data-reveal] {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+
+  html.motion [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.65s var(--ease-out),
+      transform 0.65s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.motion [data-drift] {
+    opacity: 0;
+  }
+
+  html.motion [data-drift].is-drifted {
+    opacity: 1;
+    transition: opacity 0.8s var(--ease-out);
+  }
+
+  html.motion [data-drift] img {
+    transform: translate3d(0, -0.47rem, 0) scale(1.12);
+    will-change: transform;
+  }
+
+  html.motion [data-drift].is-drifted img {
+    transform: translate3d(0, -0.47rem, 0) scale(1.06);
+    transition: transform 1.4s var(--ease-out);
+  }
+}
+
+@media (max-width: 47.9375rem) {
+  html.motion [data-drift] img,
+  html.motion [data-drift].is-drifted img {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
+  html.motion [data-drift] img,
+  html.motion [data-drift].is-drifted img {
+    transform: translate3d(0, -0.47rem, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  [data-reveal],
+  [data-drift] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion [data-section="pricing"] [data-plan-amount] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  html.motion [data-section="about-classes"] [data-drift] img,
+  html.motion [data-section="about-classes"] [data-drift].is-drifted img {
+    transform: scale(1.06);
+    will-change: auto;
+  }
+}
+
+html.motion [data-section="visit-details"] [data-drift] img {
+  transform: scale(1.08);
+  will-change: transform;
+}
+
+html.motion [data-section="visit-details"] [data-drift].is-drifted img {
+  transform: scale(1.04);
+  transition: transform 1.4s var(--ease-out);
+}
+
+@media (max-width: 47.9375rem) {
+  html.motion [data-section="visit-details"] [data-drift] img,
+  html.motion [data-section="visit-details"] [data-drift].is-drifted img {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
+  html.motion [data-section="visit-details"] [data-drift] img,
+  html.motion [data-section="visit-details"] [data-drift].is-drifted img {
+    transform: scale(1.04);
+  }
+}
+
 @font-face {
   font-family: "Cormorant Garamond";
   font-style: normal;
@@ -230,222 +443,4 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --hero-track: -0.035em;
   --hero-scale: 1.04;
-}
-
-@layer base {
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
-    -webkit-text-size-adjust: 100%;
-  }
-
-  body {
-    margin: 0;
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    font-family: var(--font-body);
-    font-size: 0.9375rem;
-    font-weight: 400;
-    line-height: 1.6;
-    letter-spacing: 0;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  ::selection {
-    background-color: var(--color-primary);
-    color: var(--color-surface-warm);
-  }
-
-  :focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: 0.1875rem;
-  }
-
-  section[id],
-  header[id],
-  footer[id] {
-    scroll-margin-top: 6rem;
-  }
-}
-
-@keyframes hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(1.125rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes drop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.4375rem);
-  }
-}
-
-@layer utilities {
-  .motion-hero-in {
-    animation: hero-in 0.9s var(--ease) both;
-  }
-
-  .motion-hero-in-eyebrow {
-    animation: hero-in 0.9s var(--ease) 0.08s both;
-  }
-
-  .motion-hero-in-heading {
-    animation: hero-in 0.9s var(--ease) 0.28s both;
-  }
-
-  .motion-hero-in-action {
-    animation: hero-in 0.9s var(--ease) 0.44s both;
-  }
-
-  .motion-drop-in {
-    animation: drop-in 0.32s var(--ease) both;
-  }
-
-  .motion-stagger-1 {
-    --reveal-delay: 60ms;
-  }
-
-  .motion-stagger-2 {
-    --reveal-delay: 120ms;
-  }
-
-  .motion-stagger-3 {
-    --reveal-delay: 70ms;
-  }
-
-  html.motion [data-section="pricing"] [data-reveal] [data-plan-amount] {
-    opacity: 0;
-    transform: scale(0.94);
-    transform-origin: 100% 100%;
-  }
-
-  html.motion [data-section="pricing"] [data-reveal].is-revealed [data-plan-amount] {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.6s var(--ease-out),
-      transform 0.6s var(--ease-out);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  html.motion [data-reveal] {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
-
-  html.motion [data-reveal].is-revealed {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.65s var(--ease-out),
-      transform 0.65s var(--ease-out);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  html.motion [data-drift] {
-    opacity: 0;
-  }
-
-  html.motion [data-drift].is-drifted {
-    opacity: 1;
-    transition: opacity 0.8s var(--ease-out);
-  }
-
-  html.motion [data-drift] img {
-    transform: translate3d(0, -0.47rem, 0) scale(1.12);
-    will-change: transform;
-  }
-
-  html.motion [data-drift].is-drifted img {
-    transform: translate3d(0, -0.47rem, 0) scale(1.06);
-    transition: transform 1.4s var(--ease-out);
-  }
-}
-
-@media (max-width: 47.9375rem) {
-  html.motion [data-drift] img,
-  html.motion [data-drift].is-drifted img {
-    transform: none;
-    will-change: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
-  html.motion [data-drift] img,
-  html.motion [data-drift].is-drifted img {
-    transform: translate3d(0, -0.47rem, 0) scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  [data-reveal],
-  [data-drift] {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.motion [data-section="pricing"] [data-plan-amount] {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-
-  html.motion [data-section="about-classes"] [data-reveal]:not(.is-revealed),
-  html.motion [data-section="about-classes"] [data-drift]:not(.is-drifted) {
-    opacity: 0 !important;
-  }
-
-  html.motion [data-section="about-classes"] [data-drift] img,
-  html.motion [data-section="about-classes"] [data-drift].is-drifted img {
-    transform: scale(1.06);
-    will-change: auto;
-  }
-}
-
-html.motion [data-section="visit-details"] [data-drift] img {
-  transform: scale(1.08);
-  will-change: transform;
-}
-
-html.motion [data-section="visit-details"] [data-drift].is-drifted img {
-  transform: scale(1.04);
-  transition: transform 1.4s var(--ease-out);
-}
-
-@media (max-width: 47.9375rem) {
-  html.motion [data-section="visit-details"] [data-drift] img,
-  html.motion [data-section="visit-details"] [data-drift].is-drifted img {
-    transform: none;
-    will-change: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
-  html.motion [data-section="visit-details"] [data-drift] img,
-  html.motion [data-section="visit-details"] [data-drift].is-drifted img {
-    transform: scale(1.04);
-  }
 }

@@ -1,14 +1,13 @@
 ---
 import CtaLink from "../../../ui/CtaLink.astro";
-import { EXTERNAL_LINK_HINT, isExternalHref } from "../../../ui/scripts/external-link";
 import type { PricingPlan } from "../scripts/pricing-content";
 
 export interface Props {
   readonly plan: PricingPlan;
+  readonly trialNote?: string;
 }
 
-const { plan } = Astro.props;
-const external = isExternalHref(plan.link.href);
+const { plan, trialNote = "" }: Props = Astro.props;
 
 const rowClasses = [
   "grid items-baseline border-b border-line-dark max-md:block",
@@ -36,24 +35,28 @@ const rowClasses = [
       </p>
     )}
     {plan.featured ? (
+      <>
+        <CtaLink
+          href={plan.link.href}
+          label={plan.link.label}
+          variant="solid"
+          tone="inverse"
+          size="sm"
+          class="mt-4.5 max-md:min-h-11 normal-case!"
+        />
+        {trialNote && (
+          <p class="mt-3 max-w-[26rem] text-[0.8125rem] leading-5 text-[#ded3c4]/70">{trialNote}</p>
+        )}
+      </>
+    ) : (
       <CtaLink
         href={plan.link.href}
         label={plan.link.label}
-        variant="solid"
+        variant="text"
         tone="inverse"
-        size="sm"
-        class="mt-4.5 max-md:min-h-11 normal-case!"
+        arrow={false}
+        class="mt-3.5 text-[0.8125rem] leading-5 font-semibold tracking-[0.02em]"
       />
-    ) : (
-      <a
-        href={plan.link.href}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noopener noreferrer" : undefined}
-        class="mt-3.5 inline-block text-[0.8125rem] leading-5 font-semibold tracking-[0.02em] text-[#ded3c4] underline decoration-1 underline-offset-4 transition-colors duration-300 hover:text-accent-on-deep"
-      >
-        {plan.link.label}
-        {external && <span class="sr-only"> ({EXTERNAL_LINK_HINT})</span>}
-      </a>
     )}
   </div>
 

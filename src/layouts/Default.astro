@@ -11,6 +11,7 @@ export interface Props {
   readonly ogType?: "website" | "article" | "profile";
   readonly jsonLd?: readonly Record<string, unknown>[];
   readonly skipLinkLabel: string;
+  readonly skipLink?: boolean;
 }
 
 const {
@@ -21,6 +22,7 @@ const {
   ogType = "website",
   jsonLd = [],
   skipLinkLabel,
+  skipLink = true,
 }: Props = Astro.props;
 ---
 
@@ -57,12 +59,15 @@ const {
     />
   </head>
   <body id="global" class="flex min-h-screen flex-col overflow-x-hidden font-body antialiased">
-    <a
-      href="#main"
-      class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
-    >
-      {skipLinkLabel}
-    </a>
+    {skipLink && (
+      <a
+        href="#main"
+        class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
+      >
+        {skipLinkLabel}
+      </a>
+    )}
     <slot />
+    <script src="../scripts/cta-attribution.ts"></script>
   </body>
 </html>

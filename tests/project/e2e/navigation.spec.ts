@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { indexPageCopy, shellCopy } from "../../../src/static-data";
-import { headerLabels } from "../../../src/components/sections/header/scripts/header-labels";
 import { openIndexPage } from "./support";
+
+const headerLabels = indexPageCopy.header.labels;
 
 test("skip link points at the main landmark and responds to the keyboard", async ({ page }) => {
   await openIndexPage(page);

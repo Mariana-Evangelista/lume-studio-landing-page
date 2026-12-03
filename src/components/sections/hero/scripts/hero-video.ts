@@ -1,12 +1,21 @@
 const hero = document.querySelector<HTMLElement>("[data-hero]");
 const video = document.querySelector<HTMLVideoElement>("[data-hero-video]");
 const control = document.querySelector<HTMLButtonElement>("[data-hero-video-control]");
+const controlLabel = document.querySelector<HTMLElement>("[data-hero-video-label]");
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const readLabel = (name: "play" | "pause"): string =>
+  control?.dataset[name === "play" ? "labelPlay" : "labelPause"] ?? "";
 
 const setPaused = (paused: boolean): void => {
   if (!hero || !control) return;
   hero.dataset.paused = String(paused);
   control.setAttribute("aria-pressed", String(paused));
+
+  if (!controlLabel) return;
+
+  const nextLabel = readLabel(paused ? "play" : "pause");
+  if (nextLabel.length > 0) controlLabel.textContent = nextLabel;
 };
 
 const revealFilm = (): void => {

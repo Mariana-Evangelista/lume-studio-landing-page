@@ -7,8 +7,12 @@ test("about first visit visual @visual", async ({ page }) => {
   const section = page.locator("#about-first-visit");
   const revealTargets = section.locator("[data-reveal]");
 
-  for (let index = 0; index < (await revealTargets.count()); index += 1) {
-    await revealTargets.nth(index).scrollIntoViewIfNeeded();
+  const count = await revealTargets.count();
+
+  for (let index = 0; index < count; index += 1) {
+    const target = revealTargets.nth(index);
+    await target.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(target).toHaveClass(/is-revealed/);
   }
 
   await expect(revealTargets.first()).toHaveClass(/is-revealed/);

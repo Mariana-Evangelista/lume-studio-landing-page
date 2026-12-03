@@ -37,26 +37,16 @@ function resolveInstructorNames(copy: AboutInstructorsCopy): readonly string[] {
     .filter((value) => value.length > 0 && !reserved.has(value));
 }
 
-function createAltText(name: string, role: string): string {
-  return `Portrait of ${name}, ${role.toLowerCase()}.`;
-}
-
 export function resolveInstructorProfiles(
   copy: AboutInstructorsCopy,
 ): readonly InstructorProfile[] {
   const names = resolveInstructorNames(copy);
 
-  return instructorMedia.map((media, index) => {
-    const name = names[index] ?? "";
-    const role = copy.paragraphs[index * 2] ?? "";
-    const description = copy.paragraphs[index * 2 + 1] ?? "";
-
-    return {
-      ...media,
-      name,
-      role,
-      description,
-      alt: createAltText(name, role),
-    };
-  });
+  return instructorMedia.map((media, index) => ({
+    ...media,
+    name: names[index] ?? "",
+    role: copy.paragraphs[index * 2] ?? "",
+    description: copy.paragraphs[index * 2 + 1] ?? "",
+    alt: copy.mediaAlt[index] ?? "",
+  }));
 }

@@ -20,6 +20,12 @@ export async function scrollSectionIntoView(page: Page, sectionId: string): Prom
   return section;
 }
 
+export async function expectFirstRevealTargetRevealed(section: Locator): Promise<void> {
+  const target = section.locator("[data-reveal]").first();
+  await target.scrollIntoViewIfNeeded();
+  await expect(target).toHaveClass(/is-revealed/);
+}
+
 export async function expectRevealTargetsRevealed(section: Locator): Promise<void> {
   const targets = section.locator("[data-reveal]");
   const count = await targets.count();

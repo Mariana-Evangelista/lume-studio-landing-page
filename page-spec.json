@@ -248,7 +248,7 @@
     {
       "id": "about-dropdown",
       "trigger": "click",
-      "target": "[data-drop-toggle]",
+      "target": "[data-about-toggle]",
       "action": "toggle-about-panel",
       "expectedResult": "The About Us dropdown panel opens and the toggle reports aria-expanded=\"true\".",
       "accessibilityAssertion": "The toggle exposes aria-expanded and aria-controls for its panel."
@@ -256,7 +256,7 @@
     {
       "id": "mobile-menu",
       "trigger": "click",
-      "target": "[data-menu-btn]",
+      "target": "[data-menu-toggle]",
       "action": "toggle-mobile-menu",
       "expectedResult": "The mobile navigation panel opens or closes and the button reports the matching aria-expanded state.",
       "accessibilityAssertion": "The menu button exposes aria-expanded and aria-controls for the mobile panel."
@@ -264,7 +264,7 @@
     {
       "id": "hero-video-playback",
       "trigger": "click",
-      "target": "[data-video-ctrl]",
+      "target": "[data-hero-video-control]",
       "action": "toggle-hero-video-playback",
       "expectedResult": "The background film pauses or resumes and the control label reflects the new playback state.",
       "accessibilityAssertion": "The playback control is a focusable button with an accessible name that reports the current state."
