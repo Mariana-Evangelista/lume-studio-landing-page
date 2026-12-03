@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { indexPageCopy } from "../../../src/static-data";
+import { revealSection } from "../../utils/motion";
 import { waitForVisualStability } from "../../utils/stability";
 
 const faqCopy = indexPageCopy.faq;
@@ -34,14 +35,7 @@ test("faq visual @visual", async ({ page }) => {
   await expect(heading).toBeVisible();
   await expect(section.getByText(faqCopy.faq[0].answer, { exact: true })).toBeVisible();
 
-  const revealTargets = section.locator("[data-reveal]");
-
-  for (let index = 0; index < (await revealTargets.count()); index += 1) {
-    await revealTargets.nth(index).scrollIntoViewIfNeeded();
-  }
-
-  await expect(revealTargets.first()).toHaveClass(/is-revealed/);
-  await expect(revealTargets.last()).toHaveClass(/is-revealed/);
+  await revealSection(page, "faq");
 
   await page.evaluate(() => {
     for (const node of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
