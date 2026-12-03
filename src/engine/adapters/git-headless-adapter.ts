@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { assertNoDependencyLink } from "../worktree/node-modules-link";
 import type {
   WorktreeAdapter,
   WorktreeCreateInput,
@@ -74,22 +75,8 @@ export class GitHeadlessAdapter implements WorktreeAdapter {
   }
 
   async remove(worktreePath: string): Promise<void> {
-    try {
-      await execFileAsync(
-        "git",
-        ["-c", "core.longpaths=true", "worktree", "remove", "--force", worktreePath],
-        { cwd: this.repoRoot, timeout: 15_000, killSignal: "SIGKILL" },
-      );
-    } catch (error) {
-      const message = (error as Error).message;
-      if (
-        message.includes("is not a working tree") ||
-        message.includes("No such file") ||
-        message.includes("does not exist")
-      ) {
-        return;
-      }
-      throw error;
-    }
+    assertNoDependencyLink(worktreePath);
+    rmSync(worktreePath, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    await this.prune();
   }
 }

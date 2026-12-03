@@ -2,6 +2,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { EngineFailureError } from "../src/engine/failures/failure";
 import { runEnginePreflight } from "../src/engine/preflight/run-preflight";
+import { syncRepositoryDependencies } from "../src/engine/worktree/dependency-sync";
 import { cleanupFailedRun } from "./cleanup-failed-run";
 
 async function main() {
@@ -28,6 +29,14 @@ async function main() {
 
   const pageSpec = preflight.pageSpec;
   console.warn(`Base ref: ${preflight.baseRef.ref} (${preflight.baseRef.source})\n`);
+
+  try {
+    await syncRepositoryDependencies({ repoRoot: process.cwd() });
+  } catch (error: unknown) {
+    console.error(`❌ Could not prepare the repository dependencies: ${(error as Error).message}`);
+    process.exitCode = 1;
+    return;
+  }
 
   const { mastra } = await import("../src/mastra");
   const workflow = mastra.getWorkflow("websites-workflow");

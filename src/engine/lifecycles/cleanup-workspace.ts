@@ -3,7 +3,7 @@ import { existsSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { normalizeBranchName, resolveBaseRef, type GitExecutor } from "../git/base-ref";
-import { unlinkDependencyLink } from "../worktree/node-modules-link";
+import { assertNoDependencyLink, unlinkDependencyLink } from "../worktree/node-modules-link";
 
 const execFileAsync = promisify(execFile);
 
@@ -138,12 +138,9 @@ export async function cleanupWorkspace(options: CleanupOptions = {}): Promise<Cl
   for (const entry of workflowWorktrees) {
     const path = entry.path;
     await unlinkDependencyLink(path);
-    try {
-      await git(["worktree", "remove", "--force", path], repoRoot);
-    } catch {
-      rmSync(path, { recursive: true, force: true });
-      await safeGit(git, ["worktree", "prune"], repoRoot);
-    }
+    assertNoDependencyLink(path);
+    rmSync(path, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    await safeGit(git, ["worktree", "prune"], repoRoot);
 
     if (!existsSync(path)) {
       summary.worktrees.push(path);

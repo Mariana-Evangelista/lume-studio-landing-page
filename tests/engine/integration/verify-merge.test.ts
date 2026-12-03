@@ -11,6 +11,7 @@ function makeDeps(overrides: {
   mergeSha?: string | null;
   run?: { runId: string; worktreePath: string; status: string } | null;
   cleanup?: (runId: string) => Promise<void>;
+  syncDependencies?: () => Promise<void>;
 }) {
   const updateStatus = vi.fn();
   const update = vi.fn();
@@ -41,6 +42,7 @@ function makeDeps(overrides: {
       repo: repo as TaskRunRepository,
       getMergeSha,
       cleanup: overrides.cleanup,
+      syncDependencies: overrides.syncDependencies,
     },
     updateStatus,
     update,
@@ -167,6 +169,53 @@ describe("verifyMergeLogic", () => {
     );
     expect(updateStatus).toHaveBeenCalledWith("r1", "failed", {
       lastError: "pr-closed-without-merge",
+    });
+  });
+
+  it("syncs repository dependencies after removing the worktree", async () => {
+    const events: string[] = [];
+    const { deps } = makeDeps({
+      state: "MERGED",
+      mergeSha: "abc123",
+      cleanup: async () => {
+        events.push("cleanup");
+      },
+      syncDependencies: async () => {
+        events.push("sync");
+      },
+    });
+
+    await verifyMergeLogic(input, deps);
+
+    expect(events).toEqual(["cleanup", "sync"]);
+  });
+
+  it("syncs repository dependencies for a completed task without a PR", async () => {
+    const syncDependencies = vi.fn().mockResolvedValue(undefined);
+    const { deps } = makeDeps({ syncDependencies });
+
+    await verifyMergeLogic(
+      { ...input, prNumber: undefined, prUrl: undefined, completedWithoutPr: true },
+      deps,
+    );
+
+    expect(syncDependencies).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a dependency sync failure without losing the merge result", async () => {
+    const { deps, update } = makeDeps({
+      state: "MERGED",
+      mergeSha: "abc123",
+      syncDependencies: async () => {
+        throw new Error("npm ERR! exited with code 1");
+      },
+    });
+
+    const result = await verifyMergeLogic(input, deps);
+
+    expect(result.status).toBe("merged");
+    expect(update).toHaveBeenCalledWith("r1", {
+      lastError: "dependency-sync-failed: npm ERR! exited with code 1",
     });
   });
 });

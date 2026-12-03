@@ -37,6 +37,8 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
 
+- A worktree shares the repository `node_modules` through a link only when both checkouts have identical dependency files and the repository tree is current. Tasks that own `package.json` or `package-lock.json` install a private tree, so never run `npm install` or `npm ci` inside a linked worktree. After every merge, `verify-merge` rebuilds the repository tree with `npm ci` when the lockfile changed, and `check:lockfile` fails a task whose manifest and lockfile diverge.
+
 ## Architecture and code style
 
 - Use Astro (`.astro`) for static content; React (`.tsx`) only for interactive islands.
@@ -224,6 +226,7 @@ npm run check:motion
 npm run check:links
 npm run check:brand-assets
 npm run check:code-quality
+npm run check:lockfile
 npm run check:eject-ready
 npm run format:check
 ```

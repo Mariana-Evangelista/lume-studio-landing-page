@@ -360,7 +360,7 @@ function buildPrompt(input: {
         "The engine derives .workflow/handoff.json from your report; do not write the handoff.",
       ]
     : [
-        "Finish edits and run the fast loop once before the handoff: npm run format, npm run typecheck and npm run check:code-quality. Run npm run build once when the task touched layouts, pages, styles or scripts. The engine runs lint, imports, ai-traces, links, motion, e2e and the visual comparison after the handoff, so do not repeat those commands. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
+        "Finish edits and run the fast loop once before the handoff: npm run format, npm run typecheck and npm run check:code-quality. Run npm run check:lockfile when the task owns package.json or package-lock.json. Run npm run build once when the task touched layouts, pages, styles or scripts. The engine runs lint, lockfile, imports, ai-traces, links, motion, e2e and the visual comparison after the handoff, so do not repeat those commands. Do not infer that shell is unavailable from a denied echo, true or Get-ChildItem probe.",
         'Write .workflow/handoff.json with this exact shape: {"taskId":"<id>","status":"done","filesChanged":["<path>"],"verification":[{"command":"npm run check:code-quality","exitCode":0}],"deviations":[],"missingSpec":[]}. Every verification item must include an integer exitCode; only list commands you actually ran. Then run npm run check:handoff, fix any reported field error, and stop after it passes.',
         "If this task owns tests/project/visual/*.spec.ts, write a thin Playwright spec using waitForVisualStability from tests/utils/stability.ts. Do not add pixelmatch, pngjs, sharp or any screenshot dependency.",
         "If the visual gate fails, inspect test-results/visual/reference-*.png, actual-*.png and diff-*.png for the failing viewport, then fix the layout. Do not raise visualTolerance, create a custom visual spec, or add screenshot dependencies.",
@@ -404,7 +404,7 @@ function buildPrompt(input: {
     `You are ${task.agent}. Implement task ${task.id}: ${task.title}.`,
     "Edit only files.owned. Read-only files are context.",
     packageHint,
-    "The worktree is already bootstrapped. Install existing dependencies with npm ci if a tool is missing; only the Sanity Studio task may add its declared library.",
+    "The engine owns dependency installation. Never run npm install or npm ci inside this worktree; if a tool is missing, report it in the handoff so the engine repairs the tree.",
     ...audit,
     pageResolutionHint,
     prototypeHint,
