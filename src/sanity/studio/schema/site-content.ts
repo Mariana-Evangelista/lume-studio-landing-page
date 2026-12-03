@@ -1,5 +1,6 @@
 import { defineField, defineType } from "sanity";
 import { SANITY_ALLOWLIST } from "../../allowlist";
+import { siteContentValue } from "../seed-value";
 import {
   detailListField,
   faqListField,
@@ -16,6 +17,7 @@ export const siteContent = defineType({
   name: "siteContent",
   title: "Site content",
   type: "document",
+  initialValue: siteContentValue(),
   groups: [
     { name: "header", title: "Header", default: true },
     { name: "hero", title: "Hero" },

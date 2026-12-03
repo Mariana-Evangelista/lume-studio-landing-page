@@ -11,11 +11,10 @@ import Pricing from "../components/sections/pricing/index.astro";
 import Faq from "../components/sections/faq/index.astro";
 import VisitDetails from "../components/sections/visit-details/index.astro";
 import Footer from "../components/sections/footer/index.astro";
-import { shellCopy } from "../static-data";
-import { resolveSiteContent } from "../sanity/resolver";
+import { indexPageCopy, shellCopy } from "../static-data";
 import { site } from "../config/site";
 
-const content = await resolveSiteContent({ preview: false });
+const content = indexPageCopy;
 
 const structuredData = [
   {
