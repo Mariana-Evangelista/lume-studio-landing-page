@@ -282,6 +282,8 @@ Maintenance commands:
 
 - Use Playwright `page.goto` with a `domcontentloaded` wait and `waitForVisualStability` before screenshots.
 
+- Reveal each `[data-reveal]` and `[data-drift]` target with `scrollIntoView({ block: "center" })` and await its `is-revealed`/`is-drifted` class before scrolling to the next target. Never assert a target after scrolling it out of the viewport: `IntersectionObserver` state is coalesced per frame, so a target that entered and left between frames never receives the class.
+
 - Never change the UI to make a snapshot or an assertion pass. Update the baseline only when the UI change is intentional.
 
 ## CRITICAL: Load `mastra` skill first
