@@ -9,6 +9,8 @@ import vercel from "@astrojs/vercel";
 import sanity from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
 
+import { withoutStudioRoute } from "./src/sanity/studio/without-studio-route.ts";
+
 const require = createRequire(import.meta.url);
 
 const hoistedNodeModules = resolve(
@@ -44,14 +46,16 @@ export default defineConfig({
   adapter: vercel(),
 
   integrations: [
-    sanity({
-      projectId: "zpus3dpa",
-      dataset: "production",
-      apiVersion: "2026-01-01",
-      useCdn: false,
-      studioBasePath: "/admin",
-      studioRouterHistory: "hash",
-    }),
+    withoutStudioRoute(
+      sanity({
+        projectId: "zpus3dpa",
+        dataset: "production",
+        apiVersion: "2026-01-01",
+        useCdn: false,
+        studioBasePath: "/admin",
+        studioRouterHistory: "hash",
+      }),
+    ),
     react(),
     windowsModulesJunction(),
   ],

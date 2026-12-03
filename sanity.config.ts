@@ -1,7 +1,13 @@
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 
-import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from "./src/sanity/config";
+import {
+  SANITY_API_VERSION,
+  SANITY_DATASET,
+  SANITY_DOCUMENT_TYPE,
+  SANITY_PROJECT_ID,
+} from "./src/sanity/config";
+import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
 import { schemaTypes } from "./src/sanity/studio/schema";
 
 export default defineConfig({
@@ -10,8 +16,26 @@ export default defineConfig({
   projectId: SANITY_PROJECT_ID,
   dataset: SANITY_DATASET,
   apiVersion: SANITY_API_VERSION,
-  plugins: [structureTool()],
+  plugins: [
+    structureTool({
+      structure: (S) =>
+        S.list()
+          .title("Content")
+          .items([
+            S.listItem()
+              .title("Site content")
+              .id(SANITY_DOCUMENT_TYPE)
+              .child(
+                S.document().schemaType(SANITY_DOCUMENT_TYPE).documentId(SANITY_DOCUMENT_TYPE),
+              ),
+          ]),
+    }),
+  ],
   schema: {
     types: schemaTypes,
+  },
+  document: {
+    actions: (previous, context) =>
+      context.schemaType === SANITY_DOCUMENT_TYPE ? [importSiteCopyAction, ...previous] : previous,
   },
 });

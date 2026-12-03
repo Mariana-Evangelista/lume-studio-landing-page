@@ -1,12 +1,14 @@
 # Sanity integration and draft preview
 
-Sanity is an optional, server-side overlay for allowlisted copy and supporting images. Draft preview is `on-demand` whenever the integration is enabled. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
+Sanity is an optional preview-only layer for allowlisted copy. The public build always renders `src/static-data`; only `/preview` reads Sanity. Draft preview is `on-demand` whenever the integration is enabled. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
 
 This document is the contract for the generated project and for the `sanity-integrator` agent. The README is the onboarding guide.
 
 ## What preview does
 
-Preview lets an editor open the private Studio at `/admin`, click **Preview**, and see unpublished copy rendered with the real components and CSS. Public pages stay prerendered and unchanged. Preview never changes structure, routes, SEO, layout or links.
+Preview lets an editor open the private Studio at `/admin`, edit the copy against the current site baseline, click **Preview**, and see the unpublished result rendered with the real components and CSS. Public pages stay prerendered, static and unchanged: the public build never calls Sanity. Preview never changes structure, routes, SEO, layout or links.
+
+Publishing in the Studio does not update the public site. Once a change is approved in preview, the copy is updated in `prototype/copy.json` / `src/static-data` and a new build ships it — that keeps the public site fast and fully static for SEO.
 
 Out of scope: content migration, layout changes and public SEO changes.
 
@@ -57,8 +59,8 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 | `SANITY_PROJECT_ID`     | Server-side project ID; falls back to `integrations.sanity.projectId`.                                          |
 | `SANITY_DATASET`        | Server-side dataset; falls back to `integrations.sanity.dataset`.                                               |
 | `SANITY_API_VERSION`    | API version; defaults to `2026-01-01`.                                                                          |
-| `SANITY_READ_TOKEN`     | Server-only read credential. Never expose it to the browser.                                                    |
-| `SANITY_WRITE_TOKEN`    | Tooling and editorial credential. Never commit or bundle it.                                                    |
+| `SANITY_READ_TOKEN`     | Server-only read credential for the preview route. Never expose it to the browser.                              |
+| `SANITY_WRITE_TOKEN`    | Tooling and editorial credential for seeding the Studio baseline. Never commit or bundle it.                    |
 | `SANITY_PREVIEW_SECRET` | Single-owner fallback only. Prefer the short-lived secret minted by the Studio. Never prefix it with `PUBLIC_`. |
 | `SANITY_STUDIO_URL`     | Optional absolute Studio URL for a separately hosted Studio.                                                    |
 | `SANITY_PREVIEW=1`      | Only for `preview:build`; never for the production build.                                                       |
@@ -69,6 +71,8 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 
 - `/admin` is mandatory whenever `integrations.sanity` exists, regardless of the preview mode.
 - It is a prerendered route that mounts the embedded Studio from `@sanity/astro` (hash history) with `studioBasePath: "/admin"` as a client-only React island.
+- The project owns the route: `@sanity/astro` injects its own Studio route when `studioBasePath` is set, so the generated project suppresses that injection and keeps a single static `/admin` route.
+- The Studio document starts from the current site copy: the schema defines an `initialValue` built from `src/static-data`, the config uses a singleton document, and a document action re-applies the current copy. Editors therefore see today's site and can tell what a change affects.
 - It renders `<meta name="robots" content="noindex, nofollow">`, no canonical, no hreflang, no site layout and no analytics.
 - The default editorial surface is the embedded Studio. `studioUrl` is only for a separately hosted deployment.
 - `/admin` and `/preview` are excluded from `sitemap.xml` and are never linked from production pages.
@@ -86,37 +90,41 @@ Editor authenticated in /admin
        valid   -> httpOnly; Secure; SameSite=Lax; Path=/preview -> 302 /preview<path>
        invalid -> generic 404
   -> /preview<path> renders drafts with the same components and CSS
-  -> Approve -> Publish -> production build -> public site
+  -> Approve -> update prototype/copy.json -> materialize -> new build -> public site
 ```
 
 The secret is consumed once and exchanged for a cookie. Internal navigation in preview never carries the secret in the URL. The preview page sets `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`, shows an unpublished-content banner and prefixes internal links so navigation stays under `/preview`.
 
 ## Copy seam
 
-Pages read visible copy through one resolver:
+Public pages read visible copy directly from `src/static-data`; they never import `src/sanity` and never fetch Sanity during the build.
+
+The preview route reads drafts through one preview-only resolver:
 
 ```ts
-const siteContent = await resolveSiteContent({ preview: false });
+const siteContent = await resolvePreviewSiteContent();
 ```
 
-- `preview: false` resolves published content.
-- `preview: true` uses the `previewDrafts` perspective.
-- `src/static-data` remains the fallback and the only copy source when Sanity is absent or a value is invalid.
+- `src/static-data` is the only copy source for public pages and ships with the build, which keeps the site fast and fully static for SEO.
+- `resolvePreviewSiteContent()` uses the `previewDrafts` perspective and is only reachable from the preview route.
 - The resolver validates every Sanity value against `SANITY_ALLOWLIST` and keeps the static value when a field is missing, empty or invalid.
-- A failed request or a missing document logs a server-side warning and falls back to static copy. It never blocks the page.
+- A failed preview request logs a server-side warning and falls back to static copy. A missing document outside preview stays silent, because the static fallback is the expected state.
 
 ## Invariants
 
 1. `astro.config.mjs` keeps `output: "static"`. There is no project-wide SSR.
 2. `integrations.sanity` is the only trigger. Without it: no `@sanity/client`, no `src/sanity`, no Sanity config or environment variable, no preview or admin route, no adapter.
 3. With `integrations.sanity`, `/admin` is required and preview is `on-demand`; only `build` is a host-driven exception.
-4. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
-5. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
-6. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"on-demand"` whenever Sanity is enabled.
-7. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
-8. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
-9. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
-10. No preview artifacts exist without `integrations.sanity`.
+4. The public build never calls Sanity and needs no read token. `src/static-data` is the only copy source for public pages.
+5. Exactly one static `/admin` route exists: the project owns it and suppresses the route injected by `@sanity/astro`.
+6. Publishing in the Studio never changes the public site; only a code copy update plus a new build does.
+7. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
+8. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
+9. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"on-demand"` whenever Sanity is enabled.
+10. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
+11. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
+12. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
+13. No preview artifacts exist without `integrations.sanity`.
 
 ## Static-only preview
 

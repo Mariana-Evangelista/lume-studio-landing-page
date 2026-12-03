@@ -89,3 +89,113 @@ describe("checkIntegrations without Sanity", () => {
     }
   });
 });
+
+async function sanityProject(config: string): Promise<string> {
+  const root = await temporaryRoot();
+  await writeFile(join(root, "sanity.config.ts"), "export default {};\n");
+  await mkdir(join(root, "src", "pages", "admin"), { recursive: true });
+  await writeFile(
+    join(root, "src", "pages", "admin", "index.astro"),
+    '---\nimport { StudioComponent } from "@sanity/astro/studio/studio-component";\n---\n<meta name="robots" content="noindex, nofollow" />\n<StudioComponent client:load />\n',
+  );
+  await mkdir(join(root, "public"), { recursive: true });
+  await writeFile(
+    join(root, "public", "_headers"),
+    "/admin\n  Cache-Control: no-store\n  X-Robots-Tag: noindex\n",
+  );
+  await writeFile(join(root, "astro.config.mjs"), config);
+  return root;
+}
+
+const SANITY_SPEC = {
+  integrations: { sanity: { preview: { mode: "off" } } },
+} as const;
+
+const SANITY_PACKAGES = { dependencies: { "@sanity/client": "8.0.0", "@sanity/astro": "4.0.0" } };
+
+function errorCodes(result: Awaited<ReturnType<typeof checkIntegrations>>): string[] {
+  return result.success ? [] : result.errors.map((error) => error.code);
+}
+
+describe("checkIntegrations admin route ownership", () => {
+  it("rejects a project page that competes with the injected Studio route", async () => {
+    const root = await sanityProject(
+      'import sanity from "@sanity/astro";\nexport default { integrations: [sanity({ studioBasePath: "/admin" })] };\n',
+    );
+    try {
+      const result = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).toContain("admin_route_duplicate");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a project that suppresses the injected Studio route", async () => {
+    const root = await sanityProject(
+      'import sanity from "@sanity/astro";\nexport default { integrations: [withoutStudioRoute(sanity({ studioBasePath: "/admin" }))] };\n',
+    );
+    try {
+      const result = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).not.toContain("admin_route_duplicate");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("checkIntegrations public copy", () => {
+  it("rejects a public page that reads Sanity", async () => {
+    const root = await sanityProject("export default {};\n");
+    try {
+      await writeFile(
+        join(root, "src", "pages", "index.astro"),
+        '---\nimport { resolvePreviewSiteContent } from "../sanity/resolver";\n---\n',
+      );
+
+      const result = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).toContain("public_page_reads_sanity");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a preview route that reads Sanity", async () => {
+    const root = await sanityProject("export default {};\n");
+    try {
+      await mkdir(join(root, "src", "pages", "preview"), { recursive: true });
+      await writeFile(
+        join(root, "src", "pages", "preview", "[...path].astro"),
+        '---\nimport { resolvePreviewSiteContent } from "../../sanity/resolver";\n---\n',
+      );
+
+      const result = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).not.toContain("public_page_reads_sanity");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});

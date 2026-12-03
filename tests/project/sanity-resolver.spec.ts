@@ -1,44 +1,30 @@
 import { expect, test } from "@playwright/test";
 import { SANITY_ALLOWLIST } from "../../src/sanity/allowlist";
 import { applySanityOverrides } from "../../src/sanity/overrides";
-import { resolveSiteContent } from "../../src/sanity/resolver";
+import { resolvePreviewSiteContent } from "../../src/sanity/resolver";
 import { indexPageCopy } from "../../src/static-data";
 
-test.describe("sanity resolver", () => {
+test.describe("sanity preview resolver", () => {
   test("keeps static copy when the document is missing", async () => {
-    const content = await resolveSiteContent({ preview: false }, async () => null);
+    const content = await resolvePreviewSiteContent(async () => null);
 
     expect(content).toEqual(indexPageCopy);
   });
 
   test("keeps static copy when the request fails", async () => {
-    const content = await resolveSiteContent({ preview: false }, async () => {
+    const content = await resolvePreviewSiteContent(async () => {
       throw new Error("fixture failure");
     });
 
     expect(content).toEqual(indexPageCopy);
   });
 
-  test("resolves published content when preview is disabled", async () => {
-    const seen: boolean[] = [];
-    const content = await resolveSiteContent({ preview: false }, async (preview) => {
-      seen.push(preview);
-      return {};
-    });
-
-    expect(seen).toEqual([false]);
-    expect(content).toEqual(indexPageCopy);
-  });
-
-  test("resolves drafts when preview is enabled", async () => {
-    const seen: boolean[] = [];
+  test("resolves drafts through the preview loader", async () => {
     const draftHeadline = "Fixture draft headline";
-    const content = await resolveSiteContent({ preview: true }, async (preview) => {
-      seen.push(preview);
-      return preview ? { hero: { headline: draftHeadline } } : {};
-    });
+    const content = await resolvePreviewSiteContent(async () => ({
+      hero: { headline: draftHeadline },
+    }));
 
-    expect(seen).toEqual([true]);
     expect(content.hero.headline).toBe(draftHeadline);
   });
 

@@ -96,7 +96,7 @@ Only add behaviors evidenced by the prototype or stated in `rules.md`. The comma
 - `libraries.allowed` lists the packages the product may import.
 - `forbidden` lists denied packages and must not overlap `allowed`.
 - Sanity is opt-in. Include `integrations.sanity` only when `rules.md` declares it, and then add `@sanity/client` to `libraries.allowed`.
-- Sanity overrides allowlisted copy and images only; it never controls structure, routes, SEO, layout or links.
+- Sanity is preview-only: public pages render `src/static-data`, `/preview` renders drafts, and it never controls structure, routes, SEO, layout or links.
 - Read credentials from environment variables; never inline tokens.
 
 ## SEO and 404

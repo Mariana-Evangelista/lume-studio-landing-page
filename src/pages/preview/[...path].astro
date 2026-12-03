@@ -19,7 +19,7 @@ import PreviewBanner from "../../sanity/preview/PreviewBanner.astro";
 import { falsePrerender } from "../../sanity/preview/prerender-flag";
 import { getPreviewSecret } from "../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../sanity/preview/session";
-import { resolveSiteContent } from "../../sanity/resolver";
+import { resolvePreviewSiteContent } from "../../sanity/resolver";
 
 export const prerender = falsePrerender;
 
@@ -41,7 +41,7 @@ if (!isAuthorized) {
 Astro.response.headers.set("Cache-Control", "no-store, private");
 Astro.response.headers.set("X-Robots-Tag", "noindex");
 
-const content = prefixPreviewLinks(await resolveSiteContent({ preview: true }));
+const content = prefixPreviewLinks(await resolvePreviewSiteContent());
 ---
 
 <Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent} skipLink={false}>
