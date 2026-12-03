@@ -425,13 +425,20 @@
       "preview": {
         "mode": "on-demand",
         "route": "/preview"
+      },
+      "publicContent": "published",
+      "datasets": {
+        "development": "development",
+        "production": "production"
       }
     }
   },
   "deployment": {
     "mode": "static",
     "adapter": "vercel",
-    "prerender": []
+    "prerender": [],
+    "pipeline": "github-actions",
+    "productionBranch": "test-workflow/v2"
   },
   "acceptance": {
     "routes": [

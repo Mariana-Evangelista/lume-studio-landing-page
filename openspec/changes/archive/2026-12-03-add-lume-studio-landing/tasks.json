@@ -919,7 +919,7 @@
       "status": "done"
     },
     {
-      "id": "15-sanity-overrides",
+      "id": "15-sanity-preview",
       "title": "[index] Sanity overrides",
       "description": "Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -1043,7 +1043,7 @@
         "01-foundation",
         "13-seo-assets-404",
         "14-sanity-foundation",
-        "15-sanity-overrides"
+        "15-sanity-preview"
       ],
       "status": "done"
     },
@@ -1109,7 +1109,7 @@
         "11-visit-details",
         "12-footer",
         "13-seo-assets-404",
-        "15-sanity-overrides",
+        "15-sanity-preview",
         "16-sanity-admin-studio"
       ],
       "status": "done"
@@ -1462,6 +1462,122 @@
       ],
       "allowEmpty": true,
       "status": "done"
+    },
+    {
+      "id": "23-production-pipeline",
+      "title": "[index] Production pipeline",
+      "description": "Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for Lume Studio - Pilates.",
+      "agent": "sanity-integrator",
+      "pageId": "index",
+      "sectionId": "global",
+      "files": {
+        "owned": [
+          ".github/workflows/**",
+          "vercel.json",
+          "src/deploy/**",
+          "docs/production.md",
+          "src/pages/api/**",
+          "src/pages/index.astro",
+          "src/sanity/*.ts",
+          "src/sanity/preview/**",
+          "README.md"
+        ],
+        "readOnly": [
+          "page-spec.json",
+          "docs/sanity-preview.md",
+          "src/config/site.ts",
+          "src/static-data/pages.ts",
+          "public/fonts/**",
+          ".workflow/design-manifests/**",
+          ".workflow/prototype-screenshots/**"
+        ]
+      },
+      "acceptance": [
+        "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
+        "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
+        "deploy.yml installs, runs every gate, pulls the host environment, builds, deploys the prebuilt output and always reports the result.",
+        "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
+        "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
+        "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
+        "In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.",
+        "The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.",
+        "Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.",
+        "The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.",
+        "No secret is committed; secrets are documented by name only.",
+        "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
+        "npm run check:environment and npm run check:pipeline pass."
+      ],
+      "behaviors": [],
+      "skills": [
+        "astro-production",
+        "frontend-design"
+      ],
+      "quality": [
+        "No comments in product code.",
+        "Use English semantic identifiers.",
+        "Do not use px; use canonical Tailwind utilities or relative units.",
+        "Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.",
+        "Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.",
+        "Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.",
+        "Hydrate React islands only for interaction."
+      ],
+      "dependsOn": [
+        "01-foundation",
+        "15-sanity-preview"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "24-editorial-status",
+      "title": "[index] Editorial deploy status",
+      "description": "Add the deployment status document, the Studio banner and the preview-and-publish action for Lume Studio - Pilates.",
+      "agent": "sanity-integrator",
+      "pageId": "index",
+      "sectionId": "global",
+      "files": {
+        "owned": [
+          "src/sanity/studio/**",
+          "sanity.config.ts",
+          "tests/project/e2e/admin.spec.ts"
+        ],
+        "readOnly": [
+          "page-spec.json",
+          "docs/sanity-preview.md",
+          "docs/production.md",
+          "src/config/site.ts",
+          "src/static-data/pages.ts",
+          "public/fonts/**",
+          ".workflow/design-manifests/**",
+          ".workflow/prototype-screenshots/**"
+        ]
+      },
+      "acceptance": [
+        "deploymentStatus is a document with environment, status, documentRev, requestedAt, finishedAt, deployUrl, runUrl and failureReason.",
+        "The siteContent document shows a status banner with the current state and the last run.",
+        "The Studio menu shows a 'Site status' item with the latest runs.",
+        "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
+        "After publishing, the action polls the status document and reports progress, success or failure.",
+        "In development, publishing reports a local status without a pipeline; production builds disable that path.",
+        "npm run typecheck and tests/project/e2e/admin.spec.ts pass."
+      ],
+      "behaviors": [],
+      "skills": [
+        "astro-production",
+        "building-components"
+      ],
+      "quality": [
+        "No comments in product code.",
+        "Use English semantic identifiers.",
+        "Do not use px; use canonical Tailwind utilities or relative units.",
+        "Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.",
+        "Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.",
+        "Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.",
+        "Hydrate React islands only for interaction."
+      ],
+      "dependsOn": [
+        "23-production-pipeline"
+      ],
+      "status": "pending"
     }
   ]
 }
