@@ -449,8 +449,8 @@ function assertCoverage(
         issues.push(`Task "${adminTask.task.id}" must require noindex on /admin.`);
       }
     }
-    if (!text.includes("resolveSiteContent")) {
-      issues.push("Sanity is enabled but no task wires pages through resolveSiteContent.");
+    if (!text.includes("resolvePreviewSiteContent")) {
+      issues.push("Sanity is enabled but no task wires the preview route through the preview-only resolver.");
     }
   }
 
@@ -633,9 +633,8 @@ export function buildTaskPlan(
     },
   });
 
-  const pageEntries = pages.map((page) => pagePath(page.pageId, page.path));
   let sanityFoundationId: string | undefined;
-  let sanityOverridesId: string | undefined;
+  let sanityPreviewId: string | undefined;
   let sanityAdminId: string | undefined;
   if (spec.integrations.sanity) {
     const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "on-demand") !== "off";
@@ -678,46 +677,45 @@ export function buildTaskPlan(
       },
     });
 
-    sanityOverridesId = taskId(index, "sanity-overrides");
+    sanityPreviewId = taskId(index, "sanity-preview");
     index += 1;
     entries.push({
       pageId: mainPageId,
       sectionId: "global",
       task: {
-        id: sanityOverridesId,
-        title: `[${mainPageId}] Sanity overrides`,
-        description: `Wire the server-side Sanity resolver and allowlist into every page for ${spec.project.name}.`,
+        id: sanityPreviewId,
+        title: `[${mainPageId}] Sanity preview`,
+        description: `Wire the preview-only Sanity resolver and allowlist for ${spec.project.name}; public pages stay on src/static-data.`,
         agent: "sanity-integrator",
         pageId: mainPageId,
         sectionId: "global",
         files: {
           owned: [
-            "src/sanity/**",
+            "src/sanity/*.ts",
+            "src/sanity/preview/**",
             "src/pages/preview/**",
-            ...pageEntries,
-            "package.json",
             "tests/project/sanity-resolver.spec.ts",
             ...(previewEnabled ? ["tests/project/sanity-preview.spec.ts"] : []),
           ],
           readOnly: [
             "page-spec.json",
             "docs/sanity-preview.md",
-            "src/static-data/site-content.ts",
-            "src/static-data/types.ts",
+            "src/static-data/**",
             "src/layouts/**",
+            "src/pages/**",
             ...GENERATED_READ_ONLY,
           ],
         },
         acceptance: [
-          "Every public page resolves copy through resolveSiteContent({ preview: false }) before rendering sections.",
-          "Sanity values are server-only and validated against the allowlist.",
-          "Missing or invalid values fall back to static-data copy.",
+          "Public pages render copy from src/static-data only; they never import src/sanity and the build never calls Sanity.",
+          "The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic.",
+          "Sanity values are server-only and validated against the allowlist; missing or invalid values fall back to static-data copy.",
+          "A missing document outside preview stays silent; a failed preview request logs a server-side warning.",
           "Section components receive content through typed props and never query Sanity directly.",
-          "No Sanity token or secret reaches client JavaScript.",
-          "package.json includes @sanity/client and @sanity/astro without changing public output.",
+          "No Sanity token or secret reaches client JavaScript, and the public build needs no read token.",
           ...(previewEnabled
             ? [
-                "The preview route resolves through resolveSiteContent({ preview: true }) and stays noindex and no-store.",
+                "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
                 "tests/project/sanity-preview.spec.ts covers the enable route, the cookie and secret validation with fixture values.",
               ]
             : []),
@@ -768,6 +766,8 @@ export function buildTaskPlan(
           "Sanity is enabled, so /admin is mandatory regardless of preview.mode.",
           "astro.config.mjs registers @sanity/astro with studioRouterHistory hash and studioBasePath /admin.",
           "The embedded Studio uses @sanity/astro in hash mode with studioBasePath /admin.",
+          "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
+          "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
           "/admin is absent from sitemap.xml and is never linked from a public page.",
           "public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.",
@@ -777,7 +777,7 @@ export function buildTaskPlan(
         behaviors: [],
         skills: ["astro-production", "building-components", "frontend-design", "seo-audit"],
         quality: quality(),
-        dependsOn: [foundationId, seoId, sanityFoundationId, sanityOverridesId],
+        dependsOn: [foundationId, seoId, sanityFoundationId, sanityPreviewId],
         status: "pending",
       },
     });
@@ -821,7 +821,7 @@ export function buildTaskPlan(
         foundationId,
         ...sectionTaskIds,
         seoId,
-        ...(sanityOverridesId ? [sanityOverridesId] : []),
+        ...(sanityPreviewId ? [sanityPreviewId] : []),
         ...(sanityAdminId ? [sanityAdminId] : []),
       ],
       status: "pending",
