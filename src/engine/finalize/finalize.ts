@@ -22,6 +22,7 @@ export const FINALIZE_STEPS: readonly FinalizeCommand[] = [
   { script: "check:motion", label: "Prototype motion parity gate" },
   { script: "check:links", label: "External link behavior gate" },
   { script: "check:code-quality", label: "Clean Astro output gate" },
+  { script: "check:lockfile", label: "Manifest and lockfile consistency gate" },
   { script: "format:check", label: "Prettier formatting gate" },
   { script: "check:eject-ready", label: "Eject readiness gate" },
 ];

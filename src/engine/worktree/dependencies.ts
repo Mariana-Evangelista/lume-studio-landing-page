@@ -1,9 +1,13 @@
 import { exec } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { EngineFailureError } from "../failures/failure";
-import { linkRepositoryModules, missingDependencies } from "./node-modules-link";
+import { declaredDependencies, missingDependencies } from "./dependency-state";
+import {
+  linkRepositoryModules,
+  type DependencyLinkResult,
+} from "./node-modules-link";
 
 const execAsync = promisify(exec);
 
@@ -23,39 +27,22 @@ export type DependencyExecutor = (
   options: { cwd: string; timeout: number },
 ) => Promise<void>;
 
-const executeCommand: DependencyExecutor = async (command, args, options) => {
+export const executeDependencyCommand: DependencyExecutor = async (command, args, options) => {
   await execAsync([command, ...args].join(" "), options);
 };
 
-export function resolveDependencyCommand(worktreePath: string): DependencyCommand {
+export function resolveDependencyCommand(root: string): DependencyCommand {
   const sharedArgs = ["--no-audit", "--no-fund", "--include=dev", "--prefer-offline"];
-  const command = existsSync(join(worktreePath, "package-lock.json")) ? "ci" : "install";
+  const command = existsSync(join(root, "package-lock.json")) ? "ci" : "install";
   return { command: "npm", args: [command, ...sharedArgs] };
 }
 
-function readDeclaredDependencies(packageJsonPath: string): string[] {
-  try {
-    const manifest = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-    };
-    return [
-      ...new Set([
-        ...Object.keys(manifest.dependencies ?? {}),
-        ...Object.keys(manifest.devDependencies ?? {}),
-      ]),
-    ].sort();
-  } catch {
-    return [];
-  }
-}
-
-export function verifyWorktreeDependencies(worktreePath: string): void {
-  const modulesRoot = join(worktreePath, "node_modules");
+export function verifyDependencies(root: string): void {
+  const modulesRoot = join(root, "node_modules");
   const missing = REQUIRED_PACKAGES.filter((name) => !existsSync(join(modulesRoot, name)));
   const declaredMissing = missingDependencies(
     modulesRoot,
-    readDeclaredDependencies(join(worktreePath, "package.json")),
+    declaredDependencies(join(root, "package.json")),
   );
   const allMissing = [...new Set([...missing, ...declaredMissing])];
 
@@ -63,27 +50,30 @@ export function verifyWorktreeDependencies(worktreePath: string): void {
     throw new EngineFailureError({
       gate: "dependencies",
       command: "npm ci",
-      summary: `Worktree dependencies are incomplete. Missing packages: ${allMissing.join(", ")}.`,
+      summary: `Dependencies are incomplete. Missing packages: ${allMissing.join(", ")}.`,
     });
   }
 }
 
+function warnSkippedLink(link: DependencyLinkResult): void {
+  if (link.linked || link.reason === "worktree-has-modules") return;
+  console.warn(
+    `⚠️  [dependencies] Reusing node_modules skipped (${link.reason}${link.detail ? `: ${link.detail}` : ""}).`,
+  );
+}
+
 export async function bootstrapWorktreeDependencies(
   worktreePath: string,
-  executor: DependencyExecutor = executeCommand,
+  executor: DependencyExecutor = executeDependencyCommand,
   options: { repoRoot?: string; preferLink?: boolean; skipLink?: boolean } = {},
 ): Promise<DependencyCommand> {
   if (options.preferLink !== false && options.skipLink !== true) {
     const link = await linkRepositoryModules(worktreePath, options.repoRoot ?? process.cwd());
     if (link.linked) {
-      verifyWorktreeDependencies(worktreePath);
+      verifyDependencies(worktreePath);
       return { command: "link", args: [link.target], linked: true };
     }
-    if (link.reason !== "worktree-has-modules") {
-      console.warn(
-        `⚠️  [dependencies] Reusing node_modules skipped (${link.reason}${link.detail ? `: ${link.detail}` : ""}).`,
-      );
-    }
+    warnSkippedLink(link);
   } else if (options.skipLink === true) {
     console.warn(
       "📦 [dependencies] This task may install packages; installing a private node_modules to keep the repository tree untouched.",
@@ -108,6 +98,6 @@ export async function bootstrapWorktreeDependencies(
     });
   }
 
-  verifyWorktreeDependencies(worktreePath);
+  verifyDependencies(worktreePath);
   return command;
 }

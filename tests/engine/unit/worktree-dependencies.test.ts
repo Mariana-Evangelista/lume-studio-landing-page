@@ -6,7 +6,7 @@ import { EngineFailureError } from "../../../src/engine/failures/failure";
 import {
   bootstrapWorktreeDependencies,
   resolveDependencyCommand,
-  verifyWorktreeDependencies,
+  verifyDependencies,
 } from "../../../src/engine/worktree/dependencies";
 
 const REQUIRED_PACKAGES = ["astro", "eslint", "playwright", "prettier", "typescript"];
@@ -94,7 +94,7 @@ describe("worktree dependency bootstrap", () => {
   it("reports an engine failure when required packages are missing", () => {
     const worktree = "C:/definitely-missing-worktree";
 
-    expect(() => verifyWorktreeDependencies(worktree)).toThrow(EngineFailureError);
+    expect(() => verifyDependencies(worktree)).toThrow(EngineFailureError);
   });
 
   it("reports an engine failure when a declared dependency is missing", async () => {
@@ -107,6 +107,6 @@ describe("worktree dependency bootstrap", () => {
     );
     await installRequiredPackages(worktree);
 
-    expect(() => verifyWorktreeDependencies(worktree)).toThrowError(/@sanity\/client/);
+    expect(() => verifyDependencies(worktree)).toThrowError(/@sanity\/client/);
   });
 });

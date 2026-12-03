@@ -15,12 +15,30 @@ import { buildBranchName } from "../../../engine/git/branch-naming";
 import { getTaskRunRepository } from "../../../engine/registry";
 import type { GateError } from "../../../engine/schemas";
 import { bootstrapWorktreeDependencies } from "../../../engine/worktree/dependencies";
+import { syncRepositoryDependencies } from "../../../engine/worktree/dependency-sync";
 import { copyLatestAuditReports } from "../../../engine/worktree/audit-reports";
 import { pageSectionIds, syncPrototypeAssets } from "../../../../scripts/design/sync-assets";
-import { writeGateError } from "../tasks";
+import { readTasksFile, writeGateError } from "../tasks";
 import { toGateError } from "./gate-utils";
+import { taskOwnsDependencyFiles } from "./task-dependency-ownership";
 
 const execFileAsync = promisify(execFile);
+
+async function resolveTaskDependencyOwnership(
+  repoRoot: string,
+  changeId: string,
+  taskId: string,
+): Promise<boolean> {
+  try {
+    const tasks = await readTasksFile(join(repoRoot, "openspec", "changes", changeId));
+    return taskOwnsDependencyFiles(tasks, taskId);
+  } catch (error: unknown) {
+    console.warn(
+      `⚠️ [create-worktree] Could not read the task plan for dependency ownership: ${(error as Error).message}`,
+    );
+    return false;
+  }
+}
 
 export const createWorktreeStep = createStep({
   id: "create-worktree",
@@ -161,12 +179,18 @@ export const createWorktreeStep = createStep({
 
     console.warn(`📦 [create-worktree] Preparing worktree dependencies...`);
     try {
+      const taskOwnsDependencies = await resolveTaskDependencyOwnership(
+        repoRoot,
+        inputData.changeId,
+        inputData.taskId,
+      );
+      await syncRepositoryDependencies({ repoRoot });
       const dependencyCommand = await bootstrapWorktreeDependencies(
         worktree.worktreePath,
         undefined,
         {
           repoRoot,
-          skipLink: inputData.taskId.includes("sanity"),
+          skipLink: taskOwnsDependencies,
         },
       );
       console.warn(

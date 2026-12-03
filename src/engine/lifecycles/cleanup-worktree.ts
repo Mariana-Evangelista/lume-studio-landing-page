@@ -3,7 +3,12 @@ import { cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { WorktreeAdapter } from "../adapters/worktree-adapter";
 import type { TaskRunRepository } from "../persistence/task-run-repository";
-import { isDependencyLink, unlinkDependencyLink } from "../worktree/node-modules-link";
+import { dependencyTreeSignature } from "../worktree/dependency-state";
+import {
+  assertNoDependencyLink,
+  isDependencyLink,
+  unlinkDependencyLink,
+} from "../worktree/node-modules-link";
 
 export type CleanupOptions = {
   preserveLogs?: boolean;
@@ -78,6 +83,7 @@ async function quarantineNodeModules(worktreePath: string, runId: string): Promi
 
   if (isDependencyLink(modulesPath)) {
     await unlinkDependencyLink(worktreePath);
+    assertNoDependencyLink(worktreePath);
     return;
   }
 
@@ -198,6 +204,9 @@ export async function cleanupWorktree(
   }
 
   await quarantineNodeModules(run.worktreePath, runId);
+  assertNoDependencyLink(run.worktreePath);
+
+  const repositorySignature = dependencyTreeSignature(process.cwd());
 
   let adapterError: unknown;
   try {
@@ -213,6 +222,12 @@ export async function cleanupWorktree(
     } catch (error: unknown) {
       fallbackError = error;
     }
+  }
+
+  if (dependencyTreeSignature(process.cwd()) !== repositorySignature) {
+    throw new Error(
+      `Removing worktree "${run.worktreePath}" changed the repository node_modules. Run npm ci in the repository root before continuing.`,
+    );
   }
 
   if (existsSync(run.worktreePath)) {

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { z } from "zod";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { getMergeCommitSha } from "../../../engine/git/get-merge-commit-sha";
+import { syncRepositoryDependencies } from "../../../engine/worktree/dependency-sync";
 import { cleanupRunWorktree } from "./cleanup-run";
 import type { PullRequestAdapter } from "../../../engine/adapters/pr-adapter";
 import type { TaskRunRepository } from "../../../engine/persistence/task-run-repository";
@@ -22,7 +23,27 @@ type VerifyMergeDeps = {
   getMergeSha: (prNumber: number, cwd: string) => Promise<string | null>;
   /** Removes the task worktree after a merge. Optional so it can be mocked. */
   cleanup?: (runId: string) => Promise<void>;
+  /** Rebuilds the repository node_modules when the merged lockfile changed. */
+  syncDependencies?: () => Promise<void>;
 };
+
+async function syncRepositoryAfterRemoval(
+  deps: VerifyMergeDeps,
+  runId: string,
+): Promise<void> {
+  if (!deps.syncDependencies) return;
+
+  try {
+    await deps.syncDependencies();
+  } catch (error: unknown) {
+    console.warn(
+      `⚠️ [verify-merge] Could not sync the repository dependencies: ${(error as Error).message}`,
+    );
+    deps.repo.update(runId, {
+      lastError: `dependency-sync-failed: ${(error as Error).message}`,
+    });
+  }
+}
 
 export type VerifyMergeResult =
   | { runId: string; status: "merged"; commitSha: string; changeId: string; taskId: string }
@@ -57,6 +78,8 @@ export async function verifyMergeLogic(
         });
       }
     }
+
+    await syncRepositoryAfterRemoval(deps, input.runId);
 
     return {
       runId: input.runId,
@@ -133,6 +156,8 @@ export async function verifyMergeLogic(
     }
   }
 
+  await syncRepositoryAfterRemoval(deps, input.runId);
+
   return {
     runId: input.runId,
     status: "merged",
@@ -174,6 +199,9 @@ export const verifyMergeStep = createStep({
       repo,
       getMergeSha: getMergeCommitSha,
       cleanup: cleanupRunWorktree,
+      syncDependencies: async () => {
+        await syncRepositoryDependencies({ repoRoot: process.cwd() });
+      },
     });
 
     if (result.status === "not-merged") {

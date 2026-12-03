@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -30,6 +30,7 @@ async function createCheckout(
   }
   await writeFile(join(root, "package.json"), JSON.stringify(manifest), "utf8");
   await writeFile(join(root, "package-lock.json"), lockfile, "utf8");
+  await writeFile(join(root, "node_modules", ".package-lock.json"), lockfile, "utf8");
 
   return root;
 }
@@ -90,6 +91,19 @@ describe("repository node_modules link", () => {
     expect(linked.linked).toBe(true);
 
     await unlinkDependencyLink(worktree);
+  });
+
+  it("skips the link when the repository tree is stale", async () => {
+    const lockfile = JSON.stringify({ lockfileVersion: 3 });
+    const repo = await createCheckout("repo", lockfile);
+    const worktree = await createWorktree(lockfile);
+    const future = new Date(Date.now() + 60_000);
+    await utimes(join(repo, "package-lock.json"), future, future);
+
+    const result = await linkRepositoryModules(worktree, repo);
+
+    expect(result).toMatchObject({ linked: false, reason: "stale-repository-modules" });
+    expect(existsSync(join(worktree, "node_modules"))).toBe(false);
   });
 
   it("leaves a real node_modules directory untouched", async () => {

@@ -1,8 +1,15 @@
 import { execFile } from "node:child_process";
-import { existsSync, readlinkSync } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
+import { existsSync, lstatSync, rmSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import {
+  declaredDependencies,
+  missingDependencies,
+  repositoryDependenciesStale,
+} from "./dependency-state";
+
+export { declaredDependencies, missingDependencies };
 
 const execFileAsync = promisify(execFile);
 
@@ -17,6 +24,7 @@ export type DependencyLinkResult =
         | "worktree-has-modules"
         | "missing-repository-modules"
         | "incomplete-repository-modules"
+        | "stale-repository-modules"
         | "dependency-files-missing"
         | "dependency-files-differ"
         | "link-failed";
@@ -24,28 +32,39 @@ export type DependencyLinkResult =
     };
 
 export function isDependencyLink(path: string): boolean {
-  try {
-    const target = readlinkSync(path);
-    return target.trim().length > 0;
-  } catch {
-    return false;
-  }
+  const stats = lstatSync(path, { throwIfNoEntry: false });
+  return stats?.isSymbolicLink() ?? false;
+}
+
+function dependencyLinkPath(worktreePath: string): string {
+  return join(worktreePath, "node_modules");
 }
 
 /**
  * Removes the worktree node_modules link without touching the repository it
- * points to. Recursive removals must never traverse a junction.
+ * points to. A recursive removal must never run while the link exists because
+ * git follows junctions on Windows and would delete the shared tree.
  */
 export async function unlinkDependencyLink(worktreePath: string): Promise<void> {
-  const path = join(worktreePath, "node_modules");
+  const path = dependencyLinkPath(worktreePath);
   if (!isDependencyLink(path)) return;
 
-  if (process.platform === "win32") {
-    await execFileAsync("cmd", ["/c", "rmdir", path]).catch(() => undefined);
-    return;
-  }
+  rmSync(path, { recursive: false, force: true });
 
-  await rm(path, { force: true }).catch(() => undefined);
+  if (existsSync(path) || isDependencyLink(path)) {
+    throw new Error(
+      `Could not remove the node_modules link at "${path}". Refusing to remove the worktree while the shared dependency tree is still reachable.`,
+    );
+  }
+}
+
+export function assertNoDependencyLink(worktreePath: string): void {
+  const path = dependencyLinkPath(worktreePath);
+  if (isDependencyLink(path)) {
+    throw new Error(
+      `The worktree at "${worktreePath}" still links node_modules to the repository tree. Remove the link before deleting the worktree.`,
+    );
+  }
 }
 
 async function sameFile(first: string, second: string): Promise<boolean> {
@@ -58,44 +77,17 @@ async function sameFile(first: string, second: string): Promise<boolean> {
   return left.equals(right);
 }
 
-type PackageManifest = {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-};
-
-/** Dependency names declared by package.json, excluding optional ones. */
-export async function declaredDependencies(packageJsonPath: string): Promise<string[]> {
-  try {
-    const manifest = JSON.parse(await readFile(packageJsonPath, "utf8")) as PackageManifest;
-    return [
-      ...new Set([
-        ...Object.keys(manifest.dependencies ?? {}),
-        ...Object.keys(manifest.devDependencies ?? {}),
-      ]),
-    ].sort();
-  } catch {
-    return [];
-  }
-}
-
-export function missingDependencies(
-  modulesRoot: string,
-  dependencies: readonly string[],
-): string[] {
-  return dependencies.filter((name) => !existsSync(join(modulesRoot, name)));
-}
-
 /**
  * Links the repository node_modules into a fresh worktree when both checkouts
- * share the exact dependency files. The engine falls back to npm install when
- * anything differs or the repository tree does not satisfy package.json, so the
- * link stays an optimization instead of a risk.
+ * share the exact dependency files and the repository tree is complete and
+ * current. The engine falls back to npm ci when anything differs, so the link
+ * stays an optimization instead of a risk.
  */
 export async function linkRepositoryModules(
   worktreePath: string,
   repoRoot: string,
 ): Promise<DependencyLinkResult> {
-  const linkPath = join(worktreePath, "node_modules");
+  const linkPath = dependencyLinkPath(worktreePath);
   if (existsSync(linkPath)) {
     return { linked: false, reason: "worktree-has-modules" };
   }
@@ -123,13 +115,21 @@ export async function linkRepositoryModules(
     }
   }
 
-  const declared = await declaredDependencies(join(worktreePath, "package.json"));
+  const declared = declaredDependencies(join(worktreePath, "package.json"));
   const missingDeclared = missingDependencies(target, declared);
   if (missingDeclared.length > 0) {
     return {
       linked: false,
       reason: "incomplete-repository-modules",
       detail: `missing ${missingDeclared.join(", ")}`,
+    };
+  }
+
+  if (repositoryDependenciesStale(repoRoot)) {
+    return {
+      linked: false,
+      reason: "stale-repository-modules",
+      detail: "package.json and package-lock.json changed after the last install",
     };
   }
 
@@ -146,6 +146,10 @@ export async function linkRepositoryModules(
       reason: "link-failed",
       detail: error instanceof Error ? error.message : String(error),
     };
+  }
+
+  if (!isDependencyLink(linkPath)) {
+    return { linked: false, reason: "link-failed", detail: "the link was not created" };
   }
 
   return { linked: true, target };
