@@ -153,11 +153,23 @@ export function validateTaskPlanAgainstSpec(spec: PageSpecV2, tasks: TasksFile):
           message: "The Studio task must require noindex on /admin.",
         });
       }
+      if (!/suppress/i.test(acceptance) || !/studio route/i.test(acceptance)) {
+        issues.push({
+          path: `tasks.${adminTask.id}.acceptance`,
+          message: "The Studio task must suppress the Studio route injected by @sanity/astro.",
+        });
+      }
+      if (!/initialValue/i.test(acceptance) || !/static-data/i.test(acceptance)) {
+        issues.push({
+          path: `tasks.${adminTask.id}.acceptance`,
+          message: "The Studio task must seed the document from src/static-data.",
+        });
+      }
     }
-    if (!text.includes("resolveSiteContent")) {
+    if (!text.includes("resolvePreviewSiteContent")) {
       issues.push({
         path: "tasks",
-        message: "Sanity is enabled but no task wires pages through resolveSiteContent.",
+        message: "Sanity is enabled but no task wires the preview route through the preview-only resolver.",
       });
     }
   }

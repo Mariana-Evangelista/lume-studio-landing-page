@@ -84,19 +84,19 @@ describe("buildTaskPlan", () => {
     const tasks = buildTaskPlan(normalized.data, CHANGE_ID);
     const ids = tasks.tasks.map((task) => task.id);
     const foundation = tasks.tasks.find((task) => task.id.endsWith("-sanity-foundation"));
-    const overrides = tasks.tasks.find((task) => task.id.endsWith("-sanity-overrides"));
+    const previewTask = tasks.tasks.find((task) => task.id.endsWith("-sanity-preview"));
     const admin = tasks.tasks.find((task) => task.id.endsWith("-sanity-admin-studio"));
 
     expect(foundation).toBeDefined();
-    expect(ids.indexOf(foundation!.id)).toBeLessThan(ids.indexOf(overrides!.id));
-    expect(ids.indexOf(overrides!.id)).toBeLessThan(ids.indexOf(admin!.id));
+    expect(ids.indexOf(foundation!.id)).toBeLessThan(ids.indexOf(previewTask!.id));
+    expect(ids.indexOf(previewTask!.id)).toBeLessThan(ids.indexOf(admin!.id));
     expect(foundation?.files.owned).toEqual([
       "package.json",
       "package-lock.json",
       "astro.config.mjs",
     ]);
     expect(foundation?.acceptance.join(" ")).toContain("@astrojs/vercel");
-    expect(overrides?.dependsOn).toContain(foundation!.id);
+    expect(previewTask?.dependsOn).toContain(foundation!.id);
     expect(admin?.dependsOn).toContain(foundation!.id);
   });
 
@@ -289,28 +289,32 @@ describe("buildTaskPlan", () => {
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
 
     const tasks = buildTaskPlan(withSanity, CHANGE_ID);
-    const overrides = tasks.tasks.find((task) => task.id.includes("sanity-overrides"));
+    const previewTask = tasks.tasks.find((task) => task.id.includes("sanity-preview"));
     const admin = tasks.tasks.find((task) => task.id.includes("sanity-admin-studio"));
 
-    expect(overrides).toBeDefined();
+    expect(previewTask).toBeDefined();
     expect(admin).toBeDefined();
-    expect(overrides?.dependsOn).toContain("01-foundation");
-    expect(overrides?.dependsOn).toContain("04-seo-assets-404");
-    expect(overrides?.files.owned).toContain("src/pages/preview/**");
-    expect(overrides?.files.owned).toContain("package.json");
-    expect(overrides?.files.owned).not.toContain("astro.config.mjs");
-    expect(overrides?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
-    expect(overrides?.files.owned).toContain("tests/project/sanity-preview.spec.ts");
-    expect(overrides?.files.owned).not.toContain("src/pages/admin/**");
-    expect(overrides?.acceptance.join(" ")).toContain("resolveSiteContent");
-    expect(admin?.dependsOn).toContain(overrides?.id);
+    expect(previewTask?.dependsOn).toContain("01-foundation");
+    expect(previewTask?.dependsOn).toContain("04-seo-assets-404");
+    expect(previewTask?.files.owned).toContain("src/pages/preview/**");
+    expect(previewTask?.files.owned).toContain("src/sanity/*.ts");
+    expect(previewTask?.files.owned).not.toContain("package.json");
+    expect(previewTask?.files.owned).not.toContain("astro.config.mjs");
+    expect(previewTask?.files.owned).toContain("tests/project/sanity-resolver.spec.ts");
+    expect(previewTask?.files.owned).toContain("tests/project/sanity-preview.spec.ts");
+    expect(previewTask?.files.owned).not.toContain("src/pages/admin/**");
+    expect(previewTask?.acceptance.join(" ")).toContain("resolvePreviewSiteContent");
+    expect(previewTask?.acceptance.join(" ")).toContain("src/static-data");
+    expect(admin?.dependsOn).toContain(previewTask?.id);
     expect(admin?.files.owned).toContain("src/pages/admin/**");
     expect(admin?.files.owned).toContain("sanity.config.ts");
     expect(admin?.files.owned).toContain("astro.config.mjs");
     expect(admin?.files.owned).not.toContain("package.json");
     expect(admin?.acceptance.join(" ")).toContain("/admin");
     expect(admin?.acceptance.join(" ")).toContain("Studio");
-    expect(overrides?.files.owned).not.toContain("src/static-data/index.ts");
+    expect(admin?.acceptance.join(" ")).toContain("suppressed");
+    expect(admin?.acceptance.join(" ")).toContain("initialValue");
+    expect(previewTask?.files.owned).not.toContain("src/static-data/index.ts");
     expect(tasks.tasks.at(-1)?.agent).toBe("remediation-engineer");
     expect(tasks.tasks.at(-1)?.id).toMatch(/-remediation$/);
     expect(tasks.tasks.at(-1)?.files.owned).toContain("src/sanity/**");

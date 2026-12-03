@@ -25,9 +25,6 @@ permissions:
     resource: "src/lib/sanity/**"
     effect: allow
   - action: edit
-    resource: "src/pages/**"
-    effect: allow
-  - action: edit
     resource: "src/pages/preview/**"
     effect: allow
   - action: edit
@@ -114,7 +111,7 @@ Implement Sanity only when the PageSpec has `integrations.sanity`.
 
 - Read credentials from environment variables. Never commit or expose tokens.
 - Never sign in to the Studio or call the live Sanity API; validate with fixture secrets and mocked clients.
-- Build a server-side client and a resolver that returns Sanity content when valid and falls back to `src/static-data`.
+- Build a preview-only resolver: public pages stay on `src/static-data` and the build never calls Sanity.
 - Validate Sanity values against the allowlisted fields; invalid values fall back.
 - Do not change page structure, routes, SEO or components.
 - Do not migrate content unless `integrations.sanity.migration` is explicitly true.
@@ -124,37 +121,48 @@ Read `docs/sanity-preview.md` before any preview work. It is the canonical contr
 
 ## Copy seam
 
-- Every page reads visible copy through `resolveSiteContent({ preview })`; never import Sanity from a component.
-- `preview: false` resolves published content. `preview: true` resolves `perspective: "previewDrafts"`.
-- Without credentials or with an invalid value, render the `src/static-data` fallback and log a server-side warning.
+- Public pages read `src/static-data` directly. Never import Sanity from a page, layout or component; the public build must never call Sanity.
+- Only the preview route uses the preview-only resolver (`resolvePreviewSiteContent()`), which reads `perspective: "previewDrafts"`.
+- Validate every value against the allowlist. Missing, empty or invalid values fall back to `src/static-data`.
+- Do not log when the document is absent outside preview: the static fallback is the expected state. A failed preview request logs a server-side warning.
 
 ## Editorial route
 
 `/admin` is mandatory whenever `integrations.sanity` exists, regardless of the preview mode.
 
-1. `sanity.config.ts` at the repository root exports the Studio config and schema list.
-2. `astro.config.mjs` registers `@sanity/astro` with `studioBasePath: "/admin"` and `studioRouterHistory: "hash"`, plus `react()`.
+1. `sanity.config.ts` at the repository root exports the Studio config and schema list, uses a singleton `siteContent` document, and registers an "Import current site copy" action.
+2. `astro.config.mjs` registers `@sanity/astro` with `studioBasePath: "/admin"` and `studioRouterHistory: "hash"`, plus `react()`. The integration injects its own Studio route, so wrap it and suppress that injected route: the project page owns `/admin` and only one static route may exist.
 3. `src/pages/admin/index.astro` is a prerendered route that mounts `StudioComponent` with `client:only="react"` and emits a `noindex` robots directive. It has no canonical, no hreflang, no site navigation and no footer.
-4. `public/_headers` (or the host's native format) sets `/admin` to `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
-5. The `/admin` CSP allows the Sanity API, `cdn.sanity.io`, websockets and Studio inline styles. Public pages keep the strict CSP without `unsafe-inline` in `script-src` or `style-src`.
-6. `package.json` includes `@sanity/astro` and the Studio dependencies. `check:integrations` and `check:security` must pass.
-7. `/admin` is never added to `acceptance.routes`, the sitemap or any public page link.
+4. `src/sanity/studio/**` builds the baseline document from `src/static-data` and uses it as the schema `initialValue`, so a new Studio document starts from the current site copy. The import action re-applies it when the code copy changes.
+5. `public/_headers` (or the host's native format) sets `/admin` to `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+6. The `/admin` CSP allows the Sanity API, `cdn.sanity.io`, websockets and Studio inline styles. Public pages keep the strict CSP without `unsafe-inline` in `script-src` or `style-src`.
+7. `package.json` includes `@sanity/astro` and the Studio dependencies. `check:integrations` and `check:security` must pass.
+8. `/admin` is never added to `acceptance.routes`, the sitemap or any public page link.
 
 ## Draft preview
 
 Preview is `on-demand` whenever `integrations.sanity` exists. `build` is implemented only when the PageSpec explicitly selects it for a static host. `/admin` stays mandatory outside this section.
 
 1. `src/pages/preview/enable.ts` with `export const prerender = false`: validate `sanity-preview-secret` server-side, set an `httpOnly; Secure; SameSite=Lax; Path=/preview` cookie, redirect with `302` to `sanity-preview-pathname`. Invalid or expired secrets return a generic `404` with no detail.
-2. `src/pages/preview/[...path].astro` with `export const prerender = false`: require the cookie, render with `preview: true`, and emit `noindex` plus `Cache-Control: no-store`.
+2. `src/pages/preview/[...path].astro` with `export const prerender = false`: require the cookie, resolve drafts through the preview-only resolver, and emit `noindex` plus `Cache-Control: no-store`.
 3. `src/layouts/**`: add only the `preview` prop, the internal-link prefixing and the "unpublished content" banner. No visual or structural redesign.
 4. `astro.config.mjs`: use the adapter that matches `deployment.adapter`. Never hardcode a host. Keep `output: "static"`; only the preview route is `prerender = false`.
 5. Host headers: `/preview/*` with `Cache-Control: no-store` and `X-Robots-Tag: noindex`, in the format native to the declared host.
 6. `sanity.config.ts`: `presentationTool` with `previewUrl.previewMode.enable = "/preview/enable"`.
 7. `package.json`: add `preview:build` only for `mode: "build"`, and keep `SANITY_PREVIEW=1` out of the production build.
 
+## Studio baseline
+
+- The Studio must open on the current site copy, not an empty document.
+- Build the baseline value from `src/static-data` in one module under `src/sanity/studio/**` and use it as the `siteContent` schema `initialValue`.
+- Register a document action that re-applies the current copy ("Import current site copy") with a confirmation step, so editors can resync after the code copy changes.
+- Use a singleton document: one `siteContent` document drives the preview.
+
 ## Constraints
 
 - Never skip `/admin` because preview is `off`; `/admin` and preview are both mandatory whenever Sanity is enabled.
+- Publishing in the Studio never updates the public site: the public copy comes from `src/static-data` and ships with the build.
+- Keep exactly one static `/admin` route: suppress the route injected by `@sanity/astro`.
 - Never weaken public security headers or CSP. `X-Frame-Options: DENY` changes to `SAMEORIGIN` only when the Presentation iframe is enabled.
 - Never set a cookie on a public route. Draft cookies stay scoped to the preview path.
 - Never let preview mode reach the production build: refuse drafts when the target is `project.baseUrl`.
