@@ -957,7 +957,8 @@
         "The preview route resolves through resolveSiteContent({ preview: true }) and stays noindex and no-store.",
         "tests/project/sanity-preview.spec.ts covers the enable route, the cookie and secret validation with fixture values.",
         "tests/project/sanity-resolver.spec.ts passes.",
-        "npm run build and npm run check:imports pass."
+        "npm run build and npm run check:imports pass.",
+        "The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic."
       ],
       "behaviors": [],
       "skills": [
@@ -1021,7 +1022,9 @@
         "/admin is absent from sitemap.xml and is never linked from a public page.",
         "public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.",
         "The /admin CSP allows the Sanity API, CDN assets and Studio inline styles; public pages stay strict.",
-        "npm run check:integrations, npm run check:security and tests/project/e2e/admin.spec.ts pass."
+        "npm run check:integrations, npm run check:security and tests/project/e2e/admin.spec.ts pass.",
+        "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
+        "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action."
       ],
       "behaviors": [],
       "skills": [
