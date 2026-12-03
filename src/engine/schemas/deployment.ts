@@ -9,6 +9,8 @@ export const DeploymentSchema = z
     mode: z.enum(["static", "server"]).default("static"),
     adapter: z.enum(["node", "vercel", "netlify", "cloudflare"]).optional(),
     prerender: z.array(z.string().min(1)).default([]),
+    pipeline: z.enum(["none", "github-actions"]).default("none"),
+    productionBranch: z.string().min(1).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.mode === "server" && !value.adapter) {
@@ -18,7 +20,14 @@ export const DeploymentSchema = z
         message: "deployment.adapter is required when deployment.mode is \"server\".",
       });
     }
+    if (value.pipeline === "github-actions" && !value.productionBranch) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["productionBranch"],
+        message: "deployment.productionBranch is required for the github-actions pipeline.",
+      });
+    }
   })
-  .default({ mode: "static", prerender: [] });
+  .default({ mode: "static", prerender: [], pipeline: "none" });
 
 export type Deployment = z.infer<typeof DeploymentSchema>;

@@ -172,6 +172,51 @@ export function validateTaskPlanAgainstSpec(spec: PageSpecV2, tasks: TasksFile):
         message: "Sanity is enabled but no task wires the preview route through the preview-only resolver.",
       });
     }
+    if (spec.integrations.sanity.publicContent === "published" && !/published/i.test(text)) {
+      issues.push({
+        path: "tasks",
+        message: "publicContent is published but no task reads the published document.",
+      });
+    }
+  }
+
+  if (spec.deployment.pipeline === "github-actions") {
+    const pipelineTask = tasks.tasks.find((task) => task.id.includes("-production-pipeline"));
+
+    if (!pipelineTask) {
+      issues.push({
+        path: "tasks",
+        message: "deployment.pipeline is github-actions but no task owns the production pipeline.",
+      });
+    } else {
+      const acceptance = pipelineTask.acceptance.join("\n");
+      const requirements: Array<[RegExp, string]> = [
+        [/repository_dispatch/i, "The pipeline task must trigger on repository_dispatch."],
+        [/prebuilt/i, "The pipeline task must deploy the prebuilt output."],
+        [/concurrency/i, "The pipeline task must configure a concurrency group."],
+        [/productionBranch/i, "The pipeline task must reference deployment.productionBranch."],
+      ];
+      for (const [pattern, message] of requirements) {
+        if (!pattern.test(acceptance)) {
+          issues.push({ path: `tasks.${pipelineTask.id}.acceptance`, message });
+        }
+      }
+    }
+
+    if (spec.integrations.sanity) {
+      const statusTask = tasks.tasks.find((task) => task.id.includes("-editorial-status"));
+      if (!statusTask) {
+        issues.push({
+          path: "tasks",
+          message: "Sanity with a production pipeline requires an editorial status task.",
+        });
+      } else if (!/deploymentStatus/i.test(statusTask.acceptance.join("\n"))) {
+        issues.push({
+          path: `tasks.${statusTask.id}.acceptance`,
+          message: "The editorial status task must own the deploymentStatus document.",
+        });
+      }
+    }
   }
 
   return issues;

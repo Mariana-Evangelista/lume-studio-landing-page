@@ -37,13 +37,22 @@ describe("resolvePreviewRoot", () => {
     expect(resolvePreviewRoot(root)).toBe(join(root, ".vercel", "output", "static"));
   });
 
-  it("prefers the hybrid client output over dist", async () => {
+  it("prefers the hybrid client output when the project registers an adapter", async () => {
+    const root = await createRoot();
+    await writeFile(join(root, "astro.config.ts"), "import node from '@astrojs/node';\n");
+    await mkdir(join(root, "dist", "client"), { recursive: true });
+    await mkdir(join(root, "dist"), { recursive: true });
+
+    expect(resolvePreviewRoot(root)).toBe(join(root, "dist", "client"));
+  });
+
+  it("ignores a leftover hybrid client output without an adapter", async () => {
     const root = await createRoot();
     await writeFile(join(root, "astro.config.ts"), "export default {};\n");
     await mkdir(join(root, "dist", "client"), { recursive: true });
     await mkdir(join(root, "dist"), { recursive: true });
 
-    expect(resolvePreviewRoot(root)).toBe(join(root, "dist", "client"));
+    expect(resolvePreviewRoot(root)).toBe(join(root, "dist"));
   });
 
   it("falls back to dist when nothing is built", async () => {

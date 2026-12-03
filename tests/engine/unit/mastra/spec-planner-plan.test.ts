@@ -284,6 +284,7 @@ describe("buildTaskPlan", () => {
       readTokenEnv: "SANITY_READ_TOKEN",
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
+      publicContent: "code",
       preview: { mode: "on-demand", route: "/preview" },
     };
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
@@ -304,7 +305,7 @@ describe("buildTaskPlan", () => {
     expect(previewTask?.files.owned).toContain("tests/project/sanity-preview.spec.ts");
     expect(previewTask?.files.owned).not.toContain("src/pages/admin/**");
     expect(previewTask?.acceptance.join(" ")).toContain("resolvePreviewSiteContent");
-    expect(previewTask?.acceptance.join(" ")).toContain("src/static-data");
+    expect(previewTask?.acceptance.join(" ")).toContain("static-data");
     expect(admin?.dependsOn).toContain(previewTask?.id);
     expect(admin?.files.owned).toContain("src/pages/admin/**");
     expect(admin?.files.owned).toContain("sanity.config.ts");

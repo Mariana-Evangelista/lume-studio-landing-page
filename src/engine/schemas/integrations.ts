@@ -30,6 +30,15 @@ export const SanityIntegrationSchema = z.object({
   writeTokenEnv: z.string().min(1).default("SANITY_WRITE_TOKEN"),
   /** Single-owner fallback only. Prefer the short-lived preview secret. */
   previewSecretEnv: z.string().min(1).default("SANITY_PREVIEW_SECRET"),
+  /** Where the public build reads copy from. `published` opts into CMS-driven static builds. */
+  publicContent: z.enum(["code", "published"]).default("code"),
+  /** Dataset per environment. `production` is required to enable published content. */
+  datasets: z
+    .object({
+      development: z.string().min(1),
+      production: z.string().min(1),
+    })
+    .optional(),
   preview: SanityPreviewSchema,
 });
 

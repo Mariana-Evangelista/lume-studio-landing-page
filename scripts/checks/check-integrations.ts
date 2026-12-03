@@ -18,7 +18,10 @@ export type PreviewLike = {
 
 export type PageSpecLike = {
   integrations?: {
-    sanity?: { preview?: PreviewLike | null } | null;
+    sanity?: {
+      publicContent?: string;
+      preview?: PreviewLike | null;
+    } | null;
   } | null;
   deployment?: {
     mode?: string;
@@ -411,7 +414,9 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
   }
 
   if (sanityEnabled) {
-    const offenders = await publicPagesReadingSanity(root);
+    const publicSanityAllowed =
+      options.spec.integrations?.sanity?.publicContent === "published";
+    const offenders = publicSanityAllowed ? [] : await publicPagesReadingSanity(root);
     if (offenders.length > 0) {
       errors.push({
         code: "public_page_reads_sanity",
