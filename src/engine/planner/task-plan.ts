@@ -789,110 +789,6 @@ export function buildTaskPlan(
     });
   }
 
-  if (spec.deployment.pipeline === "github-actions") {
-    const pipelineId = taskId(index, "production-pipeline");
-    index += 1;
-    const published = spec.integrations.sanity?.publicContent === "published";
-    const hasSanity = Boolean(spec.integrations.sanity);
-    entries.push({
-      pageId: mainPageId,
-      sectionId: "global",
-      task: {
-        id: pipelineId,
-        title: `[${mainPageId}] Production pipeline`,
-        description: `Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for ${spec.project.name}.`,
-        agent: hasSanity ? "sanity-integrator" : "astro-builder",
-        pageId: mainPageId,
-        sectionId: "global",
-        files: {
-          owned: [
-            ".github/workflows/**",
-            "vercel.json",
-            "src/deploy/**",
-            "docs/production.md",
-            ...(hasSanity
-              ? [
-                  "src/pages/api/**",
-                  "src/pages/index.astro",
-                  "src/sanity/*.ts",
-                  "src/sanity/preview/**",
-                  "README.md",
-                ]
-              : []),
-          ],
-          readOnly: ["page-spec.json", "docs/sanity-preview.md", ...GENERATED_READ_ONLY],
-        },
-        acceptance: [
-          "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
-          "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
-          "deploy.yml installs, runs every gate, pulls the host environment, builds, deploys the prebuilt output and always reports the result.",
-          "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
-          "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
-          ...(hasSanity
-            ? [
-                "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
-                "In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.",
-                "The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.",
-                ...(published
-                  ? [
-                      "Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.",
-                      "The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.",
-                    ]
-                  : []),
-              ]
-            : []),
-          "No secret is committed; secrets are documented by name only.",
-          "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
-          "npm run check:environment and npm run check:pipeline pass.",
-        ],
-        behaviors: [],
-        skills: ["astro-production", "frontend-design"],
-        quality: quality(),
-        dependsOn: [foundationId, ...(sanityPreviewId ? [sanityPreviewId] : [])],
-        status: "pending",
-      },
-    });
-
-    if (hasSanity) {
-      const statusId = taskId(index, "editorial-status");
-      index += 1;
-      entries.push({
-        pageId: mainPageId,
-        sectionId: "global",
-        task: {
-          id: statusId,
-          title: `[${mainPageId}] Editorial deploy status`,
-          description: `Add the deployment status document, the Studio banner and the preview-and-publish action for ${spec.project.name}.`,
-          agent: "sanity-integrator",
-          pageId: mainPageId,
-          sectionId: "global",
-          files: {
-            owned: [
-              "src/sanity/studio/**",
-              "sanity.config.ts",
-              "tests/project/e2e/admin.spec.ts",
-            ],
-            readOnly: ["page-spec.json", "docs/sanity-preview.md", "docs/production.md"],
-          },
-          acceptance: [
-            "deploymentStatus is a document with environment, status, documentRev, requestedAt, finishedAt, deployUrl, runUrl and failureReason.",
-            "The siteContent document shows a status banner with the current state and the last run.",
-            "The Studio menu shows a 'Site status' item with the latest runs.",
-            "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
-            "After publishing, the action polls the status document and reports progress, success or failure.",
-            "In development, publishing reports a local status without a pipeline; production builds disable that path.",
-            "npm run typecheck and tests/project/e2e/admin.spec.ts pass.",
-          ],
-          behaviors: [],
-          skills: ["astro-production", "building-components"],
-          quality: quality(),
-          dependsOn: [pipelineId],
-          status: "pending",
-        },
-      });
-    }
-  }
-
   const e2eId = taskId(index, "e2e-and-gates");
   index += 1;
   entries.push({
@@ -1193,6 +1089,115 @@ export function buildTaskPlan(
       status: "pending",
     },
   });
+
+  if (spec.deployment.pipeline === "github-actions") {
+    const pipelineId = taskId(index, "production-pipeline");
+    index += 1;
+    const published = spec.integrations.sanity?.publicContent === "published";
+    const hasSanity = Boolean(spec.integrations.sanity);
+    entries.push({
+      pageId: mainPageId,
+      sectionId: "global",
+      task: {
+        id: pipelineId,
+        title: `[${mainPageId}] Production pipeline`,
+        description: `Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for ${spec.project.name}.`,
+        agent: hasSanity ? "sanity-integrator" : "astro-builder",
+        pageId: mainPageId,
+        sectionId: "global",
+        files: {
+          owned: [
+            ".github/workflows/**",
+            "vercel.json",
+            "src/deploy/**",
+            "docs/production.md",
+            ...(hasSanity
+              ? [
+                  "src/pages/api/**",
+                  "src/pages/index.astro",
+                  "src/sanity/*.ts",
+                  "src/sanity/preview/**",
+                  "README.md",
+                ]
+              : []),
+          ],
+          readOnly: ["page-spec.json", "docs/sanity-preview.md", ...GENERATED_READ_ONLY],
+        },
+        acceptance: [
+          "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
+          "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
+          "deploy.yml installs, runs every gate, pulls the host environment, builds, deploys the prebuilt output and always reports the result.",
+          "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
+          "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
+          ...(hasSanity
+            ? [
+                "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
+                "In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.",
+                "The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.",
+                ...(published
+                  ? [
+                      "Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.",
+                      "The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.",
+                    ]
+                  : []),
+              ]
+            : []),
+          "No secret is committed; secrets are documented by name only.",
+          "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
+          "npm run check:environment and npm run check:pipeline pass.",
+        ],
+        behaviors: [],
+        skills: ["astro-production", "frontend-design"],
+        quality: quality(),
+        dependsOn: [foundationId, ...(sanityPreviewId ? [sanityPreviewId] : [])],
+        status: "pending",
+      },
+    });
+
+    if (hasSanity) {
+      const statusId = taskId(index, "editorial-status");
+      index += 1;
+      entries.push({
+        pageId: mainPageId,
+        sectionId: "global",
+        task: {
+          id: statusId,
+          title: `[${mainPageId}] Editorial deploy status`,
+          description: `Add the deployment status document, the Studio banner and the preview-and-publish action for ${spec.project.name}.`,
+          agent: "sanity-integrator",
+          pageId: mainPageId,
+          sectionId: "global",
+          files: {
+            owned: [
+              "src/sanity/studio/**",
+              "sanity.config.ts",
+              "tests/project/e2e/admin.spec.ts",
+            ],
+            readOnly: [
+              "page-spec.json",
+              "docs/sanity-preview.md",
+              "docs/production.md",
+              ...GENERATED_READ_ONLY,
+            ],
+          },
+          acceptance: [
+            "deploymentStatus is a document with environment, status, documentRev, requestedAt, finishedAt, deployUrl, runUrl and failureReason.",
+            "The siteContent document shows a status banner with the current state and the last run.",
+            "The Studio menu shows a 'Site status' item with the latest runs.",
+            "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
+            "After publishing, the action polls the status document and reports progress, success or failure.",
+            "In development, publishing reports a local status without a pipeline; production builds disable that path.",
+            "npm run typecheck and tests/project/e2e/admin.spec.ts pass.",
+          ],
+          behaviors: [],
+          skills: ["astro-production", "building-components"],
+          quality: quality(),
+          dependsOn: [pipelineId],
+          status: "pending",
+        },
+      });
+    }
+  }
 
   const raw: TasksFile = {
     changeId,
