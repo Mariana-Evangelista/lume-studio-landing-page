@@ -382,7 +382,7 @@
 
 ## 15. [index] Sanity overrides
 
-- [x] 15-sanity-overrides [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
+- [x] 15-sanity-preview [page:index] [section:global] Wire the server-side Sanity resolver and allowlist into every page for Lume Studio - Pilates.
 
 **Files:** src/sanity/**, src/pages/preview/**, src/pages/index.astro, package.json, tests/project/sanity-resolver.spec.ts, tests/project/sanity-preview.spec.ts
 
@@ -397,6 +397,7 @@
 - tests/project/sanity-preview.spec.ts covers the enable route, the cookie and secret validation with fixture values.
 - tests/project/sanity-resolver.spec.ts passes.
 - npm run build and npm run check:imports pass.
+- The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic.
 
 **Quality:**
 - No comments in product code.
@@ -422,6 +423,8 @@
 - public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.
 - The /admin CSP allows the Sanity API, CDN assets and Studio inline styles; public pages stay strict.
 - npm run check:integrations, npm run check:security and tests/project/e2e/admin.spec.ts pass.
+- The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.
+- The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.
 
 **Quality:**
 - No comments in product code.
@@ -571,6 +574,60 @@
 - Do not edit the audit reports, engine, workflow, scripts, package files or generated outputs directly.
 - npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.
 - If no remediation is needed, complete without producing a pull request.
+
+**Quality:**
+- No comments in product code.
+- Use English semantic identifiers.
+- Do not use px; use canonical Tailwind utilities or relative units.
+- Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.
+- Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.
+- Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
+- Hydrate React islands only for interaction.
+
+## 24. [index] Production pipeline
+
+- [ ] 23-production-pipeline [page:index] [section:global] Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for Lume Studio - Pilates.
+
+**Files:** .github/workflows/**, vercel.json, src/deploy/**, docs/production.md, src/pages/api/**, src/pages/index.astro, src/sanity/*.ts, src/sanity/preview/**, README.md
+
+**Acceptance:**
+- deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.
+- deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.
+- deploy.yml installs, runs every gate, pulls the host environment, builds, deploys the prebuilt output and always reports the result.
+- vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.
+- The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.
+- src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.
+- In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.
+- The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.
+- Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.
+- The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.
+- No secret is committed; secrets are documented by name only.
+- docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.
+- npm run check:environment and npm run check:pipeline pass.
+
+**Quality:**
+- No comments in product code.
+- Use English semantic identifiers.
+- Do not use px; use canonical Tailwind utilities or relative units.
+- Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.
+- Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.
+- Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.
+- Hydrate React islands only for interaction.
+
+## 25. [index] Editorial deploy status
+
+- [ ] 24-editorial-status [page:index] [section:global] Add the deployment status document, the Studio banner and the preview-and-publish action for Lume Studio - Pilates.
+
+**Files:** src/sanity/studio/**, sanity.config.ts, tests/project/e2e/admin.spec.ts
+
+**Acceptance:**
+- deploymentStatus is a document with environment, status, documentRev, requestedAt, finishedAt, deployUrl, runUrl and failureReason.
+- The siteContent document shows a status banner with the current state and the last run.
+- The Studio menu shows a 'Site status' item with the latest runs.
+- A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.
+- After publishing, the action polls the status document and reports progress, success or failure.
+- In development, publishing reports a local status without a pipeline; production builds disable that path.
+- npm run typecheck and tests/project/e2e/admin.spec.ts pass.
 
 **Quality:**
 - No comments in product code.
