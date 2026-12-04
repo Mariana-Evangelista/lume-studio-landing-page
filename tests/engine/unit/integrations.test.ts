@@ -156,48 +156,6 @@ describe("checkIntegrations admin route ownership", () => {
 });
 
 describe("checkIntegrations public copy", () => {
-  const PUBLISHED_SPEC = {
-    integrations: { sanity: { publicContent: "published", preview: { mode: "off" } } },
-  } as const;
-
-  it("rejects a published project whose public pages do not read the document", async () => {
-    const root = await sanityProject("export default {};\n");
-    try {
-      await writeFile(join(root, "src", "pages", "index.astro"), "---\n---\n");
-
-      const result = await checkIntegrations({
-        root,
-        spec: PUBLISHED_SPEC,
-        packageJson: SANITY_PACKAGES,
-        specPath: "page-spec.json",
-      });
-
-      expect(errorCodes(result)).toContain("public_content_unread");
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  });
-
-  it("accepts a published project whose public page reads the resolver", async () => {
-    const root = await sanityProject("export default {};\n");
-    try {
-      await writeFile(
-        join(root, "src", "pages", "index.astro"),
-        '---\nimport { resolveSiteContent } from "../sanity/resolver";\nconst content = await resolveSiteContent();\n---\n',
-      );
-
-      const result = await checkIntegrations({
-        root,
-        spec: PUBLISHED_SPEC,
-        packageJson: SANITY_PACKAGES,
-        specPath: "page-spec.json",
-      });
-
-      expect(errorCodes(result)).not.toContain("public_content_unread");
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
-  });
   it("rejects a public page that reads Sanity", async () => {
     const root = await sanityProject("export default {};\n");
     try {

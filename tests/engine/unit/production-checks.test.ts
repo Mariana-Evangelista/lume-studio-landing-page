@@ -143,6 +143,12 @@ async function createPipelineRoot(overrides: {
     await writeFile(join(root, "src", "pages", "api", "sanity", "status.ts"), "export {};\n");
   }
 
+  await mkdir(join(root, "src", "pages"), { recursive: true });
+  await writeFile(
+    join(root, "src", "pages", "index.astro"),
+    '---\nimport { resolveSiteContent } from "../sanity/resolver";\nconst content = await resolveSiteContent();\n---\n',
+  );
+
   return root;
 }
 
@@ -183,6 +189,18 @@ describe("checkPipeline", () => {
     const result = await checkPipeline({ root });
 
     expect(result.success).toBe(false);
+  });
+
+  it("fails when a published project does not read the document", async () => {
+    const root = await createPipelineRoot({});
+    await rm(join(root, "src", "pages", "index.astro"), { force: true });
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("publicContent is published");
+    }
   });
 
   it("fails when the relay routes are missing", async () => {

@@ -1,4 +1,4 @@
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -31,6 +31,40 @@ const REQUIRED_HEADERS = [
   "Permissions-Policy",
   "X-Frame-Options",
 ];
+
+const PUBLIC_PAGE_PATTERN = /\.(astro|ts|tsx|js|mjs)$/;
+const PUBLISHED_READER_PATTERN = /resolveSiteContent\s*\(/;
+
+async function publicPagesReadingPublished(root: string): Promise<string[]> {
+  const pagesRoot = join(root, "src", "pages");
+  if (!(await exists(pagesRoot))) return [];
+
+  const files: string[] = [];
+
+  async function walk(directory: string): Promise<void> {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await walk(path);
+        continue;
+      }
+      if (PUBLIC_PAGE_PATTERN.test(entry.name)) files.push(path);
+    }
+  }
+
+  await walk(pagesRoot);
+
+  const readers: string[] = [];
+  for (const file of files) {
+    const relative = file.slice(root.length + 1).replaceAll("\\", "/");
+    if (relative.startsWith("src/pages/preview/") || relative.startsWith("src/pages/admin/")) {
+      continue;
+    }
+    if (PUBLISHED_READER_PATTERN.test(await readFile(file, "utf8"))) readers.push(relative);
+  }
+
+  return readers;
+}
 
 export async function checkPipeline(options: PipelineOptions = {}): Promise<PipelineResult> {
   const root = resolve(options.root ?? process.cwd());
@@ -127,6 +161,15 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
         errors.push(`src/pages/api/sanity/${route} is missing.`);
       } else {
         checked.push(`src/pages/api/sanity/${route}`);
+      }
+    }
+
+    if (spec.integrations.sanity.publicContent === "published") {
+      const readers = await publicPagesReadingPublished(root);
+      if (readers.length === 0) {
+        errors.push(
+          "publicContent is published, but no public page reads the document through resolveSiteContent().",
+        );
       }
     }
   }
