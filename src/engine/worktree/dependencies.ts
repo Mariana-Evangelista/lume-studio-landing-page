@@ -4,10 +4,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { EngineFailureError } from "../failures/failure";
 import { declaredDependencies, missingDependencies } from "./dependency-state";
-import {
-  linkRepositoryModules,
-  type DependencyLinkResult,
-} from "./node-modules-link";
+import { linkRepositoryModules, type DependencyLinkResult } from "./node-modules-link";
 
 const execAsync = promisify(exec);
 
@@ -31,9 +28,18 @@ export const executeDependencyCommand: DependencyExecutor = async (command, args
   await execAsync([command, ...args].join(" "), options);
 };
 
-export function resolveDependencyCommand(root: string): DependencyCommand {
+export type DependencyCommandOptions = {
+  forceInstall?: boolean;
+};
+
+export function resolveDependencyCommand(
+  root: string,
+  options: DependencyCommandOptions = {},
+): DependencyCommand {
   const sharedArgs = ["--no-audit", "--no-fund", "--include=dev", "--prefer-offline"];
-  const command = existsSync(join(root, "package-lock.json")) ? "ci" : "install";
+  const hasModules = existsSync(join(root, "node_modules"));
+  const hasLockfile = existsSync(join(root, "package-lock.json"));
+  const command = hasLockfile && !hasModules && options.forceInstall !== true ? "ci" : "install";
   return { command: "npm", args: [command, ...sharedArgs] };
 }
 
@@ -49,7 +55,7 @@ export function verifyDependencies(root: string): void {
   if (allMissing.length > 0) {
     throw new EngineFailureError({
       gate: "dependencies",
-      command: "npm ci",
+      command: "npm install",
       summary: `Dependencies are incomplete. Missing packages: ${allMissing.join(", ")}.`,
     });
   }

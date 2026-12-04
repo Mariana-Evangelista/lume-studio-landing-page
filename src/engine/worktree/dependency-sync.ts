@@ -65,10 +65,11 @@ export async function syncRepositoryDependencies(
   );
 
   const executor = options.executor ?? executeDependencyCommand;
+  let current = command;
 
   for (let attempt = 1; attempt <= SYNC_ATTEMPTS; attempt += 1) {
     try {
-      await executor(command.command, command.args, {
+      await executor(current.command, current.args, {
         cwd: repoRoot,
         timeout: SYNC_TIMEOUT_MS,
       });
@@ -76,19 +77,27 @@ export async function syncRepositoryDependencies(
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (attempt < SYNC_ATTEMPTS && RETRYABLE_SYNC_ERROR.test(message)) {
-        log(
-          `⚠️ [dependencies] node_modules is locked (attempt ${attempt} of ${SYNC_ATTEMPTS}); retrying in 2s.`,
-        );
-        await wait(2000);
+        if (current.args[0] === "ci") {
+          current = resolveDependencyCommand(repoRoot, { forceInstall: true });
+          log(
+            `⚠️ [dependencies] node_modules is locked (attempt ${attempt} of ${SYNC_ATTEMPTS}); switching to npm install so the existing tree is not removed.`,
+          );
+        } else {
+          log(
+            `⚠️ [dependencies] node_modules is locked (attempt ${attempt} of ${SYNC_ATTEMPTS}); retrying in 2s.`,
+          );
+          await wait(2000);
+        }
         continue;
       }
 
+      const currentRendered = `${current.command} ${current.args.join(" ")}`;
       const hint = RETRYABLE_SYNC_ERROR.test(message)
         ? "\nClose any editor, ESLint server, dev server or terminal holding node_modules, then retry."
         : "";
       throw new EngineFailureError({
         gate: "dependencies",
-        command: rendered,
+        command: currentRendered,
         summary: `Repository dependency sync failed. Run the same command in the repository root.${hint}\n${message}`,
         cause: error,
       });
@@ -103,5 +112,5 @@ export async function syncRepositoryDependencies(
     `✅ [dependencies] Repository node_modules rebuilt from package-lock.json in ${Math.round(durationMs / 1000)}s.`,
   );
 
-  return { synced: true, command: rendered, durationMs };
+  return { synced: true, command: `${current.command} ${current.args.join(" ")}`, durationMs };
 }
