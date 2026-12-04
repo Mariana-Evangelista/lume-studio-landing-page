@@ -69,7 +69,7 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [],
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "02-header",
