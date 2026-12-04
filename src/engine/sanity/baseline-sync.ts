@@ -6,11 +6,13 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 const SEED_SCRIPT = "sanity:seed";
+const MEDIA_SCRIPT = "sanity:media";
 const SEED_TIMEOUT_MS = 600_000;
+const MEDIA_TIMEOUT_MS = 600_000;
 
 export type BaselineSyncResult =
   | { synced: false; reason: "no-sanity" | "no-seed-script" | "no-write-token" | "no-dataset" }
-  | { synced: true; command: string }
+  | { synced: true; command: string; mediaSynced: boolean; mediaWarning?: string }
   | { synced: false; reason: "failed"; message: string };
 
 export type BaselineExecutor = (
@@ -77,7 +79,23 @@ export async function syncSanityBaseline(
   }
 
   log("✅ [sanity] Development baseline seeded.");
-  return { synced: true, command };
+
+  if (!manifest.scripts?.[MEDIA_SCRIPT]) {
+    return { synced: true, command, mediaSynced: false };
+  }
+
+  try {
+    await (options.executor ?? executeSeed)(`npm run ${MEDIA_SCRIPT}`, ["run", MEDIA_SCRIPT], {
+      cwd: repoRoot,
+      timeout: MEDIA_TIMEOUT_MS,
+    });
+    log("✅ [sanity] Development media synced from the published document.");
+    return { synced: true, command, mediaSynced: true };
+  } catch (error) {
+    const mediaWarning = error instanceof Error ? error.message : String(error);
+    log(`⚠️ [sanity] Media sync failed; components keep the code assets: ${mediaWarning}`);
+    return { synced: true, command, mediaSynced: false, mediaWarning };
+  }
 }
 
 const executeSeed: BaselineExecutor = async (_command, args, options) => {

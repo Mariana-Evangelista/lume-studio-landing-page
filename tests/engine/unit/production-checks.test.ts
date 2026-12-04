@@ -86,7 +86,10 @@ async function createPipelineRoot(overrides: {
   });
 
   await mkdir(join(root, ".github", "workflows"), { recursive: true });
-  await writeFile(join(root, ".github", "workflows", "ci.yml"), "run: npm run check:code-quality\n");
+  await writeFile(
+    join(root, ".github", "workflows", "ci.yml"),
+    "run: npm run check:code-quality\n",
+  );
   await writeFile(
     join(root, ".github", "workflows", "deploy.yml"),
     overrides.deploy ??
@@ -113,10 +116,11 @@ async function createPipelineRoot(overrides: {
         "  - run: npm ci",
         "  - run: npx playwright install --with-deps chromium",
         "  - run: npx vercel pull --yes --environment=production",
+        "  - run: npm run sanity:media",
         "  - run: npx vercel build --prod",
         "  - run: node scripts/deploy/vercel-headers.mjs",
         "  - run: npx vercel deploy --prebuilt --prod --json > deploy.json",
-        "  - run: URL=$(node -p \"require('./deploy.json').url\") && npx vercel inspect --wait \"$URL\"",
+        '  - run: URL=$(node -p "require(\'./deploy.json\').url") && npx vercel inspect --wait "$URL"',
         "  - run: curl -fsS https://example.com",
         "  - run: echo deploymentId",
         "  - if: always()",
@@ -149,13 +153,20 @@ async function createPipelineRoot(overrides: {
   await writeFile(
     join(root, "package.json"),
     JSON.stringify({
-      scripts: { "sanity:seed": "node seed.mjs", "sanity:seed:production": "node seed.mjs" },
+      scripts: {
+        "sanity:seed": "node seed.mjs",
+        "sanity:seed:production": "node seed.mjs",
+        "sanity:media": "node media.mjs",
+      },
     }),
   );
 
   if (overrides.withRelay !== false) {
     await mkdir(join(root, "src", "pages", "api", "sanity"), { recursive: true });
-    await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "const rev = doc._rev;\n");
+    await writeFile(
+      join(root, "src", "pages", "api", "sanity", "publish.ts"),
+      "const rev = doc._rev;\n",
+    );
     await writeFile(
       join(root, "src", "pages", "api", "sanity", "status.ts"),
       "const payload = { deployedRev };\n",
@@ -203,7 +214,8 @@ describe("checkPipeline", () => {
 
   it("fails when the deploy workflow misses concurrency", async () => {
     const root = await createPipelineRoot({
-      deploy: "on:\n  repository_dispatch:\n    types: [sanity-publish]\nsteps:\n  - run: npx vercel pull --yes --environment=production\n  - run: npx vercel build --prod\n  - run: npx vercel deploy --prebuilt --prod\n  - if: always()",
+      deploy:
+        "on:\n  repository_dispatch:\n    types: [sanity-publish]\nsteps:\n  - run: npx vercel pull --yes --environment=production\n  - run: npx vercel build --prod\n  - run: npx vercel deploy --prebuilt --prod\n  - if: always()",
     });
     const result = await checkPipeline({ root });
 

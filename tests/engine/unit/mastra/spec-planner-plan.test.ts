@@ -285,6 +285,7 @@ describe("buildTaskPlan", () => {
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
       publicContent: "code",
+      media: { video: false },
       preview: { mode: "on-demand", route: "/preview" },
     };
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];

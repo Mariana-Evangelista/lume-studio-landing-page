@@ -19,7 +19,7 @@ These are the canonical rules for agents working in this repository. The README 
 | `architecture-reviewer`, `seo-auditor`, `qa-reviewer`, `cro-auditor` | Only `.workflow/*-report.json`                                                                       | Product code, tests, copy, PRs                                                                                    |
 | `remediation-engineer` on a `remediation` task                       | Product code, tests, assets, styles, Astro/Sanity config, `prototype/copy.json` and `page-spec.json` | Engine, workflow, scripts, package files, other prototype files and direct generated outputs                      |
 | `page-spec-generator`                                                | `page-spec.json`                                                                                     | Product code, worktrees, tasks or PRs                                                                             |
-| `sanity-integrator`                                                  | Sanity files and integration code only when `integrations.sanity` is present                         | Sanity dependencies, routes, env vars or schemas in projects without integration                                  |
+| `sanity-integrator`                                                  | Sanity files, media overrides and integration code only when `integrations.sanity` is present        | Sanity dependencies, routes, env vars or schemas in projects without integration                                  |
 
 Auditor tasks are `reportOnly`: they complete without a PR, their reports are preserved under `data/artifacts/<runId>/.workflow` and copied into the final remediation worktree. No audit finding, severity, failure or skipped check blocks the workflow; only a missing or invalid report fails the task contract.
 
@@ -35,7 +35,9 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - The engine prepares every worktree before the builder starts: `create-worktree` syncs the prototype media into `src/assets/`, and `materialize-worktree` installs copy, page definitions, site config, fonts, theme tokens and composed icons, validates the brand assets and commits the result to the task branch. Preparation agents never run the materializers themselves. The final `remediation-engineer` may run `npm run content:materialize:force` after changing `prototype/copy.json` or `page-spec.json`. `page-spec:generate` is the only preparation step that stays manual.
 
-- Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
+- Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Raster images are converted to WebP, while SVG vectors and MP4 videos are copied as-is. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
+
+- Sanity media overrides are generated only into `src/assets/sanity/<section>/` and described by `src/images/sanity-manifest.json`; both are build outputs and are never committed. Source folders stay untouched, and SVG assets remain code-only.
 
 - A worktree shares the repository `node_modules` through a link only when both checkouts have identical dependency files and the repository tree is current. Tasks that own `package.json` or `package-lock.json` install a private tree, so never run `npm install` or `npm ci` inside a linked worktree. After every merge, `verify-merge` rebuilds the repository tree with `npm ci` when the lockfile changed, and `check:lockfile` fails a task whose manifest and lockfile diverge.
 
@@ -129,7 +131,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Preview is mandatory before publishing in every environment. Publishing never changes a preview-only project; with `integrations.sanity.publicContent: "published"` the public build reads the published document and falls back to `src/static-data`, and publishing triggers the production pipeline.
 
-- `deployment.pipeline: "github-actions"` means the engine only generates the pipeline; it never deploys. The deploy job is gated by the repository variable `DEPLOY_ENABLED` and fails explicitly on dispatch when the variable is missing, so a run never deploys while secrets are absent. `ci.yml` runs the gates on push and pull request. `deploy.yml` triggers on push to `deployment.productionBranch`, `repository_dispatch` (`sanity-publish`) and `workflow_dispatch`, queues runs with one concurrency group, runs under the `production` environment, builds once with `vercel build`, mirrors `public/_headers`, deploys the prebuilt output, confirms `READY` with `vercel inspect --wait`, smoke-tests the URL and reports status with `always()`. The relay deduplicates by document `_rev`.
+- `deployment.pipeline: "github-actions"` means the engine only generates the pipeline; it never deploys. The deploy job is gated by the repository variable `DEPLOY_ENABLED` and fails explicitly on dispatch when the variable is missing, so a run never deploys while secrets are absent. `ci.yml` runs the gates on push and pull request. `deploy.yml` triggers on push to `deployment.productionBranch`, `repository_dispatch` (`sanity-publish`) and `workflow_dispatch`, queues runs with one concurrency group, runs under the `production` environment, syncs published media with `sanity:media`, builds once with `vercel build`, mirrors `public/_headers`, deploys the prebuilt output, confirms `READY` with `vercel inspect --wait`, smoke-tests the URL and reports status with `always()`. The relay deduplicates by document `_rev`.
 
 - Relay routes live under `src/pages/api/sanity/`, are on-demand, secret-protected and `no-store`. The status document, banner, menu item and preview-and-publish action come from the editorial status task. Development-only status reporting must be disabled in production builds. Secrets are documented by name only and never committed.
 
@@ -180,6 +182,16 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 - `/site.webmanifest` is prerendered and reads its metadata from the PageSpec.
 
 - Fonts are installed locally under `public/fonts` by the sanctioned materializers. Remote Google Fonts are downloaded and rewritten to local paths before the worktree exists; generated HTML and CSS must not reference Google Fonts URLs.
+
+- Content media lives in `src/assets/<section>/` or `src/assets/shared/`. Raster images are WebP, vectors stay SVG and source video stays MP4; `npm run assets:sync` converts prototype raster images and copies SVG and MP4 unchanged.
+
+- `src/assets/sanity/<section>/` holds only generated overrides downloaded by `npm run sanity:media`; it is gitignored and never edited by hand. Generated media is WebP for images and MP4 for enabled video only; never store generated media under `public/media` or `public/sanity`.
+
+- SVG assets are brand and design code: they are never uploaded to Sanity and never editable in the Studio. Video overrides are opt-in per project through `integrations.sanity.media.video` (default `false`; MP4/H.264, maximum 50 MB).
+
+- The public CSP keeps `img-src 'self'` and `media-src 'self'`; only `/preview` may load `cdn.sanity.io` for drafts. Never weaken the public policy for a media override.
+
+- `npm run check:media` fails on generated media outside the contract and warns on legacy raster sources; `npm run sanity:assets:orphans` and `npm run sanity:assets:prune` are manual maintenance commands and never run in a build or deploy.
 
 ### Security and caching
 
@@ -233,6 +245,7 @@ npm run check:links
 npm run check:brand-assets
 npm run check:code-quality
 npm run check:lockfile
+npm run check:media
 npm run check:environment
 npm run check:pipeline
 npm run check:eject-ready

@@ -107,9 +107,10 @@ npm run test:e2e
 ## What is kept
 
 - Product Astro code: `src/components`, `src/layouts`, `src/pages`, `src/static-data`, `src/config`, `src/styles`, `src/types`
-- `src/assets` when present
+- `src/assets` when present, including generated `src/assets/sanity/` in the local checkout (gitignored)
+- `src/images` with the media registry and manifest when Sanity is present
 - `src/i18n` only when the site is multilingual
-- Sanity product integration (`src/sanity`, `sanity.config.*`, `@sanity/client`) when present
+- Sanity product integration (`src/sanity`, including `src/sanity/cli`, `sanity.config.*`, `@sanity/client`) when present
 - `public/` assets and `_headers`
 - Product tests and snapshots: `tests/project/**`, `tests/utils/**`
 - `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `tsconfig.json`

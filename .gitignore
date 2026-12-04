@@ -23,6 +23,9 @@ worktrees/
 !.opencode/skills/
 !.opencode/skills/**
 
+# generated media overrides
+src/assets/sanity/
+
 # dependencies
 node_modules/
 

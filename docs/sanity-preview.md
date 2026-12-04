@@ -10,6 +10,8 @@ Preview lets an editor open the private Studio at `/admin`, edit the copy agains
 
 Publishing in the Studio does not update the public site. Once a change is approved in preview, the copy is updated in `prototype/copy.json` / `src/static-data` and a new build ships it — that keeps the public site fast and fully static for SEO.
 
+Raster images and opt-in videos can override the code assets through [Sanity media](sanity-media.md). The code assets stay the baseline and the fallback; SVG remains code-only. Public robots come from `page-spec.seo.robots`, so a project can stay indexable while using Sanity; only `/admin` and `/preview` are always `noindex`.
+
 Out of scope: content migration, layout changes and public SEO changes.
 
 ## PageSpec contract
@@ -79,6 +81,7 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 - `/admin` sets `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 - `robots.txt` does not disallow them, so the `noindex` directive stays observable.
 - The `/admin` CSP allows the Sanity API, `cdn.sanity.io`, websockets and Studio inline styles. Public pages keep the strict CSP without `unsafe-inline` in `script-src` or `style-src`.
+- `/preview` may load `cdn.sanity.io` in `img-src` and `media-src` for drafts; public pages keep `img-src 'self' data:` and `media-src 'self'`.
 
 ## Draft preview flow
 

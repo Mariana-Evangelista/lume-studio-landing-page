@@ -111,6 +111,7 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/cancel-in-progress:\s*false/i, "deploy.yml must queue deploy runs instead of cancelling them."],
       [/vercel pull[^\n]*--environment=production/i, "deploy.yml must pull the production environment."],
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
+      [/sanity:media/i, "deploy.yml must sync Sanity media before the build."],
       [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
       [/inspect[^\n]*--wait/i, "deploy.yml must wait for the deployment with vercel inspect --wait."],
       [/--json/i, "deploy.yml must capture the deployment URL and id."],
@@ -205,7 +206,7 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     const manifest = await readFile(join(root, "package.json"), "utf8")
       .then((raw) => JSON.parse(raw) as { scripts?: Record<string, string> })
       .catch(() => ({ scripts: {} as Record<string, string> }));
-    for (const script of ["sanity:seed", "sanity:seed:production"]) {
+    for (const script of ["sanity:seed", "sanity:seed:production", "sanity:media"]) {
       if (!manifest.scripts?.[script]) {
         errors.push(`package.json must expose the ${script} command.`);
       }

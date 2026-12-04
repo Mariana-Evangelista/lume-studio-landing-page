@@ -25,6 +25,7 @@
     "check:security": "npx tsx scripts/checks/check-security.ts",
     "check:code-quality": "npx tsx scripts/checks/check-code-quality.ts",
     "check:lockfile": "npx tsx scripts/checks/check-lockfile.ts",
+    "check:media": "npx tsx scripts/checks/check-media.ts",
     "check:environment": "npx tsx scripts/checks/check-environment.ts",
     "check:pipeline": "npx tsx scripts/checks/check-pipeline.ts",
     "check:handoff": "npx tsx scripts/checks/check-handoff.ts",

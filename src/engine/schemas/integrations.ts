@@ -14,7 +14,7 @@ export const SanityPreviewSchema = z
       .string()
       .min(1)
       .refine((route) => route !== "/" && route.startsWith("/"), {
-        message: "preview.route must be an absolute path other than \"/\".",
+        message: 'preview.route must be an absolute path other than "/".',
       })
       .default("/preview"),
     origin: z.url().optional(),
@@ -39,12 +39,20 @@ export const SanityIntegrationSchema = z.object({
       production: z.string().min(1),
     })
     .optional(),
+  /** Media overrides. Videos are opt-in per project; SVG stays code-only. */
+  media: z
+    .object({
+      video: z.boolean().default(false),
+    })
+    .default({ video: false }),
   preview: SanityPreviewSchema,
 });
 
-export const IntegrationsSchema = z.object({
-  sanity: SanityIntegrationSchema.optional(),
-}).default({});
+export const IntegrationsSchema = z
+  .object({
+    sanity: SanityIntegrationSchema.optional(),
+  })
+  .default({});
 
 export type SanityPreview = z.infer<typeof SanityPreviewSchema>;
 export type SanityIntegration = z.infer<typeof SanityIntegrationSchema>;
