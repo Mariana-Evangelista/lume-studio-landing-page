@@ -1,8 +1,8 @@
 import type { ImageMetadata } from "astro";
 import type { AboutClassesCopy } from "../../../../static-data/types";
-import smallGroupImage from "../../../../assets/about-classes/class-small-group.jpg";
-import privateSessionImage from "../../../../assets/about-classes/class-private.jpg";
-import introTrialImage from "../../../../assets/about-classes/class-trial.jpg";
+import smallGroupImage from "../../../../assets/about-classes/class-small-group.webp";
+import privateSessionImage from "../../../../assets/about-classes/class-private.webp";
+import introTrialImage from "../../../../assets/about-classes/class-trial.webp";
 
 export type ClassFormat = {
   readonly title: string;

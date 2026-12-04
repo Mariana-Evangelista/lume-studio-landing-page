@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import studioPlate from "../../../../assets/about-introduction/studio-structure.png";
+import studioPlate from "../../../../assets/about-introduction/studio-structure.webp";
 
 export interface Props {
   readonly alt: string;
@@ -16,7 +16,7 @@ const { alt } = Astro.props;
   <Image
     src={studioPlate}
     alt={alt}
-    format="png"
+    format="webp"
     loading="lazy"
     decoding="async"
     class="absolute inset-0 size-full object-cover"

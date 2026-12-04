@@ -1,7 +1,7 @@
 import type { ImageMetadata } from "astro";
 import type { AboutInstructorsCopy } from "../../../../static-data/types";
-import founderPortrait from "../../../../assets/about-instructors/instructor-founder.jpg";
-import seniorPortrait from "../../../../assets/about-instructors/instructor-senior.jpg";
+import founderPortrait from "../../../../assets/about-instructors/instructor-founder.webp";
+import seniorPortrait from "../../../../assets/about-instructors/instructor-senior.webp";
 
 type InstructorPosition = "founder" | "senior";
 
