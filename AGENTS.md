@@ -127,6 +127,12 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - When `integrations.sanity` is present, `/admin` and `/preview` are mandatory. `/admin` mounts the embedded Studio through `@sanity/astro` in hash mode, stays prerendered, renders `noindex`, sets `no-store` and is never linked publicly. The project owns `/admin`: suppress the Studio route that `@sanity/astro` injects so a single static route exists. Seed the Studio with the current site copy (`initialValue` plus an import action) so editors compare against the live baseline. Only a static host may select `build` instead of the default `on-demand`. A missing `/admin` is a blocking integration error, never an acceptable deviation.
 
+- Preview is mandatory before publishing in every environment. Publishing never changes a preview-only project; with `integrations.sanity.publicContent: "published"` the public build reads the published document and falls back to `src/static-data`, and publishing triggers the production pipeline.
+
+- `deployment.pipeline: "github-actions"` means the engine only generates the pipeline; it never deploys. `ci.yml` runs the gates on push and pull request. `deploy.yml` triggers on push to `deployment.productionBranch`, `repository_dispatch` (`sanity-publish`) and `workflow_dispatch`, uses one concurrency group, runs every gate, pulls the host environment, builds, deploys the prebuilt output and reports status with `always()`. `vercel.json` disables automatic production deployments and mirrors `public/_headers`; an Astro build hook writes the headers into the host output.
+
+- Relay routes live under `src/pages/api/sanity/`, are on-demand, secret-protected and `no-store`. The status document, banner, menu item and preview-and-publish action come from the editorial status task. Development-only status reporting must be disabled in production builds. Secrets are documented by name only and never committed.
+
 - Sections without `boundingBox` are skipped by the visual gate. The behavior gate runs the e2e suite so every route can be covered.
 
 - Every path listed in `acceptance.routes` must have a Playwright e2e test; institutional sites cannot rely on the home route only.

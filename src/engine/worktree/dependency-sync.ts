@@ -14,6 +14,12 @@ import {
 } from "./dependencies";
 
 const SYNC_TIMEOUT_MS = 900_000;
+const SYNC_ATTEMPTS = 2;
+const RETRYABLE_SYNC_ERROR = /EPERM|EBUSY|ENOTEMPTY|resource busy/i;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export type DependencySyncResult =
   | { synced: false; reason: "up-to-date" | "no-lockfile" }
@@ -58,19 +64,35 @@ export async function syncRepositoryDependencies(
     `📦 [dependencies] The repository tree is out of sync with package-lock.json; running ${rendered}.`,
   );
 
-  try {
-    await (options.executor ?? executeDependencyCommand)(command.command, command.args, {
-      cwd: repoRoot,
-      timeout: SYNC_TIMEOUT_MS,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new EngineFailureError({
-      gate: "dependencies",
-      command: rendered,
-      summary: `Repository dependency sync failed. Run the same command in the repository root.\n${message}`,
-      cause: error,
-    });
+  const executor = options.executor ?? executeDependencyCommand;
+
+  for (let attempt = 1; attempt <= SYNC_ATTEMPTS; attempt += 1) {
+    try {
+      await executor(command.command, command.args, {
+        cwd: repoRoot,
+        timeout: SYNC_TIMEOUT_MS,
+      });
+      break;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt < SYNC_ATTEMPTS && RETRYABLE_SYNC_ERROR.test(message)) {
+        log(
+          `⚠️ [dependencies] node_modules is locked (attempt ${attempt} of ${SYNC_ATTEMPTS}); retrying in 2s.`,
+        );
+        await wait(2000);
+        continue;
+      }
+
+      const hint = RETRYABLE_SYNC_ERROR.test(message)
+        ? "\nClose any editor, ESLint server, dev server or terminal holding node_modules, then retry."
+        : "";
+      throw new EngineFailureError({
+        gate: "dependencies",
+        command: rendered,
+        summary: `Repository dependency sync failed. Run the same command in the repository root.${hint}\n${message}`,
+        cause: error,
+      });
+    }
   }
 
   verifyDependencies(repoRoot);

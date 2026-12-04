@@ -30,7 +30,8 @@ export async function checkEnvironment(
 ): Promise<EnvironmentResult> {
   const root = resolve(options.root ?? process.cwd());
   const env = options.env ?? process.env;
-  const environment = env.VERCEL_ENV ?? (env.NODE_ENV === "production" ? "production" : "");
+  const environment =
+    env.SANITY_ENV ?? env.VERCEL_ENV ?? (env.NODE_ENV === "production" ? "production" : "");
 
   if (!environment) {
     return { success: true, skipped: true, reason: "No deployment environment detected." };
