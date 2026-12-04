@@ -33,7 +33,7 @@
 
 ## 2. [index] Section: header
 
-- [ ] 02-header [page:index] [section:header] Build the header section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 02-header [page:index] [section:header] Build the header section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/header/**, src/assets/header/**, tests/project/visual/header.spec.ts, tests/project/visual/header.spec.ts-snapshots/**, src/styles/global.css
 
