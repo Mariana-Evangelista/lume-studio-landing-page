@@ -1172,6 +1172,7 @@ export function buildTaskPlan(
           "No secret is committed; secrets are documented by name only.",
           "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
           "README maps every production secret and environment variable one-to-one with .env.example without values, for projects with and without Sanity.",
+          "README stays minimal and uses these sections in order: Manual setup, Environment variables, Start from zero, Commands, Production, Docs; one line per command and no engine internals.",
           "npm run check:environment and npm run check:pipeline pass.",
         ],
         behaviors: [],
@@ -1184,7 +1185,6 @@ export function buildTaskPlan(
 
     if (hasSanity) {
       const statusId = taskId(index, "editorial-status");
-      index += 1;
       entries.push({
         pageId: mainPageId,
         sectionId: "global",
