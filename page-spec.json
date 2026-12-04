@@ -428,7 +428,7 @@
       },
       "publicContent": "published",
       "datasets": {
-        "development": "development",
+        "development": "develop",
         "production": "production"
       }
     }
