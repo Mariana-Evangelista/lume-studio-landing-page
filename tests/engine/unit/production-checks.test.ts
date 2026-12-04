@@ -99,6 +99,8 @@ async function createPipelineRoot(overrides: {
         "concurrency:",
         "  group: production",
         "  cancel-in-progress: true",
+        "permissions:",
+        "  contents: read",
         "env:",
         "  SANITY_ENV: production",
         "  if: vars.DEPLOY_ENABLED == 'true'",

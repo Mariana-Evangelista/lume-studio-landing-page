@@ -256,6 +256,8 @@ Maintenance commands:
 | `npm run check:ai-traces`                 | Checks AI trace artifacts.                                                                    |
 | `npm run suggest:tailwind -- "<classes>"` | Resolves a class string to canonical Tailwind utilities.                                      |
 | `npm run engine:status`                   | Shows the status of the latest runs.                                                          |
+| `npm run engine:plan`                     | Prints the expected plan against the existing tasks without running the workflow.             |
+| `npm run engine:plan:repair`              | Repairs done task contracts from the current PageSpec before a rerun.                         |
 | `npm run engine:list-runs`                | Lists stored workflow runs.                                                                   |
 | `npm run engine:finalize`                 | Runs the final gates before release.                                                          |
 | `npm run engine:eject:dry-run`            | Shows what the eject would remove or rewrite.                                                 |

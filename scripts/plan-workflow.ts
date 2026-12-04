@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { normalizePageSpec } from "../src/engine/normalizers/page-spec-v2";
 import { buildTaskPlan } from "../src/engine/planner/task-plan";
 import { validateTaskPlanAgainstSpec } from "../src/engine/planner/task-plan-validation";
-import { readTasksFile } from "../src/mastra/workflows/tasks";
+import { readTasksFile, writeTasksFile, writeTasksMarkdown } from "../src/mastra/workflows/tasks";
 
 type TaskLike = { id: string; title: string; status: string };
 
@@ -36,9 +36,10 @@ const spec = normalized.data;
 const changeId = `add-${spec.project.id}-${spec.project.siteType}`;
 const expected = buildTaskPlan(spec, changeId);
 const changeDir = await findChangeDir(changeId);
-const existing = changeDir
+const existingTasks = changeDir
   ? await readTasksFile(changeDir).catch(() => undefined)
   : undefined;
+let existing = existingTasks;
 
 const existingById = new Map<string, TaskLike>(
   (existing?.tasks ?? []).map((task) => [task.id, task]),
@@ -67,7 +68,32 @@ console.warn("");
 console.warn(`Done tasks preserved: ${done}`);
 
 if (existing) {
-  const issues = validateTaskPlanAgainstSpec(spec, existing);
+  let issues = validateTaskPlanAgainstSpec(spec, existing);
+
+  if (issues.length > 0 && process.argv.includes("--repair") && changeDir) {
+    const expectedById = new Map(expected.tasks.map((task) => [task.id, task]));
+    const repaired = {
+      ...existing,
+      tasks: existing.tasks.map((task) => {
+        if (task.status !== "done") return task;
+        const target = expectedById.get(task.id);
+        if (!target) return task;
+        return {
+          ...task,
+          title: target.title,
+          description: target.description,
+          acceptance: target.acceptance,
+        };
+      }),
+    };
+    await writeTasksFile(changeDir, repaired);
+    await writeTasksMarkdown(changeDir, repaired);
+    existing = repaired;
+    issues = validateTaskPlanAgainstSpec(spec, existing);
+    console.warn("");
+    console.warn("Repaired done task contracts from the current PageSpec.");
+  }
+
   if (issues.length > 0) {
     console.warn("");
     console.warn("Plan issues that would block a run:");

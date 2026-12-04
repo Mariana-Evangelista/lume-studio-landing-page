@@ -385,7 +385,14 @@ function assertCoverage(
         task.agent === "sanity-integrator" && SANITY_OWNED_PROTECTED_PATHS.has(owned);
       const allowedRemediation =
         task.agent === "remediation-engineer" && REMEDIATION_OWNED_PROTECTED_PATHS.has(owned);
-      if (isProtected(owned) && !allowedSanityConfig && !allowedRemediation) {
+      const allowedPipelineReadme =
+        task.id.includes("production-pipeline") && owned.replaceAll("\\", "/") === "README.md";
+      if (
+        isProtected(owned) &&
+        !allowedSanityConfig &&
+        !allowedRemediation &&
+        !allowedPipelineReadme
+      ) {
         issues.push(`Task "${task.id}" owns protected path "${owned}".`);
       }
       if (isGenerated(owned)) {
@@ -710,6 +717,7 @@ export function buildTaskPlan(
         acceptance: [
           "Public copy follows integrations.sanity.publicContent; no component queries Sanity directly.",
           "The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic.",
+          "The resolver reads the singleton by _id == \"siteContent\" instead of the first document of the type.",
           "Sanity values are server-only and validated against the allowlist; missing or invalid values fall back to static-data copy.",
           "A missing document outside preview stays silent; a failed preview request logs a server-side warning.",
           "Section components receive content through typed props and never query Sanity directly.",
@@ -772,6 +780,7 @@ export function buildTaskPlan(
           "Sanity is enabled, so /admin is mandatory regardless of preview.mode.",
           "astro.config.mjs registers @sanity/astro with studioRouterHistory hash and studioBasePath /admin.",
           "The embedded Studio uses @sanity/astro in hash mode with studioBasePath /admin.",
+          "The Studio mounts with client:only=\"react\" so it renders only in the browser and needs no hydration guard.",
           "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
           "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
@@ -818,6 +827,7 @@ export function buildTaskPlan(
         "Visual snapshots cover desktop, tablet and mobile for every section.",
         "E2E tests cover animation behavior with reduced-motion and no-JavaScript fallbacks.",
         "E2E tests verify that every absolute external link opens in a new tab with rel=noopener noreferrer and an accessible hint.",
+        "E2E covers /admin without console errors or CSP violations and /preview without a cookie returning 404 with no-store.",
         "npm run lint, typecheck, build, test:unit, test:integration, test:e2e and check:code-quality pass.",
       ],
       behaviors: [],
@@ -1112,13 +1122,13 @@ export function buildTaskPlan(
             "vercel.json",
             "src/deploy/**",
             "docs/production.md",
+            "README.md",
             ...(hasSanity
               ? [
                   "src/pages/api/**",
                   "src/pages/index.astro",
                   "src/sanity/*.ts",
                   "src/sanity/preview/**",
-                  "README.md",
                 ]
               : []),
           ],
@@ -1132,6 +1142,7 @@ export function buildTaskPlan(
           "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED and fails explicitly on dispatch when it is missing.",
           "No deployment runs during implementation; the task only prepares files and configuration from the documented .env names.",
           "Development works end to end with the local .env only: publish updates the public page, the local relay writes the status and the Studio shows it without GitHub Actions or Vercel.",
+          "The Studio, preview and public build read the dataset from PUBLIC_SANITY_DATASET or SANITY_DATASET using the PageSpec datasets as defaults; development and production never share a dataset.",
           "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
           "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
           "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
@@ -1178,6 +1189,7 @@ export function buildTaskPlan(
             owned: [
               "src/sanity/studio/**",
               "sanity.config.ts",
+              "package.json",
               "tests/project/e2e/admin.spec.ts",
             ],
             readOnly: [
@@ -1194,6 +1206,8 @@ export function buildTaskPlan(
             "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
             "After publishing, the action polls the status document and reports progress, success or failure.",
             "In development, publishing reports a local status without a pipeline; production builds disable that path.",
+            "A manual sanity:baseline:check script compares the published document with src/static-data and reports drift without failing the build.",
+            "Document actions use the current Sanity API and avoid deprecated callbacks such as onComplete.",
             "npm run typecheck and tests/project/e2e/admin.spec.ts pass.",
           ],
           behaviors: [],
