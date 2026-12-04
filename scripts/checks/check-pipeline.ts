@@ -108,10 +108,20 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/repository_dispatch/i, "deploy.yml must trigger on repository_dispatch."],
       [/sanity-publish/i, "deploy.yml must listen to the sanity-publish dispatch type."],
       [/concurrency/i, "deploy.yml must configure concurrency."],
-      [/cancel-in-progress:\s*true/i, "deploy.yml must cancel superseded runs."],
+      [/cancel-in-progress:\s*false/i, "deploy.yml must queue deploy runs instead of cancelling them."],
       [/vercel pull[^\n]*--environment=production/i, "deploy.yml must pull the production environment."],
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
       [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
+      [/inspect[^\n]*--wait/i, "deploy.yml must wait for the deployment with vercel inspect --wait."],
+      [/--json/i, "deploy.yml must capture the deployment URL and id."],
+      [/curl\s+-f/i, "deploy.yml must smoke-test the production URL."],
+      [/deploymentId/, "deploy.yml must report the deployment id."],
+      [/environment:\s*production/i, "deploy.yml must run under the production environment."],
+      [/upload-artifact/i, "deploy.yml must upload failure artifacts."],
+      [/playwright install/i, "deploy.yml must install Playwright browsers."],
+      [/npm ci/i, "deploy.yml must install dependencies with npm ci."],
+      [/cache:\s*npm/i, "deploy.yml must cache npm."],
+      [/timeout-minutes/i, "deploy.yml must set job or step timeouts."],
       [/always\(\)/i, "deploy.yml must report status even when a step fails."],
       [/DEPLOY_ENABLED/, "deploy.yml must gate the deploy job with the DEPLOY_ENABLED variable."],
       [/vars\.DEPLOY_ENABLED/, "deploy.yml must read the DEPLOY_ENABLED repository variable."],
@@ -123,6 +133,9 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     ];
     for (const [pattern, message] of requirements) {
       if (!pattern.test(deploy)) errors.push(message);
+    }
+    if (/npm run build/.test(deploy)) {
+      errors.push("deploy.yml must not run a second npm build; reuse the vercel build output.");
     }
     if (branch && !deploy.includes(branch)) {
       errors.push(`deploy.yml must trigger for the production branch "${branch}".`);
@@ -162,6 +175,22 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       } else {
         checked.push(`src/pages/api/sanity/${route}`);
       }
+    }
+
+    const publishSource = await readFile(
+      join(root, "src", "pages", "api", "sanity", "publish.ts"),
+      "utf8",
+    ).catch(() => "");
+    if (publishSource && !/_rev/.test(publishSource)) {
+      errors.push("src/pages/api/sanity/publish.ts must deduplicate publishes by the document _rev.");
+    }
+
+    const statusSource = await readFile(
+      join(root, "src", "pages", "api", "sanity", "status.ts"),
+      "utf8",
+    ).catch(() => "");
+    if (statusSource && !/deployedRev/.test(statusSource)) {
+      errors.push("src/pages/api/sanity/status.ts must record the deployed revision.");
     }
 
     if (spec.integrations.sanity.publicContent === "published") {

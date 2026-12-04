@@ -98,20 +98,29 @@ async function createPipelineRoot(overrides: {
         "    types: [sanity-publish]",
         "concurrency:",
         "  group: production",
-        "  cancel-in-progress: true",
+        "  cancel-in-progress: false",
         "permissions:",
         "  contents: read",
+        "cache: npm",
+        "timeout-minutes: 30",
         "env:",
         "  SANITY_ENV: production",
         "  if: vars.DEPLOY_ENABLED == 'true'",
         "  guard-disabled:",
         "    run: exit 1",
+        "environment: production",
         "steps:",
+        "  - run: npm ci",
+        "  - run: npx playwright install --with-deps chromium",
         "  - run: npx vercel pull --yes --environment=production",
         "  - run: npx vercel build --prod",
         "  - run: node scripts/deploy/vercel-headers.mjs",
-        "  - run: npx vercel deploy --prebuilt --prod",
+        "  - run: npx vercel deploy --prebuilt --prod --json > deploy.json",
+        "  - run: URL=$(node -p \"require('./deploy.json').url\") && npx vercel inspect --wait \"$URL\"",
+        "  - run: curl -fsS https://example.com",
+        "  - run: echo deploymentId",
         "  - if: always()",
+        "  - uses: actions/upload-artifact@v4",
       ].join("\n"),
   );
   await writeFile(
@@ -139,8 +148,11 @@ async function createPipelineRoot(overrides: {
 
   if (overrides.withRelay !== false) {
     await mkdir(join(root, "src", "pages", "api", "sanity"), { recursive: true });
-    await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "export {};\n");
-    await writeFile(join(root, "src", "pages", "api", "sanity", "status.ts"), "export {};\n");
+    await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "const rev = doc._rev;\n");
+    await writeFile(
+      join(root, "src", "pages", "api", "sanity", "status.ts"),
+      "const payload = { deployedRev };\n",
+    );
   }
 
   await mkdir(join(root, "src", "pages"), { recursive: true });
@@ -200,6 +212,18 @@ describe("checkPipeline", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.errors.join(" ")).toContain("publicContent is published");
+    }
+  });
+
+  it("fails when the relay does not deduplicate by revision", async () => {
+    const root = await createPipelineRoot({});
+    await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "export {};\n");
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("_rev");
     }
   });
 
