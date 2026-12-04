@@ -201,6 +201,15 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
         );
       }
     }
+
+    const manifest = await readFile(join(root, "package.json"), "utf8")
+      .then((raw) => JSON.parse(raw) as { scripts?: Record<string, string> })
+      .catch(() => ({ scripts: {} as Record<string, string> }));
+    for (const script of ["sanity:seed", "sanity:seed:production"]) {
+      if (!manifest.scripts?.[script]) {
+        errors.push(`package.json must expose the ${script} command.`);
+      }
+    }
   }
 
   if (errors.length > 0) return { success: false, skipped: false, errors };
