@@ -1005,6 +1005,7 @@ export function buildTaskPlan(
   }
 
   const remediationId = taskId(index, "remediation");
+  index += 1;
   entries.push({
     pageId: mainPageId,
     sectionId: "global",
