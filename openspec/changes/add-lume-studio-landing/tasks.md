@@ -2,7 +2,7 @@
 
 ## 1. [index] Foundation: layout, global tokens and copy module
 
-- [ ] 01-foundation [page:index] [section:global] Create the Astro layout, global theme tokens, static-data copy module and page shells for Lume Studio - Pilates. Render one placeholder per section; the section tasks implement the section bodies.
+- [x] 01-foundation [page:index] [section:global] Create the Astro layout, global theme tokens, static-data copy module and page shells for Lume Studio - Pilates. Render one placeholder per section; the section tasks implement the section bodies.
 
 **Files:** src/layouts/**, src/pages/**, src/static-data/types.ts, src/static-data/index.ts, src/components/seo/**, src/components/sections/**, src/components/ui/**, src/assets/**, tests/project/fixtures/**, src/styles/global.css
 
