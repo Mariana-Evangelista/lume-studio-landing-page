@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { EngineFailureError } from "../../../src/engine/failures/failure";
-import { dependencyFilesHash, readDependencyStamp } from "../../../src/engine/worktree/dependency-state";
+import {
+  dependencyFilesHash,
+  readDependencyStamp,
+} from "../../../src/engine/worktree/dependency-state";
 import { syncRepositoryDependencies } from "../../../src/engine/worktree/dependency-sync";
 
 const REQUIRED_PACKAGES = ["astro", "eslint", "playwright", "prettier", "typescript"];
@@ -18,7 +21,9 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-async function createRepository(options: { lockfile?: boolean; install?: boolean } = {}): Promise<string> {
+async function createRepository(
+  options: { lockfile?: boolean; install?: boolean } = {},
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "dependency-sync-"));
   roots.push(root);
 
@@ -92,12 +97,12 @@ describe("repository dependency sync", () => {
 
     expect(result).toMatchObject({
       synced: true,
-      command: "npm ci --no-audit --no-fund --include=dev --prefer-offline",
+      command: "npm install --no-audit --no-fund --include=dev --prefer-offline",
     });
     expect(calls).toEqual([
       {
         command: "npm",
-        args: ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+        args: ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
         cwd: root,
       },
     ]);
@@ -122,7 +127,7 @@ describe("repository dependency sync", () => {
     expect(installed).toBe(true);
   });
 
-  it("reports an engine failure when npm ci fails", async () => {
+  it("reports an engine failure when npm install fails", async () => {
     const root = await createRepository();
     await markLockfileNewer(root);
 
@@ -138,7 +143,7 @@ describe("repository dependency sync", () => {
       name: "EngineFailureError",
       source: "engine",
       gate: "dependencies",
-      command: "npm ci --no-audit --no-fund --include=dev --prefer-offline",
+      command: "npm install --no-audit --no-fund --include=dev --prefer-offline",
     });
 
     await expect(
@@ -150,5 +155,53 @@ describe("repository dependency sync", () => {
         log: () => undefined,
       }),
     ).rejects.toBeInstanceOf(EngineFailureError);
+  });
+
+  it("uses npm ci when node_modules is absent and a lockfile exists", async () => {
+    const root = await createRepository({ install: false });
+    const calls: string[][] = [];
+
+    const result = await syncRepositoryDependencies({
+      repoRoot: root,
+      executor: async (_command, args) => {
+        calls.push(args);
+        await installPackages(root);
+      },
+      log: () => undefined,
+    });
+
+    expect(result).toMatchObject({
+      synced: true,
+      command: "npm ci --no-audit --no-fund --include=dev --prefer-offline",
+    });
+    expect(calls).toEqual([["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"]]);
+  });
+
+  it("switches from npm ci to npm install when the tree is locked", async () => {
+    const root = await createRepository({ install: false });
+    const calls: string[][] = [];
+
+    const result = await syncRepositoryDependencies({
+      repoRoot: root,
+      executor: async (_command, args) => {
+        calls.push(args);
+        if (args[0] === "ci") {
+          throw new Error(
+            "EPERM: operation not permitted, unlink node_modules/@astrojs/compiler-binding/astro.node",
+          );
+        }
+        await installPackages(root);
+      },
+      log: () => undefined,
+    });
+
+    expect(result).toMatchObject({
+      synced: true,
+      command: "npm install --no-audit --no-fund --include=dev --prefer-offline",
+    });
+    expect(calls).toEqual([
+      ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+      ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+    ]);
   });
 });

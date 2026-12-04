@@ -45,6 +45,17 @@ describe("worktree dependency bootstrap", () => {
     });
   });
 
+  it("uses npm install when the worktree already has node_modules", async () => {
+    const worktree = await createWorktree(true);
+    worktrees.push(worktree);
+    await mkdir(join(worktree, "node_modules"), { recursive: true });
+
+    expect(resolveDependencyCommand(worktree)).toEqual({
+      command: "npm",
+      args: ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+    });
+  });
+
   it("uses npm install when the worktree has no lockfile", async () => {
     const worktree = await createWorktree(false);
     worktrees.push(worktree);
