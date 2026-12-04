@@ -244,6 +244,17 @@ async function configSuppressesStudioRoute(root: string): Promise<boolean> {
 }
 
 async function publicPagesReadingSanity(root: string): Promise<string[]> {
+  return collectPublicPages(root, SANITY_READ_PATTERN);
+}
+
+const PUBLIC_PUBLISHED_PATTERN = /resolveSiteContent\s*\(/;
+
+async function publicPagesReadingPublished(root: string): Promise<string[]> {
+  const pages = await collectPublicPages(root, PUBLIC_PUBLISHED_PATTERN);
+  return pages;
+}
+
+async function collectPublicPages(root: string, pattern: RegExp): Promise<string[]> {
   const pagesRoot = join(root, "src", "pages");
   if (!(await exists(pagesRoot))) return [];
 
@@ -268,7 +279,7 @@ async function publicPagesReadingSanity(root: string): Promise<string[]> {
     if (relative.startsWith("src/pages/preview/") || relative.startsWith("src/pages/admin/")) {
       continue;
     }
-    if (SANITY_READ_PATTERN.test(await readFile(file, "utf8"))) offenders.push(relative);
+    if (pattern.test(await readFile(file, "utf8"))) offenders.push(relative);
   }
 
   return offenders;
@@ -416,12 +427,24 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
   if (sanityEnabled) {
     const publicSanityAllowed =
       options.spec.integrations?.sanity?.publicContent === "published";
-    const offenders = publicSanityAllowed ? [] : await publicPagesReadingSanity(root);
-    if (offenders.length > 0) {
-      errors.push({
-        code: "public_page_reads_sanity",
-        message: `Public pages must render src/static-data and never read Sanity: ${offenders.join(", ")}.`,
-      });
+
+    if (publicSanityAllowed) {
+      const readers = await publicPagesReadingPublished(root);
+      if (readers.length === 0) {
+        errors.push({
+          code: "public_content_unread",
+          message:
+            "publicContent is published, but no public page reads the published document through resolveSiteContent().",
+        });
+      }
+    } else {
+      const offenders = await publicPagesReadingSanity(root);
+      if (offenders.length > 0) {
+        errors.push({
+          code: "public_page_reads_sanity",
+          message: `Public pages must render src/static-data and never read Sanity: ${offenders.join(", ")}.`,
+        });
+      }
     }
   }
 

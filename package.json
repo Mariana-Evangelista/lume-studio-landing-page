@@ -51,6 +51,7 @@
     "test:e2e:visual:update": "playwright test --grep \"@visual\" --update-snapshots",
     "engine:run": "npx tsx scripts/run-workflow.ts",
     "engine:plan": "npx tsx scripts/plan-workflow.ts",
+    "engine:plan:repair": "npx tsx scripts/plan-workflow.ts --repair",
     "engine:resume": "npx tsx scripts/resume-workflow.ts",
     "engine:cleanup": "npx tsx scripts/cleanup-workflow.ts",
     "engine:status": "npx tsx scripts/status-workflow.ts",
