@@ -79,6 +79,8 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
       [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
       [/always\(\)/i, "deploy.yml must report status even when a step fails."],
+      [/SANITY_ENV\s*[:=]\s*production/i, "deploy.yml must set SANITY_ENV=production."],
+      [/scripts\/deploy\/vercel-headers/i, "deploy.yml must mirror the public headers into the host config."],
     ];
     for (const [pattern, message] of requirements) {
       if (!pattern.test(deploy)) errors.push(message);

@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { normalizePageSpec } from "../src/engine/normalizers/page-spec-v2";
 import { buildTaskPlan } from "../src/engine/planner/task-plan";
+import { validateTaskPlanAgainstSpec } from "../src/engine/planner/task-plan-validation";
 import { readTasksFile } from "../src/mastra/workflows/tasks";
 
 type TaskLike = { id: string; title: string; status: string };
@@ -64,3 +65,13 @@ if (added.length === 0 && missing.length === 0) {
 const done = (existing?.tasks ?? []).filter((task) => task.status === "done").length;
 console.warn("");
 console.warn(`Done tasks preserved: ${done}`);
+
+if (existing) {
+  const issues = validateTaskPlanAgainstSpec(spec, existing);
+  if (issues.length > 0) {
+    console.warn("");
+    console.warn("Plan issues that would block a run:");
+    for (const issue of issues) console.warn(`  - [${issue.path}] ${issue.message}`);
+    process.exitCode = 1;
+  }
+}

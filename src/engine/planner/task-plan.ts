@@ -1127,6 +1127,8 @@ export function buildTaskPlan(
           "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
           "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
           "deploy.yml installs, runs every gate, pulls the host environment, builds, deploys the prebuilt output and always reports the result.",
+          "deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
+          "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
           "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
           "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
           ...(hasSanity

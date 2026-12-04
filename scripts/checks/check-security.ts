@@ -89,13 +89,16 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
   const warnings: string[] = [];
 
   let sanityEnabled = false;
+  let deploymentAdapter: string | undefined;
   const specPath = join(root, "page-spec.json");
   if (existsSync(specPath)) {
     try {
       const spec = JSON.parse(await readFile(specPath, "utf8")) as {
         integrations?: { sanity?: unknown } | null;
+        deployment?: { adapter?: string } | null;
       };
       sanityEnabled = Boolean(spec.integrations?.sanity);
+      deploymentAdapter = spec.deployment?.adapter;
     } catch {
       sanityEnabled = false;
     }
@@ -194,19 +197,46 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
   }
 
   const headersPath = join(root, "public", "_headers");
-  if (!existsSync(headersPath)) {
+  const hostHeadersPath = join(root, ".vercel", "output", "config.json");
+  let headers: string | null = null;
+  let headersSource = "public/_headers";
+
+  if (deploymentAdapter && existsSync(hostHeadersPath)) {
+    try {
+      const config = JSON.parse(await readFile(hostHeadersPath, "utf8")) as {
+        headers?: Array<{ source?: string; headers?: Array<{ key?: string; value?: string }> }>;
+      };
+      headers = (config.headers ?? [])
+        .map(
+          (entry) =>
+            `${entry.source ?? ""}\n${(entry.headers ?? [])
+              .map((header) => `  ${header.key ?? ""}: ${header.value ?? ""}`)
+              .join("\n")}`,
+        )
+        .join("\n");
+      headersSource = ".vercel/output/config.json";
+    } catch {
+      headers = null;
+    }
+  }
+
+  if (!headers && existsSync(headersPath)) {
+    headers = await readFile(headersPath, "utf8");
+  }
+
+  if (!headers) {
     errors.push({
-      path: "public/_headers",
-      message: "Missing static-host security and cache headers.",
+      path: headersSource,
+      message: deploymentAdapter
+        ? "Missing host security and cache headers. Run npm run build before the security gate."
+        : "Missing static-host security and cache headers.",
       code: "headers_missing",
     });
   } else {
-    const headers = await readFile(headersPath, "utf8");
-
     for (const header of REQUIRED_HEADERS) {
       if (!hasHeader(headers, header)) {
         errors.push({
-          path: "public/_headers",
+          path: headersSource,
           message: `Missing security header: ${header}.`,
           code: "header_missing",
         });
@@ -215,7 +245,7 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
 
     if (!/max-age=31536000[^\n]*immutable/i.test(headers)) {
       errors.push({
-        path: "public/_headers",
+        path: headersSource,
         message: "Missing immutable one-year cache for hashed assets.",
         code: "cache_hashed_assets",
       });
@@ -223,7 +253,7 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
 
     if (!/max-age=604800/i.test(headers)) {
       errors.push({
-        path: "public/_headers",
+        path: headersSource,
         message: "Missing one-week cache for fonts.",
         code: "cache_fonts",
       });
@@ -231,7 +261,7 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
 
     if (!/no-cache/i.test(headers)) {
       errors.push({
-        path: "public/_headers",
+        path: headersSource,
         message: "Missing no-cache policy for HTML.",
         code: "cache_html",
       });
@@ -245,7 +275,7 @@ export async function checkSecurity(options: { root?: string } = {}): Promise<Se
         !/x-robots-tag:[^\n]*noindex/i.test(adminHeaders))
     ) {
       errors.push({
-        path: "public/_headers",
+        path: headersSource,
         message: "The editorial route must set Cache-Control: no-store and X-Robots-Tag: noindex.",
         code: "admin_headers_missing",
       });
