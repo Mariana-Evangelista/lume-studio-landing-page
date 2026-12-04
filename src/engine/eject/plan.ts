@@ -80,6 +80,7 @@ export const PRODUCT_KEEP_PATHS = [
   "src/types",
   "src/i18n",
   "src/sanity",
+  "src/images",
   "src/assets",
   "src/middleware.ts",
   "public",
@@ -91,6 +92,8 @@ export const PRODUCT_KEEP_PATHS = [
   ".github",
   "vercel.json",
   "docs/production.md",
+  "docs/sanity-preview.md",
+  "docs/sanity-media.md",
   "astro.config.mjs",
   "playwright.config.ts",
   "eslint.config.mjs",
@@ -111,6 +114,7 @@ export const PRODUCT_KEEP_PATHS = [
 export const PRODUCT_SCRIPTS = [
   "dev",
   "build",
+  "prebuild",
   "preview",
   "astro",
   "lint",
@@ -127,6 +131,13 @@ export const PRODUCT_SCRIPTS = [
   "test:e2e:visual:update",
   "generate:icons",
   "check:brand-assets",
+  "sanity:seed",
+  "sanity:seed:reset",
+  "sanity:seed:production",
+  "sanity:seed:production:reset",
+  "sanity:media",
+  "sanity:assets:orphans",
+  "sanity:assets:prune",
 ] as const;
 
 /** Packages that only exist to run the workflow. */

@@ -684,6 +684,18 @@
                 "production"
               ]
             },
+            "media": {
+              "default": {
+                "video": false
+              },
+              "type": "object",
+              "properties": {
+                "video": {
+                  "default": false,
+                  "type": "boolean"
+                }
+              }
+            },
             "preview": {
               "default": {
                 "mode": "on-demand",

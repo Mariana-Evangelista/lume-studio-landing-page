@@ -10,10 +10,13 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-async function createProject(options: {
-  sanity?: boolean;
-  script?: boolean;
-} = {}): Promise<string> {
+async function createProject(
+  options: {
+    sanity?: boolean;
+    script?: boolean;
+    media?: boolean;
+  } = {},
+): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "sanity-baseline-"));
   roots.push(root);
 
@@ -26,7 +29,13 @@ async function createProject(options: {
   await writeFile(
     join(root, "package.json"),
     JSON.stringify({
-      scripts: options.script === false ? {} : { "sanity:seed": "node seed.mjs" },
+      scripts:
+        options.script === false
+          ? {}
+          : {
+              "sanity:seed": "node seed.mjs",
+              ...(options.media ? { "sanity:media": "node media.mjs" } : {}),
+            },
     }),
   );
 
@@ -51,6 +60,45 @@ describe("syncSanityBaseline", () => {
 
     expect(result).toMatchObject({ synced: true, command: "npm run sanity:seed" });
     expect(calls).toEqual([{ args: ["run", "sanity:seed"], cwd: root }]);
+  });
+
+  it("syncs media after a successful seed when the script exists", async () => {
+    const root = await createProject({ media: true });
+    const calls: string[][] = [];
+
+    const result = await syncSanityBaseline({
+      repoRoot: root,
+      env: ENV,
+      executor: async (_command, args) => {
+        calls.push(args);
+      },
+      log: () => undefined,
+    });
+
+    expect(result).toMatchObject({ synced: true, mediaSynced: true });
+    expect(calls).toEqual([
+      ["run", "sanity:seed"],
+      ["run", "sanity:media"],
+    ]);
+  });
+
+  it("keeps the seed result when the media sync fails", async () => {
+    const root = await createProject({ media: true });
+
+    const result = await syncSanityBaseline({
+      repoRoot: root,
+      env: ENV,
+      executor: async (_command, args) => {
+        if (args.includes("sanity:media")) throw new Error("cdn unavailable");
+      },
+      log: () => undefined,
+    });
+
+    expect(result).toMatchObject({
+      synced: true,
+      mediaSynced: false,
+      mediaWarning: "cdn unavailable",
+    });
   });
 
   it("skips projects without the Sanity integration", async () => {

@@ -30,6 +30,8 @@ The full design dossier lives outside the worktree in `.mastra/runs/<runId>.json
 
 The builder may read the raw prototype as evidence for structure, spacing, grid, responsive behavior and assets. Read only the relevant `[data-section]` slice and the styles that apply to it. The delivered implementation must be rewritten as Astro components with Tailwind utilities and TypeScript interactions; never import or serve prototype CSS/JavaScript, and never reference `/prototype/...` at runtime. Visible copy comes only from `src/static-data`, and asset files must be copied into product asset directories.
 
+`npm run assets:sync` converts prototype raster images to WebP (quality 82) under `src/assets/<section>/` or `src/assets/shared/`, copies SVG vectors and MP4 video unchanged, and never overwrites an existing file. The builder imports the synced local files with `astro:assets`; the prototype originals stay in `prototype/assets` as evidence.
+
 ## Copy format
 
 `copy.json` supports two shapes. The workflow chooses the shape by checking whether any top-level key matches a `project.locales` value.

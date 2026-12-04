@@ -12,6 +12,7 @@ export const FINALIZE_STEPS: readonly FinalizeCommand[] = [
   { script: "lint", label: "Product lint" },
   { script: "typecheck", label: "Astro and TypeScript checks" },
   { script: "build", label: "Production build" },
+  { script: "check:media", label: "Media format and folder gate" },
   { script: "check:environment", label: "Deployment environment gate" },
   { script: "check:pipeline", label: "Production pipeline gate" },
   { script: "test:unit", label: "Unit tests" },

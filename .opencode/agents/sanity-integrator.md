@@ -22,6 +22,21 @@ permissions:
     resource: "src/sanity/**"
     effect: allow
   - action: edit
+    resource: "src/images/**"
+    effect: allow
+  - action: edit
+    resource: "src/sanity/cli/**"
+    effect: allow
+  - action: edit
+    resource: "src/components/ui/SiteImage.astro"
+    effect: allow
+  - action: edit
+    resource: "src/components/ui/SiteVideo.astro"
+    effect: allow
+  - action: edit
+    resource: "src/components/sections/**"
+    effect: allow
+  - action: edit
     resource: "src/lib/sanity/**"
     effect: allow
   - action: edit
@@ -53,6 +68,9 @@ permissions:
     effect: allow
   - action: edit
     resource: "tests/project/sanity-resolver.spec.ts"
+    effect: allow
+  - action: edit
+    resource: "tests/project/media.spec.ts"
     effect: allow
   - action: edit
     resource: "tests/project/e2e/admin.spec.ts"
@@ -102,7 +120,7 @@ permissions:
 
 ## Work budget
 
-- Read only `.workflow/task.json`, `page-spec.json`, `docs/sanity-preview.md` and the files your task owns. Never read engine, workflow or gate implementations; they are not part of the task.
+- Read only `.workflow/task.json`, `page-spec.json`, `docs/sanity-preview.md`, `docs/sanity-media.md` and the files your task owns. Never read engine, workflow or gate implementations; they are not part of the task.
 - Never create probe or temporary routes to test a build constraint. If something blocks the task, write `.workflow/handoff.json` with `status: "blocked"` and list it in `missingSpec`, then stop.
 - When the task owns `package.json` or `astro.config.mjs`, install the Sanity packages and the adapter for `deployment.adapter` and register the adapter before any `prerender = false` route is written.
 - Reserve the last steps for the fast loop (`npm run format`, `npm run typecheck`, `npm run check:code-quality`), one `npm run build`, the handoff and `npm run check:handoff`.
@@ -113,11 +131,11 @@ Implement Sanity only when the PageSpec has `integrations.sanity`.
 - Never sign in to the Studio or call the live Sanity API; validate with fixture secrets and mocked clients.
 - Build a preview-only resolver: public pages stay on `src/static-data` and the build never calls Sanity.
 - Validate Sanity values against the allowlisted fields; invalid values fall back.
-- Do not change page structure, routes, SEO or components.
+- Do not change page structure, routes, SEO or layout; on a media task, only wire image and video slots to the media components.
 - Do not migrate content unless `integrations.sanity.migration` is explicitly true.
 - Write `.workflow/handoff.json` with the files changed and verification results.
 
-Read `docs/sanity-preview.md` before any preview work. It is the canonical contract.
+Read `docs/sanity-preview.md` and `docs/sanity-media.md` before any preview or media work. They are the canonical contracts.
 
 ## Copy seam
 
@@ -125,6 +143,19 @@ Read `docs/sanity-preview.md` before any preview work. It is the canonical contr
 - Only the preview route uses the preview-only resolver (`resolvePreviewSiteContent()`), which reads `perspective: "previewDrafts"`.
 - Validate every value against the allowlist. Missing, empty or invalid values fall back to `src/static-data`.
 - Do not log when the document is absent outside preview: the static fallback is the expected state. A failed preview request logs a server-side warning.
+
+## Media overrides
+
+Raster images and opt-in videos can be replaced in the Studio; SVG never can. The code assets remain the baseline and the fallback.
+
+1. `src/images/registry.ts` lists every overridable slot with id, field, source path, alt, width, height and kind. The schema, seed and sync read the same registry.
+2. The Studio schema derives image fields and alt text from the registry. Video fields exist only when `integrations.sanity.media.video` is true, as MP4/H.264 up to 50 MB.
+3. `src/sanity/cli/**` implements `sanity:seed` and its reset/production variants, `sanity:media`, `sanity:assets:orphans` and `sanity:assets:prune` without flags. Seed only fills empty fields.
+4. `sanity:media` downloads published images as WebP 1x/2x and enabled video into `src/assets/sanity/<section>/`, writes `src/images/sanity-manifest.json` and prunes stale files. A failed download warns and falls back.
+5. `SiteImage` and, when enabled, `SiteVideo` resolve the manifest first and the code asset second. They never import Sanity or a CDN URL.
+6. Section components use those components for raster and video and keep SVG imports direct. Keep `src/assets/sanity/` gitignored and never write the source folders from `sanity:media`.
+7. Orphan cleanup is manual only; it considers the published document and drafts and keeps a grace period. Never run it in a build, deploy or publish action.
+8. Public CSP stays `img-src 'self' data:` and `media-src 'self'`; only `/preview` may load `cdn.sanity.io`.
 
 ## Editorial route
 

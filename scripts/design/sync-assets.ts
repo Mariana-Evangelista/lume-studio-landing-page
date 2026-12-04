@@ -1,7 +1,11 @@
 import { constants } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import sharp from "sharp";
+
+const RASTER_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);
+const WEBP_QUALITY = 82;
 
 type RecordValue = Record<string, unknown>;
 
@@ -86,6 +90,33 @@ async function copyAsset(source: string, target: string): Promise<boolean> {
   }
 }
 
+async function pathExists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function copyConvertedAsset(
+  source: string,
+  target: string,
+): Promise<{ copied: boolean; target: string }> {
+  const extension = extname(source).toLowerCase();
+
+  if (!RASTER_EXTENSIONS.has(extension)) {
+    return { copied: await copyAsset(source, target), target };
+  }
+
+  const webpTarget = `${target.slice(0, -extension.length)}.webp`;
+  if (await pathExists(webpTarget)) return { copied: false, target: webpTarget };
+
+  await mkdir(dirname(webpTarget), { recursive: true });
+  await sharp(source).webp({ quality: WEBP_QUALITY }).toFile(webpTarget);
+  return { copied: true, target: webpTarget };
+}
+
 export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<SyncAssetsResult> {
   const prototypeRoot = options.prototypeRoot ?? join(options.root, "prototype", "assets");
   const assetsRoot = join(options.root, "src", "assets");
@@ -116,9 +147,9 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
         ? join(target, relative(sourcePath, source))
         : join(target, entry.name);
       const targetPath = join(assetsRoot, targetRelative);
-      const didCopy = await copyAsset(source, targetPath);
-      const displayPath = relative(options.root, targetPath).replace(/\\/g, "/");
-      if (didCopy) copied.push(displayPath);
+      const result = await copyConvertedAsset(source, targetPath);
+      const displayPath = relative(options.root, result.target).replace(/\\/g, "/");
+      if (result.copied) copied.push(displayPath);
       else skipped.push(displayPath);
     }
   }
@@ -142,6 +173,7 @@ function usage(): string {
     "Usage: npm run assets:sync [-- --root <dir> --prototype <dir> --spec <file>]",
     "",
     "Copies prototype media into src/assets/<section>/ or src/assets/shared/.",
+    "Raster images are converted to WebP; SVG and video files are copied as-is.",
     "Existing files are never overwritten.",
   ].join("\n");
 }
