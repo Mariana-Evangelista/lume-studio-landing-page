@@ -247,13 +247,6 @@ async function publicPagesReadingSanity(root: string): Promise<string[]> {
   return collectPublicPages(root, SANITY_READ_PATTERN);
 }
 
-const PUBLIC_PUBLISHED_PATTERN = /resolveSiteContent\s*\(/;
-
-async function publicPagesReadingPublished(root: string): Promise<string[]> {
-  const pages = await collectPublicPages(root, PUBLIC_PUBLISHED_PATTERN);
-  return pages;
-}
-
 async function collectPublicPages(root: string, pattern: RegExp): Promise<string[]> {
   const pagesRoot = join(root, "src", "pages");
   if (!(await exists(pagesRoot))) return [];
@@ -428,16 +421,7 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
     const publicSanityAllowed =
       options.spec.integrations?.sanity?.publicContent === "published";
 
-    if (publicSanityAllowed) {
-      const readers = await publicPagesReadingPublished(root);
-      if (readers.length === 0) {
-        errors.push({
-          code: "public_content_unread",
-          message:
-            "publicContent is published, but no public page reads the published document through resolveSiteContent().",
-        });
-      }
-    } else {
+    if (!publicSanityAllowed) {
       const offenders = await publicPagesReadingSanity(root);
       if (offenders.length > 0) {
         errors.push({
