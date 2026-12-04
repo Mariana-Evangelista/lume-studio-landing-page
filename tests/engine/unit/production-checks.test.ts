@@ -146,6 +146,13 @@ async function createPipelineRoot(overrides: {
     ),
   );
 
+  await writeFile(
+    join(root, "package.json"),
+    JSON.stringify({
+      scripts: { "sanity:seed": "node seed.mjs", "sanity:seed:production": "node seed.mjs" },
+    }),
+  );
+
   if (overrides.withRelay !== false) {
     await mkdir(join(root, "src", "pages", "api", "sanity"), { recursive: true });
     await writeFile(join(root, "src", "pages", "api", "sanity", "publish.ts"), "const rev = doc._rev;\n");

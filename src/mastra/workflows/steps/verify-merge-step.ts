@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getPrAdapter, getTaskRunRepository } from "../../../engine/registry";
 import { getMergeCommitSha } from "../../../engine/git/get-merge-commit-sha";
 import { syncRepositoryDependencies } from "../../../engine/worktree/dependency-sync";
+import { syncSanityBaseline, type BaselineSyncResult } from "../../../engine/sanity/baseline-sync";
 import { cleanupRunWorktree } from "./cleanup-run";
 import type { PullRequestAdapter } from "../../../engine/adapters/pr-adapter";
 import type { TaskRunRepository } from "../../../engine/persistence/task-run-repository";
@@ -25,6 +26,8 @@ type VerifyMergeDeps = {
   cleanup?: (runId: string) => Promise<void>;
   /** Rebuilds the repository node_modules when the merged lockfile changed. */
   syncDependencies?: () => Promise<void>;
+  /** Seeds the development Sanity baseline after the Sanity task merges. */
+  seedSanityBaseline?: () => Promise<BaselineSyncResult>;
 };
 
 async function syncRepositoryAfterRemoval(
@@ -42,6 +45,16 @@ async function syncRepositoryAfterRemoval(
     deps.repo.update(runId, {
       lastError: `dependency-sync-failed: ${(error as Error).message}`,
     });
+  }
+}
+
+async function seedBaselineAfterRemoval(deps: VerifyMergeDeps): Promise<void> {
+  if (!deps.seedSanityBaseline) return;
+
+  const result = await deps.seedSanityBaseline();
+  if (result.synced) return;
+  if (result.reason === "failed") {
+    console.warn(`⚠️ [verify-merge] Sanity baseline seed failed: ${result.message}`);
   }
 }
 
@@ -80,6 +93,7 @@ export async function verifyMergeLogic(
     }
 
     await syncRepositoryAfterRemoval(deps, input.runId);
+    await seedBaselineAfterRemoval(deps);
 
     return {
       runId: input.runId,
@@ -157,6 +171,7 @@ export async function verifyMergeLogic(
   }
 
   await syncRepositoryAfterRemoval(deps, input.runId);
+    await seedBaselineAfterRemoval(deps);
 
   return {
     runId: input.runId,
@@ -202,6 +217,7 @@ export const verifyMergeStep = createStep({
       syncDependencies: async () => {
         await syncRepositoryDependencies({ repoRoot: process.cwd() });
       },
+      seedSanityBaseline: async () => syncSanityBaseline({ repoRoot: process.cwd() }),
     });
 
     if (result.status === "not-merged") {
