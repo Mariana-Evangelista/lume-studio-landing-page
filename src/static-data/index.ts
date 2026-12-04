@@ -21,4 +21,5 @@ export const notFoundCopy: NotFoundCopy = siteContent.notFound;
 
 export const shellCopy = {
   skipToContent: "Skip to content",
+  externalLinkHint: "opens in a new tab",
 } as const;

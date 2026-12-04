@@ -1,6 +1,7 @@
+import { shellCopy } from "../../../static-data";
 import { site } from "../../../config/site";
 
-export const EXTERNAL_LINK_HINT = "opens in a new tab";
+export const EXTERNAL_LINK_HINT = shellCopy.externalLinkHint;
 
 export function isExternalHref(href: string): boolean {
   try {

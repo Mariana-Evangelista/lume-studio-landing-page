@@ -3,7 +3,7 @@ import { useClient, type DocumentActionComponent } from "sanity";
 import { SANITY_API_VERSION, SANITY_DOCUMENT_TYPE } from "../config";
 import { siteContentValue } from "./seed-value";
 
-export const importSiteCopyAction: DocumentActionComponent = (props) => {
+export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
   const client = useClient({ apiVersion: SANITY_API_VERSION });
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
@@ -40,3 +40,5 @@ export const importSiteCopyAction: DocumentActionComponent = (props) => {
       : false,
   };
 };
+
+export const importSiteCopyAction = ImportSiteCopyAction;
