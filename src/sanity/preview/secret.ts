@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { SANITY_PREVIEW_SECRET_ENV } from "../config";
+import { readServerEnv } from "../server-env";
 
 export function getPreviewSecret(): string | null {
-  const value = process.env[SANITY_PREVIEW_SECRET_ENV];
-  const secret = typeof value === "string" ? value.trim() : "";
-  return secret.length > 0 ? secret : null;
+  const value = readServerEnv(SANITY_PREVIEW_SECRET_ENV);
+  return value ?? null;
 }
 
 export function isPreviewSecretMatch(

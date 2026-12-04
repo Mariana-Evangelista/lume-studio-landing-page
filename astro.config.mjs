@@ -1,4 +1,6 @@
 // @ts-check
+import "dotenv/config";
+
 import { defineConfig } from "astro/config";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -10,6 +12,13 @@ import sanity from "@sanity/astro";
 import tailwindcss from "@tailwindcss/vite";
 
 import { withoutStudioRoute } from "./src/sanity/studio/without-studio-route.ts";
+
+const sanityProjectId =
+  process.env.PUBLIC_SANITY_PROJECT_ID ?? process.env.SANITY_PROJECT_ID ?? "zpus3dpa";
+const sanityDataset =
+  process.env.PUBLIC_SANITY_DATASET ??
+  process.env.SANITY_DATASET ??
+  (process.env.NODE_ENV === "production" ? "production" : "develop");
 
 const require = createRequire(import.meta.url);
 
@@ -48,8 +57,8 @@ export default defineConfig({
   integrations: [
     withoutStudioRoute(
       sanity({
-        projectId: "zpus3dpa",
-        dataset: "production",
+        projectId: sanityProjectId,
+        dataset: sanityDataset,
         apiVersion: "2026-01-01",
         useCdn: false,
         studioBasePath: "/admin",
