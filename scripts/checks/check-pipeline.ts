@@ -79,6 +79,8 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
       [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
       [/always\(\)/i, "deploy.yml must report status even when a step fails."],
+      [/DEPLOY_ENABLED/, "deploy.yml must gate the deploy job with the DEPLOY_ENABLED variable."],
+      [/exit\s+1/i, "deploy.yml must fail explicitly when DEPLOY_ENABLED is missing."],
       [/SANITY_ENV\s*[:=]\s*production/i, "deploy.yml must set SANITY_ENV=production."],
       [/scripts\/deploy\/vercel-headers/i, "deploy.yml must mirror the public headers into the host config."],
     ];
