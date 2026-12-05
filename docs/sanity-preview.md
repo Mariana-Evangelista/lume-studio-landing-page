@@ -56,16 +56,22 @@ Public pages stay prerendered in every mode. Only the preview route sets `preren
 
 ## Environment
 
-| Variable                | Purpose                                                                                                         |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `SANITY_PROJECT_ID`     | Server-side project ID; falls back to `integrations.sanity.projectId`.                                          |
-| `SANITY_DATASET`        | Server-side dataset; falls back to `integrations.sanity.dataset`.                                               |
-| `SANITY_API_VERSION`    | API version; defaults to `2026-01-01`.                                                                          |
-| `SANITY_READ_TOKEN`     | Server-only read credential for the preview route. Never expose it to the browser.                              |
-| `SANITY_WRITE_TOKEN`    | Tooling and editorial credential for seeding the Studio baseline. Never commit or bundle it.                    |
-| `SANITY_PREVIEW_SECRET` | Single-owner fallback only. Prefer the short-lived secret minted by the Studio. Never prefix it with `PUBLIC_`. |
-| `SANITY_STUDIO_URL`     | Optional absolute Studio URL for a separately hosted Studio.                                                    |
-| `SANITY_PREVIEW=1`      | Only for `preview:build`; never for the production build.                                                       |
+| Variable                   | Purpose                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_SANITY_PROJECT_ID` | Project ID for the embedded Studio. Safe to expose; no secret.                                                  |
+| `PUBLIC_SANITY_DATASET`    | Dataset for the embedded Studio. Safe to expose; must match the server dataset.                                 |
+| `SANITY_PROJECT_ID`        | Server-side and tooling project ID; falls back to `integrations.sanity.projectId`.                              |
+| `SANITY_DATASET`           | Server-side and tooling dataset; falls back to `integrations.sanity.datasets[environment]`.                     |
+| `SANITY_API_VERSION`       | API version; defaults to `2026-01-01`.                                                                          |
+| `SANITY_READ_TOKEN`        | Server-only read credential for the preview route. Never expose it to the browser.                              |
+| `SANITY_WRITE_TOKEN`       | Tooling and editorial credential for seeding the Studio baseline. Never commit or bundle it.                    |
+| `SANITY_PREVIEW_SECRET`    | Single-owner fallback only. Prefer the short-lived secret minted by the Studio. Never prefix it with `PUBLIC_`. |
+| `SANITY_STUDIO_URL`        | Optional absolute Studio URL for a separately hosted Studio.                                                    |
+| `SANITY_PREVIEW=1`         | Only for `preview:build`; never for the production build.                                                       |
+
+Dataset precedence is `PUBLIC_SANITY_DATASET`, then `SANITY_DATASET`, then the PageSpec dataset for the current environment. Development and production never share a dataset.
+
+`astro.config.mjs` loads `.env` before registering `@sanity/astro`, and server modules use one env loader that works in both `astro dev` and `astro build`. Astro populates `process.env` from `.env` only during a build, so reading `process.env` alone is not enough in development.
 
 `src/sanity/client.ts` is the only module that reads the read token. Components never query Sanity directly.
 

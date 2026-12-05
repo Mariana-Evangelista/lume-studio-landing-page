@@ -291,9 +291,13 @@ describe("buildTaskPlan", () => {
     withSanity.libraries.allowed = [...withSanity.libraries.allowed, "@sanity/client"];
 
     const tasks = buildTaskPlan(withSanity, CHANGE_ID);
+    const foundation = tasks.tasks.find((task) => task.id.includes("sanity-foundation"));
     const previewTask = tasks.tasks.find((task) => task.id.includes("sanity-preview"));
     const admin = tasks.tasks.find((task) => task.id.includes("sanity-admin-studio"));
 
+    expect(foundation).toBeDefined();
+    expect(foundation?.acceptance.join(" ")).toContain("PUBLIC_SANITY_DATASET");
+    expect(foundation?.acceptance.join(" ")).toContain("loads .env");
     expect(previewTask).toBeDefined();
     expect(admin).toBeDefined();
     expect(previewTask?.dependsOn).toContain("01-foundation");
@@ -307,6 +311,7 @@ describe("buildTaskPlan", () => {
     expect(previewTask?.files.owned).not.toContain("src/pages/admin/**");
     expect(previewTask?.acceptance.join(" ")).toContain("resolvePreviewSiteContent");
     expect(previewTask?.acceptance.join(" ")).toContain("static-data");
+    expect(previewTask?.acceptance.join(" ")).toContain("astro dev");
     expect(admin?.dependsOn).toContain(previewTask?.id);
     expect(admin?.files.owned).toContain("src/pages/admin/**");
     expect(admin?.files.owned).toContain("sanity.config.ts");
@@ -314,6 +319,7 @@ describe("buildTaskPlan", () => {
     expect(admin?.files.owned).not.toContain("package.json");
     expect(admin?.acceptance.join(" ")).toContain("/admin");
     expect(admin?.acceptance.join(" ")).toContain("Studio");
+    expect(admin?.acceptance.join(" ")).toContain("PUBLIC_SANITY_DATASET");
     expect(admin?.acceptance.join(" ")).toContain("suppressed");
     expect(admin?.acceptance.join(" ")).toContain("initialValue");
     expect(previewTask?.files.owned).not.toContain("src/static-data/index.ts");

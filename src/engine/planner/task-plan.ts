@@ -670,6 +670,8 @@ export function buildTaskPlan(
         },
         acceptance: [
           "package.json declares @sanity/client and @sanity/astro.",
+          "astro.config.mjs resolves the Sanity project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as the documented fallback; it never passes a hardcoded dataset to @sanity/astro.",
+          "astro.config.mjs loads .env before resolving the Sanity integration so the embedded Studio and the build agree in development and production.",
           ...(adapter && adapterPackage
             ? [
                 `package.json declares ${adapterPackage} for the ${adapter} deployment adapter.`,
@@ -719,6 +721,9 @@ export function buildTaskPlan(
         },
         acceptance: [
           "Public copy follows integrations.sanity.publicContent; no component queries Sanity directly.",
+          "A single server env loader reads .env in both astro dev and astro build; the read token and preview secret go through it, because Astro populates process.env only during a build.",
+          "src/sanity/config.ts resolves the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as fallback, and the Studio, preview and public build share it.",
+          "The preview dataset is develop in development and production only when SANITY_ENV or SANITY_DATASET selects production; the two datasets never share content.",
           "The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic.",
           'The resolver reads the singleton by _id == "siteContent" instead of the first document of the type.',
           "resolveSiteContent exposes allowlisted image references with a code-asset fallback, and components render the Sanity image when present.",
@@ -787,9 +792,11 @@ export function buildTaskPlan(
           "The registry exports the field definitions the Studio schema consumes, including the video flag, so the schema, seed and sync never duplicate slot names.",
           "The seed uploads every empty image slot from the code WebP source, stores the asset reference and alt, and never overwrites an editor change; the reset commands replace the baseline.",
           "package.json exposes sanity:seed, sanity:seed:reset, sanity:seed:production and sanity:seed:production:reset without flags; the non-reset variants only fill empty fields, the reset variants replace, and the production commands target the production dataset.",
+          "The seed and media scripts load .env explicitly through a shared server env loader because they run outside Astro; the production variants use the production dataset from the environment.",
           "The seed never uploads SVG and uploads video only when integrations.sanity.media.video is true, as MP4/H.264 up to 50 MB.",
           "package.json exposes sanity:media to download the published image slots as WebP 1x/2x into src/assets/sanity/<section>, write src/images/sanity-manifest.json and prune stale generated files.",
           "package.json exposes prebuild to run sanity:media before a local build, and the command exits successfully with the code-asset fallback when a download fails.",
+          "package.json exposes predev to run sanity:media before npm run dev with the same fallback, so published media changes reach the local public pages on reload.",
           "sanity:media never writes the source folders, assets:sync never writes src/assets/sanity, and a failed download warns and falls back to the code asset without failing the build.",
           "SiteImage resolves the generated manifest first and falls back to the imported code asset; it renders width, height, srcset, loading and decoding without importing Sanity or a CDN.",
           ...(videoEnabled
@@ -850,6 +857,7 @@ export function buildTaskPlan(
           "The embedded Studio uses @sanity/astro in hash mode with studioBasePath /admin.",
           'The Studio mounts with client:only="react" so it renders only in the browser and needs no hydration guard.',
           "The Studio schema includes the allowlisted supporting image fields with alt text.",
+          "The embedded Studio reads the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_* through src/sanity/config.ts; no dataset literal is hardcoded in sanity.config.ts or astro.config.mjs.",
           "The Studio schema imports every media field from src/images/registry.ts and adds video fields only when integrations.sanity.media.video is true; videos are MP4/H.264 up to 50 MB.",
           "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
           "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.",
