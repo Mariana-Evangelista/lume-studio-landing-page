@@ -155,6 +155,37 @@ describe("checkIntegrations admin route ownership", () => {
   });
 });
 
+describe("checkIntegrations Sanity environment", () => {
+  it("requires the dataset to resolve from the environment", async () => {
+    const root = await sanityProject("export default {};\n");
+    try {
+      const missing = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+      expect(errorCodes(missing)).toContain("sanity_dataset_env_missing");
+
+      await mkdir(join(root, "src", "sanity"), { recursive: true });
+      await writeFile(
+        join(root, "src", "sanity", "config.ts"),
+        'export const SANITY_DATASET = process.env.SANITY_DATASET ?? "production";\n',
+      );
+
+      const configured = await checkIntegrations({
+        root,
+        spec: SANITY_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+      expect(errorCodes(configured)).not.toContain("sanity_dataset_env_missing");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("checkIntegrations public copy", () => {
   it("rejects a public page that reads Sanity", async () => {
     const root = await sanityProject("export default {};\n");
