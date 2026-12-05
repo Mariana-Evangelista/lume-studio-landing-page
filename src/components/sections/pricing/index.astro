@@ -50,18 +50,15 @@ const content = resolvePricingContent(copy);
       {content.lede}
     </p>
 
-    <p
-      data-reveal
-      class="mt-[clamp(2rem,4vw,3rem)] max-w-[32.5rem] text-[0.8125rem] leading-5 text-[#ded3c4]/70"
-    >
-      {content.note}
-    </p>
-
-    <div class="mt-6 border-t border-line-dark max-md:mt-5">
+    <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">
       {content.plans.map((plan) => (
-        <PriceRow plan={plan} trialNote={plan.featured ? content.trialNote : ""} />
+        <PriceRow plan={plan} />
       ))}
     </div>
+
+    <p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80 max-md:mt-8">
+      {content.note}
+    </p>
 
     <CtaLink
       href={content.cta.href}
@@ -69,7 +66,7 @@ const content = resolvePricingContent(copy);
       variant="solid"
       tone="inverse"
       size="sm"
-      class="mt-12 max-md:min-h-11 normal-case!"
+      class="mt-12 max-md:min-h-11 text-[0.6875rem]! normal-case! bg-[#ded3c4]! text-surface-deep! hover:bg-[#c9bba7]! hover:text-surface-deep!"
     />
   </SectionContainer>
 

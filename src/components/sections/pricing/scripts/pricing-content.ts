@@ -20,7 +20,6 @@ export type PricingContent = {
   readonly lede: string;
   readonly plans: readonly PricingPlan[];
   readonly note: string;
-  readonly trialNote: string;
   readonly cta: CopyLink;
 };
 
@@ -121,7 +120,6 @@ export function resolvePricingContent(copy: PricingCopy): PricingContent {
     lede: copy.body.trim(),
     plans,
     note: resolveNote(copy, planCount),
-    trialNote: copy.trialNote.trim(),
     cta: copy.cta,
   };
 }
