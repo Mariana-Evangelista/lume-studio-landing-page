@@ -180,7 +180,9 @@
     transform: none !important;
     transition: none !important;
   }
+}
 
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
   html.motion [data-section="about-classes"] [data-drift] img,
   html.motion [data-section="about-classes"] [data-drift].is-drifted img {
     transform: scale(1.06);

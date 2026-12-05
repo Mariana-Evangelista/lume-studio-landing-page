@@ -4,16 +4,18 @@ import type { ClassFormat } from "../scripts/about-classes-content";
 
 export interface Props {
   readonly format: ClassFormat;
-  readonly secondary?: boolean;
+  readonly tabletMediaHidden?: boolean;
 }
 
-const { format: classFormat, secondary = false } = Astro.props;
+const { format: classFormat, tabletMediaHidden = false } = Astro.props;
 
-const bodyClasses = classFormat.reversed
+const mediaLeads = classFormat.mediaSide === "start";
+
+const bodyClasses = mediaLeads
   ? "col-start-4 col-span-5 row-start-1 min-[80rem]:col-start-6 max-[56.1875rem]:col-span-full"
   : "col-start-1 col-span-5 min-[80rem]:col-start-1";
 
-const mediaClasses = classFormat.reversed
+const mediaClasses = mediaLeads
   ? "col-start-1 col-span-3 row-start-1 min-[80rem]:col-span-4"
   : "col-start-6 col-span-3 min-[80rem]:col-start-7 min-[80rem]:col-span-4";
 ---
@@ -36,7 +38,7 @@ const mediaClasses = classFormat.reversed
     class:list={[
       mediaClasses,
       "relative aspect-[1.33] overflow-hidden bg-[#e9e3da] max-[56.1875rem]:mt-5.5 max-[56.1875rem]:w-full max-md:mt-5",
-      secondary ? "md:max-lg:hidden" : undefined,
+      tabletMediaHidden ? "md:max-lg:hidden" : undefined,
     ]}
   >
     <Image

@@ -4,15 +4,17 @@ import smallGroupImage from "../../../../assets/about-classes/class-small-group.
 import privateSessionImage from "../../../../assets/about-classes/class-private.webp";
 import introTrialImage from "../../../../assets/about-classes/class-trial.webp";
 
+export type ClassMediaSide = "start" | "end";
+
 export type ClassFormat = {
   readonly title: string;
   readonly description: string;
   readonly image: ImageMetadata;
   readonly alt: string;
-  readonly reversed: boolean;
+  readonly mediaSide: ClassMediaSide;
 };
 
-type ClassMedia = Pick<ClassFormat, "image" | "reversed"> & {
+type ClassMedia = Pick<ClassFormat, "image" | "mediaSide"> & {
   readonly altIndex: number;
 };
 
@@ -20,17 +22,17 @@ const classMedia: readonly ClassMedia[] = [
   {
     image: smallGroupImage,
     altIndex: 0,
-    reversed: false,
+    mediaSide: "end",
   },
   {
     image: privateSessionImage,
     altIndex: 1,
-    reversed: true,
+    mediaSide: "start",
   },
   {
     image: introTrialImage,
     altIndex: 2,
-    reversed: false,
+    mediaSide: "end",
   },
 ];
 
@@ -50,7 +52,7 @@ export function resolveClassFormats(copy: AboutClassesCopy): readonly ClassForma
   return classMedia.map((media, index) => ({
     image: media.image,
     alt: copy.mediaAlt[media.altIndex] ?? "",
-    reversed: media.reversed,
+    mediaSide: media.mediaSide,
     title: titles[index] ?? "",
     description: copy.paragraphs[index] ?? "",
   }));

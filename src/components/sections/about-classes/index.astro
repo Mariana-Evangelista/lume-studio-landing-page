@@ -31,7 +31,7 @@ const classFormats = resolveClassFormats(copy);
 
     <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line max-md:mt-9">
       {classFormats.map((classFormat, index) => (
-        <ClassRow format={classFormat} secondary={index > 0} />
+        <ClassRow format={classFormat} tabletMediaHidden={index > 0} />
       ))}
     </div>
   </SectionContainer>
