@@ -280,7 +280,7 @@
 
 ## 11. [index] Section: visit-details
 
-- [ ] 11-visit-details [page:index] [section:visit-details] Build the visit-details section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 11-visit-details [page:index] [section:visit-details] Build the visit-details section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/visit-details/**, src/assets/visit-details/**, tests/project/visual/visit-details.spec.ts, tests/project/visual/visit-details.spec.ts-snapshots/**, src/styles/global.css
 

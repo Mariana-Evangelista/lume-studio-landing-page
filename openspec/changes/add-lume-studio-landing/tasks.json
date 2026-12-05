@@ -738,7 +738,7 @@
       "dependsOn": [
         "01-foundation"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "12-footer",
