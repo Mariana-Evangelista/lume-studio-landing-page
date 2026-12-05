@@ -55,6 +55,7 @@ The Studio schema, the seed and `sanity:media` read the same registry. The Studi
 | `npm run sanity:seed:production:reset` | Replace the production dataset.                          |
 
 - The normal seed only fills empty fields; it never overwrites an editor change.
+- The seed and `sanity:media` load `.env` explicitly through the shared server env loader because they run outside Astro, and they use the dataset selected by `SANITY_DATASET`/`PUBLIC_SANITY_DATASET`.
 - Each empty image slot uploads the committed WebP source and stores the asset reference plus alt.
 - SVG is never uploaded. Video uploads only when the PageSpec enables it, as MP4/H.264 up to 50 MB.
 - After the Sanity task merges, the engine runs `sanity:seed` against the development dataset and then `sanity:media`; a seed failure is reported but does not fail the task.
@@ -71,7 +72,7 @@ The Studio schema, the seed and `sanity:media` read the same registry. The Studi
 
 A failed download warns and omits the slot, so the component falls back to the code asset. The generated tree is discarded and rebuilt; it is never committed.
 
-`prebuild` runs `sanity:media` when the integration exists so a local build matches production. The deploy workflow runs it after `vercel pull` and before `vercel build`. Media failures never block the deploy.
+`prebuild` runs `sanity:media` when the integration exists so a local build matches production. `predev` runs it before the local dev server, so a published image change reaches the public dev pages on reload. The deploy workflow runs it after `vercel pull` and before `vercel build`. Media failures never block the deploy.
 
 ## Components
 
