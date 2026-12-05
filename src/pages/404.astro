@@ -1,10 +1,27 @@
 ---
 import Default from "../layouts/Default.astro";
 import CtaLink from "../components/ui/CtaLink.astro";
+import SectionContainer from "../components/ui/SectionContainer.astro";
+import StructuredMeta from "../components/seo/StructuredMeta.astro";
 import { site } from "../config/site";
 import { notFoundCopy, shellCopy } from "../static-data";
 
 const { title, description, backHome } = notFoundCopy;
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: title,
+    description,
+    inLanguage: site.language,
+    isPartOf: {
+      "@type": "WebSite",
+      name: site.name,
+      url: site.url,
+    },
+  },
+];
 ---
 
 <Default
@@ -14,18 +31,19 @@ const { title, description, backHome } = notFoundCopy;
   skipLinkLabel={shellCopy.skipToContent}
 >
   <main id="main" class="flex flex-1 items-center bg-surface">
-    <section
-      aria-labelledby="not-found-title"
-      class="mx-auto flex w-full max-w-2xl flex-col items-start gap-6 px-6 py-24 sm:px-10 lg:py-32"
-    >
-      <h1
-        id="not-found-title"
-        class="font-display text-5xl leading-tight tracking-tight text-balance text-text md:text-6xl"
-      >
-        {title}
-      </h1>
-      <p class="max-w-xl text-base leading-relaxed text-body-ink">{description}</p>
+    <SectionContainer class="flex flex-col items-start gap-8 py-24 sm:py-28 lg:py-36">
+      <span aria-hidden="true" class="block h-px w-16 bg-primary"></span>
+      <div class="flex max-w-2xl flex-col gap-5">
+        <h1
+          id="not-found-title"
+          class="font-display text-5xl leading-[1.02] tracking-tight text-balance text-text md:text-6xl lg:text-7xl"
+        >
+          {title}
+        </h1>
+        <p class="max-w-xl text-base leading-relaxed text-body-ink">{description}</p>
+      </div>
       <CtaLink href="/" label={backHome} size="md" class="w-fit" />
-    </section>
+    </SectionContainer>
   </main>
+  <StructuredMeta data={structuredData} />
 </Default>

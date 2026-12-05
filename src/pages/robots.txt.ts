@@ -6,6 +6,8 @@ export const prerender = true;
 export const GET: APIRoute = () => {
   const body = `User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /preview
 
 Sitemap: ${absoluteUrl("/sitemap.xml")}
 `;

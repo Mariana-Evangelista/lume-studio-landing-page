@@ -6,13 +6,17 @@ import { pages } from "../../src/static-data/pages";
 type ManifestIcon = {
   readonly src: string;
   readonly type: string;
+  readonly sizes?: string;
 };
 
 type SiteManifest = {
+  readonly id?: string;
   readonly name: string;
   readonly short_name: string;
   readonly description: string;
+  readonly lang?: string;
   readonly start_url: string;
+  readonly scope?: string;
   readonly display: string;
   readonly theme_color: string;
   readonly icons: readonly ManifestIcon[];
@@ -20,6 +24,13 @@ type SiteManifest = {
 
 const homePage = pages[0];
 const notFoundRobots = "noindex,follow";
+
+const expectedIcons = [
+  { src: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+  { src: "/icon-192.png", type: "image/png", sizes: "192x192" },
+  { src: "/icon-512.png", type: "image/png", sizes: "512x512" },
+  { src: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" },
+] as const;
 
 test.describe("seo surface", () => {
   test("home metadata matches the page spec", async ({ page }) => {
@@ -44,9 +55,13 @@ test.describe("seo surface", () => {
     await expect(page.locator("h1")).toHaveCount(1);
 
     const jsonLdBlocks = await page.locator('script[type="application/ld+json"]').allTextContents();
-    for (const block of jsonLdBlocks) {
-      expect(() => JSON.parse(block)).not.toThrow();
-    }
+    const structuredTypes = jsonLdBlocks.flatMap((block) => {
+      const entry = JSON.parse(block) as Record<string, unknown>;
+      const type = entry["@type"];
+      return typeof type === "string" ? [type] : [];
+    });
+
+    expect(structuredTypes).toEqual(expect.arrayContaining(["WebSite", "Person", "ProfilePage"]));
   });
 
   test("not found page stays localized and unindexed", async ({ page }) => {
@@ -60,11 +75,17 @@ test.describe("seo surface", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", notFoundRobots);
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("lang", site.language);
     await expect(page.locator("h1")).toHaveText(notFoundCopy.title);
     await expect(page.getByText(notFoundCopy.description, { exact: true })).toBeVisible();
     await expect(
       page.getByRole("link", { name: notFoundCopy.backHome, exact: true }),
     ).toHaveAttribute("href", "/");
+
+    const jsonLdBlocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    for (const block of jsonLdBlocks) {
+      expect(() => JSON.parse(block)).not.toThrow();
+    }
   });
 
   test("sitemap and robots reference every route", async ({ request }) => {
@@ -83,6 +104,8 @@ test.describe("seo surface", () => {
       }
     }
     expect(sitemap).not.toContain("<lastmod>");
+    expect(sitemap).not.toContain(`${site.url}/admin`);
+    expect(sitemap).not.toContain(`${site.url}/preview`);
 
     const robotsResponse = await request.get("/robots.txt");
     expect(robotsResponse.status()).toBe(200);
@@ -90,6 +113,8 @@ test.describe("seo surface", () => {
     const robots = await robotsResponse.text();
     expect(robots).toMatch(/^User-agent:\s*\*/m);
     expect(robots).toMatch(/^Allow:\s*\/$/m);
+    expect(robots).toMatch(/^Disallow:\s*\/admin$/m);
+    expect(robots).toMatch(/^Disallow:\s*\/preview$/m);
     expect(robots).toContain(`Sitemap: ${absoluteUrl("/sitemap.xml")}`);
   });
 
@@ -98,12 +123,22 @@ test.describe("seo surface", () => {
     expect(manifestResponse.status()).toBe(200);
 
     const manifest = (await manifestResponse.json()) as SiteManifest;
+    expect(manifest.id).toBe("/");
     expect(manifest.name).toBe(site.name);
     expect(manifest.short_name).toBe(site.name);
     expect(manifest.description).toBe(site.description);
+    expect(manifest.lang).toBe(site.language);
     expect(manifest.theme_color).toBe(site.themeColor);
     expect(manifest.start_url).toBe("/");
+    expect(manifest.scope).toBe("/");
     expect(manifest.display).toBe("standalone");
+
+    for (const expected of expectedIcons) {
+      const icon = manifest.icons.find((candidate) => candidate.src === expected.src);
+      expect(icon).toBeDefined();
+      expect(icon?.type).toBe(expected.type);
+      expect(icon?.sizes).toBe(expected.sizes);
+    }
 
     for (const icon of manifest.icons) {
       const iconResponse = await request.get(icon.src);
@@ -112,6 +147,9 @@ test.describe("seo surface", () => {
         expect(iconResponse.headers()["content-type"]).toContain("image/png");
       }
     }
+
+    const faviconResponse = await request.get("/favicon.ico");
+    expect(faviconResponse.status()).toBe(200);
 
     const socialImageResponse = await request.get(site.ogImage.path);
     expect(socialImageResponse.status()).toBe(200);

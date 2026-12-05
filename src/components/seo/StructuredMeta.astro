@@ -1,0 +1,14 @@
+---
+export interface Props {
+  readonly data: readonly Record<string, unknown>[];
+}
+
+const { data } = Astro.props;
+
+const serializeStructuredData = (value: unknown): string =>
+  JSON.stringify(value).replace(/</g, "\\u003c");
+---
+
+{data.map((entry: Record<string, unknown>) => (
+  <script type="application/ld+json" set:html={serializeStructuredData(entry)} />
+))}
