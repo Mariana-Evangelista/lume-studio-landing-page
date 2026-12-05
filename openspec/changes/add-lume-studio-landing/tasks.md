@@ -252,7 +252,7 @@
 
 ## 10. [index] Section: faq
 
-- [ ] 10-faq [page:index] [section:faq] Build the faq section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 10-faq [page:index] [section:faq] Build the faq section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/faq/**, src/assets/faq/**, tests/project/visual/faq.spec.ts, tests/project/visual/faq.spec.ts-snapshots/**, src/styles/global.css
 
