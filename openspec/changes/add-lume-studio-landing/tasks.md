@@ -87,7 +87,7 @@
 
 ## 4. [index] Section: about-introduction
 
-- [ ] 04-about-introduction [page:index] [section:about-introduction] Build the about-introduction section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 04-about-introduction [page:index] [section:about-introduction] Build the about-introduction section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/about-introduction/**, src/assets/about-introduction/**, tests/project/visual/about-introduction.spec.ts, tests/project/visual/about-introduction.spec.ts-snapshots/**, src/styles/global.css
 
