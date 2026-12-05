@@ -215,6 +215,14 @@ html.motion [data-section="visit-details"] [data-drift].is-drifted img {
   }
 }
 
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
+  html.motion [data-section="about-instructors"] [data-drift] img,
+  html.motion [data-section="about-instructors"] [data-drift].is-drifted img {
+    transform: scale(1.06);
+    will-change: auto;
+  }
+}
+
 @font-face {
   font-family: "Cormorant Garamond";
   font-style: normal;

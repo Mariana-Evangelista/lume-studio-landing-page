@@ -20,9 +20,7 @@ const profiles = resolveInstructorProfiles(copy);
   class="bg-surface-warm py-[clamp(5rem,9vw,8rem)] max-md:pt-18 max-md:pb-20"
 >
   <SectionContainer>
-    <SectionHeading id="instructors-title" data-reveal>
-      {copy.headline}
-    </SectionHeading>
+    <SectionHeading id="instructors-title">{copy.headline}</SectionHeading>
 
     <div class="mt-8 grid grid-cols-1 justify-items-start gap-12 min-[48rem]:mt-[clamp(3rem,5vw,5rem)] min-[48rem]:grid-cols-2 min-[48rem]:gap-[clamp(3.5rem,6vw,7rem)] max-md:justify-items-stretch">
       {profiles.map((profile, index) => (

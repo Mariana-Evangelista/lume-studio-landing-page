@@ -22,7 +22,7 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
   class:list={[
     articleClasses,
     staggered ? "motion-stagger-3" : undefined,
-    "w-full max-w-[28.75rem] max-md:max-w-none",
+    "max-w-[28.75rem] max-md:max-w-none",
   ]}
 >
   <header class="mb-5">
@@ -38,13 +38,16 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
     </p>
   </header>
 
-  <figure data-drift class="relative aspect-[5/6] overflow-hidden bg-[#e9e3da] max-md:aspect-[4/5]">
+  <figure
+    data-drift
+    class="relative aspect-[5/6] w-full max-w-[28.75rem] overflow-hidden bg-[#e9e3da] max-md:aspect-[4/5]"
+  >
     <Image
       src={profile.image}
       alt={profile.alt}
       loading="lazy"
       decoding="async"
-      class:list={["absolute inset-0 size-full object-cover", imageClasses]}
+      class:list={["size-full object-cover", imageClasses]}
     />
   </figure>
 </article>
