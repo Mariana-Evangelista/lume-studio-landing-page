@@ -220,6 +220,13 @@ async function envExampleExposesPreviewSecret(root: string): Promise<boolean> {
 }
 
 const ASTRO_CONFIG_CANDIDATES = ["astro.config.mjs", "astro.config.ts", "astro.config.js"];
+const SANITY_CONFIG_CANDIDATES = [
+  "sanity.config.ts",
+  "sanity.config.js",
+  "src/sanity/config.ts",
+  "src/config/sanity.ts",
+];
+const SANITY_DATASET_ENV_PATTERN = /PUBLIC_SANITY_DATASET|SANITY_DATASET/;
 const PUBLIC_PAGE_PATTERN = /\.(astro|ts|tsx|js|mjs)$/;
 const SANITY_READ_PATTERN =
   /resolvePreviewSiteContent|resolveSiteContent|from\s+["'][^"']*sanity\//;
@@ -231,6 +238,16 @@ async function astroConfigSource(root: string): Promise<string | undefined> {
   }
 
   return undefined;
+}
+
+async function configResolvesSanityDatasetFromEnv(root: string): Promise<boolean> {
+  for (const candidate of [...ASTRO_CONFIG_CANDIDATES, ...SANITY_CONFIG_CANDIDATES]) {
+    const path = join(root, candidate);
+    if (!(await exists(path))) continue;
+    if (SANITY_DATASET_ENV_PATTERN.test(await readFile(path, "utf8"))) return true;
+  }
+
+  return false;
 }
 
 async function configUsesStudioRoute(root: string): Promise<boolean> {
@@ -418,8 +435,15 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
   }
 
   if (sanityEnabled) {
-    const publicSanityAllowed =
-      options.spec.integrations?.sanity?.publicContent === "published";
+    const publicSanityAllowed = options.spec.integrations?.sanity?.publicContent === "published";
+
+    if (!(await configResolvesSanityDatasetFromEnv(root))) {
+      errors.push({
+        code: "sanity_dataset_env_missing",
+        message:
+          "Sanity is enabled but astro.config or the Sanity config does not resolve the dataset from PUBLIC_SANITY_DATASET/SANITY_DATASET; a hardcoded dataset makes develop and production share content.",
+      });
+    }
 
     if (!publicSanityAllowed) {
       const offenders = await publicPagesReadingSanity(root);
