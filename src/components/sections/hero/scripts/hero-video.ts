@@ -15,7 +15,10 @@ const setPaused = (paused: boolean): void => {
   if (!controlLabel) return;
 
   const nextLabel = readLabel(paused ? "play" : "pause");
-  if (nextLabel.length > 0) controlLabel.textContent = nextLabel;
+  if (nextLabel.length === 0) return;
+
+  if (controlLabel) controlLabel.textContent = nextLabel;
+  control.setAttribute("aria-label", nextLabel);
 };
 
 const revealFilm = (): void => {

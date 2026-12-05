@@ -14,9 +14,11 @@ const { labels }: Props = Astro.props;
   data-hero-video-control
   data-label-play={labels.playLabel}
   data-label-pause={labels.pauseLabel}
+  aria-label={labels.pauseLabel}
   aria-pressed="false"
   class="ml-auto inline-flex h-11 shrink-0 items-center gap-2.5 bg-transparent text-xs leading-none font-semibold tracking-[0.08em] text-[#f1e8dd] transition-colors duration-300 hover:text-ink-on-deep focus-visible:outline-offset-4 focus-visible:outline-ink-on-deep max-[27.1875rem]:ml-0 max-[27.1875rem]:self-start"
 >
+  <span class="sr-only">{labels.pauseLabel}</span>
   <span aria-hidden="true" class="relative inline-flex size-3 shrink-0 items-center justify-center">
     <FiPause className="absolute size-3 group-data-[paused=true]:hidden" />
     <FiPlay className="absolute hidden size-3 group-data-[paused=true]:block" />
