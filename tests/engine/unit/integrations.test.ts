@@ -169,6 +169,10 @@ describe("checkIntegrations Sanity environment", () => {
 
       await mkdir(join(root, "src", "sanity"), { recursive: true });
       await writeFile(
+        join(root, "astro.config.mjs"),
+        'const dataset = process.env.SANITY_DATASET ?? "production";\nexport default { dataset };\n',
+      );
+      await writeFile(
         join(root, "src", "sanity", "config.ts"),
         'export const SANITY_DATASET = process.env.SANITY_DATASET ?? "production";\n',
       );

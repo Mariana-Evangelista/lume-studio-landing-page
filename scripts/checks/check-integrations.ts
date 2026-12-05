@@ -241,7 +241,10 @@ async function astroConfigSource(root: string): Promise<string | undefined> {
 }
 
 async function configResolvesSanityDatasetFromEnv(root: string): Promise<boolean> {
-  for (const candidate of [...ASTRO_CONFIG_CANDIDATES, ...SANITY_CONFIG_CANDIDATES]) {
+  const astroSource = await astroConfigSource(root);
+  if (!astroSource || !SANITY_DATASET_ENV_PATTERN.test(astroSource)) return false;
+
+  for (const candidate of SANITY_CONFIG_CANDIDATES) {
     const path = join(root, candidate);
     if (!(await exists(path))) continue;
     if (SANITY_DATASET_ENV_PATTERN.test(await readFile(path, "utf8"))) return true;
