@@ -198,7 +198,7 @@
 
 ## 8. [index] Section: about-testimonials
 
-- [ ] 08-about-testimonials [page:index] [section:about-testimonials] Build the about-testimonials section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 08-about-testimonials [page:index] [section:about-testimonials] Build the about-testimonials section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/about-testimonials/**, src/assets/about-testimonials/**, tests/project/visual/about-testimonials.spec.ts, tests/project/visual/about-testimonials.spec.ts-snapshots/**, src/styles/global.css
 
