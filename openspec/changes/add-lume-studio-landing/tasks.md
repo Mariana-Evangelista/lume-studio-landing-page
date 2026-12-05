@@ -59,7 +59,7 @@
 
 ## 3. [index] Section: hero
 
-- [ ] 03-hero [page:index] [section:hero] Build the hero section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 03-hero [page:index] [section:hero] Build the hero section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/hero/**, src/assets/hero/**, tests/project/visual/hero.spec.ts, tests/project/visual/hero.spec.ts-snapshots/**, src/styles/global.css
 
