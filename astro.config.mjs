@@ -13,12 +13,26 @@ import tailwindcss from "@tailwindcss/vite";
 
 import { withoutStudioRoute } from "./src/sanity/studio/without-studio-route.ts";
 
+const pageSpecSanity = {
+  projectId: "zpus3dpa",
+  apiVersion: "2026-01-01",
+  datasets: {
+    development: "develop",
+    production: "production",
+  },
+};
+
+const isProduction = process.env.NODE_ENV === "production";
+
 const sanityProjectId =
-  process.env.PUBLIC_SANITY_PROJECT_ID ?? process.env.SANITY_PROJECT_ID ?? "zpus3dpa";
+  process.env.PUBLIC_SANITY_PROJECT_ID ??
+  process.env.SANITY_PROJECT_ID ??
+  pageSpecSanity.projectId;
+
 const sanityDataset =
   process.env.PUBLIC_SANITY_DATASET ??
   process.env.SANITY_DATASET ??
-  (process.env.NODE_ENV === "production" ? "production" : "develop");
+  pageSpecSanity.datasets[isProduction ? "production" : "development"];
 
 const require = createRequire(import.meta.url);
 
@@ -59,7 +73,7 @@ export default defineConfig({
       sanity({
         projectId: sanityProjectId,
         dataset: sanityDataset,
-        apiVersion: "2026-01-01",
+        apiVersion: pageSpecSanity.apiVersion,
         useCdn: false,
         studioBasePath: "/admin",
         studioRouterHistory: "hash",
