@@ -170,7 +170,7 @@
 
 ## 7. [index] Section: about-instructors
 
-- [ ] 07-about-instructors [page:index] [section:about-instructors] Build the about-instructors section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 07-about-instructors [page:index] [section:about-instructors] Build the about-instructors section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/about-instructors/**, src/assets/about-instructors/**, tests/project/visual/about-instructors.spec.ts, tests/project/visual/about-instructors.spec.ts-snapshots/**, src/styles/global.css
 
