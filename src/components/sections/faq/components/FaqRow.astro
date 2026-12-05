@@ -31,7 +31,7 @@ const { item, open } = Astro.props;
       </span>
       <span
         aria-hidden="true"
-        class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-[350ms] ease-[var(--ease)] group-data-[open=true]:text-[2.75rem] group-aria-expanded:text-primary"
+        class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-[350ms] ease-[var(--ease)] group-data-[open=true]:text-[clamp(2.5rem,7.5vw,2.75rem)] group-aria-expanded:text-primary"
       >
         {item.folio}
       </span>

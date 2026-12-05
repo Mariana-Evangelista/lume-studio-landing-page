@@ -58,6 +58,7 @@ test("faq visual @visual", async ({ page }) => {
     "underline",
   );
 
+  await section.evaluate((node) => node.scrollIntoView({ block: "end", behavior: "instant" }));
   await waitForVisualStability(page);
 
   await expect(section).toHaveScreenshot("faq.png", { animations: "disabled" });

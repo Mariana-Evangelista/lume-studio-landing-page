@@ -20,9 +20,9 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
   id="faq"
   data-section="faq"
   aria-labelledby="faq-title"
-  class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-22"
+  class="min-h-[90svh] bg-surface py-[clamp(5.5rem,10vw,8.5rem)] max-md:min-h-0 max-md:pt-20 max-md:pb-11"
 >
-  <SectionContainer variant="early">
+  <SectionContainer variant="standard">
     <div class={gridClasses}>
       <div class="min-[64.0625rem]:col-span-6">
         <SectionHeading id="faq-title" data-reveal size="fluid">
@@ -34,16 +34,16 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
             <FaqRow item={item} open={index === 0} />
           ))}
         </div>
+      </div>
 
-        <div class="mt-10 max-md:mt-8">
-          <CtaLink
-            href={copy.cta.href}
-            label={copy.cta.label}
-            variant="solid"
-            size="md"
-            class="max-md:min-h-11"
-          />
-        </div>
+      <div class="mt-10 max-md:mt-3 min-[64.0625rem]:col-span-3 min-[64.0625rem]:col-start-8 min-[64.0625rem]:mt-0 min-[64.0625rem]:self-end min-[64.0625rem]:pb-2">
+        <CtaLink
+          href={copy.cta.href}
+          label={copy.cta.label}
+          variant="solid"
+          size="md"
+          class="max-md:min-h-11"
+        />
       </div>
     </div>
   </SectionContainer>
