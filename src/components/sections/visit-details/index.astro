@@ -5,7 +5,7 @@ import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import VisitDetailList from "./components/VisitDetailList.astro";
 import VisitMap from "./components/VisitMap.astro";
-import { resolveVisitDetails } from "./scripts/visit-details-content";
+import { resolveVisitDetails, resolveVisitMapAlt } from "./scripts/visit-details-content";
 
 interface Props {
   readonly copy: VisitDetailsCopy;
@@ -13,7 +13,7 @@ interface Props {
 
 const { copy } = Astro.props;
 const details = resolveVisitDetails(copy);
-const mapAlt = copy.mediaAlt[0] ?? "";
+const mapAlt = resolveVisitMapAlt(copy);
 
 const bodyClasses =
   "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9";

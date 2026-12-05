@@ -16,3 +16,7 @@ export function resolveVisitDetails(copy: VisitDetailsCopy): readonly VisitDetai
     return link ? { label: item.title, value, href: link.href } : { label: item.title, value };
   });
 }
+
+export function resolveVisitMapAlt(copy: VisitDetailsCopy): string {
+  return copy.mediaAlt[0] ?? "";
+}
