@@ -801,7 +801,7 @@
       "dependsOn": [
         "01-foundation"
       ],
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "13-seo-assets-404",
