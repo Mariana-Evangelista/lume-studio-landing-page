@@ -18,6 +18,8 @@ const contactIcons = {
 
 const contactLinkClasses =
   "group inline-flex min-h-5 items-center gap-2.5 text-sm leading-[1.5] tracking-[0.01em] text-body-ink";
+const contactIconClasses =
+  "size-5 shrink-0 text-primary transition-colors duration-300 group-hover:text-text";
 const contactLabelClasses =
   "max-[47.9375rem]:sr-only group-hover:underline group-hover:decoration-primary group-hover:underline-offset-4 group-focus-visible:underline group-focus-visible:decoration-primary group-focus-visible:underline-offset-4";
 ---
@@ -29,18 +31,12 @@ const contactLabelClasses =
 
       return contact.kind === "instagram" ? (
         <span class={contactLinkClasses}>
-          <Icon
-            aria-hidden="true"
-            className="size-5 shrink-0 text-primary transition-colors duration-300 group-hover:text-text"
-          />
+          <Icon aria-hidden="true" className={contactIconClasses} />
           <span class={contactLabelClasses}>{contact.label}</span>
         </span>
       ) : (
         <a href={contact.href} class={contactLinkClasses}>
-          <Icon
-            aria-hidden="true"
-            className="size-5 shrink-0 text-primary transition-colors duration-300 group-hover:text-text"
-          />
+          <Icon aria-hidden="true" className={contactIconClasses} />
           <span class={contactLabelClasses}>{contact.label}</span>
         </a>
       );
