@@ -143,7 +143,7 @@
 
 ## 6. [index] Section: about-first-visit
 
-- [ ] 06-about-first-visit [page:index] [section:about-first-visit] Build the about-first-visit section for Lume Studio - Pilates from the design manifest and materialized copy.
+- [x] 06-about-first-visit [page:index] [section:about-first-visit] Build the about-first-visit section for Lume Studio - Pilates from the design manifest and materialized copy.
 
 **Files:** src/components/sections/about-first-visit/**, src/assets/about-first-visit/**, tests/project/visual/about-first-visit.spec.ts, tests/project/visual/about-first-visit.spec.ts-snapshots/**, src/styles/global.css
 
