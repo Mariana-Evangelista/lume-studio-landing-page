@@ -7,6 +7,7 @@ async function main(): Promise<void> {
     root: process.cwd(),
     client: readClient(),
     drafts: args.includes("--drafts"),
+    force: true,
   });
 
   if (result.changed) {
