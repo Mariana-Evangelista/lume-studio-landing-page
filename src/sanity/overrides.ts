@@ -208,6 +208,7 @@ function resolvePricing(base: PricingCopy, value: unknown): PricingCopy {
       base.paragraphs,
       SANITY_ALLOWLIST.pricing.paragraph,
     ),
+    trialNote: readText(source.trialNote, base.trialNote, SANITY_ALLOWLIST.pricing.trialNote),
     links: mergeLinks(base.links, source.links, SANITY_ALLOWLIST.pricing.linkLabel),
     cta: mergeLink(base.cta, source.cta, SANITY_ALLOWLIST.pricing.ctaLabel),
   };

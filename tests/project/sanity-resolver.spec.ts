@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SANITY_ALLOWLIST } from "../../src/sanity/allowlist";
+import { SANITY_SITE_CONTENT_QUERY, loadSanityPreviewContent } from "../../src/sanity/content";
 import { applySanityOverrides } from "../../src/sanity/overrides";
 import { resolvePreviewSiteContent } from "../../src/sanity/resolver";
 import { indexPageCopy } from "../../src/static-data";
@@ -26,6 +27,31 @@ test.describe("sanity preview resolver", () => {
     }));
 
     expect(content.hero.headline).toBe(draftHeadline);
+  });
+
+  test("reads the singleton siteContent document in the preview perspective", async () => {
+    let requestedPerspective: string | undefined;
+    let requestedQuery = "";
+    let requestedParams: Record<string, string> = {};
+
+    await loadSanityPreviewContent({
+      withConfig: (config) => {
+        requestedPerspective = config.perspective;
+
+        return {
+          fetch: (query, params) => {
+            requestedQuery = query;
+            requestedParams = params;
+            return Promise.resolve(null);
+          },
+        };
+      },
+    });
+
+    expect(requestedPerspective).toBe("previewDrafts");
+    expect(requestedQuery).toBe(SANITY_SITE_CONTENT_QUERY);
+    expect(requestedQuery).toContain("_id == $documentId");
+    expect(requestedParams).toEqual({ documentId: "siteContent" });
   });
 
   test("applies allowlisted text and ignores unknown fields", () => {
@@ -73,6 +99,15 @@ test.describe("sanity preview resolver", () => {
     expect(content.faq.faq[1].question).toBe(indexPageCopy.faq.faq[1].question);
     expect(content.faq.faq[2].answer).toBe(fixtureAnswer);
     expect(content.faq.faq[2].question).toBe(indexPageCopy.faq.faq[2].question);
+  });
+
+  test("overrides the pricing trial note", () => {
+    const fixtureTrialNote = "Fixture trial note";
+    const content = applySanityOverrides(indexPageCopy, {
+      pricing: { trialNote: fixtureTrialNote },
+    });
+
+    expect(content.pricing.trialNote).toBe(fixtureTrialNote);
   });
 
   test("overrides contact text without changing links", () => {

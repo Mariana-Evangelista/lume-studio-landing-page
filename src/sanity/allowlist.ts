@@ -47,6 +47,7 @@ export const SANITY_ALLOWLIST = {
     headline: 180,
     body: 240,
     paragraph: 400,
+    trialNote: 300,
     linkLabel: 80,
     ctaLabel: 80,
   },

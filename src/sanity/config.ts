@@ -14,8 +14,14 @@ function readString(...values: Array<string | boolean | undefined>): string | un
   return undefined;
 }
 
-const isProduction =
+const sanityEnvironment = readString(
+  processEnv.SANITY_ENV,
+  processEnv.PUBLIC_SANITY_ENV,
+)?.toLowerCase();
+const buildIsProduction =
   metaEnv.PROD === true || metaEnv.MODE === "production" || processEnv.NODE_ENV === "production";
+const isProduction =
+  sanityEnvironment === "production" || (sanityEnvironment !== "development" && buildIsProduction);
 
 export const SANITY_DOCUMENT_TYPE = "siteContent";
 export const SANITY_PROJECT_ID =

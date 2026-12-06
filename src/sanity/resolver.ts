@@ -21,10 +21,7 @@ export async function resolvePreviewSiteContent(
     return indexPageCopy;
   }
 
-  if (!document) {
-    warnFallback("Sanity preview document unavailable");
-    return indexPageCopy;
-  }
+  if (!document) return indexPageCopy;
 
   return applySanityOverrides(indexPageCopy, document);
 }
