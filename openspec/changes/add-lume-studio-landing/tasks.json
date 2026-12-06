@@ -1269,7 +1269,7 @@
         "15-sanity-preview",
         "18-sanity-admin-studio"
       ],
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "20-architecture-refactor",
