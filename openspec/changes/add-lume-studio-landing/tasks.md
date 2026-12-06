@@ -382,7 +382,7 @@
 
 ## 15. [index] Sanity preview
 
-- [ ] 15-sanity-preview [page:index] [section:global] Wire the preview-only Sanity resolver and allowlist for Lume Studio - Pilates; public pages stay on src/static-data.
+- [x] 15-sanity-preview [page:index] [section:global] Wire the preview-only Sanity resolver and allowlist for Lume Studio - Pilates; public pages stay on src/static-data.
 
 **Files:** src/sanity/*.ts, src/sanity/preview/**, src/pages/preview/**, tests/project/sanity-resolver.spec.ts, tests/project/sanity-preview.spec.ts
 
