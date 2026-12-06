@@ -1651,12 +1651,12 @@
         ]
       },
       "acceptance": [
-        "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
+        "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate only for deployment.productionBranch on push and pull request, plus workflow_dispatch; test and development branches never trigger GitHub Actions.",
         "deploy.yml never triggers on push, including deployment.productionBranch: it runs only on workflow_dispatch and, when Sanity auto publish is enabled, on repository_dispatch (sanity-publish), with one concurrency group.",
         "The deploy job runs under the production environment with required reviewers.",
         "Concurrency queues deploy runs instead of cancelling an in-flight deploy.",
         "Failed runs upload Playwright reports and test results as artifacts.",
-        "deploy.yml installs dependencies with npm ci and Playwright browsers, then runs every gate.",
+        "deploy.yml installs dependencies with npm ci and Playwright browsers, then runs lint, typecheck, unit, integration and behavior e2e before the build.",
         "The deploy workflow builds once with vercel build --prod and reuses .vercel/output for gates, e2e and the prebuilt deploy; it never runs a second npm run build.",
         "vercel deploy creates a preview deployment, vercel inspect --wait confirms READY, the smoke test runs against the preview URL, and vercel promote promotes only after smoke passes.",
         "The workflow never deploys directly with --prod; it promotes after the preview smoke and repeats the smoke on the production URL.",
@@ -1679,7 +1679,7 @@
         "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
         "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
         "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
-        "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
+        "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, unit, integration, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
         "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
         "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
         "package.json exposes sanity:publish:test and sanity:deploy:status for the development runner and the deploy workflow; the pipeline consumes the CLI created by the Sanity tasks.",
