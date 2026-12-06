@@ -108,10 +108,11 @@ test.describe("sanity deploy workflow", () => {
     expect(source).toContain("chore(sanity): publish");
   });
 
-  test("fails explicitly while DEPLOY_ENABLED is not true", async () => {
+  test("skips the deploy and records a disabled status while DEPLOY_ENABLED is not true", async () => {
     const source = await workflow();
 
-    expect(source).toContain("vars.DEPLOY_ENABLED != 'true'");
-    expect(source).toContain("exit 1");
+    expect(source).not.toMatch(/^\s*push:/m);
+    expect(source).toContain("vars.DEPLOY_ENABLED");
+    expect(source).toContain("--status disabled");
   });
 });

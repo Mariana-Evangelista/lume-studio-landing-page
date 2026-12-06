@@ -4,15 +4,15 @@ The production deploy is generated per project. Without `integrations.sanity`, o
 
 ## Variants
 
-| Variant       | Trigger                              | Deploy                                                           | Sanity publish            |
-| ------------- | ------------------------------------ | ---------------------------------------------------------------- | ------------------------- |
-| No Sanity     | push, manual                         | preview + smoke + promote                                        | not available             |
-| Sanity manual | push, PR, manual                     | preview + smoke + promote                                        | promotion in a content PR |
-| Sanity auto   | Sanity publish webhook, push, manual | promotion + tests + build + preview smoke + bot commit + promote | automatic, no PR          |
+| Variant       | Trigger                  | Deploy                                                           | Sanity publish            |
+| ------------- | ------------------------ | ---------------------------------------------------------------- | ------------------------- |
+| No Sanity     | manual dispatch          | preview + smoke + promote                                        | not available             |
+| Sanity manual | manual dispatch          | preview + smoke + promote                                        | promotion in a content PR |
+| Sanity auto   | Sanity publish, dispatch | promotion + tests + build + preview smoke + bot commit + promote | automatic, no PR          |
 
 ## Deploy switch
 
-All variants are gated by the GitHub repository variable `DEPLOY_ENABLED`. It is `false` by default. The deploy job fails with a clear message until the variable is `true` and the secrets are configured.
+All variants are gated by the GitHub repository variable `DEPLOY_ENABLED`. It is `false` by default and the deploy workflow never triggers on push, so development pushes only run `ci.yml`. The deploy workflow runs from **Actions → deploy → Run workflow** or from the Sanity publish dispatch. While the switch is off, the deploy job is skipped, a Sanity publish dispatch writes `deploymentStatus: disabled` and no run fails.
 
 ## Environment
 
@@ -32,8 +32,8 @@ Environment: `SANITY_ENV=production`, `SANITY_PROJECT_ID`, `PUBLIC_SANITY_PROJEC
 
 ## Pipeline
 
-1. `ci.yml` runs lint, typecheck, build, unit, integration, e2e and `sanity:media:check`.
-2. `deploy.yml` checks `DEPLOY_ENABLED`.
+1. `ci.yml` runs lint, typecheck, build, unit, integration, e2e and `sanity:media:check` on push and pull request.
+2. `deploy.yml` runs only from manual dispatch or the Sanity publish dispatch and checks `DEPLOY_ENABLED`.
 3. The promotion runs with `sanity:content:pull --force --strict`.
 4. `sanity:media:check` validates defaults and overrides.
 5. `vercel build --prod` runs once.

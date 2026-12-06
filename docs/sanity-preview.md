@@ -145,10 +145,10 @@ const media = await resolvePreviewMedia();
 
 `integrations.sanity.publish` selects the editorial deploy mode:
 
-- `manual`: promotion and commit happen in a content PR; the deploy workflow runs on push/PR and runs `sanity:media:check`, without a relay or bot.
+- `manual`: promotion and commit happen in a content PR; the deploy workflow runs on manual dispatch and runs `sanity:media:check`, without a relay or bot.
 - `auto`: a Sanity publish triggers the webhook, relay, promotion, tests, one build, preview smoke, bot commit and `vercel promote`; no PR is required. Failures are written to `deploymentStatus` and shown in the Studio.
 
-`publish.dev.mode: "test"` runs the same promotion and tests in development without commit or deploy. `DEPLOY_ENABLED=false` blocks production deploy until enabled.
+`publish.dev.mode: "test"` runs the same promotion and tests in development without commit or deploy. `DEPLOY_ENABLED=false` blocks production deploy until enabled; the deploy workflow never runs on push, and a publish received while the switch is off writes `deploymentStatus: disabled`.
 
 Development envs live in `.env`; deploy envs and secrets are added later in GitHub Actions and Vercel. The workflow never reads `.env`.
 

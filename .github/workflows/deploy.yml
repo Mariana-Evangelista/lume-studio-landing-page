@@ -1,8 +1,6 @@
 name: deploy
 
 on:
-  push:
-    branches: [test-workflow/v2]
   repository_dispatch:
     types: [sanity-publish]
   workflow_dispatch:
@@ -25,19 +23,38 @@ env:
   REV: ${{ github.event.client_payload.documentRev || github.sha }}
 
 jobs:
-  guard:
+  switch:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
     steps:
-      - name: Check deploy switch
-        if: vars.DEPLOY_ENABLED != 'true'
-        run: |
-          echo "DEPLOY_ENABLED is not true; deploy is disabled."
-          exit 1
+      - name: Read deploy switch
+        id: check
+        run: echo "enabled=${{ vars.DEPLOY_ENABLED == 'true' }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
+        with:
+          ref: test-workflow/v2
+
+      - uses: actions/setup-node@v4
+        if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies for the status client
+        if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
+        run: npm ci
+
+      - name: Write disabled status
+        if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
+        run: npm run sanity:deploy:status -- --status disabled --rev "$REV" --reason "DEPLOY_ENABLED is not true" || true
 
   deploy:
-    needs: guard
-    if: vars.DEPLOY_ENABLED == 'true'
+    needs: switch
+    if: needs.switch.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production

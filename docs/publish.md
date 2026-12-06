@@ -4,7 +4,7 @@
 
 ## Modes
 
-- `manual`: promotion and commit happen in a content PR. The deploy workflow runs on push/PR and runs `sanity:media:check`; no relay or bot.
+- `manual`: promotion and commit happen in a content PR. The deploy workflow runs on manual dispatch and runs `sanity:media:check`; no relay or bot.
 - `auto`: a Sanity publish triggers the webhook, relay, promotion, tests, build, preview smoke, bot commit and `vercel promote`; no PR.
 
 `publish.dev.mode: "test"` is the development default. It runs the same promotion and tests without commit or deploy.
@@ -26,7 +26,7 @@
 4. GitHub Actions promotes, validates, builds once, previews, smokes, commits the promoted files with `DEPLOY_BOT_TOKEN`, and promotes to production.
 5. The Studio reads `deploymentStatus`; failures show the reason and run URL.
 
-`DEPLOY_ENABLED=false` blocks production until the repository variable and secrets are configured.
+`DEPLOY_ENABLED=false` blocks production until the repository variable and secrets are configured. The deploy workflow never runs on push, and a publish received while the switch is off writes `deploymentStatus: disabled`.
 
 ## Status document
 

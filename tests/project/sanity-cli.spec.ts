@@ -135,10 +135,11 @@ test.describe("sanity product CLI", () => {
     expect(workflow).not.toContain("npx tsx src/sanity/cli/deploy-status.ts");
   });
 
-  test("gates the deploy workflow on DEPLOY_ENABLED", async () => {
+  test("gates the deploy workflow on DEPLOY_ENABLED without a push trigger", async () => {
     const workflow = await readFile(join(root, ".github", "workflows", "deploy.yml"), "utf8");
 
+    expect(workflow).not.toMatch(/^\s*push:/m);
     expect(workflow).toContain("vars.DEPLOY_ENABLED");
-    expect(workflow).toContain("exit 1");
+    expect(workflow).toContain("--status disabled");
   });
 });
