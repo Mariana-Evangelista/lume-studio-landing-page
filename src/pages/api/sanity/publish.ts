@@ -10,6 +10,23 @@ type Payload = {
   rev?: string;
 };
 
+export function resolvePublishMode(options: {
+  hostname: string;
+  nodeEnv?: string;
+  sanityEnv?: string;
+}): "test" | "deploy" {
+  const development =
+    options.nodeEnv !== "production" ||
+    options.sanityEnv === "development" ||
+    options.hostname === "localhost" ||
+    options.hostname === "127.0.0.1";
+  return development ? "test" : "deploy";
+}
+
+export function isPublishAuthorized(header: string | null, secret: string | undefined): boolean {
+  return Boolean(secret) && header === secret;
+}
+
 async function writeStatus(status: string, rev: string, reason = ""): Promise<void> {
   const now = new Date().toISOString();
   await writeClient().createOrReplace({
@@ -55,10 +72,11 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!rev) return new Response("Missing revision", { status: 400 });
 
   const development =
-    process.env.NODE_ENV !== "production" ||
-    process.env.SANITY_ENV === "development" ||
-    url.hostname === "localhost" ||
-    url.hostname === "127.0.0.1";
+    resolvePublishMode({
+      hostname: url.hostname,
+      nodeEnv: process.env.NODE_ENV,
+      sanityEnv: process.env.SANITY_ENV,
+    }) === "test";
 
   if (development) {
     await writeStatus("testing", rev);
@@ -77,7 +95,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 
   const secret = process.env.SANITY_PUBLISH_SECRET;
-  if (!secret || request.headers.get("x-sanity-publish-secret") !== secret) {
+  if (!isPublishAuthorized(request.headers.get("x-sanity-publish-secret"), secret)) {
     return new Response(null, { status: 401 });
   }
 

@@ -99,11 +99,11 @@ jobs:
 
       - name: Write deployed status
         if: success()
-        run: npx tsx src/sanity/cli/deploy-status.ts --status deployed --rev "$REV" --url "$PRODUCTION_URL"
+        run: npm run sanity:deploy:status -- --status deployed --rev "$REV" --url "$PRODUCTION_URL"
 
       - name: Write failed status
         if: failure()
-        run: npx tsx src/sanity/cli/deploy-status.ts --status failed --rev "$REV" --reason "deploy failed" || true
+        run: npm run sanity:deploy:status -- --status failed --rev "$REV" --reason "deploy failed" || true
 
       - uses: actions/upload-artifact@v4
         if: always()
