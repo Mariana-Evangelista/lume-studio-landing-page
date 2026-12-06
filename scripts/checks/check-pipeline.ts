@@ -155,6 +155,9 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     if (/npm run sanity:media(?!:)/.test(deploy)) {
       errors.push("deploy.yml must not run the sanity:media promotion.");
     }
+    if (!spec.integrations?.sanity && /sanity:/.test(deploy)) {
+      errors.push("deploy.yml must not run a sanity:* command without integrations.sanity.");
+    }
     if (/npm run build/.test(deploy)) {
       errors.push("deploy.yml must not run a second npm build; reuse the vercel build output.");
     }
@@ -240,7 +243,7 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       "sanity:copy:check",
       "sanity:content:pull",
       "sanity:content:check",
-      ...(autoPublish ? ["sanity:publish:test"] : []),
+      ...(autoPublish ? ["sanity:publish:test", "sanity:deploy:status"] : []),
     ];
     for (const script of scripts) {
       if (!manifest.scripts?.[script]) {

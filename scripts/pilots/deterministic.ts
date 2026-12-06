@@ -355,6 +355,20 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const withClientOnly: PackageJson = {
     dependencies: { astro: "^7.4.2", "@sanity/client": "^7.0.0" },
   };
+  const sanityScripts: Record<string, string> = {
+    "sanity:seed": "node seed.mjs",
+    "sanity:seed:reset": "node seed.mjs",
+    "sanity:seed:production": "node seed.mjs",
+    "sanity:seed:production:reset": "node seed.mjs",
+    "sanity:media": "node media.mjs",
+    "sanity:media:check": "node media.mjs",
+    "sanity:copy:pull": "node copy.mjs",
+    "sanity:copy:check": "node copy.mjs",
+    "sanity:content:pull": "node content.mjs",
+    "sanity:content:check": "node content.mjs",
+    "sanity:assets:orphans": "node assets.mjs",
+    "sanity:assets:prune": "node assets.mjs",
+  };
   const withStudio: PackageJson = {
     dependencies: {
       astro: "^7.4.2",
@@ -362,6 +376,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       "@sanity/astro": "^3.0.0",
       "@astrojs/vercel": "^11.0.0",
     },
+    scripts: sanityScripts,
   };
   const withNodeAdapter: PackageJson = {
     dependencies: {
@@ -370,6 +385,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       "@sanity/astro": "^3.0.0",
       "@astrojs/node": "^11.0.0",
     },
+    scripts: sanityScripts,
   };
   const previewSpec: Record<string, unknown> = {
     project: { id: "with-preview" },
@@ -391,7 +407,29 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
     '"@sanity/astro/studio/studio-component";',
   ].join(" ");
   const studioRoute = `---\nexport const prerender = true;\n${studioImport}\n---\n<meta name="robots" content="noindex">\n<div id="studio"></div>\n`;
+  const cliFiles = Object.fromEntries(
+    [
+      "env.ts",
+      "client.ts",
+      "manifest.ts",
+      "media-url.ts",
+      "media.ts",
+      "media-pull.ts",
+      "media-check.ts",
+      "seed.ts",
+      "copy.ts",
+      "copy-pull.ts",
+      "copy-check.ts",
+      "content.ts",
+      "content-pull.ts",
+      "content-check.ts",
+      "assets.ts",
+      "assets-orphans.ts",
+      "assets-prune.ts",
+    ].map((file) => [`src/sanity/cli/${file}`, "export {};\n"]),
+  );
   const adminFiles = {
+    ...cliFiles,
     "src/pages/admin/index.astro": studioRoute,
     "src/pages/preview/enable.ts": privateRoute(false),
     "src/pages/preview/[...path].astro": privateRoute(false),
