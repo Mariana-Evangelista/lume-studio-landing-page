@@ -722,7 +722,7 @@
 
 ## 27. [index] Editorial deploy status
 
-- [ ] 27-editorial-status [page:index] [section:global] Add the deployment status document, the Studio banner and the preview-and-publish action for Lume Studio - Pilates.
+- [x] 27-editorial-status [page:index] [section:global] Add the deployment status document, the Studio banner and the preview-and-publish action for Lume Studio - Pilates.
 
 **Files:** src/sanity/studio/**, sanity.config.ts, package.json, tests/project/e2e/admin.spec.ts
 

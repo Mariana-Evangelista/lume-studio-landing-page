@@ -1773,7 +1773,7 @@
       "dependsOn": [
         "26-production-pipeline"
       ],
-      "status": "in_progress"
+      "status": "done"
     }
   ]
 }
