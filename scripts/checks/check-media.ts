@@ -1,4 +1,4 @@
-import { access, readdir, readFile } from "node:fs/promises";
+﻿import { access, readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -25,6 +25,7 @@ type RegistrySlot = {
   id?: unknown;
   decorative?: unknown;
   kind?: unknown;
+  sourcePath?: unknown;
 };
 
 const SOURCE_EXTENSIONS = new Set([".webp", ".svg", ".mp4"]);
@@ -330,3 +331,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+

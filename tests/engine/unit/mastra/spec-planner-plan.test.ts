@@ -285,6 +285,12 @@ describe("buildTaskPlan", () => {
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
       publicContent: "code",
+      publish: {
+        mode: "manual",
+        relayRoute: "/api/sanity/publish",
+        statusDocument: "deploymentStatus",
+        dev: { mode: "test", runner: "local" },
+      },
       media: { video: false },
       preview: { mode: "on-demand", route: "/preview" },
     };
@@ -297,7 +303,7 @@ describe("buildTaskPlan", () => {
 
     expect(foundation).toBeDefined();
     expect(foundation?.acceptance.join(" ")).toContain("PUBLIC_SANITY_DATASET");
-    expect(foundation?.acceptance.join(" ")).toContain("loads .env");
+    expect(foundation?.acceptance.join(" ")).toContain("process.loadEnvFile");
     expect(previewTask).toBeDefined();
     expect(admin).toBeDefined();
     expect(previewTask?.dependsOn).toContain("01-foundation");

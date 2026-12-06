@@ -21,6 +21,31 @@ export const SanityPreviewSchema = z
   })
   .default({ mode: "on-demand", route: "/preview" });
 
+export const SanityPublishSchema = z
+  .object({
+    mode: z.enum(["manual", "auto"]).default("manual"),
+    relayRoute: z
+      .string()
+      .min(1)
+      .refine((route) => route.startsWith("/"), {
+        message: "publish.relayRoute must be an absolute path.",
+      })
+      .default("/api/sanity/publish"),
+    statusDocument: z.string().min(1).default("deploymentStatus"),
+    dev: z
+      .object({
+        mode: z.enum(["test"]).default("test"),
+        runner: z.enum(["local", "dispatch"]).default("local"),
+      })
+      .default({ mode: "test", runner: "local" }),
+  })
+  .default({
+    mode: "manual",
+    relayRoute: "/api/sanity/publish",
+    statusDocument: "deploymentStatus",
+    dev: { mode: "test", runner: "local" },
+  });
+
 export const SanityIntegrationSchema = z.object({
   projectId: z.string().min(1).optional(),
   dataset: z.string().min(1).optional(),
@@ -32,6 +57,8 @@ export const SanityIntegrationSchema = z.object({
   previewSecretEnv: z.string().min(1).default("SANITY_PREVIEW_SECRET"),
   /** Where the public build reads copy from. `published` opts into CMS-driven static builds. */
   publicContent: z.enum(["code", "published"]).default("code"),
+  /** Editorial publish: manual promotion or an automated relay + deploy. */
+  publish: SanityPublishSchema,
   /** Dataset per environment. `production` is required to enable published content. */
   datasets: z
     .object({

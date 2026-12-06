@@ -473,6 +473,12 @@ function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
     writeTokenEnv: "SANITY_WRITE_TOKEN",
     previewSecretEnv: "SANITY_PREVIEW_SECRET",
     publicContent: "code",
+    publish: {
+      mode: "manual",
+      relayRoute: "/api/sanity/publish",
+      statusDocument: "deploymentStatus",
+      dev: { mode: "test", runner: "local" },
+    },
     media: { video: false },
     preview: { mode: "on-demand", route: "/preview" },
   };
@@ -486,6 +492,11 @@ function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
     sanity: {
       ...defaults,
       ...existing,
+      publish: {
+        ...defaults.publish,
+        ...existing?.publish,
+        dev: { ...defaults.publish.dev, ...existing?.publish?.dev },
+      },
       preview: { ...defaults.preview, ...existing?.preview, mode: previewMode },
     },
   };

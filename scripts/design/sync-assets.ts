@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const RASTER_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);
+const MANAGED_RASTER_EXTENSIONS = new Set([...RASTER_EXTENSIONS, ".webp"]);
 const WEBP_QUALITY = 82;
 
 type RecordValue = Record<string, unknown>;
@@ -13,6 +14,13 @@ export type SyncAssetsOptions = {
   root: string;
   prototypeRoot?: string;
   sectionIds?: readonly string[];
+  sanity?: boolean;
+  pages?: readonly PageTarget[];
+};
+
+export type PageTarget = {
+  readonly id: string;
+  readonly sections: readonly string[];
 };
 
 export type SyncAssetsResult = {
@@ -51,6 +59,23 @@ export function pageSectionIds(spec: unknown): string[] {
   }
 
   return [...new Set(ids)];
+}
+
+export function pageTargets(spec: unknown): PageTarget[] {
+  if (!isRecord(spec) || !isRecord(spec.content)) return [];
+  const content = spec.content;
+  if (Array.isArray(content.pages) && content.pages.length > 0) {
+    return content.pages.flatMap((page) => {
+      if (!isRecord(page) || typeof page.id !== "string") return [];
+      return [{ id: page.id, sections: collectSectionIds(page.sections) }];
+    });
+  }
+  return [{ id: "index", sections: collectSectionIds(content.sections) }];
+}
+
+function pageForSection(pages: readonly PageTarget[], section: string): string {
+  if (section === "shared") return "shared";
+  return pages.find((page) => page.sections.includes(section))?.id ?? "index";
 }
 
 function folderAliases(folder: string): string[] {
@@ -121,6 +146,8 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
   const prototypeRoot = options.prototypeRoot ?? join(options.root, "prototype", "assets");
   const assetsRoot = join(options.root, "src", "assets");
   const sectionIds = options.sectionIds ?? [];
+  const pages = options.pages ?? [{ id: "index", sections: sectionIds }];
+  const sanity = options.sanity === true;
   const copied: string[] = [];
   const skipped: string[] = [];
   const warnings: string[] = [];
@@ -152,9 +179,20 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
     }
 
     for (const source of files) {
-      const targetRelative = entry.isDirectory()
-        ? join(target, relative(sourcePath, source))
-        : join(target, entry.name);
+      const extension = extname(source).toLowerCase();
+      const managed = sanity && MANAGED_RASTER_EXTENSIONS.has(extension);
+      const fileRelative = entry.isDirectory()
+        ? relative(sourcePath, source)
+        : entry.name;
+      const managedBase =
+        target === "shared"
+          ? join("sanity", "defaults", "shared")
+          : join("sanity", "defaults", pageForSection(pages, target), target);
+      const targetRelative = managed
+        ? join(managedBase, fileRelative)
+        : entry.isDirectory()
+          ? join(target, fileRelative)
+          : join(target, entry.name);
       const targetPath = join(assetsRoot, targetRelative);
       const result = await copyConvertedAsset(source, targetPath);
       const displayPath = relative(options.root, result.target).replace(/\\/g, "/");
@@ -202,9 +240,13 @@ async function main(): Promise<void> {
   };
 
   let sectionIds: string[] = [];
+  let pages: PageTarget[] = [];
+  let sanity = false;
   try {
     const spec = JSON.parse(await readFile(options.specPath, "utf8")) as unknown;
     sectionIds = pageSectionIds(spec);
+    pages = pageTargets(spec);
+    sanity = isRecord(spec) && isRecord(spec.integrations) && isRecord(spec.integrations.sanity);
   } catch {
     console.warn(`⚠️  Could not read ${options.specPath}; folders will map to src/assets/shared.`);
   }
@@ -213,6 +255,8 @@ async function main(): Promise<void> {
     root: options.root,
     prototypeRoot: options.prototypeRoot,
     sectionIds,
+    pages,
+    sanity,
   });
 
   for (const warning of result.warnings) console.warn(`⚠️  ${warning}`);
