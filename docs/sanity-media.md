@@ -7,9 +7,9 @@ This document is the contract for the generated project and for the `sanity-inte
 ## Folder contract
 
 ```text
-src/assets/<section>/             source media (assets:sync)
-src/assets/shared/                shared source media
-src/assets/sanity/defaults/<page>/<section>/   committed defaults (assets:sync)
+src/assets/<section>/             source media for projects without Sanity (assets:sync)
+src/assets/shared/                shared source media; SVG and MP4 stay here with Sanity
+src/assets/sanity/defaults/<page>/<section>/   committed raster defaults (assets:sync)
 src/assets/sanity/overrides/<page>/<section>/  committed overrides (sanity:media)
 src/assets/.sanity-staging/       temporary staging, gitignored
 src/assets/.sanity-backup/        temporary rollback, gitignored
@@ -34,7 +34,7 @@ src/images/sanity-manifest.json   committed manifest
 - `npm run assets:sync` converts prototype JPG/PNG to WebP (quality 82), copies SVG and MP4 unchanged and never overwrites an existing target.
 - The promotion downloads a single WebP per image slot at the largest width needed (`min(displayWidth * 2, 3200)` or the native width). `astro:assets` generates the responsive `srcset` at build.
 - Managed images are WebP and managed video is MP4. SVG is never uploaded or downloaded.
-- `npm run check:media` warns on legacy raster sources and validates the managed folder against the manifest.
+- `npm run check:media` fails on raster files outside `src/assets/sanity/` when Sanity is enabled, warns on legacy raster sources without Sanity, and validates the managed folder against the manifest.
 
 ## Registry
 

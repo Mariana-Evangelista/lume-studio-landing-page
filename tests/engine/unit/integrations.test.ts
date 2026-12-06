@@ -336,6 +336,66 @@ const SANITY_PACKAGES_WITH_ADAPTER: PackageJson = {
   },
 };
 
+describe("checkIntegrations preview Studio secret", () => {
+  const PREVIEW_SPEC = {
+    integrations: { sanity: { preview: { mode: "on-demand" } } },
+    deployment: { adapter: "vercel" },
+  } as const;
+
+  it("requires the Studio preview secret package and validator", async () => {
+    const root = await sanityProject("export default {};\n");
+    try {
+      await mkdir(join(root, "src", "pages", "preview"), { recursive: true });
+      await writeFile(
+        join(root, "src", "pages", "preview", "enable.ts"),
+        "export const GET = () => new Response(null);\n",
+      );
+
+      const result = await checkIntegrations({
+        root,
+        spec: PREVIEW_SPEC,
+        packageJson: SANITY_PACKAGES,
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).toContain("preview_secret_package_missing");
+      expect(errorCodes(result)).toContain("preview_enable_static_secret");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts the Studio preview secret package and validator", async () => {
+    const root = await sanityProject("export default {};\n");
+    try {
+      await mkdir(join(root, "src", "pages", "preview"), { recursive: true });
+      await writeFile(
+        join(root, "src", "pages", "preview", "enable.ts"),
+        'import { validatePreviewUrl } from "@sanity/preview-url-secret";\nexport const GET = () => validatePreviewUrl;\n',
+      );
+
+      const result = await checkIntegrations({
+        root,
+        spec: PREVIEW_SPEC,
+        packageJson: {
+          dependencies: {
+            "@sanity/client": "8.0.0",
+            "@sanity/astro": "4.0.0",
+            "@sanity/preview-url-secret": "4.1.5",
+            "@astrojs/vercel": "11.0.0",
+          },
+        },
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).not.toContain("preview_secret_package_missing");
+      expect(errorCodes(result)).not.toContain("preview_enable_static_secret");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("checkIntegrations Sanity CLI contract", () => {
   it("requires the CLI directory when Sanity is enabled", async () => {
     const root = await temporaryRoot();

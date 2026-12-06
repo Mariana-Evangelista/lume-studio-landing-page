@@ -53,9 +53,9 @@ describe("checkMedia", () => {
   it("accepts source media and a matching managed manifest", async () => {
     const root = await fixture(
       {
-        "src/assets/hero/poster.webp": "image",
         "src/assets/shared/logo.svg": "logo",
         "src/assets/hero/loop.mp4": "video",
+        "src/assets/sanity/defaults/hero/poster.webp": "image",
         "src/assets/sanity/overrides/hero/poster.webp": "image",
       },
       { sanity: true },
@@ -66,6 +66,21 @@ describe("checkMedia", () => {
 
     expect(result.success).toBe(true);
     expect(result.warnings).toEqual([]);
+  });
+
+  it("rejects raster sources outside sanity when Sanity is enabled", async () => {
+    const root = await fixture(
+      { "src/assets/hero/poster.webp": "image" },
+      { sanity: true },
+      manifestEntry("hero/poster.webp"),
+    );
+
+    const result = await checkMedia({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("managed raster belongs in src/assets/sanity");
+    }
   });
 
   it("warns about legacy raster sources without failing", async () => {

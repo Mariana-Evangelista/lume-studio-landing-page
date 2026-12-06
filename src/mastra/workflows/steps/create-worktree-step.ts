@@ -120,6 +120,10 @@ export const createWorktreeStep = createStep({
         root: worktree.worktreePath,
         prototypeRoot: prototypeAssets,
         sectionIds: pageSectionIds(inputData.pageSpec),
+        sanity: Boolean(
+          (inputData.pageSpec as { integrations?: { sanity?: unknown } } | null)?.integrations
+            ?.sanity,
+        ),
       });
       if (assets.copied.length > 0) {
         console.warn(

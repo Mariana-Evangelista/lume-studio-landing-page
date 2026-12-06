@@ -96,7 +96,7 @@ Editor authenticated in /admin
   -> clicks Preview
   -> Studio mints a short-lived secret for that session
   -> /preview/enable?sanity-preview-secret=...&sanity-preview-pathname=...
-       valid   -> httpOnly; Secure; SameSite=Lax; Path=/preview -> 302 /preview<path>
+       valid   -> httpOnly; Secure only on HTTPS; SameSite=Lax; Path=/preview -> 302 /preview<path>
        invalid -> generic 404
   -> /preview<path> renders drafts with the same components and CSS
   -> Approve -> npm run sanity:content:pull -> PR -> build -> public site
@@ -165,7 +165,7 @@ Multi-page is optional: the document uses `pages` with one `index` for a landing
 7. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
 8. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
 9. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"on-demand"` whenever Sanity is enabled.
-10. Preview access is authenticated and temporary. The Studio mints the secret; the server validates it with the read token. `SANITY_PREVIEW_SECRET` is a single-owner fallback only.
+10. Preview access is authenticated and temporary. The Studio mints a `sanity.previewUrlSecret`; the enable route validates it with `validatePreviewUrl` and the read client. `SANITY_PREVIEW_SECRET` is a single-owner fallback used only to sign the session, and the cookie sets `Secure` only on HTTPS.
 11. `/preview` and `/admin` are private: `noindex`, `X-Robots-Tag: noindex`, `Cache-Control: no-store, private`, no analytics and no third-party scripts.
 12. The deployment host comes from `deployment.adapter`. No host, adapter or platform API is hardcoded in product code.
 13. No preview artifacts exist without `integrations.sanity`.
