@@ -1327,7 +1327,7 @@
         "19-e2e-and-gates"
       ],
       "allowEmpty": true,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "21-architecture-audit",

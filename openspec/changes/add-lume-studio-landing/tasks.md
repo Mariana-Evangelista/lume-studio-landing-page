@@ -534,7 +534,7 @@
 
 ## 20. [index] Architecture and reuse refactor
 
-- [ ] 20-architecture-refactor [page:index] [section:global] Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.
+- [x] 20-architecture-refactor [page:index] [section:global] Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.
 
 **Files:** src/components/**, src/assets/**
 
