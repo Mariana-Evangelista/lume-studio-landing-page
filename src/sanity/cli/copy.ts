@@ -1,4 +1,4 @@
-﻿import { access, readFile, writeFile } from "node:fs/promises";
+﻿import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { indexPageCopy } from "../../static-data";
 import { siteContent } from "../../static-data/site-content";
@@ -22,6 +22,7 @@ export type PromoteCopyResult = {
   readonly source: string;
   readonly changed: boolean;
   readonly promoted: ReturnType<typeof applyPageOverrides>;
+  readonly fallbacks: readonly string[];
 };
 
 const CONTENT_PATH = "src/static-data/site-content.ts";
@@ -116,19 +117,28 @@ export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteC
   const source = emitContent(next);
   const path = join(options.root, options.contentPath ?? CONTENT_PATH);
   const current = await readFile(path, "utf8").catch(() => "");
-  const changed = current !== source;
+  const semanticChange = JSON.stringify(next) !== JSON.stringify(base);
+  const changed = semanticChange && current !== source;
 
   if (!options.dryRun && changed) {
-    await writeFile(path, source, "utf8");
+    const temporary = `${path}.tmp`;
+    await writeFile(temporary, source, "utf8");
+    try {
+      await rename(temporary, path);
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
   }
 
-  return { source, changed, promoted };
+  return { source, changed, promoted, fallbacks };
 }
 
 export async function checkCopy(options: PromoteCopyOptions): Promise<{
   changed: boolean;
   promoted: ReturnType<typeof applyPageOverrides>;
+  fallbacks: readonly string[];
 }> {
   const result = await promoteCopy({ ...options, dryRun: true });
-  return { changed: result.changed, promoted: result.promoted };
+  return { changed: result.changed, promoted: result.promoted, fallbacks: result.fallbacks };
 }

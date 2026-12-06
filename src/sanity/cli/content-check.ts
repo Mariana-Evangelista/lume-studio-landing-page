@@ -10,8 +10,12 @@ async function main(): Promise<void> {
     dataset: "",
     drafts: args.includes("--drafts"),
   });
+
   if (!result.media.success) {
     for (const error of result.media.errors) console.error(`  - ${error}`);
+  }
+  for (const fallback of result.copy.fallbacks) {
+    console.warn(`Copy field fell back to the code baseline: ${fallback}`);
   }
   console.warn(result.copy.changed ? "Copy drift detected." : "Copy is in sync.");
   if (!result.media.success || result.copy.changed) process.exitCode = 1;

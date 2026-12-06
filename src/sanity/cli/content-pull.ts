@@ -14,6 +14,11 @@ async function main(): Promise<void> {
     strict: args.includes("--strict"),
     allowSameAlt: args.includes("--allow-same-alt"),
   });
+
+  for (const fallback of result.copy.fallbacks) {
+    console.warn(`Copy field fell back to the code baseline: ${fallback}`);
+  }
+
   console.warn(
     result.copy.changed || result.media.changed
       ? "Copy and media promoted."
