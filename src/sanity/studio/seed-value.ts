@@ -109,6 +109,7 @@ function pageSections(copy: IndexPageCopy = indexPageCopy): SiteContentValue {
       headline: copy.pricing.headline,
       body: copy.pricing.body,
       paragraphs: copy.pricing.paragraphs,
+      trialNote: copy.pricing.trialNote,
       links: labels(copy.pricing.links),
       cta: label(copy.pricing.cta),
     },

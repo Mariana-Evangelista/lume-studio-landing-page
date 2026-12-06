@@ -1,17 +1,34 @@
 import { defineArrayMember, defineField } from "sanity";
+import { ALT_MAX_LENGTH, type MediaKind } from "../../../images/registry";
 
-export function mediaField(name: string, title: string, alt: string, decorative = false) {
+export function mediaField(
+  name: string,
+  title: string,
+  alt: string,
+  decorative = false,
+  kind: MediaKind = "image",
+) {
+  const assetField =
+    kind === "video"
+      ? defineField({
+          name: "file",
+          title: "Video",
+          type: "file",
+          options: { accept: "video/mp4" },
+        })
+      : defineField({
+          name: "image",
+          title: "Image",
+          type: "image",
+          options: { hotspot: true },
+        });
+
   return defineField({
     name,
     title,
     type: "object",
     fields: [
-      defineField({
-        name: "image",
-        title: "Image",
-        type: "image",
-        options: { hotspot: true },
-      }),
+      assetField,
       defineField({
         name: "alt",
         title: "Alt text",
@@ -23,7 +40,8 @@ export function mediaField(name: string, title: string, alt: string, decorative 
             ? rule.max(0)
             : rule
                 .required()
-                .max(160)
+                .min(1)
+                .max(ALT_MAX_LENGTH)
                 .custom((value) =>
                   typeof value === "string" && /[<>]/.test(value)
                     ? "Alt text must not contain HTML."
@@ -32,7 +50,7 @@ export function mediaField(name: string, title: string, alt: string, decorative 
       }),
     ],
     preview: {
-      select: { title: "alt", media: "image" },
+      select: { title: "alt", media: kind === "video" ? "file" : "image" },
     },
   });
 }

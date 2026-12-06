@@ -1,4 +1,5 @@
 import { defineConfig } from "sanity";
+import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 
 import {
@@ -34,6 +35,11 @@ export default defineConfig({
               .id("deploymentStatus")
               .child(S.document().schemaType("deploymentStatus").documentId("deploymentStatus")),
           ]),
+    }),
+    presentationTool({
+      previewUrl: {
+        previewMode: { enable: "/preview/enable" },
+      },
     }),
   ],
   schema: {

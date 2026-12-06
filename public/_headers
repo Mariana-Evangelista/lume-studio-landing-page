@@ -23,7 +23,9 @@
 /preview
   Cache-Control: no-store
   X-Robots-Tag: noindex
+  X-Frame-Options: SAMEORIGIN
 
 /preview/*
   Cache-Control: no-store
   X-Robots-Tag: noindex
+  X-Frame-Options: SAMEORIGIN
