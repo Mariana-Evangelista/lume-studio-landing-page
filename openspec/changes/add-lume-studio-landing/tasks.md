@@ -660,7 +660,7 @@
 
 ## 26. [index] Production pipeline
 
-- [ ] 26-production-pipeline [page:index] [section:global] Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for Lume Studio - Pilates. The header mirror lives in scripts/deploy/vercel-headers.mjs; do not edit astro.config.mjs.
+- [x] 26-production-pipeline [page:index] [section:global] Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for Lume Studio - Pilates. The header mirror lives in scripts/deploy/vercel-headers.mjs; do not edit astro.config.mjs.
 
 **Files:** .github/workflows/**, vercel.json, src/deploy/**, docs/production.md, README.md, src/pages/api/**, docs/publish.md, src/pages/index.astro, src/sanity/*.ts, src/sanity/preview/**
 
