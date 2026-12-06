@@ -15,7 +15,8 @@ import {
 
 const SYNC_TIMEOUT_MS = 900_000;
 const SYNC_ATTEMPTS = 2;
-const RETRYABLE_SYNC_ERROR = /EPERM|EBUSY|ENOTEMPTY|resource busy/i;
+const RETRYABLE_LOCK_ERROR = /EPERM|EBUSY|ENOTEMPTY|resource busy/i;
+const RETRYABLE_NETWORK_ERROR = /ETARGET|EAI_AGAIN|ECONNRESET|ETIMEDOUT|ENOTFOUND|socket hang up/i;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -76,8 +77,19 @@ export async function syncRepositoryDependencies(
       break;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (attempt < SYNC_ATTEMPTS && RETRYABLE_SYNC_ERROR.test(message)) {
-        if (current.args[0] === "ci") {
+      const locked = RETRYABLE_LOCK_ERROR.test(message);
+      const network = RETRYABLE_NETWORK_ERROR.test(message);
+
+      if (attempt < SYNC_ATTEMPTS && (locked || network)) {
+        if (network) {
+          current = resolveDependencyCommand(repoRoot, {
+            preferOffline: false,
+            forceInstall: true,
+          });
+          log(
+            `⚠️ [dependencies] npm registry or cache failure (attempt ${attempt} of ${SYNC_ATTEMPTS}); retrying with ${current.command} ${current.args.join(" ")}.`,
+          );
+        } else if (current.args[0] === "ci") {
           current = resolveDependencyCommand(repoRoot, { forceInstall: true });
           log(
             `⚠️ [dependencies] node_modules is locked (attempt ${attempt} of ${SYNC_ATTEMPTS}); switching to npm install so the existing tree is not removed.`,
@@ -92,9 +104,11 @@ export async function syncRepositoryDependencies(
       }
 
       const currentRendered = `${current.command} ${current.args.join(" ")}`;
-      const hint = RETRYABLE_SYNC_ERROR.test(message)
+      const hint = locked
         ? "\nClose any editor, ESLint server, dev server or terminal holding node_modules, then retry."
-        : "";
+        : network
+          ? "\nCheck the npm registry connectivity and the cache, then retry."
+          : "";
       throw new EngineFailureError({
         gate: "dependencies",
         command: currentRendered,

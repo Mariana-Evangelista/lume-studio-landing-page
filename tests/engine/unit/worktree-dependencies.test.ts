@@ -66,6 +66,16 @@ describe("worktree dependency bootstrap", () => {
     });
   });
 
+  it("can prefer the online registry for a retry", async () => {
+    const worktree = await createWorktree(true);
+    worktrees.push(worktree);
+
+    expect(resolveDependencyCommand(worktree, { preferOffline: false })).toEqual({
+      command: "npm",
+      args: ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-online"],
+    });
+  });
+
   it("runs the resolved command and verifies the dependency tree", async () => {
     const worktree = await createWorktree(true);
     worktrees.push(worktree);
@@ -84,6 +94,28 @@ describe("worktree dependency bootstrap", () => {
         cwd: worktree,
       },
     ]);
+  });
+
+  it("retries with the online registry after a registry failure", async () => {
+    const worktree = await createWorktree(true);
+    worktrees.push(worktree);
+
+    const calls: string[][] = [];
+    let attempt = 0;
+    const command = await bootstrapWorktreeDependencies(worktree, async (_bin, args) => {
+      calls.push(args);
+      attempt += 1;
+      if (attempt === 1) {
+        throw new Error("npm error code ETARGET\nNo matching version found for vite@8.4.1.");
+      }
+      await installRequiredPackages(worktree);
+    });
+
+    expect(calls).toEqual([
+      ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+      ["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-online"],
+    ]);
+    expect(command.args).toContain("--prefer-online");
   });
 
   it("reports an engine failure when the install command fails", async () => {

@@ -50,7 +50,7 @@ describe("persistAndPublishArchive", () => {
 
     expect(await git(repo.root, ["status", "--porcelain"])).toBe("");
     expect(await git(repo.root, ["log", "-1", "--format=%s"])).toBe(
-      "chore(workflow): archive add-demo-landing",
+      "chore(workflow): archive add-demo-landing [skip ci]",
     );
 
     const changes = await git(repo.root, ["show", "--name-status", "--format=", "HEAD"]);

@@ -114,6 +114,10 @@ export type TaskStateCommitResult = {
  * Commits only the task state files so a clone can resume from tasks.json.
  * The commit is scoped with a pathspec; unrelated staged work is left alone.
  */
+function workflowStateMessage(message: string): string {
+  return /\[skip ci\]/i.test(message) ? message : `${message} [skip ci]`;
+}
+
 export async function persistTaskState(
   repoRoot: string,
   changeDir: string,
@@ -176,7 +180,9 @@ export async function persistTaskState(
       return { committed: false, reason: "already committed" };
     }
 
-    await execFileAsync("git", ["commit", "-m", message, "--", ...paths], { cwd: root });
+    await execFileAsync("git", ["commit", "-m", workflowStateMessage(message), "--", ...paths], {
+      cwd: root,
+    });
 
     return { committed: true };
   } catch (error) {
@@ -282,7 +288,7 @@ export async function persistAndPublishArchive(
 
   await execFileAsync(
     "git",
-    ["commit", "-m", `chore(workflow): archive ${changeId}`, "--", ...paths],
+    ["commit", "-m", workflowStateMessage(`chore(workflow): archive ${changeId}`), "--", ...paths],
     { cwd: repoRoot },
   );
 

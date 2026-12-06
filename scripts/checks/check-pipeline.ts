@@ -99,6 +99,25 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     if (!/npm run (lint|test:unit|check:)/.test(ci)) {
       errors.push("ci.yml must run the product gates.");
     }
+    if (!/workflow_dispatch/i.test(ci)) {
+      errors.push("ci.yml must support manual dispatch.");
+    }
+    if (branch) {
+      const escaped = branch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const push = new RegExp(`push:\\s*\\n\\s+branches:\\s*\\[\\s*${escaped}\\s*\\]`, "m");
+      const pull = new RegExp(
+        `pull_request:\\s*\\n\\s+branches:\\s*\\[\\s*${escaped}\\s*\\]`,
+        "m",
+      );
+      if (!push.test(ci)) {
+        errors.push(`ci.yml must trigger on push only for the production branch "${branch}".`);
+      }
+      if (!pull.test(ci)) {
+        errors.push(
+          `ci.yml must trigger on pull_request only for the production branch "${branch}".`,
+        );
+      }
+    }
   }
 
   if (!(await exists(deployPath))) {
@@ -199,6 +218,12 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     }
     if (/npm run build/.test(deploy)) {
       errors.push("deploy.yml must not run a second npm build; reuse the vercel build output.");
+    }
+    if (!/npm run test:unit/.test(deploy)) {
+      errors.push("deploy.yml must run npm run test:unit before the build.");
+    }
+    if (!/npm run test:integration/.test(deploy)) {
+      errors.push("deploy.yml must run npm run test:integration before the build.");
     }
   }
 

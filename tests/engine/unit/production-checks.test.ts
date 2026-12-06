@@ -94,7 +94,18 @@ async function createPipelineRoot(overrides: {
   await mkdir(join(root, ".github", "workflows"), { recursive: true });
   await writeFile(
     join(root, ".github", "workflows", "ci.yml"),
-    "run: npm run check:code-quality\n",
+    [
+      "on:",
+      "  push:",
+      "    branches: [main]",
+      "  pull_request:",
+      "    branches: [main]",
+      "  workflow_dispatch:",
+      "jobs:",
+      "  quality:",
+      "    steps:",
+      "      - run: npm run check:code-quality",
+    ].join("\n"),
   );
   await writeFile(
     join(root, ".github", "workflows", "deploy.yml"),
@@ -127,6 +138,10 @@ async function createPipelineRoot(overrides: {
         "    environment: production",
         "    steps:",
         "      - run: npm ci",
+        "      - run: npm run lint",
+        "      - run: npm run typecheck",
+        "      - run: npm run test:unit",
+        "      - run: npm run test:integration",
         "  - run: npx playwright install --with-deps chromium",
         "  - run: npx vercel pull --yes --environment=production",
         "  - run: npm run sanity:media:check",
@@ -247,6 +262,54 @@ describe("checkPipeline", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.errors.join(" ")).toContain("disabled deploymentStatus");
+    }
+  });
+
+  it("rejects a CI workflow that runs on every push", async () => {
+    const root = await createPipelineRoot({});
+    const ciPath = join(root, ".github", "workflows", "ci.yml");
+    const ci = await readFile(ciPath, "utf8");
+    await writeFile(ciPath, ci.replace("  push:\n    branches: [main]", "  push:"));
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("push only for the production branch");
+    }
+  });
+
+  it("rejects a CI workflow without a pull request branch filter", async () => {
+    const root = await createPipelineRoot({});
+    const ciPath = join(root, ".github", "workflows", "ci.yml");
+    const ci = await readFile(ciPath, "utf8");
+    await writeFile(ciPath, ci.replace("  pull_request:\n    branches: [main]", "  pull_request:"));
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain(
+        "pull_request only for the production branch",
+      );
+    }
+  });
+
+  it("rejects a deploy workflow without the unit and integration gates", async () => {
+    const root = await createPipelineRoot({});
+    const deployPath = join(root, ".github", "workflows", "deploy.yml");
+    const deploy = await readFile(deployPath, "utf8");
+    await writeFile(
+      deployPath,
+      deploy.replace("  - run: npm run test:unit\n", "").replace("  - run: npm run test:integration\n", ""),
+    );
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("npm run test:unit");
+      expect(result.errors.join(" ")).toContain("npm run test:integration");
     }
   });
 

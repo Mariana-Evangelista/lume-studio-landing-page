@@ -9,6 +9,7 @@ import { linkRepositoryModules, type DependencyLinkResult } from "./node-modules
 const execAsync = promisify(exec);
 
 const INSTALL_TIMEOUT_MS = 900_000;
+const RETRYABLE_NETWORK_ERROR = /ETARGET|EAI_AGAIN|ECONNRESET|ETIMEDOUT|ENOTFOUND|socket hang up/i;
 
 const REQUIRED_PACKAGES = ["astro", "eslint", "playwright", "prettier", "typescript"];
 
@@ -30,13 +31,20 @@ export const executeDependencyCommand: DependencyExecutor = async (command, args
 
 export type DependencyCommandOptions = {
   forceInstall?: boolean;
+  preferOffline?: boolean;
 };
 
 export function resolveDependencyCommand(
   root: string,
   options: DependencyCommandOptions = {},
 ): DependencyCommand {
-  const sharedArgs = ["--no-audit", "--no-fund", "--include=dev", "--prefer-offline"];
+  const offline = options.preferOffline !== false;
+  const sharedArgs = [
+    "--no-audit",
+    "--no-fund",
+    "--include=dev",
+    offline ? "--prefer-offline" : "--prefer-online",
+  ];
   const hasModules = existsSync(join(root, "node_modules"));
   const hasLockfile = existsSync(join(root, "package-lock.json"));
   const command = hasLockfile && !hasModules && options.forceInstall !== true ? "ci" : "install";
@@ -86,24 +94,46 @@ export async function bootstrapWorktreeDependencies(
     );
   }
 
-  const command = resolveDependencyCommand(worktreePath);
-  const rendered = `${command.command} ${command.args.join(" ")}`;
+  let current = resolveDependencyCommand(worktreePath);
 
   try {
-    await executor(command.command, command.args, {
+    await executor(current.command, current.args, {
       cwd: worktreePath,
       timeout: INSTALL_TIMEOUT_MS,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new EngineFailureError({
-      gate: "dependencies",
-      command: rendered,
-      summary: `Worktree dependency bootstrap failed. Run the same command in the repository template.\n${message}`,
-      cause: error,
-    });
+    if (!RETRYABLE_NETWORK_ERROR.test(message)) {
+      throw new EngineFailureError({
+        gate: "dependencies",
+        command: `${current.command} ${current.args.join(" ")}`,
+        summary: `Worktree dependency bootstrap failed. Run the same command in the repository template.\n${message}`,
+        cause: error,
+      });
+    }
+
+    const retry = resolveDependencyCommand(worktreePath, { preferOffline: false });
+    console.warn(
+      `⚠️ [dependencies] npm registry or cache failure; retrying with ${retry.command} ${retry.args.join(" ")}.`,
+    );
+
+    try {
+      await executor(retry.command, retry.args, {
+        cwd: worktreePath,
+        timeout: INSTALL_TIMEOUT_MS,
+      });
+      current = retry;
+    } catch (retryError) {
+      const retryMessage = retryError instanceof Error ? retryError.message : String(retryError);
+      throw new EngineFailureError({
+        gate: "dependencies",
+        command: `${retry.command} ${retry.args.join(" ")}`,
+        summary: `Worktree dependency bootstrap failed after a prefer-online retry. Run the same command in the repository template.\n${retryMessage}`,
+        cause: retryError,
+      });
+    }
   }
 
   verifyDependencies(worktreePath);
-  return command;
+  return current;
 }
