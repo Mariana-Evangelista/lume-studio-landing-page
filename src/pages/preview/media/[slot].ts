@@ -1,0 +1,42 @@
+import type { APIRoute } from "astro";
+import { getMediaSlot } from "../../../images/registry";
+import { getSanityReadClient } from "../../../sanity/client";
+import { SANITY_DATASET, SANITY_PROJECT_ID } from "../../../sanity/config";
+import { loadSanityPreviewContent } from "../../../sanity/content";
+import { imageUrl, readImageRef } from "../../../sanity/cli/media-url";
+import { falsePrerender } from "../../../sanity/preview/prerender-flag";
+import { PREVIEW_COOKIE_NAME } from "../../../sanity/preview/cookie";
+import { isPreviewRequestAllowed } from "../../../sanity/preview/host";
+import { getPreviewSecret } from "../../../sanity/preview/secret";
+import { verifyPreviewSession } from "../../../sanity/preview/session";
+
+export const prerender = falsePrerender;
+
+export const GET: APIRoute = async ({ cookies, params, request }) => {
+  const secret = getPreviewSecret();
+  const token = cookies.get(PREVIEW_COOKIE_NAME)?.value;
+  if (!isPreviewRequestAllowed(request.url) || !verifyPreviewSession(token, secret)) {
+    return new Response(null, { status: 404 });
+  }
+
+  const slot = getMediaSlot(decodeURIComponent(params.slot ?? ""));
+  if (!slot) return new Response(null, { status: 404 });
+
+  const document = await loadSanityPreviewContent(getSanityReadClient());
+  if (!document || typeof document !== "object") return new Response(null, { status: 404 });
+
+  const media = readImageRef(document as Record<string, unknown>, slot.field);
+  if (!media) return new Response(null, { status: 404 });
+
+  const url = imageUrl(media.ref, SANITY_PROJECT_ID, SANITY_DATASET, slot.displayWidth * 2);
+  const response = await fetch(url);
+  if (!response.ok) return new Response(null, { status: 404 });
+
+  return new Response(response.body, {
+    headers: {
+      "Content-Type": "image/webp",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+};

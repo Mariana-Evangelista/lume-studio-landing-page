@@ -1,6 +1,6 @@
 ---
-import { Image } from "astro:assets";
 import SectionContainer from "../../../ui/SectionContainer.astro";
+import SiteImage from "../../../ui/SiteImage.astro";
 import studioPlate from "../../../../assets/about-introduction/studio-structure.webp";
 
 export interface Props {
@@ -12,10 +12,10 @@ const { alt } = Astro.props;
 
 <SectionContainer variant="wide">
   <figure data-drift class="relative aspect-[2.1] overflow-hidden">
-    <Image
+    <SiteImage
+      slot="aboutIntroduction.studio"
       src={studioPlate}
       alt={alt}
-      format="webp"
       loading="lazy"
       decoding="async"
       class="absolute inset-0 size-full object-cover"

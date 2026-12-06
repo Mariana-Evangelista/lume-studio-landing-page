@@ -426,7 +426,6 @@
         "mode": "on-demand",
         "route": "/preview"
       },
-      "publicContent": "published",
       "datasets": {
         "development": "develop",
         "production": "production"

@@ -12,18 +12,21 @@ export type InstructorProfile = {
   readonly description: string;
   readonly image: ImageMetadata;
   readonly alt: string;
+  readonly slot: string;
 };
 
-type InstructorMedia = Pick<InstructorProfile, "position" | "image">;
+type InstructorMedia = Pick<InstructorProfile, "position" | "image" | "slot">;
 
 const instructorMedia: readonly InstructorMedia[] = [
   {
     position: "founder",
     image: founderPortrait,
+    slot: "aboutInstructors.founder",
   },
   {
     position: "senior",
     image: seniorPortrait,
+    slot: "aboutInstructors.senior",
   },
 ];
 

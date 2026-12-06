@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { getMediaSlot } from "../../../images/registry";
 import { SANITY_ALLOWLIST } from "../../allowlist";
 import { siteContentValue } from "../seed-value";
 import {
@@ -6,12 +7,18 @@ import {
   faqListField,
   labelField,
   labelListField,
+  mediaField,
   paragraphListField,
   stringField,
   testimonialListField,
   textField,
   titleListField,
 } from "./fields";
+
+function media(name: string, title: string, slotId: string) {
+  const slot = getMediaSlot(slotId);
+  return mediaField(name, title, slot?.alt ?? "", slot?.decorative === true);
+}
 
 export const siteContent = defineType({
   name: "siteContent",
@@ -50,6 +57,8 @@ export const siteContent = defineType({
         textField("supportLine", "Support line", SANITY_ALLOWLIST.hero.supportLine),
         labelListField("links", "Links", SANITY_ALLOWLIST.hero.linkLabel),
         labelField("cta", "Call to action", SANITY_ALLOWLIST.hero.ctaLabel),
+        media("poster", "Poster", "hero.poster"),
+        media("still", "Still", "hero.still"),
       ],
     }),
     defineField({
@@ -61,6 +70,7 @@ export const siteContent = defineType({
         stringField("eyebrow", "Eyebrow", SANITY_ALLOWLIST.aboutIntroduction.eyebrow),
         stringField("headline", "Headline", SANITY_ALLOWLIST.aboutIntroduction.headline),
         textField("body", "Body", SANITY_ALLOWLIST.aboutIntroduction.body),
+        media("studio", "Studio image", "aboutIntroduction.studio"),
       ],
     }),
     defineField({
@@ -73,6 +83,9 @@ export const siteContent = defineType({
         stringField("headline", "Headline", SANITY_ALLOWLIST.aboutClasses.headline),
         textField("body", "Body", SANITY_ALLOWLIST.aboutClasses.body),
         paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.aboutClasses.paragraph),
+        media("smallGroup", "Small group", "aboutClasses.smallGroup"),
+        media("private", "Private session", "aboutClasses.private"),
+        media("trial", "Trial class", "aboutClasses.trial"),
       ],
     }),
     defineField({
@@ -102,6 +115,8 @@ export const siteContent = defineType({
         stringField("headline", "Headline", SANITY_ALLOWLIST.aboutInstructors.headline),
         textField("body", "Body", SANITY_ALLOWLIST.aboutInstructors.body),
         paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.aboutInstructors.paragraph),
+        media("founder", "Founder portrait", "aboutInstructors.founder"),
+        media("senior", "Senior instructor portrait", "aboutInstructors.senior"),
       ],
     }),
     defineField({

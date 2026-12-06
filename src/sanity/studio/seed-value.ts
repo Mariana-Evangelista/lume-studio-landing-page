@@ -6,11 +6,16 @@ import type {
   CopyTestimonial,
   IndexPageCopy,
 } from "../../static-data/types";
+import { getMediaSlot } from "../../images/registry";
 import { SANITY_DOCUMENT_TYPE } from "../config";
 
 export type SiteContentValue = Record<string, unknown>;
 
 export type SiteContentDocument = SiteContentValue & { _id: string; _type: string };
+
+function media(slotId: string): SiteContentValue {
+  return { alt: getMediaSlot(slotId)?.alt ?? "" };
+}
 
 function titles(items: readonly CopyItem[]): SiteContentValue[] {
   return items.map((item, index) => ({ _key: `item-${index}`, title: item.title }));
@@ -61,17 +66,23 @@ export function siteContentValue(copy: IndexPageCopy = indexPageCopy): SiteConte
       supportLine: copy.hero.supportLine,
       links: labels(copy.hero.links),
       cta: label(copy.hero.cta),
+      poster: media("hero.poster"),
+      still: media("hero.still"),
     },
     aboutIntroduction: {
       eyebrow: copy.aboutIntroduction.eyebrow,
       headline: copy.aboutIntroduction.headline,
       body: copy.aboutIntroduction.body,
+      studio: media("aboutIntroduction.studio"),
     },
     aboutClasses: {
       eyebrow: copy.aboutClasses.eyebrow,
       headline: copy.aboutClasses.headline,
       body: copy.aboutClasses.body,
       paragraphs: copy.aboutClasses.paragraphs,
+      smallGroup: media("aboutClasses.smallGroup"),
+      private: media("aboutClasses.private"),
+      trial: media("aboutClasses.trial"),
     },
     aboutFirstVisit: {
       eyebrow: copy.aboutFirstVisit.eyebrow,
@@ -84,6 +95,8 @@ export function siteContentValue(copy: IndexPageCopy = indexPageCopy): SiteConte
       headline: copy.aboutInstructors.headline,
       body: copy.aboutInstructors.body,
       paragraphs: copy.aboutInstructors.paragraphs,
+      founder: media("aboutInstructors.founder"),
+      senior: media("aboutInstructors.senior"),
     },
     aboutTestimonials: {
       headline: copy.aboutTestimonials.headline,

@@ -1,5 +1,5 @@
 // @ts-check
-import "dotenv/config";
+import { loadEnvFile } from "node:process";
 
 import { defineConfig } from "astro/config";
 import { createRequire } from "node:module";
@@ -13,26 +13,15 @@ import tailwindcss from "@tailwindcss/vite";
 
 import { withoutStudioRoute } from "./src/sanity/studio/without-studio-route.ts";
 
-const pageSpecSanity = {
-  projectId: "zpus3dpa",
-  apiVersion: "2026-01-01",
-  datasets: {
-    development: "develop",
-    production: "production",
-  },
-};
+try {
+  loadEnvFile();
+} catch {
+  // No .env file is valid; the environment can come from the host.
+}
 
-const isProduction = process.env.NODE_ENV === "production";
-
-const sanityProjectId =
-  process.env.PUBLIC_SANITY_PROJECT_ID ??
-  process.env.SANITY_PROJECT_ID ??
-  pageSpecSanity.projectId;
-
-const sanityDataset =
-  process.env.PUBLIC_SANITY_DATASET ??
-  process.env.SANITY_DATASET ??
-  pageSpecSanity.datasets[isProduction ? "production" : "development"];
+const { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } = await import(
+  "./src/sanity/config.ts"
+);
 
 const require = createRequire(import.meta.url);
 
@@ -71,9 +60,9 @@ export default defineConfig({
   integrations: [
     withoutStudioRoute(
       sanity({
-        projectId: sanityProjectId,
-        dataset: sanityDataset,
-        apiVersion: pageSpecSanity.apiVersion,
+        projectId: SANITY_PROJECT_ID,
+        dataset: SANITY_DATASET,
+        apiVersion: SANITY_API_VERSION,
         useCdn: false,
         studioBasePath: "/admin",
         studioRouterHistory: "hash",

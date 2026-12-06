@@ -1,0 +1,112 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import manifest from "../../images/sanity-manifest.json";
+
+type ManifestEntry = {
+  readonly file?: string;
+  readonly alt?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly kind?: "image" | "video";
+};
+
+type PreviewMedia = {
+  readonly src: string;
+  readonly alt: string;
+  readonly width?: number;
+  readonly height?: number;
+};
+
+export interface Props {
+  readonly slot?: string;
+  readonly src: ImageMetadata;
+  readonly alt: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly widths?: number[];
+  readonly sizes?: string;
+  readonly loading?: "eager" | "lazy";
+  readonly decoding?: "async" | "sync" | "auto";
+  readonly fetchpriority?: "high" | "low" | "auto";
+  readonly class?: string;
+  readonly decorative?: boolean;
+  readonly dataHeroPoster?: boolean;
+}
+
+const {
+  slot,
+  src,
+  alt,
+  width,
+  height,
+  widths,
+  sizes,
+  loading = "lazy",
+  decoding = "async",
+  fetchpriority,
+  class: className,
+  decorative = false,
+  dataHeroPoster = false,
+} = Astro.props;
+
+const overrides = import.meta.glob<ImageMetadata>("../../assets/sanity/**/*.webp", {
+  eager: true,
+  import: "default",
+});
+
+const slots = (manifest as { slots?: Record<string, ManifestEntry> }).slots ?? {};
+const entry = slot ? slots[slot] : undefined;
+const source = slot ? overrides[`../../assets/sanity/${entry?.file ?? ""}`] : undefined;
+const previewMedia = (Astro.locals as { previewMedia?: Record<string, PreviewMedia> }).previewMedia;
+const preview = slot ? previewMedia?.[slot] : undefined;
+
+const resolvedAlt = decorative ? "" : (preview?.alt ?? entry?.alt ?? alt);
+const ariaHidden = decorative ? "true" : undefined;
+---
+
+{preview ? (
+  <img
+    src={preview.src}
+    alt={resolvedAlt}
+    width={preview.width ?? width}
+    height={preview.height ?? height}
+    sizes={sizes}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    class={className}
+    aria-hidden={ariaHidden}
+    data-hero-poster={dataHeroPoster ? "true" : undefined}
+  />
+) : source ? (
+  <Image
+    src={source}
+    alt={resolvedAlt}
+    width={width ?? entry?.width}
+    height={height ?? entry?.height}
+    widths={widths}
+    sizes={sizes}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    class={className}
+    aria-hidden={ariaHidden}
+    data-hero-poster={dataHeroPoster ? "true" : undefined}
+  />
+) : (
+  <Image
+    src={src}
+    alt={resolvedAlt}
+    width={width}
+    height={height}
+    widths={widths}
+    sizes={sizes}
+    loading={loading}
+    decoding={decoding}
+    fetchpriority={fetchpriority}
+    class={className}
+    aria-hidden={ariaHidden}
+    data-hero-poster={dataHeroPoster ? "true" : undefined}
+  />
+)}

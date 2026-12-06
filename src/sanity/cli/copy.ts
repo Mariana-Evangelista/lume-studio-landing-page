@@ -1,0 +1,99 @@
+import { access, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { indexPageCopy } from "../../static-data";
+import { siteContent } from "../../static-data/site-content";
+import { applySanityOverrides } from "../overrides";
+import type { QueryClient } from "./client-types";
+
+type CopyDocument = Record<string, unknown>;
+
+export type PromoteCopyOptions = {
+  readonly root: string;
+  readonly client: QueryClient;
+  readonly drafts?: boolean;
+  readonly dryRun?: boolean;
+  readonly force?: boolean;
+  readonly base?: typeof siteContent;
+  readonly contentPath?: string;
+};
+
+export type PromoteCopyResult = {
+  readonly source: string;
+  readonly changed: boolean;
+  readonly promoted: ReturnType<typeof applySanityOverrides>;
+};
+
+const CONTENT_PATH = "src/static-data/site-content.ts";
+
+async function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
+}
+
+function emitContent(next: typeof siteContent): string {
+  return `import type { SiteContent } from "./types";\n\nexport const siteContent = ${JSON.stringify(next, null, 2)} as const satisfies SiteContent;\n`;
+}
+
+export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteCopyResult> {
+  if (!options.force && (await exists(join(options.root, "prototype/copy.json")))) {
+    throw new Error(
+      "prototype/copy.json exists; the promotion is for the ejected project. Pass --force to override.",
+    );
+  }
+
+  const query = `*[_id == "siteContent"][0]`;
+  const scoped = options.drafts
+    ? (options.client.withConfig?.({ perspective: "previewDrafts" }) ?? options.client)
+    : options.client;
+  const document = await scoped.fetch(query);
+  if (!document || typeof document !== "object") {
+    throw new Error("The siteContent document is empty or missing.");
+  }
+
+  const promoted = applySanityOverrides(indexPageCopy, document as CopyDocument);
+  const base = options.base ?? siteContent;
+  const next = {
+    ...base,
+    pages: {
+      ...base.pages,
+      index: {
+        ...base.pages.index,
+        sections: {
+          ...base.pages.index.sections,
+          header: promoted.header,
+          hero: promoted.hero,
+          "about-introduction": promoted.aboutIntroduction,
+          "about-classes": promoted.aboutClasses,
+          "about-first-visit": promoted.aboutFirstVisit,
+          "about-instructors": promoted.aboutInstructors,
+          "about-testimonials": promoted.aboutTestimonials,
+          pricing: promoted.pricing,
+          faq: promoted.faq,
+          "visit-details": promoted.visitDetails,
+          footer: promoted.footer,
+        },
+      },
+    },
+  } as typeof siteContent;
+
+  const source = emitContent(next);
+  const path = join(options.root, options.contentPath ?? CONTENT_PATH);
+  const current = await readFile(path, "utf8").catch(() => "");
+  const changed = current !== source;
+
+  if (!options.dryRun && changed) {
+    await writeFile(path, source, "utf8");
+  }
+
+  return { source, changed, promoted };
+}
+
+export async function checkCopy(options: PromoteCopyOptions): Promise<{
+  changed: boolean;
+  promoted: ReturnType<typeof applySanityOverrides>;
+}> {
+  const result = await promoteCopy({ ...options, dryRun: true });
+  return { changed: result.changed, promoted: result.promoted };
+}

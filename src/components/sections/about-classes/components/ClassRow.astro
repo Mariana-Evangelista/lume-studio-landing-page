@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import SiteImage from "../../../ui/SiteImage.astro";
 import type { ClassFormat } from "../scripts/about-classes-content";
 
 export interface Props {
@@ -41,7 +41,8 @@ const mediaClasses = mediaLeads
       tabletMediaHidden ? "md:max-lg:hidden" : undefined,
     ]}
   >
-    <Image
+    <SiteImage
+      slot={classFormat.slot}
       src={classFormat.image}
       alt={classFormat.alt}
       loading="lazy"

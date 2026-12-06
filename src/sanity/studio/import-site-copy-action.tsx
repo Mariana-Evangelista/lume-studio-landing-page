@@ -1,7 +1,19 @@
 import { useState } from "react";
 import { useClient, type DocumentActionComponent } from "sanity";
+import { mediaRegistry } from "../../images/registry";
 import { SANITY_API_VERSION, SANITY_DOCUMENT_TYPE } from "../config";
 import { siteContentValue } from "./seed-value";
+
+function copyWithoutMedia(): Record<string, unknown> {
+  const value = siteContentValue();
+  for (const slot of mediaRegistry) {
+    const [section, name] = slot.field.split(".");
+    const sectionValue = value[section];
+    if (!sectionValue || typeof sectionValue !== "object") continue;
+    delete (sectionValue as Record<string, unknown>)[name];
+  }
+  return value;
+}
 
 export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
   const client = useClient({ apiVersion: SANITY_API_VERSION });
@@ -13,7 +25,7 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
   async function applyCopy(): Promise<void> {
     setRunning(true);
     try {
-      await client.patch(props.id).set(siteContentValue()).commit();
+      await client.patch(props.id).set(copyWithoutMedia()).commit();
       props.onComplete();
     } finally {
       setRunning(false);

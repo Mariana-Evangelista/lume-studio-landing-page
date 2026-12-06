@@ -11,10 +11,11 @@ export type ClassFormat = {
   readonly description: string;
   readonly image: ImageMetadata;
   readonly alt: string;
+  readonly slot: string;
   readonly mediaSide: ClassMediaSide;
 };
 
-type ClassMedia = Pick<ClassFormat, "image" | "mediaSide"> & {
+type ClassMedia = Pick<ClassFormat, "image" | "mediaSide" | "slot"> & {
   readonly altIndex: number;
 };
 
@@ -23,16 +24,19 @@ const classMedia: readonly ClassMedia[] = [
     image: smallGroupImage,
     altIndex: 0,
     mediaSide: "end",
+    slot: "aboutClasses.smallGroup",
   },
   {
     image: privateSessionImage,
     altIndex: 1,
     mediaSide: "start",
+    slot: "aboutClasses.private",
   },
   {
     image: introTrialImage,
     altIndex: 2,
     mediaSide: "end",
+    slot: "aboutClasses.trial",
   },
 ];
 
@@ -53,6 +57,7 @@ export function resolveClassFormats(copy: AboutClassesCopy): readonly ClassForma
     image: media.image,
     alt: copy.mediaAlt[media.altIndex] ?? "",
     mediaSide: media.mediaSide,
+    slot: media.slot,
     title: titles[index] ?? "",
     description: copy.paragraphs[index] ?? "",
   }));

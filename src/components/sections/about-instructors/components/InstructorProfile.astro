@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import SiteImage from "../../../ui/SiteImage.astro";
 import type { InstructorProfile } from "../scripts/about-instructors-content";
 
 export interface Props {
@@ -42,7 +42,8 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
     data-drift
     class="relative aspect-[5/6] w-full max-w-[28.75rem] overflow-hidden bg-[#e9e3da] max-md:aspect-[4/5]"
   >
-    <Image
+    <SiteImage
+      slot={profile.slot}
       src={profile.image}
       alt={profile.alt}
       loading="lazy"

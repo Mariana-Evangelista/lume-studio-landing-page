@@ -1,5 +1,42 @@
 import { defineArrayMember, defineField } from "sanity";
 
+export function mediaField(name: string, title: string, alt: string, decorative = false) {
+  return defineField({
+    name,
+    title,
+    type: "object",
+    fields: [
+      defineField({
+        name: "image",
+        title: "Image",
+        type: "image",
+        options: { hotspot: true },
+      }),
+      defineField({
+        name: "alt",
+        title: "Alt text",
+        type: "text",
+        rows: 2,
+        initialValue: alt,
+        validation: (rule) =>
+          decorative
+            ? rule.max(0)
+            : rule
+                .required()
+                .max(160)
+                .custom((value) =>
+                  typeof value === "string" && /[<>]/.test(value)
+                    ? "Alt text must not contain HTML."
+                    : true,
+                ),
+      }),
+    ],
+    preview: {
+      select: { title: "alt", media: "image" },
+    },
+  });
+}
+
 export function stringField(name: string, title: string, maxLength: number) {
   return defineField({
     name,

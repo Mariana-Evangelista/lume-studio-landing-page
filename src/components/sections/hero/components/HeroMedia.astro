@@ -1,6 +1,6 @@
 ---
-import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import SiteImage from "../../../ui/SiteImage.astro";
 
 export interface Props {
   readonly poster: ImageMetadata;
@@ -33,21 +33,23 @@ const horizontalShade =
     <source src={videoSrc} type="video/mp4" />
   </video>
 
-  <Image
+  <SiteImage
+    slot="hero.still"
     src={still}
     alt=""
-    aria-hidden="true"
+    decorative
     widths={[640, 1024, 1440]}
     sizes="100vw"
     loading="lazy"
     class="absolute inset-0 z-10 h-full w-full object-cover object-[50%_42%] transition-opacity duration-500 group-data-[paused=false]:opacity-0"
   />
 
-  <Image
+  <SiteImage
+    slot="hero.poster"
     src={poster}
     alt=""
-    aria-hidden="true"
-    data-hero-poster="true"
+    decorative
+    dataHeroPoster
     widths={[640, 1024, 1440, 1920]}
     sizes="100vw"
     loading="eager"
