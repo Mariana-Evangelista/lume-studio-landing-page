@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { finalizeSite } from "../src/engine/finalize/finalize";
+import { formatProductionSetup, readProductionSetup } from "../src/engine/production/production-setup";
 
 function parseRoot(args: string[]): string {
   const index = args.indexOf("--root");
@@ -46,6 +47,13 @@ async function main(): Promise<void> {
         ? "✅ Site finalized: gates passed, baselines frozen, eject-ready."
         : `❌ Finalize failed:\n${result.errors.map((error) => `  - ${error}`).join("\n")}`,
     );
+
+    if (result.success) {
+      const setup = await readProductionSetup(process.cwd());
+      if (setup) {
+        for (const line of formatProductionSetup(setup)) console.warn(line);
+      }
+    }
   }
 
   if (!result.success) {

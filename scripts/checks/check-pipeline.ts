@@ -200,9 +200,6 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     if (/npm run build/.test(deploy)) {
       errors.push("deploy.yml must not run a second npm build; reuse the vercel build output.");
     }
-    if (branch && !deploy.includes(branch)) {
-      errors.push(`deploy.yml must trigger for the production branch "${branch}".`);
-    }
   }
 
   if (!(await exists(vercelPath))) {

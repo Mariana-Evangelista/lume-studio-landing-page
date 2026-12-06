@@ -25,7 +25,7 @@ const CLI_FILES = [
   "assets-prune.ts",
 ];
 
-const AUTO_CLI_FILES = ["publish-test.ts", "deploy-status.ts"];
+const AUTO_CLI_FILES = ["publish-test.ts", "deploy-status.ts", "baseline-check.ts"];
 
 const SANITY_SCRIPTS = [
   "sanity:seed",
@@ -42,7 +42,7 @@ const SANITY_SCRIPTS = [
   "sanity:assets:prune",
 ];
 
-const AUTO_SCRIPTS = ["sanity:publish:test", "sanity:deploy:status"];
+const AUTO_SCRIPTS = ["sanity:publish:test", "sanity:deploy:status", "sanity:baseline:check"];
 
 const FORBIDDEN_IMPORTS = [
   "/engine/",

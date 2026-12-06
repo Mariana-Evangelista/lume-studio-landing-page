@@ -274,11 +274,12 @@ const CLI_SCRIPTS: Record<string, string> = {
   "sanity:assets:prune": "node assets.mjs",
 };
 
-const AUTO_CLI_FILES = ["publish-test.ts", "deploy-status.ts"] as const;
+const AUTO_CLI_FILES = ["publish-test.ts", "deploy-status.ts", "baseline-check.ts"] as const;
 
 const AUTO_SCRIPTS: Record<string, string> = {
   "sanity:publish:test": "node publish-test.mjs",
   "sanity:deploy:status": "node deploy-status.mjs",
+  "sanity:baseline:check": "node baseline-check.mjs",
 };
 
 type CliFixtureOptions = {

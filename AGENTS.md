@@ -163,6 +163,8 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 ## Production requirements
 
+- When the last task completes, `npm run engine:resume` and `npm run engine:finalize` print the production setup checklist: the GitHub secrets, GitHub variables, Vercel environment variables, manual steps and validation commands required by the project variant. The checklist never prints secret values and never deploys. `npm run production:setup` prints it on demand.
+
 ### SEO
 
 - `title`, `description`, `canonical` and `robots` come from the PageSpec.
