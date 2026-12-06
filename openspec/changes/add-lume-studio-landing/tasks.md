@@ -448,7 +448,7 @@
 
 ## 17. [index] Sanity content promotion
 
-- [ ] 17-sanity-copy-promotion [page:index] [section:global] Promote approved Sanity copy into src/static-data and combine copy and media promotion for Lume Studio - Pilates.
+- [x] 17-sanity-copy-promotion [page:index] [section:global] Promote approved Sanity copy into src/static-data and combine copy and media promotion for Lume Studio - Pilates.
 
 **Files:** src/sanity/cli/**, package.json, package-lock.json, tests/project/sanity-copy-promotion.spec.ts
 
