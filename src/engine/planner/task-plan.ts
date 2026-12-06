@@ -651,6 +651,7 @@ export function buildTaskPlan(
   if (spec.integrations.sanity) {
     const previewEnabled = (spec.integrations.sanity.preview?.mode ?? "on-demand") !== "off";
     const videoEnabled = spec.integrations.sanity.media?.video === true;
+    const autoPublish = (spec.integrations.sanity.publish?.mode ?? "manual") === "auto";
     const adapter = spec.deployment.adapter;
     const adapterPackage = adapter ? ADAPTER_PACKAGES[adapter] : undefined;
 
@@ -857,11 +858,19 @@ export function buildTaskPlan(
         },
         acceptance: [
           "package.json exposes sanity:copy:pull, sanity:copy:check, sanity:content:pull and sanity:content:check.",
+          ...(autoPublish
+            ? [
+                "package.json exposes sanity:publish:test and sanity:deploy:status; src/sanity/cli/publish-test.ts and src/sanity/cli/deploy-status.ts exist.",
+                "sanity:publish:test promotes on the development dataset and runs media check, typecheck, build and behavior e2e without commit or deploy.",
+                "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
+              ]
+            : []),
           "sanity:copy:pull reads the singleton siteContent document, validates against SANITY_ALLOWLIST, reuses applyPageOverrides and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
           "The document uses pages: { <pageId>: { sections } }; a landing has only pages.index and a multi-page site has one entry per PageSpec page.",
           "The promotion preserves meta, notFound, pageTitle, metaDescription, hrefs, link structure and every field Sanity does not own, for every page.",
           "The promotion is atomic, supports --dry-run and --check, refuses to run when prototype/copy.json exists unless --force, reports fields that fell back and fails with --strict when any did.",
           "sanity:content:pull prepares copy and media before writing, commits both with backups and rolls back on failure; sanity:content:check reports copy drift plus the offline media check.",
+          "src/sanity/cli/** is product code, imports only product modules and survives engine:eject; it never imports src/engine, src/mastra, scripts/**, page-spec*, prototype/**, .workflow, openspec or data.",
           "sanity:copy:check fails explicitly without a read token; sanity:media:check keeps working offline.",
           "No promotion command runs in prebuild, predev, build or deploy, and the public build never calls Sanity.",
           "tests/project/sanity-copy-promotion.spec.ts covers preview parity, preservation of non-owned fields, dry-run, idempotency, fallback reporting and transaction rollback.",
@@ -1315,7 +1324,10 @@ export function buildTaskPlan(
                       "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
                       "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
                       "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
-                      "package.json exposes sanity:publish:test for the development runner; it never commits or deploys.",
+                      "package.json exposes sanity:publish:test and sanity:deploy:status for the development runner and the deploy workflow; the pipeline consumes the CLI created by the Sanity tasks.",
+                      "The pipeline never creates or edits package.json, src/sanity/cli/** or src/images/**; if the CLI or a script is missing, it blocks with missingSpec.",
+                      "sanity:publish:test runs the development promotion and tests without commit or deploy.",
+                      "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
                       "No PR is required; the bot commit uses DEPLOY_BOT_TOKEN with branch protection bypass and [skip ci].",
                     ]
                   : [

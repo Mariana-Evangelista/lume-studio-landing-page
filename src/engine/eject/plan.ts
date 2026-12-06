@@ -143,6 +143,7 @@ export const PRODUCT_SCRIPTS = [
   "sanity:content:pull",
   "sanity:content:check",
   "sanity:publish:test",
+  "sanity:deploy:status",
   "sanity:assets:orphans",
   "sanity:assets:prune",
 ] as const;
@@ -837,6 +838,7 @@ export function productReadme(options: {
     "sanity:content:pull": "Promote copy, images and alt in one transaction.",
     "sanity:content:check": "Report copy drift and validate committed media.",
     "sanity:publish:test": "Run the development publish pipeline without commit or deploy.",
+    "sanity:deploy:status": "Write the deployment status document for the publish pipeline.",
     "sanity:assets:orphans": "List Sanity assets unreferenced by the document.",
     "sanity:assets:prune": "Remove listed Sanity assets after the grace period.",
     "preview:build": 'Build a draft preview for a static host (`preview.mode: "build"`).',

@@ -129,7 +129,8 @@ async function createPipelineRoot(overrides: {
         "  - run: npx vercel deploy --prebuilt --json > deploy.json",
         '  - run: URL=$(node -p "require(\'./deploy.json\').url") && npx vercel inspect --wait "$URL"',
         '  - run: URL=$(node -p "require(\'./deploy.json\').url") && curl -fsS "$URL"',
-        '  - run: npx vercel promote "$(node -p "require(\'./deploy.json\').url")"',
+        "  - run: npx vercel promote \"$(node -p \"require('./deploy.json').url\")\"",
+        "  - run: npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
         "  - run: echo $DEPLOY_BOT_TOKEN",
         "  - run: curl -fsS https://example.com",
         "  - run: echo deploymentId",
@@ -173,6 +174,7 @@ async function createPipelineRoot(overrides: {
         "sanity:content:pull": "node content-pull.mjs",
         "sanity:content:check": "node content-check.mjs",
         "sanity:publish:test": "node publish-test.mjs",
+        "sanity:deploy:status": "node deploy-status.mjs",
       },
     }),
   );

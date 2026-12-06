@@ -8,6 +8,7 @@ export type PackageJson = {
   devDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
 };
 
 export type PreviewLike = {
@@ -20,6 +21,7 @@ export type PageSpecLike = {
   integrations?: {
     sanity?: {
       publicContent?: string;
+      publish?: { mode?: string; dev?: { mode?: string; runner?: string } } | null;
       preview?: PreviewLike | null;
     } | null;
   } | null;
@@ -299,10 +301,139 @@ async function collectPublicPages(root: string, pattern: RegExp): Promise<string
   return offenders;
 }
 
-/**
- * Checks that the installed Sanity surface matches the PageSpec integration
- * declaration. It only reads local files; it never talks to the Sanity API.
- */
+const SANITY_CLI_FILES = [
+  "env.ts",
+  "client.ts",
+  "manifest.ts",
+  "media-url.ts",
+  "media.ts",
+  "media-pull.ts",
+  "media-check.ts",
+  "seed.ts",
+  "copy.ts",
+  "copy-pull.ts",
+  "copy-check.ts",
+  "content.ts",
+  "content-pull.ts",
+  "content-check.ts",
+  "assets.ts",
+  "assets-orphans.ts",
+  "assets-prune.ts",
+] as const;
+
+const SANITY_CLI_SCRIPTS = [
+  "sanity:seed",
+  "sanity:seed:reset",
+  "sanity:seed:production",
+  "sanity:seed:production:reset",
+  "sanity:media",
+  "sanity:media:check",
+  "sanity:copy:pull",
+  "sanity:copy:check",
+  "sanity:content:pull",
+  "sanity:content:check",
+  "sanity:assets:orphans",
+  "sanity:assets:prune",
+] as const;
+
+async function checkSanityCli(
+  root: string,
+  spec: PageSpecLike,
+  packageJson: PackageJson,
+  errors: IntegrationError[],
+): Promise<void> {
+  const sanity = spec.integrations?.sanity;
+  const scripts = packageJson.scripts ?? {};
+
+  if (!sanity) {
+    for (const path of [
+      "src/sanity/cli",
+      "src/images",
+      "src/assets/sanity",
+      "src/pages/api/sanity",
+    ]) {
+      if (await exists(join(root, path))) {
+        errors.push({
+          code: "sanity_cli_unexpected",
+          message: `Sanity is not enabled in the PageSpec but ${path} exists.`,
+        });
+      }
+    }
+    for (const name of Object.keys(scripts)) {
+      if (name.startsWith("sanity:")) {
+        errors.push({
+          code: "sanity_cli_unexpected",
+          message: `Sanity is not enabled in the PageSpec but package.json exposes ${name}.`,
+        });
+      }
+    }
+    return;
+  }
+
+  const cliRoot = join(root, "src", "sanity", "cli");
+  if (!(await exists(cliRoot))) {
+    errors.push({
+      code: "sanity_cli_missing",
+      message: "Sanity is enabled but src/sanity/cli is missing.",
+    });
+  }
+
+  for (const file of SANITY_CLI_FILES) {
+    if (!(await exists(join(cliRoot, file)))) {
+      errors.push({
+        code: "sanity_cli_file_missing",
+        message: `src/sanity/cli/${file} is required when Sanity is enabled.`,
+      });
+    }
+  }
+
+  for (const script of SANITY_CLI_SCRIPTS) {
+    if (!scripts[script]) {
+      errors.push({
+        code: "sanity_cli_script_missing",
+        message: `package.json must expose ${script} when Sanity is enabled.`,
+      });
+    }
+  }
+
+  const autoPublish = (sanity.publish?.mode ?? "manual") === "auto";
+  if (!autoPublish) return;
+
+  for (const file of ["publish-test.ts", "deploy-status.ts"]) {
+    if (!(await exists(join(cliRoot, file)))) {
+      errors.push({
+        code: "sanity_publish_cli_missing",
+        message: `src/sanity/cli/${file} is required for auto publish.`,
+      });
+    }
+  }
+
+  for (const script of ["sanity:publish:test", "sanity:deploy:status"]) {
+    if (!scripts[script]) {
+      errors.push({
+        code: "sanity_publish_script_missing",
+        message: `package.json must expose ${script} for auto publish.`,
+      });
+    }
+  }
+
+  for (const route of ["publish.ts", "status.ts"]) {
+    if (!(await exists(join(root, "src", "pages", "api", "sanity", route)))) {
+      errors.push({
+        code: "sanity_publish_route_missing",
+        message: `src/pages/api/sanity/${route} is required for auto publish.`,
+      });
+    }
+  }
+
+  if (!(await exists(join(root, "src", "sanity", "studio", "schema", "deployment-status.ts")))) {
+    errors.push({
+      code: "sanity_deploy_status_schema_missing",
+      message: "The deploymentStatus Studio schema is required for auto publish.",
+    });
+  }
+}
+
 export async function checkIntegrations(options: IntegrationsOptions): Promise<IntegrationsResult> {
   const root = resolve(options.root ?? process.cwd());
   const specPath = options.specPath ?? (await findSpec(root)) ?? "PageSpec";
@@ -525,6 +656,8 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       });
     }
   }
+
+  await checkSanityCli(root, options.spec, packageJson, errors);
 
   if (errors.length > 0) {
     return { success: false, warnings: [], sanityEnabled, errors };
