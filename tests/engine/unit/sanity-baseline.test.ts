@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { syncSanityBaseline } from "../../../src/engine/sanity/baseline-sync";
+import { syncSanityBaseline, resolveSeedInvocation } from "../../../src/engine/sanity/baseline-sync";
 
 const roots: string[] = [];
 
@@ -45,6 +45,11 @@ async function createProject(
 const ENV = { SANITY_WRITE_TOKEN: "token", SANITY_DATASET: "develop" };
 
 describe("syncSanityBaseline", () => {
+  it("runs npm through the shell on Windows so npm.cmd can spawn", () => {
+    expect(resolveSeedInvocation("win32")).toEqual({ command: "npm.cmd", shell: true });
+    expect(resolveSeedInvocation("linux")).toEqual({ command: "npm", shell: false });
+  });
+
   it("runs only the seed script for a Sanity project", async () => {
     const root = await createProject({ media: true });
     const calls: Array<{ args: string[]; cwd: string }> = [];

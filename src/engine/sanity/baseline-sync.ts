@@ -19,6 +19,19 @@ export type BaselineExecutor = (
   options: { cwd: string; timeout: number },
 ) => Promise<void>;
 
+export type SeedInvocation = {
+  command: string;
+  shell: boolean;
+};
+
+export function resolveSeedInvocation(
+  platform: NodeJS.Platform = process.platform,
+): SeedInvocation {
+  return platform === "win32"
+    ? { command: "npm.cmd", shell: true }
+    : { command: "npm", shell: false };
+}
+
 export type BaselineSyncOptions = {
   repoRoot?: string;
   executor?: BaselineExecutor;
@@ -81,5 +94,6 @@ export async function syncSanityBaseline(
 }
 
 const executeSeed: BaselineExecutor = async (_command, args, options) => {
-  await execFileAsync(process.platform === "win32" ? "npm.cmd" : "npm", args, options);
+  const invocation = resolveSeedInvocation();
+  await execFileAsync(invocation.command, args, { ...options, shell: invocation.shell });
 };
