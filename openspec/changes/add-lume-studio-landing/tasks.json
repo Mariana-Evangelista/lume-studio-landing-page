@@ -1060,7 +1060,7 @@
         "01-foundation",
         "15-sanity-preview"
       ],
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "17-sanity-copy-promotion",

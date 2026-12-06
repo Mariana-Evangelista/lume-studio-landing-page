@@ -415,7 +415,7 @@
 
 ## 16. [index] Sanity media overrides
 
-- [ ] 16-sanity-overrides [page:index] [section:global] Register every overridable media slot, seed the default WebP images into Sanity and wire committed media, alt and preview overrides for Lume Studio - Pilates.
+- [x] 16-sanity-overrides [page:index] [section:global] Register every overridable media slot, seed the default WebP images into Sanity and wire committed media, alt and preview overrides for Lume Studio - Pilates.
 
 **Files:** src/images/**, src/sanity/cli/**, src/sanity/preview/media.ts, src/pages/preview/**, src/assets/sanity/**, src/components/ui/SiteImage.astro, src/components/sections/**, tests/project/media.spec.ts, tests/project/sanity-media-sync.spec.ts, package.json, package-lock.json
 
