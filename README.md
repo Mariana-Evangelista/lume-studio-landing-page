@@ -68,7 +68,7 @@ The engine generates the pipeline but never deploys, and the deploy workflow nev
 
 ## Media
 
-Prototype media is stored in `src/assets/<section>/` or `src/assets/shared/`: raster images as WebP, vectors as SVG and video as MP4. `npm run assets:sync` converts raster images and copies SVG and MP4 unchanged. Generated overrides from the Studio are written only to `src/assets/sanity/<section>/`, are gitignored and fall back to the code asset when missing. SVG stays code-only; video overrides are opt-in with `integrations.sanity.media.video`. See [Sanity media](docs/sanity-media.md).
+Prototype media is stored in `src/assets/<section>/` or `src/assets/shared/`: raster images as WebP, vectors as SVG and video as MP4. `npm run assets:sync` converts raster images and copies SVG and MP4 unchanged. Sanity defaults live in `src/assets/sanity/defaults/<page>/<section>/` and promoted overrides in `src/assets/sanity/overrides/<page>/<section>/`; both are committed and fall back to the default when an override is missing. SVG stays code-only; video overrides are opt-in with `integrations.sanity.media.video`. See [Sanity media](docs/sanity-media.md).
 
 ## Docs
 
