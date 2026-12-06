@@ -426,6 +426,15 @@
         "mode": "on-demand",
         "route": "/preview"
       },
+      "publish": {
+        "mode": "auto",
+        "relayRoute": "/api/sanity/publish",
+        "statusDocument": "deploymentStatus",
+        "dev": {
+          "mode": "test",
+          "runner": "local"
+        }
+      },
       "datasets": {
         "development": "develop",
         "production": "production"

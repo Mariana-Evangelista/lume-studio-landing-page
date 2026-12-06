@@ -1,8 +1,8 @@
-import type { ImageMetadata } from "astro";
+﻿import type { ImageMetadata } from "astro";
 import type { AboutClassesCopy } from "../../../../static-data/types";
-import smallGroupImage from "../../../../assets/about-classes/class-small-group.webp";
-import privateSessionImage from "../../../../assets/about-classes/class-private.webp";
-import introTrialImage from "../../../../assets/about-classes/class-trial.webp";
+import smallGroupImage from "../../../../assets/sanity/defaults/index/about-classes/class-small-group.webp";
+import privateSessionImage from "../../../../assets/sanity/defaults/index/about-classes/class-private.webp";
+import introTrialImage from "../../../../assets/sanity/defaults/index/about-classes/class-trial.webp";
 
 export type ClassMediaSide = "start" | "end";
 

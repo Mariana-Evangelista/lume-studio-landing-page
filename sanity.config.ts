@@ -8,6 +8,7 @@ import {
   SANITY_PROJECT_ID,
 } from "./src/sanity/config";
 import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
+import { publishTestAction } from "./src/sanity/studio/publish-test-action";
 import { schemaTypes } from "./src/sanity/studio/schema";
 
 export default defineConfig({
@@ -28,6 +29,10 @@ export default defineConfig({
               .child(
                 S.document().schemaType(SANITY_DOCUMENT_TYPE).documentId(SANITY_DOCUMENT_TYPE),
               ),
+            S.listItem()
+              .title("Deployment status")
+              .id("deploymentStatus")
+              .child(S.document().schemaType("deploymentStatus").documentId("deploymentStatus")),
           ]),
     }),
   ],
@@ -36,6 +41,8 @@ export default defineConfig({
   },
   document: {
     actions: (previous, context) =>
-      context.schemaType === SANITY_DOCUMENT_TYPE ? [importSiteCopyAction, ...previous] : previous,
+      context.schemaType === SANITY_DOCUMENT_TYPE
+        ? [importSiteCopyAction, publishTestAction, ...previous]
+        : previous,
   },
 });

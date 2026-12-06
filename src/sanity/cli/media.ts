@@ -106,7 +106,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
 
       assertAlt(slot, media.alt);
       const prior = previous.slots[slot.id];
-      const file = slotFile(slot.field);
+      const file = slotFile(slot);
       const target = join(staging, ...file.split("/"));
 
       if (
@@ -220,6 +220,13 @@ export async function checkMediaManifest(root: string): Promise<MediaCheckResult
 
   const manifest = await readManifest(root);
   const managed = join(root, MANAGED_ROOT);
+
+  for (const slot of mediaRegistry) {
+    const defaultPath = join(root, slot.sourcePath);
+    if (!(await exists(defaultPath))) {
+      errors.push(`Slot "${slot.id}" has no default at ${slot.sourcePath}.`);
+    }
+  }
 
   for (const [id, entry] of Object.entries(manifest.slots)) {
     const slot = getMediaSlot(id);

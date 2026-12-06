@@ -23,7 +23,7 @@ test.describe("sanity preview resolver", () => {
   test("resolves drafts through the preview loader", async () => {
     const draftHeadline = "Fixture draft headline";
     const content = await resolvePreviewSiteContent(async () => ({
-      hero: { headline: draftHeadline },
+      pages: { index: { sections: { hero: { headline: draftHeadline } } } },
     }));
 
     expect(content.hero.headline).toBe(draftHeadline);

@@ -6,6 +6,7 @@ export type MediaKind = "image" | "video";
 
 export type MediaSlot = {
   readonly id: string;
+  readonly pageId: string;
   readonly field: string;
   readonly sourcePath: string;
   readonly alt: string;
@@ -18,8 +19,9 @@ export type MediaSlot = {
 export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "hero.poster",
-    field: "hero.poster",
-    sourcePath: "src/assets/hero/fallback-poster.webp",
+    pageId: "index",
+    field: "pages.index.sections.hero.poster",
+    sourcePath: "src/assets/sanity/defaults/index/hero/fallback-poster.webp",
     alt: "",
     decorative: true,
     displayWidth: 1600,
@@ -28,8 +30,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "hero.still",
-    field: "hero.still",
-    sourcePath: "src/assets/hero/film-still.webp",
+    pageId: "index",
+    field: "pages.index.sections.hero.still",
+    sourcePath: "src/assets/sanity/defaults/index/hero/film-still.webp",
     alt: "",
     decorative: true,
     displayWidth: 1600,
@@ -38,8 +41,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutIntroduction.studio",
-    field: "aboutIntroduction.studio",
-    sourcePath: "src/assets/about-introduction/studio-structure.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutIntroduction.studio",
+    sourcePath: "src/assets/sanity/defaults/index/about-introduction/studio-structure.webp",
     alt: indexPageCopy.aboutIntroduction.mediaAlt[0] ?? "",
     displayWidth: 1600,
     displayHeight: 762,
@@ -47,8 +51,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutClasses.smallGroup",
-    field: "aboutClasses.smallGroup",
-    sourcePath: "src/assets/about-classes/class-small-group.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutClasses.smallGroup",
+    sourcePath: "src/assets/sanity/defaults/index/about-classes/class-small-group.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[0] ?? "",
     displayWidth: 1200,
     displayHeight: 900,
@@ -56,8 +61,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutClasses.private",
-    field: "aboutClasses.private",
-    sourcePath: "src/assets/about-classes/class-private.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutClasses.private",
+    sourcePath: "src/assets/sanity/defaults/index/about-classes/class-private.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[1] ?? "",
     displayWidth: 1200,
     displayHeight: 900,
@@ -65,8 +71,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutClasses.trial",
-    field: "aboutClasses.trial",
-    sourcePath: "src/assets/about-classes/class-trial.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutClasses.trial",
+    sourcePath: "src/assets/sanity/defaults/index/about-classes/class-trial.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[2] ?? "",
     displayWidth: 1200,
     displayHeight: 900,
@@ -74,8 +81,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutInstructors.founder",
-    field: "aboutInstructors.founder",
-    sourcePath: "src/assets/about-instructors/instructor-founder.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutInstructors.founder",
+    sourcePath: "src/assets/sanity/defaults/index/about-instructors/instructor-founder.webp",
     alt: indexPageCopy.aboutInstructors.mediaAlt[0] ?? "",
     displayWidth: 1000,
     displayHeight: 1200,
@@ -83,8 +91,9 @@ export const mediaRegistry: readonly MediaSlot[] = [
   },
   {
     id: "aboutInstructors.senior",
-    field: "aboutInstructors.senior",
-    sourcePath: "src/assets/about-instructors/instructor-senior.webp",
+    pageId: "index",
+    field: "pages.index.sections.aboutInstructors.senior",
+    sourcePath: "src/assets/sanity/defaults/index/about-instructors/instructor-senior.webp",
     alt: indexPageCopy.aboutInstructors.mediaAlt[1] ?? "",
     displayWidth: 1000,
     displayHeight: 1200,
@@ -106,5 +115,10 @@ export function isDecorativeSlot(slot: MediaSlot): boolean {
 
 export function isValidAlt(slot: MediaSlot, alt: string): boolean {
   if (isDecorativeSlot(slot)) return alt === "";
-  return alt.trim().length > 0 && alt.length <= ALT_MAX_LENGTH && !alt.includes("<") && !alt.includes(">");
+  return (
+    alt.trim().length > 0 &&
+    alt.length <= ALT_MAX_LENGTH &&
+    !alt.includes("<") &&
+    !alt.includes(">")
+  );
 }

@@ -1,4 +1,4 @@
-import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+﻿import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -6,8 +6,12 @@ import { checkCopy, promoteCopy } from "../../src/sanity/cli/copy";
 
 function document(headline: string) {
   return {
-    hero: {
-      headline,
+    pages: {
+      index: {
+        sections: {
+          hero: { headline },
+        },
+      },
     },
   };
 }

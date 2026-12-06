@@ -292,6 +292,7 @@ async function collectPublicPages(root: string, pattern: RegExp): Promise<string
     if (relative.startsWith("src/pages/preview/") || relative.startsWith("src/pages/admin/")) {
       continue;
     }
+    if (relative.startsWith("src/pages/api/")) continue;
     if (pattern.test(await readFile(file, "utf8"))) offenders.push(relative);
   }
 

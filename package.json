@@ -77,6 +77,8 @@
     "sanity:copy:check": "npx tsx src/sanity/cli/copy-check.ts",
     "sanity:content:pull": "npx tsx src/sanity/cli/content-pull.ts",
     "sanity:content:check": "npx tsx src/sanity/cli/content-check.ts",
+    "sanity:publish:test": "npx tsx src/sanity/cli/publish-test.ts",
+    "sanity:deploy:status": "npx tsx src/sanity/cli/deploy-status.ts",
     "sanity:assets:orphans": "npx tsx src/sanity/cli/assets-orphans.ts",
     "sanity:assets:prune": "npx tsx src/sanity/cli/assets-prune.ts",
     "smoke:acp": "npx tsx scripts/smokes/smoke-acp.ts",

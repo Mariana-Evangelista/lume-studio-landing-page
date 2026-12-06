@@ -277,3 +277,13 @@ export function applySanityOverrides(base: IndexPageCopy, value: unknown): Index
     footer: resolveFooter(base.footer, source.footer),
   };
 }
+
+export function applyPageOverrides(
+  base: IndexPageCopy,
+  document: unknown,
+  pageId = "index",
+): IndexPageCopy {
+  const pages = toRecord(toRecord(document).pages);
+  const page = toRecord(pages[pageId]);
+  return applySanityOverrides(base, page.sections);
+}

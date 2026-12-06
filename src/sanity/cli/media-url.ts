@@ -7,10 +7,10 @@ export function readImageRef(
   document: Record<string, unknown>,
   field: string,
 ): ImageRef | undefined {
-  const [section, name] = field.split(".");
-  const sectionValue = document[section];
-  if (!sectionValue || typeof sectionValue !== "object") return undefined;
-  const media = (sectionValue as Record<string, unknown>)[name];
+  const media = field.split(".").reduce<unknown>((value, key) => {
+    if (!value || typeof value !== "object") return undefined;
+    return (value as Record<string, unknown>)[key];
+  }, document);
   if (!media || typeof media !== "object") return undefined;
   const value = media as { image?: { asset?: { _ref?: unknown } }; alt?: unknown };
   const ref = value.image?.asset?._ref;

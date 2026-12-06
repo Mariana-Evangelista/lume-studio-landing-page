@@ -53,7 +53,7 @@ function faqEntries(items: readonly CopyFaqEntry[]): SiteContentValue[] {
   }));
 }
 
-export function siteContentValue(copy: IndexPageCopy = indexPageCopy): SiteContentValue {
+function pageSections(copy: IndexPageCopy = indexPageCopy): SiteContentValue {
   return {
     header: {
       items: titles(copy.header.items),
@@ -133,6 +133,19 @@ export function siteContentValue(copy: IndexPageCopy = indexPageCopy): SiteConte
       items: titles(copy.footer.items),
       links: labels(copy.footer.links),
       cta: label(copy.footer.cta),
+    },
+  };
+}
+
+export function siteContentValue(
+  copy: IndexPageCopy = indexPageCopy,
+  pageId = "index",
+): SiteContentValue {
+  return {
+    pages: {
+      [pageId]: {
+        sections: pageSections(copy),
+      },
     },
   };
 }

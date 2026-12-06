@@ -1,7 +1,7 @@
-import { indexPageCopy } from "../static-data";
+﻿import { indexPageCopy } from "../static-data";
 import type { IndexPageCopy } from "../static-data/types";
 import { loadSanityPreviewContent } from "./content";
-import { applySanityOverrides } from "./overrides";
+import { applyPageOverrides } from "./overrides";
 
 export type SanityPreviewLoader = () => Promise<unknown>;
 
@@ -23,5 +23,5 @@ export async function resolvePreviewSiteContent(
 
   if (!document) return indexPageCopy;
 
-  return applySanityOverrides(indexPageCopy, document);
+  return applyPageOverrides(indexPageCopy, document);
 }

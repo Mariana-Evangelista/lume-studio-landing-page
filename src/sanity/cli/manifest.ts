@@ -17,7 +17,8 @@ export type SanityManifest = {
   readonly slots: Record<string, ManifestSlot>;
 };
 
-export const MANAGED_ROOT = "src/assets/sanity";
+export const MANAGED_ROOT = "src/assets/sanity/overrides";
+export const DEFAULTS_ROOT = "src/assets/sanity/defaults";
 export const STAGING_ROOT = "src/assets/.sanity-staging";
 export const BACKUP_ROOT = "src/assets/.sanity-backup";
 export const MANIFEST_PATH = "src/images/sanity-manifest.json";
@@ -45,9 +46,11 @@ export async function writeManifest(root: string, manifest: SanityManifest): Pro
   await rename(temp, path);
 }
 
-export function slotFile(field: string): string {
-  const [section, name] = field.split(".");
-  return `${section}/${name}.webp`;
+export function slotFile(slot: { readonly pageId: string; readonly field: string }): string {
+  const parts = slot.field.split(".");
+  const section = parts[3] ?? "shared";
+  const name = parts[4] ?? parts.at(-1) ?? "image";
+  return `${slot.pageId}/${section}/${name}.webp`;
 }
 
 export async function prepareStaging(root: string): Promise<string> {
@@ -85,6 +88,7 @@ export async function commitStaging(root: string): Promise<void> {
   const staging = join(root, STAGING_ROOT);
   const backup = join(root, BACKUP_ROOT);
   await rm(managed, { recursive: true, force: true });
+  await mkdir(dirname(managed), { recursive: true });
   await rename(staging, managed);
   await rm(backup, { recursive: true, force: true });
 }

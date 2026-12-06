@@ -1,4 +1,4 @@
----
+﻿---
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import manifest from "../../images/sanity-manifest.json";
@@ -50,14 +50,14 @@ const {
   dataHeroPoster = false,
 } = Astro.props;
 
-const overrides = import.meta.glob<ImageMetadata>("../../assets/sanity/**/*.webp", {
+const overrides = import.meta.glob<ImageMetadata>("../../assets/sanity/overrides/**/*.webp", {
   eager: true,
   import: "default",
 });
 
 const slots = (manifest as { slots?: Record<string, ManifestEntry> }).slots ?? {};
 const entry = slot ? slots[slot] : undefined;
-const source = slot ? overrides[`../../assets/sanity/${entry?.file ?? ""}`] : undefined;
+const source = slot ? overrides[`../../assets/sanity/overrides/${entry?.file ?? ""}`] : undefined;
 const previewMedia = (Astro.locals as { previewMedia?: Record<string, PreviewMedia> }).previewMedia;
 const preview = slot ? previewMedia?.[slot] : undefined;
 

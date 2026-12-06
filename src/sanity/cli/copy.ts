@@ -1,8 +1,8 @@
-import { access, readFile, writeFile } from "node:fs/promises";
+﻿import { access, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { indexPageCopy } from "../../static-data";
 import { siteContent } from "../../static-data/site-content";
-import { applySanityOverrides } from "../overrides";
+import { applyPageOverrides } from "../overrides";
 import type { QueryClient } from "./client-types";
 
 type CopyDocument = Record<string, unknown>;
@@ -20,7 +20,7 @@ export type PromoteCopyOptions = {
 export type PromoteCopyResult = {
   readonly source: string;
   readonly changed: boolean;
-  readonly promoted: ReturnType<typeof applySanityOverrides>;
+  readonly promoted: ReturnType<typeof applyPageOverrides>;
 };
 
 const CONTENT_PATH = "src/static-data/site-content.ts";
@@ -52,7 +52,7 @@ export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteC
     throw new Error("The siteContent document is empty or missing.");
   }
 
-  const promoted = applySanityOverrides(indexPageCopy, document as CopyDocument);
+  const promoted = applyPageOverrides(indexPageCopy, document as CopyDocument);
   const base = options.base ?? siteContent;
   const next = {
     ...base,
@@ -92,7 +92,7 @@ export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteC
 
 export async function checkCopy(options: PromoteCopyOptions): Promise<{
   changed: boolean;
-  promoted: ReturnType<typeof applySanityOverrides>;
+  promoted: ReturnType<typeof applyPageOverrides>;
 }> {
   const result = await promoteCopy({ ...options, dryRun: true });
   return { changed: result.changed, promoted: result.promoted };

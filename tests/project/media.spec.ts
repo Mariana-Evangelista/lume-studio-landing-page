@@ -1,4 +1,4 @@
-import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+﻿import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -10,10 +10,16 @@ const ALT = "A small group class in the studio.";
 
 function document(alt = ALT, ref = REF) {
   return {
-    aboutClasses: {
-      smallGroup: {
-        image: { asset: { _ref: ref } },
-        alt,
+    pages: {
+      index: {
+        sections: {
+          aboutClasses: {
+            smallGroup: {
+              image: { asset: { _ref: ref } },
+              alt,
+            },
+          },
+        },
       },
     },
   };
@@ -48,9 +54,9 @@ test.describe("sanity media promotion", () => {
     expect(result.changed).toBe(true);
     const entry = result.manifest.slots["aboutClasses.smallGroup"];
     expect(entry?.alt).toBe(ALT);
-    expect(entry?.file).toBe("aboutClasses/smallGroup.webp");
+    expect(entry?.file).toBe("index/aboutClasses/smallGroup.webp");
     await expect(
-      access(join(path, "src/assets/sanity/aboutClasses/smallGroup.webp")),
+      access(join(path, "src/assets/sanity/overrides/index/aboutClasses/smallGroup.webp")),
     ).resolves.toBe(undefined);
   });
 
@@ -121,32 +127,35 @@ test.describe("sanity media promotion", () => {
 
     const result = await promoteMedia({
       root: path,
-      client: { fetch: async () => ({ aboutClasses: {} }) },
+      client: { fetch: async () => ({ pages: { index: { sections: {} } } }) },
       projectId: "project",
       dataset: "production",
       download: async () => buffer,
     });
     expect(Object.keys(result.manifest.slots)).toHaveLength(0);
     await expect(
-      access(join(path, "src/assets/sanity/aboutClasses/smallGroup.webp")),
+      access(join(path, "src/assets/sanity/overrides/index/aboutClasses/smallGroup.webp")),
     ).rejects.toThrow();
   });
 
   test("detects orphan and missing managed files", async () => {
     const path = await root();
-    await mkdir(join(path, "src/assets/sanity/aboutClasses"), { recursive: true });
-    await writeFile(join(path, "src/assets/sanity/aboutClasses/orphan.webp"), "image");
+    await mkdir(join(path, "src/assets/sanity/overrides/index/aboutClasses"), { recursive: true });
+    await writeFile(
+      join(path, "src/assets/sanity/overrides/index/aboutClasses/orphan.webp"),
+      "image",
+    );
     const orphan = await checkMediaManifest(path);
     expect(orphan.success).toBe(false);
 
-    await rm(join(path, "src/assets/sanity/aboutClasses/orphan.webp"));
+    await rm(join(path, "src/assets/sanity/overrides/index/aboutClasses/orphan.webp"));
     await writeFile(
       join(path, "src/images/sanity-manifest.json"),
       JSON.stringify({
         version: 1,
         slots: {
           "aboutClasses.smallGroup": {
-            file: "aboutClasses/smallGroup.webp",
+            file: "index/aboutClasses/smallGroup.webp",
             width: 1200,
             height: 900,
             alt: ALT,
