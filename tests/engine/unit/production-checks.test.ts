@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -271,6 +271,46 @@ describe("checkPipeline", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.errors.join(" ")).toContain("src/pages/api/sanity/publish.ts");
+    }
+  });
+
+  it("requires the product deploy status command", async () => {
+    const root = await createPipelineRoot({});
+    const deployPath = join(root, ".github", "workflows", "deploy.yml");
+    const deploy = await readFile(deployPath, "utf8");
+    await writeFile(
+      deployPath,
+      deploy.replace(
+        "npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
+        "echo deployed",
+      ),
+    );
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("product deploy status command");
+    }
+  });
+
+  it("rejects calling the deploy status CLI file directly", async () => {
+    const root = await createPipelineRoot({});
+    const deployPath = join(root, ".github", "workflows", "deploy.yml");
+    const deploy = await readFile(deployPath, "utf8");
+    await writeFile(
+      deployPath,
+      deploy.replace(
+        "npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
+        "npx tsx src/sanity/cli/deploy-status.ts --status deployed --rev \"$REV\"",
+      ),
+    );
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("instead of the CLI file directly");
     }
   });
 });
