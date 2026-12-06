@@ -8,6 +8,7 @@ import {
 import {
   expectDriftTargetsDrifted,
   expectRevealTargetsRevealed,
+  readAnimationDelayMs,
   readAnimationDurationMs,
   readOpacity,
   scrollSectionIntoView,
@@ -62,6 +63,19 @@ test("hero copy keeps the staged entrance keyframes", async ({ page }) => {
   await expect(eyebrow).toHaveCSS("animation-name", "hero-in");
   await expect(headline).toHaveCSS("animation-name", "hero-in");
   await expect(action).toHaveCSS("animation-name", "hero-in");
+});
+
+test("hero promise and CTA paint within 250ms", async ({ page }) => {
+  await openIndexPage(page);
+
+  const headline = page.locator("#hero-title span").first();
+  const action = page.locator('#hero a[href^="https://"]').first();
+
+  for (const target of [headline, action]) {
+    const total = (await readAnimationDurationMs(target)) + (await readAnimationDelayMs(target));
+
+    expect(total).toBeLessThanOrEqual(250);
+  }
 });
 
 test("reduced motion removes long durations and keeps every section visible", async ({ page }) => {

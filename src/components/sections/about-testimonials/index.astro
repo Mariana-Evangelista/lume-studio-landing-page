@@ -40,11 +40,7 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
         ))}
       </div>
 
-      <p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">
-        {copy.body}
-      </p>
-
-      <div class="mt-7 min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-5 min-[64.0625rem]:mt-6">
+      <div class="mt-7 min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">
         <CtaLink
           href={copy.cta.href}
           label={copy.cta.label}
@@ -53,6 +49,10 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
           class="max-md:min-h-11"
         />
       </div>
+
+      <p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-5 min-[64.0625rem]:mt-8">
+        {copy.body}
+      </p>
     </div>
   </SectionContainer>
 

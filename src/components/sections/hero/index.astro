@@ -3,6 +3,7 @@ import presentationVideo from "../../../assets/hero/hero-presentation-video.mp4"
 import filmStill from "../../../assets/sanity/defaults/index/hero/film-still.webp";
 import poster from "../../../assets/sanity/defaults/index/hero/fallback-poster.webp";
 import CtaLink from "../../ui/CtaLink.astro";
+import SectionContainer from "../../ui/SectionContainer.astro";
 import { formatSentenceCase } from "../../ui/scripts/copy-format";
 import type { HeroCopy } from "../../../static-data/types";
 import FilmControl from "./components/FilmControl.astro";
@@ -35,7 +36,7 @@ const heading = splitHeroHeadline(copy.headline);
     class="pointer-events-none absolute inset-x-0 top-0 z-20 h-40 bg-[linear-gradient(180deg,rgba(250,248,244,0.9)_0%,rgba(250,248,244,0.6)_40%,rgba(250,248,244,0.3)_60%,rgba(250,248,244,0.1)_80%,rgba(250,248,244,0)_100%)]"
   ></div>
 
-  <div class="relative z-30 mx-auto flex w-[calc(100%-2.5rem)] max-w-[var(--container)] flex-col pt-26 pb-10 md:w-[calc(100%-3rem)] md:pt-33 md:pb-[clamp(2.25rem,6vh,4rem)] xl:w-[calc(100%-4.5rem)]">
+  <SectionContainer variant="hero" class="relative z-30">
     <div class="mx-auto w-max max-w-full max-md:w-full">
       <p class="motion-hero-in-eyebrow text-xs leading-[1.4] font-semibold tracking-[0.1em] text-[#f1e8dd]">
         {eyebrow}
@@ -59,7 +60,7 @@ const heading = splitHeroHeadline(copy.headline);
         <FilmControl labels={copy.filmControl} />
       </div>
     </div>
-  </div>
+  </SectionContainer>
 
   <p class="sr-only">{copy.filmDescription}</p>
 

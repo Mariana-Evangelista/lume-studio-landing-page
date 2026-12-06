@@ -3,11 +3,13 @@ import { site } from "../config/site";
 
 export const prerender = true;
 
+const shortName = site.name.split(" - ")[0]?.trim() || site.name;
+
 export const GET: APIRoute = () => {
   const manifest = {
     id: "/",
     name: site.name,
-    short_name: site.name,
+    short_name: shortName.slice(0, 12).trim(),
     description: site.description,
     lang: site.language,
     start_url: "/",

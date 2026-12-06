@@ -20,33 +20,22 @@ export type FooterContent = {
   readonly disclosure: string;
 };
 
-function toTitleCase(value: string): string {
-  return value
-    .toLocaleLowerCase()
-    .split(/\s+/)
-    .map((word) => (word ? word.charAt(0).toLocaleUpperCase() + word.slice(1) : word))
-    .join(" ");
-}
-
 function toNavigationLinks(items: readonly CopyItem[]): readonly CopyLink[] {
   return items.flatMap((item) => (item.meta ? [{ label: item.title, href: item.meta }] : []));
 }
 
-function resolveAboutLabel(copy: FooterCopy): string {
-  const candidate = copy.texts.find(
-    (text) =>
-      text === text.toLocaleUpperCase() &&
-      text !== copy.eyebrow &&
-      !copy.items.some((item) => item.title === text) &&
-      !copy.links.some((link) => link.label === text),
-  );
+function selectLinks(links: readonly CopyLink[], labels: readonly string[]): readonly CopyLink[] {
+  const linkByLabel = new Map(links.map((link) => [link.label, link]));
 
-  return toTitleCase(candidate ?? copy.eyebrow);
+  return labels.flatMap((label) => {
+    const link = linkByLabel.get(label);
+    return link ? [link] : [];
+  });
 }
 
-function resolveContacts(copy: FooterCopy): readonly FooterContactLink[] {
-  const email = copy.links.find((link) => link.href.startsWith("mailto:"));
-  const instagram = copy.links.find((link) => link.href.startsWith("https://www.instagram.com"));
+function resolveContacts(links: readonly CopyLink[]): readonly FooterContactLink[] {
+  const email = links.find((link) => link.href.startsWith("mailto:"));
+  const instagram = links.find((link) => link.href.startsWith("https://www.instagram.com/"));
 
   return [
     ...(email ? [{ ...email, kind: "email" as const }] : []),
@@ -56,23 +45,19 @@ function resolveContacts(copy: FooterCopy): readonly FooterContactLink[] {
 
 export function resolveFooterContent(copy: FooterCopy): FooterContent {
   const links = toNavigationLinks(copy.items);
-  const [classes, , , , studio, yourFirstVisit, instructors, reviews] = links;
-  const aboutLinks = [studio, classes, yourFirstVisit, instructors, reviews].filter(
-    (link): link is CopyLink => Boolean(link),
-  );
 
   return {
     explore: {
-      label: toTitleCase(copy.eyebrow),
-      links: links.slice(0, 4),
+      label: copy.exploreLabel,
+      links: selectLinks(links, copy.exploreLinks),
     },
     about: {
-      label: resolveAboutLabel(copy),
-      links: aboutLinks,
+      label: copy.aboutLabel,
+      links: selectLinks(links, copy.aboutLinks),
     },
-    contacts: resolveContacts(copy),
+    contacts: resolveContacts(copy.links),
     cta: copy.cta,
-    copyright: copy.paragraphs[1] ?? copy.paragraphs[0] ?? "",
-    disclosure: copy.paragraphs[2] ?? "",
+    copyright: copy.copyright,
+    disclosure: copy.disclosure,
   };
 }

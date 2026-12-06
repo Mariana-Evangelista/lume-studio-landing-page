@@ -1,14 +1,4 @@
-type MenuLabels = {
-  readonly openMenu: string;
-  readonly closeMenu: string;
-};
-
-function readMenuLabels(toggle: HTMLElement): MenuLabels {
-  return {
-    openMenu: toggle.dataset.labelOpen ?? "",
-    closeMenu: toggle.dataset.labelClose ?? "",
-  };
-}
+import { readMenuLabels } from "./header-labels";
 
 function initMobileMenu(): void {
   const header = document.querySelector<HTMLElement>("[data-header]");

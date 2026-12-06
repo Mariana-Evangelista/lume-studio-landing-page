@@ -2,6 +2,7 @@
 import CtaLink from "../../../ui/CtaLink.astro";
 import type { HeaderLabels } from "../../../../static-data/types";
 import type { HeaderNavigation } from "../scripts/navigation";
+import NavLink from "./NavLink.astro";
 
 export interface Props {
   readonly navigation: HeaderNavigation;
@@ -24,12 +25,7 @@ const { navigation, labels }: Props = Astro.props;
     <ul class="grid">
       {navigation.aboutLinks.map((link) => (
         <li>
-          <a
-            href={link.href}
-            class="block border-l border-line py-2.75 pl-4 text-sm leading-6 tracking-[0.01em] hover:underline hover:decoration-primary hover:underline-offset-4"
-          >
-            {link.label}
-          </a>
+          <NavLink href={link.href} label={link.label} variant="panelNested" />
         </li>
       ))}
     </ul>
@@ -37,12 +33,7 @@ const { navigation, labels }: Props = Astro.props;
     <ul class="mt-3 grid border-t border-line pt-3">
       {navigation.mobileLinks.map((link) => (
         <li>
-          <a
-            href={link.href}
-            class="block py-2.75 text-sm leading-6 tracking-[0.01em] hover:underline hover:decoration-primary hover:underline-offset-4"
-          >
-            {link.label}
-          </a>
+          <NavLink href={link.href} label={link.label} variant="panel" />
         </li>
       ))}
     </ul>

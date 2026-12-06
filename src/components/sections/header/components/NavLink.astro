@@ -1,15 +1,24 @@
 ---
+export type NavLinkVariant = "header" | "panel" | "panelNested";
+
 export interface Props {
   readonly href: string;
   readonly label: string;
+  readonly variant?: NavLinkVariant;
 }
 
-const { href, label }: Props = Astro.props;
+const { href, label, variant = "header" } = Astro.props;
+
+const variantClasses: Record<NavLinkVariant, string> = {
+  header:
+    "relative inline-flex items-center py-2 text-sm leading-4.5 tracking-[0.03em] text-text after:absolute after:inset-x-0 after:bottom-0.75 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100",
+  panel:
+    "block py-2.75 text-sm leading-6 tracking-[0.01em] hover:underline hover:decoration-primary hover:underline-offset-4",
+  panelNested:
+    "block border-l border-line py-2.75 pl-4 text-sm leading-6 tracking-[0.01em] hover:underline hover:decoration-primary hover:underline-offset-4",
+};
 ---
 
-<a
-  href={href}
-  class="relative inline-flex items-center py-2 text-sm leading-4.5 tracking-[0.03em] text-text after:absolute after:inset-x-0 after:bottom-0.75 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100"
->
+<a href={href} class={variantClasses[variant]}>
   {label}
 </a>

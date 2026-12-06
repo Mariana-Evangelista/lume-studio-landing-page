@@ -14,7 +14,7 @@ interface Props {
 
 const { copy } = Astro.props;
 const content = resolveFooterContent(copy);
-const brandName = copy.ariaLabels[0]?.split(",")[0]?.trim() || site.name;
+const brandName = site.name;
 
 const footerTopClasses =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-7 pb-14 min-[48rem]:items-start min-[48rem]:gap-x-8 min-[48rem]:gap-y-10 min-[64.0625rem]:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)_max-content] min-[64.0625rem]:gap-x-12";

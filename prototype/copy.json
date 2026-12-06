@@ -80,17 +80,24 @@
               "href": "#visit-details"
             },
             {
-              "label": "Book a trial",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book a trial",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           },
+          "primaryLinks": [
+            "#about-classes",
+            "#pricing",
+            "#faq",
+            "#visit-details"
+          ],
           "labels": {
             "primaryNav": "Primary",
             "mobileNav": "Mobile",
+            "about": "About Us",
             "menu": "Menu",
             "openMenu": "Open menu",
             "closeMenu": "Close menu"
@@ -104,7 +111,7 @@
             "Pricing",
             "FAQ",
             "Visit",
-            "Book a trial"
+            "Book a free class"
           ],
           "guidance": "Logo assets/shared/logo.svg used unaltered, wordmark left. Nav links right at 13px. The About Us dropdown is mandatory; its items are listed in 'items' and each item's 'meta' holds its anchor href, in this exact order."
         },
@@ -113,12 +120,12 @@
           "headline": "A calmer way to move.",
           "links": [
             {
-              "label": "Book a free first class",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book a free first class",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           },
           "texts": [
@@ -126,7 +133,7 @@
             "A calmer way to move.",
             "A calmer way",
             "to move.",
-            "Book a free first class",
+            "Book a free class",
             "Pause film",
             "PAUSE FILM"
           ],
@@ -219,7 +226,7 @@
           ],
           "guidance": "Steps are a real ordered list, separated by hairlines, no icons or cards.",
           "cta": {
-            "label": "Book a free first class",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           }
         },
@@ -279,7 +286,7 @@
           ],
           "guidance": "Three sample reviews, fictional for this case study. No star ratings or aggregate scores. Attribution is an 11px caps line ending in the class booked.",
           "cta": {
-            "label": "Book a free first class",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           }
         },
@@ -298,24 +305,24 @@
           ],
           "links": [
             {
-              "label": "Book the free trial",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             },
             {
-              "label": "Ask about this plan",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             },
             {
-              "label": "Ask about this plan",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             },
             {
-              "label": "Ask about this plan",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book the free trial",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           },
           "texts": [
@@ -323,27 +330,27 @@
             "Three ways to move. One free way to start.",
             "One free way to start.",
             "Start with the trial. Stay with the plan that fits your week.",
-            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book the free trial $0 one visit",
-            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book the free trial",
+            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book a free class $0 one visit",
+            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book a free class",
             "Free Intro Trial",
             "One 50-minute small-group class and a welcome chat.",
-            "Book the free trial",
+            "Book a free class",
             "$0 ONE VISIT",
             "ONE VISIT",
-            "Small Group 1x Four classes a month, maximum four people. Ask about this plan $189 PER MONTH",
-            "Small Group 1x Four classes a month, maximum four people. Ask about this plan",
+            "Small Group 1x Four classes a month, maximum four people. Book a free class $189 PER MONTH",
+            "Small Group 1x Four classes a month, maximum four people. Book a free class",
             "Small Group 1x",
             "Four classes a month, maximum four people.",
-            "Ask about this plan",
+            "Book a free class",
             "$189 PER MONTH",
             "PER MONTH",
-            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Ask about this plan $329 PER MONTH",
-            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Ask about this plan",
+            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book a free class $329 PER MONTH",
+            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book a free class",
             "Small Group 2x",
             "Eight classes a month, at a lower price per class than the 1x plan.",
             "$329 PER MONTH",
-            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Ask about this plan $115 PER SESSION",
-            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Ask about this plan",
+            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book a free class $115 PER SESSION",
+            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book a free class",
             "Private Session",
             "One to one, at your pace.",
             "FIVE-SESSION PACK FOR $525",
@@ -397,7 +404,7 @@
           ],
           "guidance": "Each question is a semantic disclosure control with aria-expanded and full keyboard operation. Questions and answers are fictional.",
           "cta": {
-            "label": "Book a free first class",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           }
         },
@@ -436,12 +443,12 @@
               "href": "mailto:hello@lumestudio.example"
             },
             {
-              "label": "Book the free trial",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book the free trial",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           },
           "texts": [
@@ -457,7 +464,7 @@
             "(512) 555-0147",
             "EMAIL",
             "hello@lumestudio.example",
-            "Book the free trial"
+            "Book a free class"
           ],
           "guidance": "The street address appears here and nowhere else on the page. Opening hours are the only schedule shown anywhere; booking stays a request. Map holds at 1.65:1 in the right four columns (assets/visit-details/map.svg).",
           "mediaAlt": [
@@ -548,15 +555,32 @@
               "href": "https://www.instagram.com/lumestudio.atx"
             },
             {
-              "label": "Book a trial",
+              "label": "Book a free class",
               "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book a trial",
+            "label": "Book a free class",
             "href": "https://tally.so/r/1WVXyO"
           },
           "navigationLabel": "Footer",
+          "exploreLabel": "Explore",
+          "aboutLabel": "About Us",
+          "exploreLinks": [
+            "Classes",
+            "Pricing",
+            "First visit",
+            "FAQ"
+          ],
+          "aboutLinks": [
+            "Our studio",
+            "Classes",
+            "Your first visit",
+            "Instructors",
+            "Reviews"
+          ],
+          "copyright": "© 2026 Lume Studio",
+          "disclosure": "Concept project. Names, prices, reviews and contact details are fictional.",
           "ariaLabels": [
             "Lume Studio, back to the top of the page"
           ],
@@ -574,7 +598,7 @@
             "Reviews",
             "hello@lumestudio.example",
             "@lumestudio.atx",
-            "Book a trial",
+            "Book a free class",
             "© 2026 Lume Studio",
             "Concept project. Names, prices, reviews and contact details are fictional."
           ],

@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import logo from "../../../assets/shared/logo.svg";
 import CtaLink from "../../ui/CtaLink.astro";
+import SkipLink from "../../ui/SkipLink.astro";
 import { site } from "../../../config/site";
 import { shellCopy } from "../../../static-data";
 import type { HeaderCopy } from "../../../static-data/types";
@@ -24,14 +25,10 @@ const navigation = buildHeaderNavigation(copy);
   data-section="header"
   data-scrolled="false"
   data-open="false"
+  data-hero-visible="true"
   class="group fixed inset-x-0 top-0 z-40 border-b border-transparent bg-transparent text-text"
 >
-  <a
-    href="#main"
-    class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
-  >
-    {shellCopy.skipToContent}
-  </a>
+  <SkipLink label={shellCopy.skipToContent} />
 
   <span
     aria-hidden="true"
@@ -51,12 +48,13 @@ const navigation = buildHeaderNavigation(copy);
     <div class="flex items-center gap-7">
       <PrimaryNav navigation={navigation} labels={copy.labels} />
 
-      <div class="flex items-center gap-7 lg:hidden">
-        <span class="hidden md:block">
+      <div class="flex items-center gap-3 md:gap-7 lg:hidden">
+        <span class="max-md:group-data-[hero-visible=true]:hidden">
           <CtaLink
             href={navigation.cta.href}
             label={navigation.cta.label}
             size="sm"
+            arrow={false}
             class="normal-case!"
           />
         </span>

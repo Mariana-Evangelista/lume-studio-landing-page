@@ -21,6 +21,21 @@ test("every conversion section offers the free-trial action", async ({ page }) =
   }
 });
 
+test("every trial CTA uses the same free-class label", async ({ page }) => {
+  await openIndexPage(page);
+
+  const tallyHref = indexPageCopy.hero.cta.href;
+  const expected = indexPageCopy.hero.cta.label;
+  const ctas = page.locator(`a[href="${tallyHref}"]`);
+  const count = await ctas.count();
+
+  expect(count).toBeGreaterThan(0);
+
+  for (let index = 0; index < count; index += 1) {
+    await expect(ctas.nth(index)).toContainText(expected);
+  }
+});
+
 test("tally clicks emit one attribution event with the source section", async ({ page }) => {
   await page.route("**://tally.so/**", (route) => route.abort());
   await openIndexPage(page);

@@ -24,6 +24,7 @@ const content = resolvePricingContent(copy);
   <SectionContainer>
     <SectionEyebrow
       data-reveal
+      data-pricing-eyebrow
       tone="inverse"
       class="mb-[clamp(2.25rem,5vw,4rem)] tracking-[0.08em] max-md:mb-8"
     >
@@ -56,18 +57,18 @@ const content = resolvePricingContent(copy);
       ))}
     </div>
 
-    <p class="mt-10 max-w-[32.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80 max-md:mt-8">
-      {content.note}
-    </p>
-
     <CtaLink
       href={content.cta.href}
       label={content.cta.label}
       variant="solid"
       tone="paper"
-      size="sm"
-      class="mt-12 max-md:min-h-11 text-[0.6875rem]! normal-case!"
+      size="md"
+      class="mt-10 max-md:min-h-11 normal-case!"
     />
+
+    <p class="mt-8 max-w-[32.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">
+      {content.note}
+    </p>
   </SectionContainer>
 
   <script src="./scripts/scroll-motion.ts"></script>

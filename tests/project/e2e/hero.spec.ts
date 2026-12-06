@@ -31,6 +31,16 @@ test("hero states the offer in the support line", async ({ page }) => {
   await expect(hero).toContainText(indexPageCopy.hero.supportLine);
 });
 
+test("hero film stays decorative and outside the tab order", async ({ page }) => {
+  await openIndexPage(page);
+
+  const video = page.locator("[data-hero-video]");
+
+  await expect(video).toHaveAttribute("aria-hidden", "true");
+  await expect(video).toHaveAttribute("tabindex", "-1");
+  await expect(video).not.toHaveAttribute("controls");
+});
+
 test("hero poster covers the film until the video paints", async ({ page }) => {
   await page.route("**/*.mp4", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1200));

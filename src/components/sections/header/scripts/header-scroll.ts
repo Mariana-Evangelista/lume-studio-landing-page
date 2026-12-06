@@ -1,4 +1,5 @@
 const header = document.querySelector<HTMLElement>("[data-header]");
+const hero = document.querySelector<HTMLElement>("[data-hero]");
 
 if (header) {
   let frameRequested = false;
@@ -19,4 +20,12 @@ if (header) {
   );
 
   updateHeaderState();
+
+  if (hero && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      header.dataset.heroVisible = String(entries.some((entry) => entry.isIntersecting));
+    });
+
+    observer.observe(hero);
+  }
 }

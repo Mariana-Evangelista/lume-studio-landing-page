@@ -61,6 +61,11 @@ export async function readAnimationDurationMs(target: Locator): Promise<number> 
   return parseDurationToMilliseconds(duration.split(",")[0] ?? "0");
 }
 
+export async function readAnimationDelayMs(target: Locator): Promise<number> {
+  const delay = await target.evaluate((node) => window.getComputedStyle(node).animationDelay);
+  return parseDurationToMilliseconds(delay.split(",")[0] ?? "0");
+}
+
 export async function readOpacity(target: Locator): Promise<number> {
   const opacity = await target.evaluate((node) => window.getComputedStyle(node).opacity);
   return Number.parseFloat(opacity);

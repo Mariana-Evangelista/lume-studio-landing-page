@@ -35,6 +35,7 @@ export type CopyFaqEntry = {
 export type HeaderLabels = {
   readonly primaryNav: string;
   readonly mobileNav: string;
+  readonly about: string;
   readonly menu: string;
   readonly openMenu: string;
   readonly closeMenu: string;
@@ -44,6 +45,7 @@ export type HeaderCopy = {
   readonly items: readonly CopyItem[];
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
+  readonly primaryLinks: readonly string[];
   readonly labels: HeaderLabels;
   readonly ariaLabels: readonly string[];
   readonly texts: readonly string[];
@@ -145,6 +147,12 @@ export type FooterCopy = {
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
   readonly navigationLabel: string;
+  readonly exploreLabel: string;
+  readonly aboutLabel: string;
+  readonly exploreLinks: readonly string[];
+  readonly aboutLinks: readonly string[];
+  readonly copyright: string;
+  readonly disclosure: string;
   readonly ariaLabels: readonly string[];
   readonly texts: readonly string[];
 };

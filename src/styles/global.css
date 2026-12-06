@@ -57,19 +57,19 @@
 
 @layer utilities {
   .motion-hero-in {
-    animation: hero-in 0.9s var(--ease) both;
+    animation: hero-in 0.24s var(--ease) both;
   }
 
   .motion-hero-in-eyebrow {
-    animation: hero-in 0.9s var(--ease) 0.08s both;
+    animation: hero-in 0.24s var(--ease) both;
   }
 
   .motion-hero-in-heading {
-    animation: hero-in 0.9s var(--ease) 0.28s both;
+    animation: hero-in 0.24s var(--ease) both;
   }
 
   .motion-hero-in-action {
-    animation: hero-in 0.9s var(--ease) 0.44s both;
+    animation: hero-in 0.24s var(--ease) both;
   }
 
   .motion-drop-in {

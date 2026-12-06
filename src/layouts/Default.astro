@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Seo from "../components/seo/Seo.astro";
+import SkipLink from "../components/ui/SkipLink.astro";
 import { absoluteUrl, site } from "../config/site";
 
 export interface Props {
@@ -59,14 +60,7 @@ const {
     />
   </head>
   <body id="global" class="flex min-h-screen flex-col overflow-x-hidden font-body antialiased">
-    {skipLink && (
-      <a
-        href="#main"
-        class="fixed top-3 left-3 z-50 -translate-y-[160%] border border-line bg-surface-warm px-5 py-3 text-sm tracking-wide transition-transform duration-200 focus-visible:translate-y-0 focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4"
-      >
-        {skipLinkLabel}
-      </a>
-    )}
+    {skipLink && <SkipLink label={skipLinkLabel} />}
     <slot />
     <script src="../scripts/cta-attribution.ts"></script>
   </body>

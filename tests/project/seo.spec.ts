@@ -83,9 +83,13 @@ test.describe("seo surface", () => {
     ).toHaveAttribute("href", "/");
 
     const jsonLdBlocks = await page.locator('script[type="application/ld+json"]').allTextContents();
-    for (const block of jsonLdBlocks) {
-      expect(() => JSON.parse(block)).not.toThrow();
-    }
+    const structuredTypes = jsonLdBlocks.flatMap((block) => {
+      const entry = JSON.parse(block) as Record<string, unknown>;
+      const type = entry["@type"];
+      return typeof type === "string" ? [type] : [];
+    });
+
+    expect(structuredTypes).not.toContain("WebPage");
   });
 
   test("sitemap and robots reference every route", async ({ request }) => {
@@ -125,7 +129,8 @@ test.describe("seo surface", () => {
     const manifest = (await manifestResponse.json()) as SiteManifest;
     expect(manifest.id).toBe("/");
     expect(manifest.name).toBe(site.name);
-    expect(manifest.short_name).toBe(site.name);
+    expect(manifest.short_name.length).toBeLessThanOrEqual(12);
+    expect(site.name.startsWith(manifest.short_name)).toBe(true);
     expect(manifest.description).toBe(site.description);
     expect(manifest.lang).toBe(site.language);
     expect(manifest.theme_color).toBe(site.themeColor);

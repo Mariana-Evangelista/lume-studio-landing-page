@@ -13,17 +13,15 @@ export function buildHeaderNavigation(copy: HeaderCopy): HeaderNavigation {
     item.meta ? [{ label: item.title, href: item.meta }] : [],
   );
   const aboutHrefs = new Set(aboutLinks.map((link) => link.href));
-  const linkByLabel = new Map(copy.links.map((link) => [link.label, link]));
-  const aboutLabel = copy.texts[0] ?? copy.cta.label;
-  const primaryLabels = copy.texts.slice(1).filter((label) => label !== copy.cta.label);
-  const primaryLinks = primaryLabels.flatMap((label) => {
-    const link = linkByLabel.get(label);
+  const linkByHref = new Map(copy.links.map((link) => [link.href, link]));
+  const primaryLinks = copy.primaryLinks.flatMap((href) => {
+    const link = linkByHref.get(href);
     return link ? [link] : [];
   });
   const mobileLinks = primaryLinks.filter((link) => !aboutHrefs.has(link.href));
 
   return {
-    aboutLabel,
+    aboutLabel: copy.labels.about,
     aboutLinks,
     primaryLinks,
     mobileLinks,

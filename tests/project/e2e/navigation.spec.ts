@@ -9,6 +9,7 @@ test("skip link points at the main landmark and responds to the keyboard", async
 
   const skipLink = page.locator('a[href="#main"]').first();
 
+  await expect(page.locator('a[href="#main"]')).toHaveCount(1);
   await expect(skipLink).toContainText(shellCopy.skipToContent);
   await expect(page.locator("#main")).toHaveCount(1);
 
@@ -27,8 +28,11 @@ test("about dropdown opens from the keyboard and closes with escape", async ({ p
   }
 
   const panel = page.locator("[data-about-panel]");
+  const controls = await toggle.getAttribute("aria-controls");
 
-  await expect(toggle).toContainText(indexPageCopy.header.texts[0]!);
+  expect(controls).toBeTruthy();
+  await expect(page.locator(`#${controls}`)).toHaveAttribute("data-about-panel", "");
+  await expect(toggle).toContainText(headerLabels.about);
   await expect(panel).toBeHidden();
 
   await toggle.focus();
@@ -55,7 +59,10 @@ test("mobile menu opens the navigation panel and restores focus", async ({ page 
 
   const header = page.locator("#header");
   const panel = page.locator("[data-mobile-panel]");
+  const controls = await toggle.getAttribute("aria-controls");
 
+  expect(controls).toBeTruthy();
+  await expect(page.locator(`#${controls}`)).toHaveAttribute("data-mobile-panel", "");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toHaveAttribute("aria-label", headerLabels.openMenu);
   await expect(panel).toBeHidden();
@@ -74,6 +81,21 @@ test("mobile menu opens the navigation panel and restores focus", async ({ page 
   await expect(panel).toBeHidden();
   await expect(header).toHaveAttribute("data-open", "false");
   await expect(toggle).toBeFocused();
+});
+
+test("header keeps the free-class CTA reachable at every viewport", async ({ page }) => {
+  await openIndexPage(page);
+
+  const cta = page.locator(`#header a[href="${indexPageCopy.header.cta.href}"]:visible`).first();
+  const viewportWidth = page.viewportSize()?.width ?? 1440;
+
+  if (viewportWidth < 768) {
+    await expect(cta).toBeHidden();
+    await page.locator("#footer").scrollIntoViewIfNeeded();
+  }
+
+  await expect(cta).toBeVisible();
+  await expect(cta).toContainText(indexPageCopy.header.cta.label);
 });
 
 test("header marks the scrolled state after the page moves", async ({ page }) => {

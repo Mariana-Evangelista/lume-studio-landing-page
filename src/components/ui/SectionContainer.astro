@@ -1,7 +1,7 @@
 ---
 import type { HTMLAttributes } from "astro/types";
 
-export type SectionContainerVariant = "standard" | "wide" | "early" | "footer";
+export type SectionContainerVariant = "standard" | "wide" | "early" | "footer" | "hero";
 
 export interface Props extends HTMLAttributes<"div"> {
   readonly variant?: SectionContainerVariant;
@@ -17,6 +17,7 @@ const variantClasses: Record<SectionContainerVariant, string> = {
     "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[48rem]:w-[calc(100%-3rem)] min-[64.0625rem]:w-[calc(100%-4.5rem)]",
   footer:
     "mx-auto w-[calc(100%-2.5rem)] max-w-[var(--container)] min-[28.75rem]:px-[clamp(2rem,6vw,3rem)] min-[48rem]:px-[clamp(4rem,9vw,6rem)] min-[56.3125rem]:w-[calc(100%-3rem)] min-[56.3125rem]:px-0 min-[80rem]:w-[calc(100%-4.5rem)]",
+  hero: "mx-auto flex w-[calc(100%-2.5rem)] max-w-[var(--container)] flex-col pt-26 pb-10 md:w-[calc(100%-3rem)] md:pt-33 md:pb-[clamp(2.25rem,6vh,4rem)] xl:w-[calc(100%-4.5rem)]",
 };
 ---
 

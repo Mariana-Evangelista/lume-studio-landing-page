@@ -35,6 +35,23 @@ test("faq opens the first question and keeps a single disclosure open", async ({
   await expect(firstRow.locator("[data-faq-panel]")).toHaveAttribute("aria-hidden", "true");
 });
 
+test("faq buttons control their answer panels", async ({ page }) => {
+  await openIndexPage(page);
+
+  const buttons = page.locator("[data-faq-btn]");
+  const count = await buttons.count();
+
+  expect(count).toBe(indexPageCopy.faq.faq.length);
+
+  for (let index = 0; index < count; index += 1) {
+    const button = buttons.nth(index);
+    const controls = await button.getAttribute("aria-controls");
+
+    expect(controls).toBeTruthy();
+    await expect(page.locator(`#${controls}`)).toHaveAttribute("data-faq-panel", "");
+  }
+});
+
 test("faq responds to the keyboard", async ({ page }) => {
   await openIndexPage(page);
 

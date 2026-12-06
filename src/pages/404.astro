@@ -2,26 +2,10 @@
 import Default from "../layouts/Default.astro";
 import CtaLink from "../components/ui/CtaLink.astro";
 import SectionContainer from "../components/ui/SectionContainer.astro";
-import StructuredMeta from "../components/seo/StructuredMeta.astro";
 import { site } from "../config/site";
 import { notFoundCopy, shellCopy } from "../static-data";
 
 const { title, description, backHome } = notFoundCopy;
-
-const structuredData = [
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: title,
-    description,
-    inLanguage: site.language,
-    isPartOf: {
-      "@type": "WebSite",
-      name: site.name,
-      url: site.url,
-    },
-  },
-];
 ---
 
 <Default
@@ -45,5 +29,4 @@ const structuredData = [
       <CtaLink href="/" label={backHome} size="md" class="w-fit" />
     </SectionContainer>
   </main>
-  <StructuredMeta data={structuredData} />
 </Default>
