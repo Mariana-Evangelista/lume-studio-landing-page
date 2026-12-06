@@ -57,7 +57,7 @@ describe("AI trace scanner", () => {
   it("allows decorative empty alt text but warns for informative images", async () => {
     await render(
       "src/components/hero/Hero.astro",
-      `<section data-section="hero">\n  <img src="/decorative.svg" alt="" role="presentation">\n  <img src="/informative.svg" alt="">\n</section>\n`,
+      `<section data-section="hero">\n  <img src="/decorative.svg" alt="" role="presentation">\n  <SiteImage src="/decorative.webp" alt="" decorative />\n  <img src="/informative.svg" alt="">\n</section>\n`,
     );
 
     const result = await scanAiTraces(root, pageSpec);
@@ -65,6 +65,17 @@ describe("AI trace scanner", () => {
 
     expect(altFindings).toHaveLength(1);
     expect(altFindings[0]).toMatchObject({ rule: "empty-field", severity: "warning" });
+  });
+
+  it("does not treat an Astro frontmatter glob as a comment", async () => {
+    await render(
+      "src/components/hero/Hero.astro",
+      `---\nconst overrides = import.meta.glob("../../assets/sanity/overrides/**/*.webp");\n---\n<section data-section="hero"></section>\n`,
+    );
+
+    const result = await scanAiTraces(root, pageSpec);
+
+    expect(result.findings.some((finding) => finding.rule === "comment")).toBe(false);
   });
 
   it("detects empty anchors, undeclared sections and duplicate ids", async () => {
