@@ -101,10 +101,9 @@ async function createPipelineRoot(overrides: {
     overrides.deploy ??
       [
         "on:",
-        "  push:",
-        "    branches: [main]",
         "  repository_dispatch:",
         "    types: [sanity-publish]",
+        "  workflow_dispatch:",
         "concurrency:",
         "  group: production",
         "  cancel-in-progress: false",
@@ -114,12 +113,20 @@ async function createPipelineRoot(overrides: {
         "timeout-minutes: 30",
         "env:",
         "  SANITY_ENV: production",
-        "  if: vars.DEPLOY_ENABLED == 'true'",
-        "  guard-disabled:",
-        "    run: exit 1",
-        "environment: production",
-        "steps:",
-        "  - run: npm ci",
+        "  branch: main",
+        "jobs:",
+        "  switch:",
+        "    outputs:",
+        "      enabled: ${{ steps.check.outputs.enabled }}",
+        "    steps:",
+        "      - run: echo ${{ vars.DEPLOY_ENABLED }}",
+        '      - run: npm run sanity:deploy:status -- --status disabled --rev "$REV"',
+        "  deploy:",
+        "    needs: switch",
+        "    if: needs.switch.outputs.enabled == 'true'",
+        "    environment: production",
+        "    steps:",
+        "      - run: npm ci",
         "  - run: npx playwright install --with-deps chromium",
         "  - run: npx vercel pull --yes --environment=production",
         "  - run: npm run sanity:media:check",
@@ -129,8 +136,8 @@ async function createPipelineRoot(overrides: {
         "  - run: npx vercel deploy --prebuilt --json > deploy.json",
         '  - run: URL=$(node -p "require(\'./deploy.json\').url") && npx vercel inspect --wait "$URL"',
         '  - run: URL=$(node -p "require(\'./deploy.json\').url") && curl -fsS "$URL"',
-        "  - run: npx vercel promote \"$(node -p \"require('./deploy.json').url\")\"",
-        "  - run: npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
+        '  - run: npx vercel promote "$(node -p "require(\'./deploy.json\').url")"',
+        '  - run: npm run sanity:deploy:status -- --status deployed --rev "$REV"',
         "  - run: echo $DEPLOY_BOT_TOKEN",
         "  - run: curl -fsS https://example.com",
         "  - run: echo deploymentId",
@@ -215,6 +222,34 @@ describe("checkPipeline", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rejects a deploy workflow that triggers on push", async () => {
+    const root = await createPipelineRoot({});
+    const deployPath = join(root, ".github", "workflows", "deploy.yml");
+    const deploy = await readFile(deployPath, "utf8");
+    await writeFile(deployPath, deploy.replace("on:\n", "on:\n  push:\n    branches: [main]\n"));
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("must not trigger on push");
+    }
+  });
+
+  it("requires a disabled deployment status when auto publish is off", async () => {
+    const root = await createPipelineRoot({});
+    const deployPath = join(root, ".github", "workflows", "deploy.yml");
+    const deploy = await readFile(deployPath, "utf8");
+    await writeFile(deployPath, deploy.replace(" --status disabled", ""));
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("disabled deploymentStatus");
+    }
+  });
+
   it("fails when production auto-deploy is still enabled", async () => {
     const root = await createPipelineRoot({
       vercel: {
@@ -278,13 +313,7 @@ describe("checkPipeline", () => {
     const root = await createPipelineRoot({});
     const deployPath = join(root, ".github", "workflows", "deploy.yml");
     const deploy = await readFile(deployPath, "utf8");
-    await writeFile(
-      deployPath,
-      deploy.replace(
-        "npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
-        "echo deployed",
-      ),
-    );
+    await writeFile(deployPath, deploy.replaceAll("npm run sanity:deploy:status", "echo status"));
 
     const result = await checkPipeline({ root });
 
@@ -300,10 +329,7 @@ describe("checkPipeline", () => {
     const deploy = await readFile(deployPath, "utf8");
     await writeFile(
       deployPath,
-      deploy.replace(
-        "npm run sanity:deploy:status -- --status deployed --rev \"$REV\"",
-        "npx tsx src/sanity/cli/deploy-status.ts --status deployed --rev \"$REV\"",
-      ),
+      deploy.replaceAll("npm run sanity:deploy:status", "npx tsx src/sanity/cli/deploy-status.ts"),
     );
 
     const result = await checkPipeline({ root });

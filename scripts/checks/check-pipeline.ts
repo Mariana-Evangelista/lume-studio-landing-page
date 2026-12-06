@@ -110,12 +110,21 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     const autoPublish = sanity && spec.integrations?.sanity?.publish?.mode === "auto";
     const requirements: Array<[RegExp, string]> = [
       [/concurrency/i, "deploy.yml must configure concurrency."],
-      [/cancel-in-progress:\s*false/i, "deploy.yml must queue deploy runs instead of cancelling them."],
-      [/vercel pull[^\n]*--environment=production/i, "deploy.yml must pull the production environment."],
+      [
+        /cancel-in-progress:\s*false/i,
+        "deploy.yml must queue deploy runs instead of cancelling them.",
+      ],
+      [
+        /vercel pull[^\n]*--environment=production/i,
+        "deploy.yml must pull the production environment.",
+      ],
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
       [/vercel deploy[^\n]*--prebuilt/i, "deploy.yml must deploy the prebuilt output."],
       [/vercel promote/i, "deploy.yml must promote the preview deployment after smoke."],
-      [/inspect[^\n]*--wait/i, "deploy.yml must wait for the deployment with vercel inspect --wait."],
+      [
+        /inspect[^\n]*--wait/i,
+        "deploy.yml must wait for the deployment with vercel inspect --wait.",
+      ],
       [/--json/i, "deploy.yml must capture the deployment URL and id."],
       [/curl\s+-f/i, "deploy.yml must smoke-test the URL."],
       [/deploymentId/, "deploy.yml must report the deployment id."],
@@ -128,30 +137,56 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/always\(\)/i, "deploy.yml must report status even when a step fails."],
       [/DEPLOY_ENABLED/, "deploy.yml must gate the deploy job with the DEPLOY_ENABLED variable."],
       [/vars\.DEPLOY_ENABLED/, "deploy.yml must read the DEPLOY_ENABLED repository variable."],
-      [/exit\s+1/i, "deploy.yml must fail explicitly when DEPLOY_ENABLED is missing."],
+      [/workflow_dispatch/i, "deploy.yml must support manual dispatch."],
+      [
+        /needs\.switch\.outputs\.enabled/i,
+        "deploy.yml must run the deploy job only when the deploy switch is enabled.",
+      ],
       [/permissions:/i, "deploy.yml must declare explicit permissions."],
-      [/scripts\/deploy\/vercel-headers/i, "deploy.yml must mirror the public headers into the host config."],
+      [
+        /scripts\/deploy\/vercel-headers/i,
+        "deploy.yml must mirror the public headers into the host config.",
+      ],
     ];
     if (autoPublish) {
       requirements.push(
-        [/repository_dispatch/i, "auto publish requires deploy.yml to trigger on repository_dispatch."],
+        [
+          /repository_dispatch/i,
+          "auto publish requires deploy.yml to trigger on repository_dispatch.",
+        ],
         [/sanity-publish/i, "auto publish requires the sanity-publish dispatch type."],
-        [/sanity:content:pull[^\n]*--strict/i, "auto publish requires sanity:content:pull --strict."],
+        [
+          /sanity:content:pull[^\n]*--strict/i,
+          "auto publish requires sanity:content:pull --strict.",
+        ],
         [/DEPLOY_BOT_TOKEN/, "auto publish requires DEPLOY_BOT_TOKEN for the bot commit."],
         [/contents:\s*write/i, "auto publish requires contents: write for the bot commit."],
-        [/npm run sanity:deploy:status/i, "auto publish requires the product deploy status command."],
+        [
+          /npm run sanity:deploy:status/i,
+          "auto publish requires the product deploy status command.",
+        ],
+        [
+          /--status\s+disabled/,
+          "auto publish requires deploy.yml to record a disabled deploymentStatus when the switch is off.",
+        ],
       );
     }
     if (sanity) {
-      requirements.push(
-        [/SANITY_ENV\s*[:=]\s*production/i, "deploy.yml must set SANITY_ENV=production."],
-      );
+      requirements.push([
+        /SANITY_ENV\s*[:=]\s*production/i,
+        "deploy.yml must set SANITY_ENV=production.",
+      ]);
     }
     for (const [pattern, message] of requirements) {
       if (!pattern.test(deploy)) errors.push(message);
     }
+    if (/^\s*push:/m.test(deploy)) {
+      errors.push("deploy.yml must not trigger on push; production deploys run only on dispatch.");
+    }
     if (spec.integrations?.sanity && !/sanity:media:check/.test(deploy)) {
-      errors.push("deploy.yml must run sanity:media:check before the build when Sanity is enabled.");
+      errors.push(
+        "deploy.yml must run sanity:media:check before the build when Sanity is enabled.",
+      );
     }
     if (/npm run sanity:media(?!:)/.test(deploy)) {
       errors.push("deploy.yml must not run the sanity:media promotion.");

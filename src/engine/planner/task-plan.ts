@@ -1290,7 +1290,7 @@ export function buildTaskPlan(
         },
         acceptance: [
           "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
-          "deploy.yml triggers on push to deployment.productionBranch and workflow_dispatch; when Sanity auto publish is enabled it also triggers on repository_dispatch (sanity-publish), with one concurrency group.",
+          "deploy.yml never triggers on push, including deployment.productionBranch: it runs only on workflow_dispatch and, when Sanity auto publish is enabled, on repository_dispatch (sanity-publish), with one concurrency group.",
           "The deploy job runs under the production environment with required reviewers.",
           "Concurrency queues deploy runs instead of cancelling an in-flight deploy.",
           "Failed runs upload Playwright reports and test results as artifacts.",
@@ -1299,18 +1299,18 @@ export function buildTaskPlan(
           "vercel deploy creates a preview deployment, vercel inspect --wait confirms READY, the smoke test runs against the preview URL, and vercel promote promotes only after smoke passes.",
           "The workflow never deploys directly with --prod; it promotes after the preview smoke and repeats the smoke on the production URL.",
           "After READY, a smoke request to the production URL returns 200 and a known marker or sitemap before success is reported.",
-          "A missing DEPLOY_ENABLED guard writes a failed deploymentStatus with the reason instead of leaving the document queued.",
+          "A publish received while DEPLOY_ENABLED is not true writes deploymentStatus disabled with the reason instead of leaving the document queued.",
           "The build mirrors public/_headers into .vercel/output/config.json and fails when required headers are missing.",
           "The workflow caches npm and sets job and build/deploy step timeouts.",
           "When Sanity is enabled, deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
-          "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED and fails explicitly on dispatch when it is missing.",
+          "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED, skips the deploy cleanly when the switch is off and never fails a run for a disabled deploy.",
           "No deployment runs during implementation; the task only prepares files and configuration from the documented .env names.",
           "Development works end to end with the local .env only: the Studio action calls the local relay, the runner promotes on the development dataset and runs tests without commit or deploy.",
           "After the Sanity task merges, the engine runs npm run sanity:seed against the development dataset automatically; seed failures are reported but do not fail the task. It does not run sanity:media; media promotion is editorial.",
           "The Studio, preview and public build read the dataset from PUBLIC_SANITY_DATASET or SANITY_DATASET using the PageSpec datasets as defaults; development and production never share a dataset.",
           "When Sanity is enabled, the deploy workflow runs npm run sanity:media:check before vercel build; the check is offline, fails on stale/missing managed media and never downloads from Sanity.",
           "Source media lives in src/assets/<section> or src/assets/shared; Sanity defaults live in src/assets/sanity/defaults and overrides in src/assets/sanity/overrides; nothing is stored under public/media or public/sanity.",
-          "The pipeline variant follows integrations.sanity and publish.mode: no Sanity is a simple deploy; Sanity manual deploys on push/PR with sanity:media:check; Sanity auto uses the relay, bot commit and deploymentStatus.",
+          "The pipeline variant follows integrations.sanity and publish.mode: no Sanity is a simple deploy; Sanity manual deploys on manual dispatch with sanity:media:check; Sanity auto uses the relay, bot commit and deploymentStatus.",
           "The public site keeps seo.robots from the PageSpec; only /admin and /preview are always noindex.",
           "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
           "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
@@ -1320,7 +1320,7 @@ export function buildTaskPlan(
                 ...(autoPublish
                   ? [
                       "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
-                      "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes disabled when false.",
+                      "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
                       "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
                       "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
                       "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
@@ -1331,7 +1331,7 @@ export function buildTaskPlan(
                       "No PR is required; the bot commit uses DEPLOY_BOT_TOKEN with branch protection bypass and [skip ci].",
                     ]
                   : [
-                      "Sanity manual mode: promotion and commit happen in the content PR; the deploy workflow runs on push/PR and runs sanity:media:check without a relay or bot.",
+                      "Sanity manual mode: promotion and commit happen in the content PR; the deploy workflow runs on manual dispatch and runs sanity:media:check without a relay or bot.",
                     ]),
                 ...(published
                   ? [
