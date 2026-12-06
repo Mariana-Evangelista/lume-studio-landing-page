@@ -1,11 +1,12 @@
-import { execFile } from "node:child_process";
+import { exec } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 
 const SEED_SCRIPT = "sanity:seed";
+export const SEED_COMMAND = `npm run ${SEED_SCRIPT}`;
 const SEED_TIMEOUT_MS = 600_000;
 
 export type BaselineSyncResult =
@@ -18,19 +19,6 @@ export type BaselineExecutor = (
   args: string[],
   options: { cwd: string; timeout: number },
 ) => Promise<void>;
-
-export type SeedInvocation = {
-  command: string;
-  shell: boolean;
-};
-
-export function resolveSeedInvocation(
-  platform: NodeJS.Platform = process.platform,
-): SeedInvocation {
-  return platform === "win32"
-    ? { command: "npm.cmd", shell: true }
-    : { command: "npm", shell: false };
-}
 
 export type BaselineSyncOptions = {
   repoRoot?: string;
@@ -75,7 +63,7 @@ export async function syncSanityBaseline(
     return { synced: false, reason: "no-dataset" };
   }
 
-  const command = `npm run ${SEED_SCRIPT}`;
+  const command = SEED_COMMAND;
   log(`🌱 [sanity] Seeding the development baseline with ${command}.`);
 
   try {
@@ -93,7 +81,6 @@ export async function syncSanityBaseline(
   return { synced: true, command };
 }
 
-const executeSeed: BaselineExecutor = async (_command, args, options) => {
-  const invocation = resolveSeedInvocation();
-  await execFileAsync(invocation.command, args, { ...options, shell: invocation.shell });
+const executeSeed: BaselineExecutor = async (_command, _args, options) => {
+  await execAsync(SEED_COMMAND, { ...options, maxBuffer: 10 * 1024 * 1024 });
 };
