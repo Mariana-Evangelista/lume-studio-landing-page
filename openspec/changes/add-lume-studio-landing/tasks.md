@@ -617,7 +617,7 @@
 
 ## 24. [index] CRO audit
 
-- [ ] 24-cro-audit [page:index] [section:global] Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.
+- [x] 24-cro-audit [page:index] [section:global] Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.
 
 **Files:** .workflow/cro-report.json
 
