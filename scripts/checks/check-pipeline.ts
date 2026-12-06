@@ -139,6 +139,7 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
         [/sanity:content:pull[^\n]*--strict/i, "auto publish requires sanity:content:pull --strict."],
         [/DEPLOY_BOT_TOKEN/, "auto publish requires DEPLOY_BOT_TOKEN for the bot commit."],
         [/contents:\s*write/i, "auto publish requires contents: write for the bot commit."],
+        [/npm run sanity:deploy:status/i, "auto publish requires the product deploy status command."],
       );
     }
     if (sanity) {
@@ -154,6 +155,9 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     }
     if (/npm run sanity:media(?!:)/.test(deploy)) {
       errors.push("deploy.yml must not run the sanity:media promotion.");
+    }
+    if (autoPublish && /npx tsx src\/sanity\/cli\/deploy-status\.ts/.test(deploy)) {
+      errors.push("deploy.yml must call sanity:deploy:status instead of the CLI file directly.");
     }
     if (!spec.integrations?.sanity && /sanity:/.test(deploy)) {
       errors.push("deploy.yml must not run a sanity:* command without integrations.sanity.");
