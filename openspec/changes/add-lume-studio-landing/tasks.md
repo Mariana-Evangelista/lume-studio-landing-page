@@ -479,7 +479,7 @@
 
 ## 18. [index] Sanity Studio at /admin
 
-- [ ] 18-sanity-admin-studio [page:index] [section:global] Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.
+- [x] 18-sanity-admin-studio [page:index] [section:global] Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.
 
 **Files:** sanity.config.ts, sanity.cli.ts, src/sanity/studio/**, src/pages/admin/**, public/_headers, astro.config.mjs, tests/project/e2e/admin.spec.ts
 
