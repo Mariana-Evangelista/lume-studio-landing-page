@@ -1426,7 +1426,7 @@
         "21-architecture-audit"
       ],
       "reportOnly": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "23-qa-audit",
