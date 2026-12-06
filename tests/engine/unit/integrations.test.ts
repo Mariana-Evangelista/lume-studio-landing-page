@@ -449,6 +449,25 @@ describe("checkIntegrations Sanity CLI contract", () => {
     }
   });
 
+  it("rejects a script that points at a missing CLI file", async () => {
+    const root = await temporaryRoot();
+    try {
+      const { scripts } = await writeSanityCli(root);
+      scripts["sanity:media"] = "npx tsx src/sanity/cli/missing-media.ts";
+
+      const result = await checkIntegrations({
+        root,
+        spec: sanitySpec(false),
+        packageJson: { ...SANITY_PACKAGES_WITH_ADAPTER, scripts },
+        specPath: "page-spec.json",
+      });
+
+      expect(errorCodes(result)).toContain("sanity_cli_script_target_missing");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("rejects CLI artifacts when Sanity is absent", async () => {
     const root = await temporaryRoot();
     try {
