@@ -417,7 +417,7 @@ async function checkSanityCli(
   const autoPublish = (sanity.publish?.mode ?? "manual") === "auto";
   if (!autoPublish) return;
 
-  for (const file of ["publish-test.ts", "deploy-status.ts"]) {
+  for (const file of ["publish-test.ts", "deploy-status.ts", "baseline-check.ts"]) {
     if (!(await exists(join(cliRoot, file)))) {
       errors.push({
         code: "sanity_publish_cli_missing",
@@ -426,7 +426,11 @@ async function checkSanityCli(
     }
   }
 
-  for (const script of ["sanity:publish:test", "sanity:deploy:status"]) {
+  for (const script of [
+    "sanity:publish:test",
+    "sanity:deploy:status",
+    "sanity:baseline:check",
+  ]) {
     if (!scripts[script]) {
       errors.push({
         code: "sanity_publish_script_missing",

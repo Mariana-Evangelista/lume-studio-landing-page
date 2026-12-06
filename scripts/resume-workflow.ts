@@ -10,6 +10,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { normalizeBranchName, resolveBaseRef } from "../src/engine/git/base-ref";
 import { getMergeCommitSha } from "../src/engine/git/get-merge-commit-sha";
 import { isCommitRef } from "../src/engine/git/publish-base-branch";
+import { formatProductionSetup, readProductionSetup } from "../src/engine/production/production-setup";
 import { retryPendingModuleCleanup } from "../src/engine/lifecycles/cleanup-worktree";
 import { cleanupFailedRun } from "./cleanup-failed-run";
 
@@ -418,6 +419,10 @@ async function main() {
         }
       } else {
         console.warn("\n🏁 No pending tasks left. The project is complete!");
+        const setup = await readProductionSetup(process.cwd());
+        if (setup) {
+          for (const line of formatProductionSetup(setup)) console.warn(line);
+        }
       }
     } else if (result.status === "failed") {
       process.exitCode = 1;

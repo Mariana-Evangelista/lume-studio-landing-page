@@ -28,6 +28,7 @@
     "check:media": "npx tsx scripts/checks/check-media.ts",
     "check:environment": "npx tsx scripts/checks/check-environment.ts",
     "check:pipeline": "npx tsx scripts/checks/check-pipeline.ts",
+    "production:setup": "npx tsx scripts/production-setup.ts",
     "check:handoff": "npx tsx scripts/checks/check-handoff.ts",
     "check:ai-traces": "npx tsx scripts/checks/check-ai-traces.ts",
     "suggest:tailwind": "npx tsx scripts/checks/suggest-tailwind.ts",

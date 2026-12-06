@@ -49,7 +49,11 @@ The publish pipeline does not run the pixel visual gate: client copy, media and 
 
 ## Rollback
 
-The workflow captures the previous production deployment before promoting. A failed smoke or promote restores the previous deployment and writes `deploymentStatus: failed` with the reason and run URL.
+The workflow does not keep a previous deployment. To roll back, promote the last known good deployment from the Vercel dashboard or with `vercel rollback`, then run the deploy workflow again. A failed smoke or promote writes `deploymentStatus: failed` with the reason and run URL.
+
+## Setup checklist
+
+When the last task completes, `npm run engine:resume` and `npm run engine:finalize` print the production setup checklist for the project variant. Run `npm run production:setup` to print it again. The checklist lists GitHub secrets, GitHub variables, Vercel environment variables, manual steps and validation commands without printing values or deploying.
 
 ## Development
 
