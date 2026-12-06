@@ -8,7 +8,6 @@ import {
   expectInternalTargetsResolve,
   expectNoHorizontalOverflow,
   expectSectionSequence,
-  indexPageDefinition,
   openIndexPage,
   siteRoutePaths,
 } from "./support";
@@ -25,12 +24,15 @@ const sectionHeadings = [
   { selector: "#visit-title", copy: indexPageCopy.visitDetails.headline },
 ] as const;
 
-test("serves the acceptance route for the landing page", async ({ page }) => {
-  expect(siteRoutePaths).toContain(indexPageDefinition.path);
+test("serves every acceptance route", async ({ page }) => {
+  expect(siteRoutePaths.length).toBeGreaterThan(0);
 
-  const response = await page.goto(indexPageDefinition.path, { waitUntil: "domcontentloaded" });
+  for (const routePath of siteRoutePaths) {
+    const response = await page.goto(routePath, { waitUntil: "domcontentloaded" });
 
-  expect(response?.status()).toBe(200);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("h1").first()).toBeVisible();
+  }
 });
 
 test("publishes the configured document metadata", async ({ page }) => {

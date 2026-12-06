@@ -14,33 +14,35 @@ function parseDurationToMilliseconds(value: string): number {
   return Number.parseFloat(trimmed);
 }
 
+async function scrollTargetIntoCenter(target: Locator): Promise<void> {
+  await target.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+}
+
+async function expectTargetsRevealed(targets: Locator, revealedClass: string): Promise<void> {
+  const count = await targets.count();
+
+  for (let index = 0; index < count; index += 1) {
+    const target = targets.nth(index);
+
+    if (!(await target.isVisible())) continue;
+
+    await scrollTargetIntoCenter(target);
+    await expect(target).toHaveClass(new RegExp(`\\b${revealedClass}\\b`));
+  }
+}
+
 export async function scrollSectionIntoView(page: Page, sectionId: string): Promise<Locator> {
   const section = page.locator(`#${sectionId}`);
   await section.scrollIntoViewIfNeeded();
   return section;
 }
 
-export async function expectFirstRevealTargetRevealed(section: Locator): Promise<void> {
-  const target = section.locator("[data-reveal]").first();
-  await target.scrollIntoViewIfNeeded();
-  await expect(target).toHaveClass(/is-revealed/);
-}
-
 export async function expectRevealTargetsRevealed(section: Locator): Promise<void> {
-  const targets = section.locator("[data-reveal]");
-  const count = await targets.count();
-
-  for (let index = 0; index < count; index += 1) {
-    const target = targets.nth(index);
-    await target.scrollIntoViewIfNeeded();
-    await expect(target).toHaveClass(/is-revealed/);
-  }
+  await expectTargetsRevealed(section.locator("[data-reveal]"), "is-revealed");
 }
 
-export async function expectFirstDriftTargetDrifted(section: Locator): Promise<void> {
-  const target = section.locator("[data-drift]").first();
-  await target.scrollIntoViewIfNeeded();
-  await expect(target).toHaveClass(/is-drifted/);
+export async function expectDriftTargetsDrifted(section: Locator): Promise<void> {
+  await expectTargetsRevealed(section.locator("[data-drift]"), "is-drifted");
 }
 
 export async function readMotionState(page: Page): Promise<MotionState> {

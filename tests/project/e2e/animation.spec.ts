@@ -6,8 +6,8 @@ import {
   sectionLocator,
 } from "./support";
 import {
-  expectFirstDriftTargetDrifted,
-  expectFirstRevealTargetRevealed,
+  expectDriftTargetsDrifted,
+  expectRevealTargetsRevealed,
   readAnimationDurationMs,
   readOpacity,
   scrollSectionIntoView,
@@ -38,7 +38,7 @@ test("every declared section reveals its content on scroll", async ({ page }) =>
 
   for (const sectionId of revealSections) {
     const section = await scrollSectionIntoView(page, sectionId);
-    await expectFirstRevealTargetRevealed(section);
+    await expectRevealTargetsRevealed(section);
   }
 });
 
@@ -48,7 +48,7 @@ test("every declared image drifts into place on scroll", async ({ page }) => {
 
   for (const sectionId of driftSections) {
     const section = await scrollSectionIntoView(page, sectionId);
-    await expectFirstDriftTargetDrifted(section);
+    await expectDriftTargetsDrifted(section);
   }
 });
 
@@ -73,13 +73,21 @@ test("reduced motion removes long durations and keeps every section visible", as
   expect(await readAnimationDurationMs(eyebrow)).toBeLessThanOrEqual(1);
 
   for (const sectionId of revealSections) {
-    const reveal = sectionLocator(page, sectionId).locator("[data-reveal]").first();
-    expect(await readOpacity(reveal)).toBe(1);
+    const reveals = sectionLocator(page, sectionId).locator("[data-reveal]");
+    const count = await reveals.count();
+
+    for (let index = 0; index < count; index += 1) {
+      expect(await readOpacity(reveals.nth(index))).toBe(1);
+    }
   }
 
   for (const sectionId of driftSections) {
-    const drift = sectionLocator(page, sectionId).locator("[data-drift]").first();
-    expect(await readOpacity(drift)).toBe(1);
+    const drifts = sectionLocator(page, sectionId).locator("[data-drift]");
+    const count = await drifts.count();
+
+    for (let index = 0; index < count; index += 1) {
+      expect(await readOpacity(drifts.nth(index))).toBe(1);
+    }
   }
 });
 
@@ -95,8 +103,12 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("#hero p").first()).toHaveCSS("opacity", "1");
 
     for (const sectionId of revealSections) {
-      const reveal = sectionLocator(page, sectionId).locator("[data-reveal]").first();
-      await expect(reveal).toHaveCSS("opacity", "1");
+      const reveals = sectionLocator(page, sectionId).locator("[data-reveal]");
+      const count = await reveals.count();
+
+      for (let index = 0; index < count; index += 1) {
+        await expect(reveals.nth(index)).toHaveCSS("opacity", "1");
+      }
     }
   });
 });

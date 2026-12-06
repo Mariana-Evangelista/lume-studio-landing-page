@@ -7,7 +7,9 @@ Astro.csp?.insertDirective(
   "connect-src 'self' https://*.sanity.io https://*.api.sanity.io https://*.apicdn.sanity.io wss://*.sanity.io wss://*.api.sanity.io",
 );
 Astro.csp?.insertDirective("img-src 'self' data: blob: https://cdn.sanity.io https://*.sanity.io");
-Astro.csp?.insertDirective("font-src 'self' data: https://cdn.sanity.io");
+Astro.csp?.insertDirective(
+  "font-src 'self' data: https://cdn.sanity.io https://design-system-static.sanity.io",
+);
 Astro.csp?.insertDirective("media-src 'self' blob: https://cdn.sanity.io");
 Astro.csp?.insertDirective("worker-src 'self' blob:");
 Astro.csp?.insertScriptResource("'self'");

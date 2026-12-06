@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EXTERNAL_LINK_HINT } from "../../../src/components/ui/scripts/external-link";
+import { shellCopy } from "../../../src/static-data";
 import { openIndexPage } from "./support";
 
 test("external links open in a new tab and announce the destination", async ({ page }) => {
@@ -36,7 +36,7 @@ test("external links open in a new tab and announce the destination", async ({ p
     expect(link.rel, link.href).toContain("noopener");
     expect(link.rel, link.href).toContain("noreferrer");
     expect(link.text.toLocaleLowerCase(), link.href).toContain(
-      EXTERNAL_LINK_HINT.toLocaleLowerCase(),
+      shellCopy.externalLinkHint.toLocaleLowerCase(),
     );
   }
 });
