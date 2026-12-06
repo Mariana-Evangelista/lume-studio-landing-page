@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+﻿import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -56,7 +56,7 @@ describe("checkMedia", () => {
         "src/assets/hero/poster.webp": "image",
         "src/assets/shared/logo.svg": "logo",
         "src/assets/hero/loop.mp4": "video",
-        "src/assets/sanity/hero/poster.webp": "image",
+        "src/assets/sanity/overrides/hero/poster.webp": "image",
       },
       { sanity: true },
       manifestEntry("hero/poster.webp"),
@@ -82,7 +82,7 @@ describe("checkMedia", () => {
 
   it("rejects managed raster that is not WebP", async () => {
     const root = await fixture(
-      { "src/assets/sanity/hero/poster.jpg": "image" },
+      { "src/assets/sanity/overrides/hero/poster.jpg": "image" },
       { sanity: true },
       manifestEntry("hero/poster.jpg"),
     );
@@ -96,7 +96,7 @@ describe("checkMedia", () => {
 
   it("rejects managed SVG because vectors stay code-only", async () => {
     const root = await fixture(
-      { "src/assets/sanity/shared/logo.svg": "logo" },
+      { "src/assets/sanity/overrides/shared/logo.svg": "logo" },
       { sanity: true },
       manifestEntry("shared/logo.svg"),
     );
@@ -110,7 +110,7 @@ describe("checkMedia", () => {
 
   it("requires the video opt-in for managed video", async () => {
     const disabled = await fixture(
-      { "src/assets/sanity/hero/loop.mp4": "video" },
+      { "src/assets/sanity/overrides/hero/loop.mp4": "video" },
       { sanity: true },
       manifestEntry("hero/loop.mp4", "Loop", "video"),
     );
@@ -121,7 +121,7 @@ describe("checkMedia", () => {
     }
 
     const enabled = await fixture(
-      { "src/assets/sanity/hero/loop.mp4": "video" },
+      { "src/assets/sanity/overrides/hero/loop.mp4": "video" },
       { sanity: true, video: true },
       manifestEntry("hero/loop.mp4", "Loop", "video"),
     );
@@ -129,7 +129,7 @@ describe("checkMedia", () => {
   });
 
   it("rejects managed media without a Sanity integration", async () => {
-    const root = await fixture({ "src/assets/sanity/hero/poster.webp": "image" });
+    const root = await fixture({ "src/assets/sanity/overrides/hero/poster.webp": "image" });
 
     const result = await checkMedia({ root });
 
@@ -151,8 +151,8 @@ describe("checkMedia", () => {
   it("rejects an orphan managed file", async () => {
     const root = await fixture(
       {
-        "src/assets/sanity/hero/poster.webp": "image",
-        "src/assets/sanity/hero/extra.webp": "image",
+        "src/assets/sanity/overrides/hero/poster.webp": "image",
+        "src/assets/sanity/overrides/hero/extra.webp": "image",
       },
       { sanity: true },
       manifestEntry("hero/poster.webp"),
@@ -177,7 +177,7 @@ describe("checkMedia", () => {
 
   it("rejects invalid alt values", async () => {
     const empty = await fixture(
-      { "src/assets/sanity/hero/poster.webp": "image" },
+      { "src/assets/sanity/overrides/hero/poster.webp": "image" },
       { sanity: true },
       manifestEntry("hero/poster.webp", ""),
     );
@@ -188,7 +188,7 @@ describe("checkMedia", () => {
     }
 
     const html = await fixture(
-      { "src/assets/sanity/hero/poster.webp": "image" },
+      { "src/assets/sanity/overrides/hero/poster.webp": "image" },
       { sanity: true },
       manifestEntry("hero/poster.webp", "<b>Poster</b>"),
     );
@@ -201,7 +201,7 @@ describe("checkMedia", () => {
 
   it("rejects an unknown manifest version", async () => {
     const root = await fixture(
-      { "src/assets/sanity/hero/poster.webp": "image" },
+      { "src/assets/sanity/overrides/hero/poster.webp": "image" },
       { sanity: true },
       { version: 2, slots: {} },
     );
@@ -227,3 +227,4 @@ describe("checkMedia", () => {
     expect(result.errors.join(" ")).toContain("leftover promotion directory");
   });
 });
+

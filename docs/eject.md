@@ -110,6 +110,7 @@ npm run test:e2e
 - Product Astro code: `src/components`, `src/layouts`, `src/pages`, `src/static-data`, `src/config`, `src/styles`, `src/types`
 - `src/assets` when present, including the committed `src/assets/sanity/defaults/` and `src/assets/sanity/overrides/` trees
 - `src/images` with the media registry and manifest when Sanity is present
+- `docs/production.md`, `docs/publish.md` and `docs/sanity-*.md` when present
 - `src/i18n` only when the site is multilingual
 - Sanity product integration (`src/sanity`, including `src/sanity/cli`, `sanity.config.*`, `@sanity/client`) when present
 - `public/` assets and `_headers`

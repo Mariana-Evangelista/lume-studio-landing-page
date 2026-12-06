@@ -150,13 +150,16 @@ async function checkManagedMedia(
   },
 ): Promise<void> {
   const { sanityEnabled, videoEnabled, errors, checked } = options;
-  const managedRoot = join(root, "src", "assets", "sanity");
+  const sanityRoot = join(root, "src", "assets", "sanity");
+  const managedRoot = join(sanityRoot, "overrides");
+  const defaultsRoot = join(sanityRoot, "defaults");
   const stagingRoot = join(root, "src", "assets", ".sanity-staging");
   const backupRoot = join(root, "src", "assets", ".sanity-backup");
   const managedExists = await exists(managedRoot);
+  const sanityExists = await exists(sanityRoot);
 
   if (!sanityEnabled) {
-    if (managedExists) {
+    if (sanityExists) {
       errors.push(
         "src/assets/sanity: managed media exists without integrations.sanity in page-spec.json.",
       );
@@ -194,6 +197,33 @@ async function checkManagedMedia(
   const slotMap = manifest.slots;
   const files = managedExists ? await listFiles(managedRoot) : [];
 
+  if (registry) {
+    for (const [id, slot] of registry) {
+      if (typeof slot.sourcePath !== "string") {
+        errors.push(`src/assets/sanity/defaults: slot "${id}" has no sourcePath.`);
+        continue;
+      }
+      if (!(await exists(join(root, slot.sourcePath)))) {
+        errors.push(`src/assets/sanity/defaults: slot "${id}" has no default at ${slot.sourcePath}.`);
+      }
+    }
+  }
+
+  if (await exists(defaultsRoot)) {
+    for (const path of await listFiles(defaultsRoot)) {
+      const relative = path.slice(root.length + 1).replaceAll("\\", "/");
+      const extensionName = extension(relative);
+      if (extensionName === ".svg") {
+        errors.push(`${relative}: SVG stays code-only and never belongs in sanity/defaults.`);
+      } else if (!MANAGED_IMAGE_EXTENSIONS.has(extensionName) && extensionName !== ".mp4") {
+        errors.push(`${relative}: defaults must be WebP or MP4.`);
+      } else if (extensionName === ".mp4" && !videoEnabled) {
+        errors.push(`${relative}: default video requires integrations.sanity.media.video: true.`);
+      }
+      checked.push(relative);
+    }
+  }
+
   for (const key of Object.keys(slotMap)) {
     const entry = slotMap[key];
     if (!entry || typeof entry !== "object") {
@@ -207,7 +237,7 @@ async function checkManagedMedia(
 
     const file = entry.file
       .replaceAll("\\", "/")
-      .replace(/^src\/assets\/sanity\//, "")
+      .replace(/^src\/assets\/sanity\/(?:overrides\/)?/, "")
       .replace(/^\/+/, "");
     const absolute = join(managedRoot, ...file.split("/"));
     if (!(await exists(absolute))) {
@@ -238,13 +268,13 @@ async function checkManagedMedia(
     const relative = path
       .slice(root.length + 1)
       .replaceAll("\\", "/");
-    const managedRelative = relative.replace(/^src\/assets\/sanity\//, "");
+    const managedRelative = relative.replace(/^src\/assets\/sanity\/(?:overrides\/)?/, "");
     const referenced = Object.values(slotMap).some(
       (entry) =>
         typeof entry.file === "string" &&
         entry.file
           .replaceAll("\\", "/")
-          .replace(/^src\/assets\/sanity\//, "")
+          .replace(/^src\/assets\/sanity\/(?:overrides\/)?/, "")
           .replace(/^\/+/, "") === managedRelative,
     );
     if (!referenced) {
@@ -331,4 +361,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+
 
