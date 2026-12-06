@@ -556,7 +556,7 @@
 
 ## 21. [index] Architecture audit
 
-- [ ] 21-architecture-audit [page:index] [section:global] Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.
+- [x] 21-architecture-audit [page:index] [section:global] Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.
 
 **Files:** .workflow/architecture-report.json
 
