@@ -1,7 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "test-workflow/v2": false
+      "master": false
     }
   },
   "headers": [

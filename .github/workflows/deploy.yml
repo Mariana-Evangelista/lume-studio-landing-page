@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
         with:
-          ref: test-workflow/v2
+          ref: master
 
       - uses: actions/setup-node@v4
         if: vars.DEPLOY_ENABLED != 'true' && github.event_name == 'repository_dispatch'
@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: test-workflow/v2
+          ref: master
           fetch-depth: 0
           token: ${{ secrets.DEPLOY_BOT_TOKEN }}
 
@@ -76,6 +76,8 @@ jobs:
       - run: npm run sanity:media:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:integration
 
       - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
@@ -101,8 +103,8 @@ jobs:
             echo "No promoted changes to commit."
           else
             git commit -m "chore(sanity): publish ${REV} [skip ci]"
-            git pull --rebase origin test-workflow/v2
-            git push origin HEAD:test-workflow/v2
+            git pull --rebase origin master
+            git push origin HEAD:master
           fi
 
       - name: Promote to production

@@ -446,7 +446,7 @@
     "adapter": "vercel",
     "prerender": [],
     "pipeline": "github-actions",
-    "productionBranch": "test-workflow/v2"
+    "productionBranch": "master"
   },
   "acceptance": {
     "routes": [

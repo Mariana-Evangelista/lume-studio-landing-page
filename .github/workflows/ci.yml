@@ -2,8 +2,10 @@ name: ci
 
 on:
   push:
-    branches: [test-workflow/v2]
+    branches: [master]
   pull_request:
+    branches: [master]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
