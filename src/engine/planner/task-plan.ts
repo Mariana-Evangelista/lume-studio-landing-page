@@ -1266,7 +1266,7 @@ export function buildTaskPlan(
       task: {
         id: pipelineId,
         title: `[${mainPageId}] Production pipeline`,
-        description: `Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for ${spec.project.name}.`,
+        description: `Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for ${spec.project.name}. The header mirror lives in scripts/deploy/vercel-headers.mjs; do not edit astro.config.mjs.`,
         agent: hasSanity ? "sanity-integrator" : "astro-builder",
         pageId: mainPageId,
         sectionId: "global",
@@ -1312,7 +1312,7 @@ export function buildTaskPlan(
           "Source media lives in src/assets/<section> or src/assets/shared; Sanity defaults live in src/assets/sanity/defaults and overrides in src/assets/sanity/overrides; nothing is stored under public/media or public/sanity.",
           "The pipeline variant follows integrations.sanity and publish.mode: no Sanity is a simple deploy; Sanity manual deploys on manual dispatch with sanity:media:check; Sanity auto uses the relay, bot commit and deploymentStatus.",
           "The public site keeps seo.robots from the PageSpec; only /admin and /preview are always noindex.",
-          "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
+          "The deploy workflow mirrors public/_headers into .vercel/output/config.json with scripts/deploy/vercel-headers.mjs after vercel build; astro.config.mjs stays read-only and no Astro build hook is added.",
           "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
           "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
           ...(hasSanity

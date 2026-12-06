@@ -225,6 +225,9 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     if (!/npm run test:integration/.test(deploy)) {
       errors.push("deploy.yml must run npm run test:integration before the build.");
     }
+    if (!(await exists(join(root, "scripts", "deploy", "vercel-headers.mjs")))) {
+      errors.push("scripts/deploy/vercel-headers.mjs is missing.");
+    }
   }
 
   if (!(await exists(vercelPath))) {
