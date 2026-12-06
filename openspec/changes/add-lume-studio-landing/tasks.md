@@ -576,7 +576,7 @@
 
 ## 22. [index] SEO audit
 
-- [ ] 22-seo-audit [page:index] [section:global] Audit the built SEO surface and report findings for Lume Studio - Pilates.
+- [x] 22-seo-audit [page:index] [section:global] Audit the built SEO surface and report findings for Lume Studio - Pilates.
 
 **Files:** .workflow/seo-report.json
 
