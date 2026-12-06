@@ -3,7 +3,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import { EXTERNAL_LINK_HINT, isExternalHref } from "./scripts/external-link";
 
 export type CtaVariant = "solid" | "outline" | "text";
-export type CtaTone = "default" | "inverse" | "accent";
+export type CtaTone = "default" | "inverse" | "accent" | "paper";
 export type CtaSize = "sm" | "md" | "lg";
 
 export interface Props {
@@ -47,6 +47,7 @@ const solidClasses: Record<CtaTone, string> = {
   default: "bg-text text-surface-warm hover:bg-primary hover:text-surface-warm",
   inverse: "bg-ink-on-deep text-surface-deep hover:bg-primary hover:text-surface-warm",
   accent: "bg-primary text-surface-warm hover:bg-text hover:text-surface-warm",
+  paper: "bg-[#ded3c4] text-surface-deep hover:bg-[#c9bba7] hover:text-surface-deep",
 };
 
 const outlineClasses: Record<CtaTone, string> = {
@@ -55,6 +56,7 @@ const outlineClasses: Record<CtaTone, string> = {
     "border border-line-dark text-ink-on-deep hover:border-ink-on-deep hover:text-ink-on-deep",
   accent:
     "border border-accent-on-deep text-accent-on-deep hover:border-primary hover:text-primary",
+  paper: "border border-[#ded3c4] text-[#ded3c4] hover:border-primary hover:text-primary",
 };
 
 const textClassesByTone: Record<CtaTone, string> = {
@@ -64,6 +66,8 @@ const textClassesByTone: Record<CtaTone, string> = {
     "text-accent-on-deep underline decoration-accent-on-deep decoration-1 underline-offset-4 hover:text-ink-on-deep hover:decoration-ink-on-deep",
   accent:
     "text-primary underline decoration-primary decoration-1 underline-offset-4 hover:text-text hover:decoration-text",
+  paper:
+    "text-[#ded3c4] underline decoration-[#ded3c4] decoration-1 underline-offset-4 hover:text-accent-on-deep hover:decoration-accent-on-deep",
 };
 
 const variantClasses = isText

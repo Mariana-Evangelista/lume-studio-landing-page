@@ -26,9 +26,3 @@ export function splitHeroHeadline(headline: string): HeroHeading {
     secondLine: words.slice(splitIndex).join(" "),
   };
 }
-
-export function toSentenceCase(value: string): string {
-  const lowerCased = value.toLocaleLowerCase();
-
-  return lowerCased.charAt(0).toLocaleUpperCase() + lowerCased.slice(1);
-}

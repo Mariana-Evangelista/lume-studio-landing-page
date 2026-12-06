@@ -2,16 +2,17 @@
 import type { AboutIntroductionCopy } from "../../../static-data/types";
 import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionEyebrow from "../../ui/SectionEyebrow.astro";
+import { formatSentenceCase } from "../../ui/scripts/copy-format";
 import IntroHeading from "./components/IntroHeading.astro";
 import StudioPlate from "./components/StudioPlate.astro";
-import { formatEyebrow, splitIntroHeadline } from "./scripts/about-introduction-content";
+import { splitIntroHeadline } from "./scripts/about-introduction-content";
 
 interface Props {
   readonly copy: AboutIntroductionCopy;
 }
 
 const { copy } = Astro.props;
-const eyebrow = formatEyebrow(copy.eyebrow);
+const eyebrow = formatSentenceCase(copy.eyebrow);
 const heading = splitIntroHeadline(copy);
 const studioAlt = copy.mediaAlt[0] ?? "";
 ---

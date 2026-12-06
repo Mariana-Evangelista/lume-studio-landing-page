@@ -1,5 +1,6 @@
 ---
 import { FiChevronDown } from "react-icons/fi";
+import { formatSequenceNumber } from "../../../ui/scripts/copy-format";
 import type { CopyLink } from "../../../../static-data/types";
 
 export interface Props {
@@ -42,7 +43,7 @@ const { label, links }: Props = Astro.props;
               aria-hidden="true"
               class="font-display text-sm leading-4.5 text-muted tabular-nums"
             >
-              {String(index + 1).padStart(2, "0")}
+              {formatSequenceNumber(index)}
             </span>
             <span class="group-hover/item:underline group-hover/item:decoration-primary group-hover/item:underline-offset-4 group-focus-visible/item:underline group-focus-visible/item:decoration-primary group-focus-visible/item:underline-offset-4">
               {link.label}

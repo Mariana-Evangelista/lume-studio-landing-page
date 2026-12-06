@@ -1,4 +1,5 @@
 import type { AboutFirstVisitCopy } from "../../../../static-data/types";
+import { formatSequenceNumber } from "../../../ui/scripts/copy-format";
 
 export type FirstVisitStep = {
   readonly number: string;
@@ -6,13 +7,9 @@ export type FirstVisitStep = {
   readonly body: string;
 };
 
-function formatStepNumber(index: number): string {
-  return String(index + 1).padStart(2, "0");
-}
-
 export function resolveFirstVisitSteps(copy: AboutFirstVisitCopy): readonly FirstVisitStep[] {
   return copy.items.map((item, index) => ({
-    number: formatStepNumber(index),
+    number: formatSequenceNumber(index),
     title: item.title,
     body: item.body ?? "",
   }));

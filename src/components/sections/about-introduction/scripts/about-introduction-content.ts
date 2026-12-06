@@ -5,12 +5,6 @@ export type IntroHeading = {
   readonly secondLine: string;
 };
 
-export function formatEyebrow(value: string): string {
-  const lowerCased = value.toLocaleLowerCase();
-
-  return lowerCased.charAt(0).toLocaleUpperCase() + lowerCased.slice(1);
-}
-
 export function splitIntroHeadline(copy: AboutIntroductionCopy): IntroHeading {
   const headline = copy.headline.trim();
   const secondLine = copy.texts

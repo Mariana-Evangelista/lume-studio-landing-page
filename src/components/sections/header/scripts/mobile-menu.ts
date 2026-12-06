@@ -1,10 +1,22 @@
-import { readMenuLabels } from "./header-labels";
+type MenuLabels = {
+  readonly openMenu: string;
+  readonly closeMenu: string;
+};
 
-const header = document.querySelector<HTMLElement>("[data-header]");
-const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
-const panel = document.querySelector<HTMLElement>("[data-mobile-panel]");
+function readMenuLabels(toggle: HTMLElement): MenuLabels {
+  return {
+    openMenu: toggle.dataset.labelOpen ?? "",
+    closeMenu: toggle.dataset.labelClose ?? "",
+  };
+}
 
-if (header && toggle && panel) {
+function initMobileMenu(): void {
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const panel = document.querySelector<HTMLElement>("[data-mobile-panel]");
+
+  if (!header || !toggle || !panel) return;
+
   const labels = readMenuLabels(toggle);
 
   const setMenu = (open: boolean, returnFocus: boolean): void => {
@@ -50,3 +62,5 @@ if (header && toggle && panel) {
     setMenu(false, false);
   });
 }
+
+initMobileMenu();

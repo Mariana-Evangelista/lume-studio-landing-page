@@ -3,18 +3,19 @@ import presentationVideo from "../../../assets/hero/hero-presentation-video.mp4"
 import filmStill from "../../../assets/sanity/defaults/index/hero/film-still.webp";
 import poster from "../../../assets/sanity/defaults/index/hero/fallback-poster.webp";
 import CtaLink from "../../ui/CtaLink.astro";
+import { formatSentenceCase } from "../../ui/scripts/copy-format";
 import type { HeroCopy } from "../../../static-data/types";
 import FilmControl from "./components/FilmControl.astro";
 import HeroHeading from "./components/HeroHeading.astro";
 import HeroMedia from "./components/HeroMedia.astro";
-import { splitHeroHeadline, toSentenceCase } from "./scripts/hero-content";
+import { splitHeroHeadline } from "./scripts/hero-content";
 
 interface Props {
   readonly copy: HeroCopy;
 }
 
 const { copy } = Astro.props;
-const eyebrow = toSentenceCase(copy.eyebrow);
+const eyebrow = formatSentenceCase(copy.eyebrow);
 const heading = splitHeroHeadline(copy.headline);
 ---
 
