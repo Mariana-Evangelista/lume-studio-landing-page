@@ -1524,7 +1524,7 @@
         "23-qa-audit"
       ],
       "reportOnly": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "25-remediation",
