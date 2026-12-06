@@ -10,9 +10,27 @@ type PageSpecLike = {
   integrations?: { sanity?: { media?: { video?: boolean } | null } | null } | null;
 };
 
+type ManifestEntry = {
+  file?: unknown;
+  alt?: unknown;
+  kind?: unknown;
+};
+
+type Manifest = {
+  version?: unknown;
+  slots?: Record<string, ManifestEntry>;
+};
+
+type RegistrySlot = {
+  id?: unknown;
+  decorative?: unknown;
+  kind?: unknown;
+};
+
 const SOURCE_EXTENSIONS = new Set([".webp", ".svg", ".mp4"]);
-const GENERATED_IMAGE_EXTENSIONS = new Set([".webp"]);
+const MANAGED_IMAGE_EXTENSIONS = new Set([".webp"]);
 const LEGACY_RASTER = new Set([".jpg", ".jpeg", ".png"]);
+const ALT_MAX_LENGTH = 160;
 
 async function exists(path: string): Promise<boolean> {
   return access(path).then(
@@ -33,6 +51,18 @@ async function listFiles(directory: string): Promise<string[]> {
   return files.flat();
 }
 
+async function listDirectories(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const directories = await Promise.all(
+    entries.map(async (entry) => {
+      if (!entry.isDirectory()) return [];
+      const path = join(directory, entry.name);
+      return [path, ...(await listDirectories(path))];
+    }),
+  );
+  return directories.flat();
+}
+
 function extension(path: string): string {
   const index = path.lastIndexOf(".");
   return index >= 0 ? path.slice(index).toLowerCase() : "";
@@ -46,26 +76,190 @@ async function readSpec(root: string): Promise<PageSpecLike> {
   }
 }
 
-function inspectGenerated(
-  relative: string,
-  extensionName: string,
-  videoEnabled: boolean,
-): string[] {
-  if (extensionName === ".svg") {
-    return [`${relative}: SVG stays code-only and is never generated from Sanity.`];
+async function readManifest(root: string): Promise<Manifest | undefined> {
+  try {
+    return JSON.parse(
+      await readFile(join(root, "src", "images", "sanity-manifest.json"), "utf8"),
+    ) as Manifest;
+  } catch {
+    return undefined;
+  }
+}
+
+async function readRegistry(root: string): Promise<Map<string, RegistrySlot> | undefined> {
+  const path = join(root, "src", "images", "registry.ts");
+  if (!(await exists(path))) return undefined;
+
+  try {
+    const module = (await import(pathToFileURL(path).href)) as {
+      mediaRegistry?: RegistrySlot[];
+    };
+    if (!Array.isArray(module.mediaRegistry)) return undefined;
+    const registry = new Map<string, RegistrySlot>();
+    for (const slot of module.mediaRegistry) {
+      if (typeof slot.id === "string") registry.set(slot.id, slot);
+    }
+    return registry;
+  } catch {
+    return undefined;
+  }
+}
+
+function validateAlt(
+  key: string,
+  entry: ManifestEntry,
+  slot: RegistrySlot | undefined,
+  errors: string[],
+): void {
+  const alt = typeof entry.alt === "string" ? entry.alt : undefined;
+  if (entry.alt !== undefined && typeof entry.alt !== "string") {
+    errors.push(`src/assets/sanity: manifest slot "${key}" has a non-string alt.`);
+    return;
   }
 
-  if (extensionName === ".mp4") {
-    return videoEnabled
-      ? []
-      : [`${relative}: generated video requires integrations.sanity.media.video: true.`];
+  if (slot?.decorative === true) {
+    if (alt !== "") {
+      errors.push(`src/assets/sanity: decorative slot "${key}" must have an empty alt.`);
+    }
+    return;
   }
 
-  if (GENERATED_IMAGE_EXTENSIONS.has(extensionName)) return [];
+  if (!alt || alt.trim().length === 0) {
+    errors.push(`src/assets/sanity: slot "${key}" requires a non-empty alt.`);
+    return;
+  }
 
-  return [
-    `${relative}: generated media must be WebP or MP4; ${extensionName || "no extension"} is not allowed.`,
-  ];
+  if (alt.length > ALT_MAX_LENGTH) {
+    errors.push(`src/assets/sanity: slot "${key}" alt exceeds ${ALT_MAX_LENGTH} characters.`);
+  }
+
+  if (alt.includes("<") || alt.includes(">")) {
+    errors.push(`src/assets/sanity: slot "${key}" alt must not contain HTML.`);
+  }
+}
+
+async function checkManagedMedia(
+  root: string,
+  options: {
+    sanityEnabled: boolean;
+    videoEnabled: boolean;
+    errors: string[];
+    warnings: string[];
+    checked: string[];
+  },
+): Promise<void> {
+  const { sanityEnabled, videoEnabled, errors, checked } = options;
+  const managedRoot = join(root, "src", "assets", "sanity");
+  const stagingRoot = join(root, "src", "assets", ".sanity-staging");
+  const backupRoot = join(root, "src", "assets", ".sanity-backup");
+  const managedExists = await exists(managedRoot);
+
+  if (!sanityEnabled) {
+    if (managedExists) {
+      errors.push(
+        "src/assets/sanity: managed media exists without integrations.sanity in page-spec.json.",
+      );
+    }
+    return;
+  }
+
+  for (const [path, label] of [
+    [stagingRoot, "src/assets/.sanity-staging"],
+    [backupRoot, "src/assets/.sanity-backup"],
+  ] as const) {
+    if (await exists(path)) {
+      errors.push(`${label}: leftover promotion directory; remove it before committing.`);
+    }
+  }
+
+  const manifestPath = join(root, "src", "images", "sanity-manifest.json");
+  if (!(await exists(manifestPath))) {
+    if (managedExists) {
+      errors.push("src/images/sanity-manifest.json is missing for committed managed media.");
+    }
+    return;
+  }
+
+  const manifest = await readManifest(root);
+  if (!manifest || manifest.version !== 1 || typeof manifest.slots !== "object" || !manifest.slots) {
+    errors.push(
+      "src/images/sanity-manifest.json must use { version: 1, slots: { ... } }.",
+    );
+    return;
+  }
+  checked.push("src/images/sanity-manifest.json");
+
+  const registry = await readRegistry(root);
+  const slotMap = manifest.slots;
+  const files = managedExists ? await listFiles(managedRoot) : [];
+
+  for (const key of Object.keys(slotMap)) {
+    const entry = slotMap[key];
+    if (!entry || typeof entry !== "object") {
+      errors.push(`src/assets/sanity: manifest slot "${key}" is invalid.`);
+      continue;
+    }
+    if (typeof entry.file !== "string" || entry.file.length === 0) {
+      errors.push(`src/assets/sanity: manifest slot "${key}" has no file.`);
+      continue;
+    }
+
+    const file = entry.file
+      .replaceAll("\\", "/")
+      .replace(/^src\/assets\/sanity\//, "")
+      .replace(/^\/+/, "");
+    const absolute = join(managedRoot, ...file.split("/"));
+    if (!(await exists(absolute))) {
+      errors.push(`src/assets/sanity/${file}: manifest slot "${key}" has no file.`);
+    }
+
+    const slot = registry?.get(key);
+    if (registry && !slot) {
+      errors.push(`src/assets/sanity: manifest slot "${key}" is not in the registry.`);
+    }
+    validateAlt(key, entry, slot, errors);
+
+    const extensionName = extension(file);
+    if (!MANAGED_IMAGE_EXTENSIONS.has(extensionName) && extensionName !== ".mp4") {
+      errors.push(`src/assets/sanity/${file}: managed media must be WebP or MP4.`);
+    }
+    if (extensionName === ".mp4" && !videoEnabled) {
+      errors.push(
+        `src/assets/sanity/${file}: managed video requires integrations.sanity.media.video: true.`,
+      );
+    }
+    if (entry.kind !== undefined && entry.kind !== "image" && entry.kind !== "video") {
+      errors.push(`src/assets/sanity: manifest slot "${key}" has an invalid kind.`);
+    }
+  }
+
+  for (const path of files) {
+    const relative = path
+      .slice(root.length + 1)
+      .replaceAll("\\", "/");
+    const managedRelative = relative.replace(/^src\/assets\/sanity\//, "");
+    const referenced = Object.values(slotMap).some(
+      (entry) =>
+        typeof entry.file === "string" &&
+        entry.file
+          .replaceAll("\\", "/")
+          .replace(/^src\/assets\/sanity\//, "")
+          .replace(/^\/+/, "") === managedRelative,
+    );
+    if (!referenced) {
+      errors.push(`${relative}: managed media is not referenced by the manifest.`);
+    }
+    checked.push(relative);
+  }
+
+  if (managedExists) {
+    for (const directory of await listDirectories(managedRoot)) {
+      const entries = await readdir(directory);
+      if (entries.length === 0) {
+        errors.push(`${directory.slice(root.length + 1)}: empty managed directory.`);
+      }
+    }
+  }
 }
 
 export async function checkMedia(options: { root?: string } = {}): Promise<MediaResult> {
@@ -81,32 +275,25 @@ export async function checkMedia(options: { root?: string } = {}): Promise<Media
 
   for (const legacyRoot of ["public/media", "public/sanity"]) {
     if (await exists(join(root, legacyRoot))) {
-      errors.push(`${legacyRoot}: generated media belongs in src/assets/sanity, not public/.`);
+      errors.push(`${legacyRoot}: managed media belongs in src/assets/sanity, not public/.`);
     }
   }
 
   if (!(await exists(assetsRoot))) {
+    await checkManagedMedia(root, { sanityEnabled, videoEnabled, errors, warnings, checked });
     if (errors.length > 0) return { success: false, warnings, errors, checked };
     return { success: true, warnings: ["No src/assets directory to validate."], checked };
   }
 
-  const generatedRoot = join(assetsRoot, "sanity");
-
-  if ((await exists(generatedRoot)) && !sanityEnabled) {
-    errors.push(
-      "src/assets/sanity: generated media exists without integrations.sanity in page-spec.json.",
-    );
-  }
+  await checkManagedMedia(root, { sanityEnabled, videoEnabled, errors, warnings, checked });
 
   for (const path of await listFiles(assetsRoot)) {
     const relative = path.slice(root.length + 1).replaceAll("\\", "/");
     const extensionName = extension(relative);
+    if (relative.startsWith("src/assets/sanity/")) continue;
+    if (relative.startsWith("src/assets/.sanity-staging/")) continue;
+    if (relative.startsWith("src/assets/.sanity-backup/")) continue;
     checked.push(relative);
-
-    if (relative.startsWith("src/assets/sanity/")) {
-      errors.push(...inspectGenerated(relative, extensionName, videoEnabled));
-      continue;
-    }
 
     if (LEGACY_RASTER.has(extensionName)) {
       warnings.push(

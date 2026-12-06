@@ -395,7 +395,9 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
     "src/pages/admin/index.astro": studioRoute,
     "src/pages/preview/enable.ts": privateRoute(false),
     "src/pages/preview/[...path].astro": privateRoute(false),
-    "sanity.config.ts": "export default {};\n",
+    "astro.config.mjs":
+      "const dataset = process.env.SANITY_DATASET;\nconst withoutStudioRoute = true;\nconst studio = { studioBasePath: '/admin' };\nexport default { dataset, studio, withoutStudioRoute };\n",
+    "sanity.config.ts": "export default { dataset: process.env.SANITY_DATASET };\n",
     "public/_headers":
       "/*\n  Strict-Transport-Security: max-age=31536000\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=()\n  X-Frame-Options: DENY\n\n/admin\n  Cache-Control: no-store\n  X-Robots-Tag: noindex\n",
   };
