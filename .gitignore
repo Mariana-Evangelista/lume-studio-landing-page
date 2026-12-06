@@ -23,8 +23,9 @@ worktrees/
 !.opencode/skills/
 !.opencode/skills/**
 
-# generated media overrides
-src/assets/sanity/
+# temporary promotion directories (managed media is committed)
+src/assets/.sanity-staging/
+src/assets/.sanity-backup/
 
 # dependencies
 node_modules/

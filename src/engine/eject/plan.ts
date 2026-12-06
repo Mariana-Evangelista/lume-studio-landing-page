@@ -136,6 +136,11 @@ export const PRODUCT_SCRIPTS = [
   "sanity:seed:production",
   "sanity:seed:production:reset",
   "sanity:media",
+  "sanity:media:check",
+  "sanity:copy:pull",
+  "sanity:copy:check",
+  "sanity:content:pull",
+  "sanity:content:check",
   "sanity:assets:orphans",
   "sanity:assets:prune",
 ] as const;
@@ -564,15 +569,21 @@ export function productEnvExample(features: SiteFeatures): string {
   }
 
   return [
-    "# Sanity is a server-side overlay for published copy and images.",
-    "# The build never calls the network before real credentials exist.",
+    "# Sanity is an editorial overlay. The public build reads src/static-data",
+    "# and the committed media manifest; it never calls Sanity.",
+    "# Promote approved content with npm run sanity:content:pull and build.",
     "SANITY_PROJECT_ID=",
     "SANITY_DATASET=",
     "SANITY_API_VERSION=2026-01-01",
     "",
-    "# Server-only read credential. Never expose it to the browser.",
+    "# Safe to expose: the embedded Studio only needs the project id and dataset.",
+    "PUBLIC_SANITY_PROJECT_ID=",
+    "PUBLIC_SANITY_DATASET=",
+    "",
+    "# Server-only read credential for preview and promotion. Never expose it to the browser.",
     "SANITY_READ_TOKEN=",
     "",
+    "# Tooling credential for seeding the Studio baseline. Never commit or bundle it.",
     "SANITY_WRITE_TOKEN=",
     "",
     "# Single-owner fallback for draft preview. Prefer the short-lived",
@@ -631,6 +642,22 @@ export function productAgentsFile(): string {
   before rendering (cookie > \`Accept-Language\` > default). The cookie only
   stores an explicit preference.
 - Do not swap copy client-side or duplicate both languages in the DOM.
+
+## Sanity content and media
+
+- The public build never calls Sanity. Approved content is promoted into code
+  with \`npm run sanity:content:pull\` (copy + media + alt).
+- Managed images and alt live in \`src/assets/sanity\` and
+  \`src/images/sanity-manifest.json\`. Both are committed. The promotion replaces
+  the managed folder and deletes stale files; the code baseline stays untouched.
+- Alt is editable in the Studio, required for content slots (1-160 characters,
+  no HTML) and empty for decorative slots. A replaced or new image needs a new
+  alt.
+- \`npm run sanity:media:check\` is the offline manifest/file/alt check used by
+  CI. \`npm run sanity:assets:orphans\` and \`sanity:assets:prune\` only clean
+  Sanity storage and never run in a build or deploy.
+- The promotion CLI lives in \`src/sanity/cli\` and must not import the workflow,
+  \`prototype\`, \`page-spec\`, or \`scripts\`.
 
 ## Production requirements
 
@@ -742,7 +769,7 @@ export function productReadme(options: {
 
   if (features.sanity) {
     lines.push(
-      "- Sanity is a server-side overlay for allowlisted copy and images. Read credentials from environment variables only.",
+      "- Sanity is an editorial overlay for allowlisted copy and images. Promote approved content with `npm run sanity:content:pull`; the public build reads src/static-data and the committed media manifest. Read credentials from environment variables only.",
     );
   }
 
@@ -780,6 +807,18 @@ export function productReadme(options: {
     "test:e2e:visual:update": "Update the @visual snapshots intentionally.",
     "generate:icons": "Compose the app icons from public/favicon.svg.",
     "check:brand-assets": "Verify the provided brand assets and composed icons.",
+    "sanity:seed": "Fill empty copy and media fields from the code baseline.",
+    "sanity:seed:reset": "Replace the development Sanity baseline.",
+    "sanity:seed:production": "Fill the production Sanity dataset.",
+    "sanity:seed:production:reset": "Replace the production Sanity dataset.",
+    "sanity:media": "Promote published images, alt and enabled video into committed assets.",
+    "sanity:media:check": "Validate the committed media manifest and files offline.",
+    "sanity:copy:pull": "Promote approved Sanity copy into src/static-data.",
+    "sanity:copy:check": "Report drift between the published copy and the code.",
+    "sanity:content:pull": "Promote copy, images and alt in one transaction.",
+    "sanity:content:check": "Report copy drift and validate committed media.",
+    "sanity:assets:orphans": "List Sanity assets unreferenced by the document.",
+    "sanity:assets:prune": "Remove listed Sanity assets after the grace period.",
     "preview:build": 'Build a draft preview for a static host (`preview.mode: "build"`).',
   };
 

@@ -129,7 +129,7 @@ Implement Sanity only when the PageSpec has `integrations.sanity`.
 
 - Read credentials from environment variables. Never commit or expose tokens.
 - Never sign in to the Studio or call the live Sanity API; validate with fixture secrets and mocked clients.
-- Build a preview-only resolver: public pages stay on `src/static-data` and the build never calls Sanity.
+- Build preview-only resolvers: public pages stay on `src/static-data` and the committed media, and the build never calls Sanity.
 - Validate Sanity values against the allowlisted fields; invalid values fall back.
 - Do not change page structure, routes, SEO or layout; on a media task, only wire image and video slots to the media components.
 - Do not migrate content unless `integrations.sanity.migration` is explicitly true.
@@ -144,18 +144,36 @@ Read `docs/sanity-preview.md` and `docs/sanity-media.md` before any preview or m
 - Validate every value against the allowlist. Missing, empty or invalid values fall back to `src/static-data`.
 - Do not log when the document is absent outside preview: the static fallback is the expected state. A failed preview request logs a server-side warning.
 
-## Media overrides
+## Media overrides and alt
 
-Raster images and opt-in videos can be replaced in the Studio; SVG never can. The code assets remain the baseline and the fallback.
+Raster images and opt-in videos can be replaced in the Studio; SVG never can. The code assets remain the baseline and the fallback. Managed media is committed and the public build downloads nothing.
 
-1. `src/images/registry.ts` lists every overridable slot with id, field, source path, alt, width, height and kind. The schema, seed and sync read the same registry.
-2. The Studio schema derives image fields and alt text from the registry. Video fields exist only when `integrations.sanity.media.video` is true, as MP4/H.264 up to 50 MB.
-3. `src/sanity/cli/**` implements `sanity:seed` and its reset/production variants, `sanity:media`, `sanity:assets:orphans` and `sanity:assets:prune` without flags. Seed only fills empty fields.
-4. `sanity:media` downloads published images as WebP 1x/2x and enabled video into `src/assets/sanity/<section>/`, writes `src/images/sanity-manifest.json` and prunes stale files. A failed download warns and falls back.
-5. `SiteImage` and, when enabled, `SiteVideo` resolve the manifest first and the code asset second. They never import Sanity or a CDN URL.
-6. Section components use those components for raster and video and keep SVG imports direct. Keep `src/assets/sanity/` gitignored and never write the source folders from `sanity:media`.
-7. Orphan cleanup is manual only; it considers the published document and drafts and keeps a grace period. Never run it in a build, deploy or publish action.
-8. Public CSP stays `img-src 'self' data:` and `media-src 'self'`; only `/preview` may load `cdn.sanity.io`.
+1. `src/images/registry.ts` lists every overridable slot with id, field, source path, baseline alt, decorative flag, display width/height and kind. The schema, seed, promotion and check read the same registry. The registry is data-only.
+2. The Studio schema derives image fields and editable alt from the registry. Content slots require 1-160 characters, no HTML; decorative slots require empty alt. Video fields exist only when `integrations.sanity.media.video` is true, as MP4/H.264 up to 50 MB.
+3. `src/sanity/cli/**` implements `sanity:seed`, `sanity:media`, `sanity:media:check`, `sanity:copy:pull`, `sanity:copy:check`, `sanity:content:pull`, `sanity:content:check`, `sanity:assets:orphans` and `sanity:assets:prune`. The CLI is product code and survives the eject.
+4. `sanity:media` promotes the published images and alt into `src/assets/sanity/<section>/`, writes `src/images/sanity-manifest.json`, replaces the managed folder atomically and deletes stale files. It never runs in the build. A failed download aborts and keeps the previous state.
+5. A replaced or new image requires a new alt. The promotion fails when the asset reference changed and the alt is empty or identical to the previous manifest alt; `--allow-same-alt` is an explicit override.
+6. `SiteImage` and, when enabled, `SiteVideo` resolve the manifest first and the code asset second. They use the manifest alt and never import Sanity or a CDN URL.
+7. Section components use those components for raster and video and keep SVG imports direct. The managed folder is committed; never write the source folders from `sanity:media`.
+8. `sanity:media:check` is offline and validates the manifest against files, slots, formats, alt, video flag and staging/backup leftovers. CI runs it before the build.
+9. Orphan cleanup in Sanity storage is manual only; it considers the published document and drafts and keeps a grace period. Never run it in a build, deploy or publish action.
+10. Public CSP stays `img-src 'self' data:` and `media-src 'self'`; only `/preview` may load `cdn.sanity.io` for drafts.
+
+## Content promotion
+
+- Approved copy is promoted with `sanity:copy:pull` into `src/static-data/site-content.ts`; media and alt with `sanity:media`; both with `sanity:content:pull`.
+- The promotion preserves `meta`, `notFound`, hrefs, SEO and fields Sanity does not own.
+- It never reads `prototype/`, `page-spec.json` or `scripts/`; those paths do not exist after the eject.
+- It never runs in `prebuild`, `predev`, `build` or deploy.
+- `sanity:content:pull` prepares both sides and rolls back on failure.
+
+## Eject safety
+
+- The CLI, registry, manifest, managed media and docs are product paths: they must survive `engine:eject`.
+- Never import `src/engine`, `src/mastra`, `scripts/**`, `page-spec*`, `prototype/**`, `.workflow`, `openspec` or `data`.
+- Never use `dotenv`, `zod` or `vitest` in product code; env loading uses `process.loadEnvFile()`, tests use Playwright in `tests/project`.
+- Every new product script must be added to the engine eject allowlist by the engine owner; the task cannot edit the engine.
+- `npm run check:eject-ready` must pass.
 
 ## Editorial route
 
@@ -192,7 +210,7 @@ Preview is `on-demand` whenever `integrations.sanity` exists. `build` is impleme
 ## Constraints
 
 - Never skip `/admin` because preview is `off`; `/admin` and preview are both mandatory whenever Sanity is enabled.
-- Publishing in the Studio never updates the public site: the public copy comes from `src/static-data` and ships with the build.
+- Publishing in the Studio never updates the public site: the public copy comes from `src/static-data`, and images/alt come from the committed manifest, shipped with the build. Promote with the product CLI and build.
 - Keep exactly one static `/admin` route: suppress the route injected by `@sanity/astro`.
 - Never weaken public security headers or CSP. `X-Frame-Options: DENY` changes to `SAMEORIGIN` only when the Presentation iframe is enabled.
 - Never set a cookie on a public route. Draft cookies stay scoped to the preview path.

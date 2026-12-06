@@ -111,7 +111,6 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/cancel-in-progress:\s*false/i, "deploy.yml must queue deploy runs instead of cancelling them."],
       [/vercel pull[^\n]*--environment=production/i, "deploy.yml must pull the production environment."],
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
-      [/sanity:media/i, "deploy.yml must sync Sanity media before the build."],
       [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
       [/inspect[^\n]*--wait/i, "deploy.yml must wait for the deployment with vercel inspect --wait."],
       [/--json/i, "deploy.yml must capture the deployment URL and id."],
@@ -134,6 +133,12 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     ];
     for (const [pattern, message] of requirements) {
       if (!pattern.test(deploy)) errors.push(message);
+    }
+    if (spec.integrations?.sanity && !/sanity:media:check/.test(deploy)) {
+      errors.push("deploy.yml must run sanity:media:check before the build when Sanity is enabled.");
+    }
+    if (/npm run sanity:media(?!:)/.test(deploy)) {
+      errors.push("deploy.yml must not run the sanity:media promotion.");
     }
     if (/npm run build/.test(deploy)) {
       errors.push("deploy.yml must not run a second npm build; reuse the vercel build output.");
@@ -169,29 +174,33 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
   }
 
   if (spec.integrations?.sanity) {
-    for (const route of ["publish.ts", "status.ts"]) {
-      const path = join(root, "src", "pages", "api", "sanity", route);
-      if (!(await exists(path))) {
-        errors.push(`src/pages/api/sanity/${route} is missing.`);
-      } else {
-        checked.push(`src/pages/api/sanity/${route}`);
+    if (spec.integrations.sanity.publicContent === "published") {
+      for (const route of ["publish.ts", "status.ts"]) {
+        const path = join(root, "src", "pages", "api", "sanity", route);
+        if (!(await exists(path))) {
+          errors.push(`src/pages/api/sanity/${route} is missing.`);
+        } else {
+          checked.push(`src/pages/api/sanity/${route}`);
+        }
       }
-    }
 
-    const publishSource = await readFile(
-      join(root, "src", "pages", "api", "sanity", "publish.ts"),
-      "utf8",
-    ).catch(() => "");
-    if (publishSource && !/_rev/.test(publishSource)) {
-      errors.push("src/pages/api/sanity/publish.ts must deduplicate publishes by the document _rev.");
-    }
+      const publishSource = await readFile(
+        join(root, "src", "pages", "api", "sanity", "publish.ts"),
+        "utf8",
+      ).catch(() => "");
+      if (publishSource && !/_rev/.test(publishSource)) {
+        errors.push(
+          "src/pages/api/sanity/publish.ts must deduplicate publishes by the document _rev.",
+        );
+      }
 
-    const statusSource = await readFile(
-      join(root, "src", "pages", "api", "sanity", "status.ts"),
-      "utf8",
-    ).catch(() => "");
-    if (statusSource && !/deployedRev/.test(statusSource)) {
-      errors.push("src/pages/api/sanity/status.ts must record the deployed revision.");
+      const statusSource = await readFile(
+        join(root, "src", "pages", "api", "sanity", "status.ts"),
+        "utf8",
+      ).catch(() => "");
+      if (statusSource && !/deployedRev/.test(statusSource)) {
+        errors.push("src/pages/api/sanity/status.ts must record the deployed revision.");
+      }
     }
 
     if (spec.integrations.sanity.publicContent === "published") {
@@ -206,7 +215,16 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     const manifest = await readFile(join(root, "package.json"), "utf8")
       .then((raw) => JSON.parse(raw) as { scripts?: Record<string, string> })
       .catch(() => ({ scripts: {} as Record<string, string> }));
-    for (const script of ["sanity:seed", "sanity:seed:production", "sanity:media"]) {
+    for (const script of [
+      "sanity:seed",
+      "sanity:seed:production",
+      "sanity:media",
+      "sanity:media:check",
+      "sanity:copy:pull",
+      "sanity:copy:check",
+      "sanity:content:pull",
+      "sanity:content:check",
+    ]) {
       if (!manifest.scripts?.[script]) {
         errors.push(`package.json must expose the ${script} command.`);
       }

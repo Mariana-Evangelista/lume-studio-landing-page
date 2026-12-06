@@ -37,7 +37,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Prototype media is copied into `src/assets/<section>/` or `src/assets/shared/` by the engine (`npm run assets:sync`) when it creates the worktree. Raster images are converted to WebP, while SVG vectors and MP4 videos are copied as-is. Import those local files with `astro:assets`; never glob, import or reference `prototype/` assets at runtime.
 
-- Sanity media overrides are generated only into `src/assets/sanity/<section>/` and described by `src/images/sanity-manifest.json`; both are build outputs and are never committed. Source folders stay untouched, and SVG assets remain code-only.
+- Sanity media overrides live in `src/assets/sanity/<section>/` and are described by `src/images/sanity-manifest.json`; both are committed, managed outputs. The promotion replaces the managed folder as a whole, deletes stale files and keeps the code baseline untouched. SVG assets remain code-only.
 
 - A worktree shares the repository `node_modules` through a link only when both checkouts have identical dependency files and the repository tree is current. Tasks that own `package.json` or `package-lock.json` install a private tree, so never run `npm install` or `npm ci` inside a linked worktree. After every merge, `verify-merge` rebuilds the repository tree with `npm ci` when the lockfile changed, and `check:lockfile` fails a task whose manifest and lockfile diverge.
 
@@ -133,7 +133,11 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Preview is mandatory before publishing in every environment. Publishing never changes a preview-only project; with `integrations.sanity.publicContent: "published"` the public build reads the published document and falls back to `src/static-data`, and publishing triggers the production pipeline.
 
-- `deployment.pipeline: "github-actions"` means the engine only generates the pipeline; it never deploys. The deploy job is gated by the repository variable `DEPLOY_ENABLED` and fails explicitly on dispatch when the variable is missing, so a run never deploys while secrets are absent. `ci.yml` runs the gates on push and pull request. `deploy.yml` triggers on push to `deployment.productionBranch`, `repository_dispatch` (`sanity-publish`) and `workflow_dispatch`, queues runs with one concurrency group, runs under the `production` environment, syncs published media with `sanity:media`, builds once with `vercel build`, mirrors `public/_headers`, deploys the prebuilt output, confirms `READY` with `vercel inspect --wait`, smoke-tests the URL and reports status with `always()`. The relay deduplicates by document `_rev`.
+- `deployment.pipeline: "github-actions"` means the engine only generates the pipeline; it never deploys. The deploy job is gated by the repository variable `DEPLOY_ENABLED` and fails explicitly on dispatch when the variable is missing, so a run never deploys while secrets are absent. `ci.yml` runs the gates on push and pull request. `deploy.yml` triggers on push to `deployment.productionBranch`, `repository_dispatch` (`sanity-publish`) and `workflow_dispatch`, queues runs with one concurrency group, runs under the `production` environment, checks committed media with `sanity:media:check`, builds once with `vercel build`, mirrors `public/_headers`, deploys the prebuilt output, confirms `READY` with `vercel inspect --wait`, smoke-tests the URL and reports status with `always()`. The relay deduplicates by document `_rev`.
+
+- Sanity content is promoted into code, never read at build time for the `code` model: `npm run sanity:copy:pull` writes `src/static-data`, `npm run sanity:media` writes committed `src/assets/sanity` plus the manifest, and `npm run sanity:content:pull` runs both with rollback. The public build never calls Sanity. The promotion CLI lives in `src/sanity/cli/**` and must survive `engine:eject`; it must not import `prototype`, `page-spec`, `scripts` or the engine.
+
+- Image alt is editable in the Studio, required for content slots (1-160 characters, no HTML), empty for decorative slots, and promoted with the image. A replaced or new image requires a new alt; the promotion rejects an unchanged alt after an asset change unless explicitly overridden. `sanity:media:check` validates the manifest offline in CI.
 
 - Relay routes live under `src/pages/api/sanity/`, are on-demand, secret-protected and `no-store`. The status document, banner, menu item and preview-and-publish action come from the editorial status task. Development-only status reporting must be disabled in production builds. Secrets are documented by name only and never committed.
 
@@ -187,13 +191,13 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Content media lives in `src/assets/<section>/` or `src/assets/shared/`. Raster images are WebP, vectors stay SVG and source video stays MP4; `npm run assets:sync` converts prototype raster images and copies SVG and MP4 unchanged.
 
-- `src/assets/sanity/<section>/` holds only generated overrides downloaded by `npm run sanity:media`; it is gitignored and never edited by hand. Generated media is WebP for images and MP4 for enabled video only; never store generated media under `public/media` or `public/sanity`.
+- `src/assets/sanity/<section>/` holds the committed, managed overrides promoted by `npm run sanity:media`; it is never edited by hand and never written by `assets:sync`. Managed media is WebP for images and MP4 for enabled video only; never store managed media under `public/media` or `public/sanity`.
 
 - SVG assets are brand and design code: they are never uploaded to Sanity and never editable in the Studio. Video overrides are opt-in per project through `integrations.sanity.media.video` (default `false`; MP4/H.264, maximum 50 MB).
 
 - The public CSP keeps `img-src 'self'` and `media-src 'self'`; only `/preview` may load `cdn.sanity.io` for drafts. Never weaken the public policy for a media override.
 
-- `npm run check:media` fails on generated media outside the contract and warns on legacy raster sources; `npm run sanity:assets:orphans` and `npm run sanity:assets:prune` are manual maintenance commands and never run in a build or deploy.
+- `npm run check:media` validates the committed managed folder and the manifest, fails on orphan or missing files, and warns on legacy raster sources; `npm run sanity:media:check` is the offline product check used by CI; `npm run sanity:assets:orphans` and `npm run sanity:assets:prune` are manual maintenance commands for Sanity storage and never run in a build or deploy.
 
 ### Security and caching
 

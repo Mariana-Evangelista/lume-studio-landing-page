@@ -141,6 +141,15 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
     const sourcePath = join(prototypeRoot, entry.name);
     const files = entry.isDirectory() ? await listFiles(sourcePath) : [sourcePath];
     const target = entry.isDirectory() ? targetFolder(entry.name, sectionIds) : "shared";
+    if (
+      target === "sanity" ||
+      entry.name === "sanity" ||
+      entry.name === ".sanity-staging" ||
+      entry.name === ".sanity-backup"
+    ) {
+      warnings.push(`Skipping managed media path ${sourcePath}; it is owned by the promotion.`);
+      continue;
+    }
 
     for (const source of files) {
       const targetRelative = entry.isDirectory()

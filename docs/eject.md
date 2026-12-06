@@ -19,9 +19,10 @@ Phase 9 turns a workflow-generated site into a plain Astro product. There are th
 7. `npm run test:e2e`
 8. `npm run check:imports`
 9. `npm run check:security`
-10. `npm run check:code-quality`
-11. `npm run format:check`
-12. `npm run check:eject-ready`
+10. `npm run check:media`
+11. `npm run check:code-quality`
+12. `npm run format:check`
+13. `npm run check:eject-ready`
 
 It then asserts that `page-spec.json`, `src/engine`, `src/mastra`, and `openspec` still exist. Useful flags: `--skip-gates`, `--no-baselines`, `--json`, `--root <path>`. The `engine:finalize:skip-gates` npm script is a shortcut for checking readiness without rerunning the gates.
 
@@ -107,7 +108,7 @@ npm run test:e2e
 ## What is kept
 
 - Product Astro code: `src/components`, `src/layouts`, `src/pages`, `src/static-data`, `src/config`, `src/styles`, `src/types`
-- `src/assets` when present, including generated `src/assets/sanity/` in the local checkout (gitignored)
+- `src/assets` when present, including the committed, managed `src/assets/sanity/` tree
 - `src/images` with the media registry and manifest when Sanity is present
 - `src/i18n` only when the site is multilingual
 - Sanity product integration (`src/sanity`, including `src/sanity/cli`, `sanity.config.*`, `@sanity/client`) when present
@@ -129,6 +130,7 @@ npm run build
 npm run format:check
 npm run test:e2e
 npm run test:e2e:visual
+npm run sanity:media:check
 ```
 
 Then confirm there is no workflow residue:
