@@ -72,6 +72,18 @@ test.describe("sanity copy promotion", () => {
     expect(result.changed).toBe(true);
   });
 
+  test("strict mode rejects a field that falls back", async () => {
+    const path = await root();
+    await expect(
+      promoteCopy({
+        root: path,
+        client: { fetch: async () => document("x".repeat(200)) },
+        contentPath: "out/site-content.ts",
+        strict: true,
+      }),
+    ).rejects.toThrow("fell back");
+  });
+
   test("refuses to run with a prototype copy unless forced", async () => {
     const path = await root();
     await mkdir(join(path, "prototype"), { recursive: true });

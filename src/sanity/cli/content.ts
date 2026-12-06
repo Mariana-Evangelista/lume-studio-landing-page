@@ -1,4 +1,4 @@
-import { checkCopy, promoteCopy } from "./copy";
+﻿import { checkCopy, promoteCopy } from "./copy";
 import type { QueryClient } from "./client-types";
 import { checkMediaManifest, promoteMedia } from "./media";
 
@@ -10,6 +10,7 @@ export type PromoteContentOptions = {
   readonly drafts?: boolean;
   readonly dryRun?: boolean;
   readonly force?: boolean;
+  readonly strict?: boolean;
   readonly allowSameAlt?: boolean;
 };
 
@@ -31,6 +32,7 @@ export async function promoteContent(options: PromoteContentOptions): Promise<{
     drafts: options.drafts,
     dryRun: options.dryRun,
     force: options.force,
+    strict: options.strict,
   });
   return { media, copy };
 }

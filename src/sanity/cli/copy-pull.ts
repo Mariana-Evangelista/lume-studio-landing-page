@@ -1,4 +1,4 @@
-import { readClient } from "./client";
+﻿import { readClient } from "./client";
 import { promoteCopy } from "./copy";
 
 async function main(): Promise<void> {
@@ -9,6 +9,7 @@ async function main(): Promise<void> {
     drafts: args.includes("--drafts"),
     dryRun: args.includes("--dry-run"),
     force: args.includes("--force"),
+    strict: args.includes("--strict"),
   });
   if (args.includes("--strict") && !result.changed) {
     console.warn("Copy is already in sync; strict mode found no fallback fields to report.");

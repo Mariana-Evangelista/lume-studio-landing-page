@@ -79,7 +79,7 @@ jobs:
         run: |
           git config user.name "sanity-publisher"
           git config user.email "sanity-publisher@users.noreply.github.com"
-          git add src/static-data/site-content.ts src/assets/sanity/overrides src/images/sanity-manifest.json
+          git add -A src/static-data/site-content.ts src/assets/sanity src/images/sanity-manifest.json
           if git diff --cached --quiet; then
             echo "No promoted changes to commit."
           else

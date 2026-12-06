@@ -1,4 +1,4 @@
-import { readClient, sanityDataset, sanityProjectId } from "./client";
+﻿import { readClient, sanityDataset, sanityProjectId } from "./client";
 import { promoteContent } from "./content";
 
 async function main(): Promise<void> {
@@ -11,6 +11,7 @@ async function main(): Promise<void> {
     drafts: args.includes("--drafts"),
     dryRun: args.includes("--dry-run"),
     force: args.includes("--force"),
+    strict: args.includes("--strict"),
     allowSameAlt: args.includes("--allow-same-alt"),
   });
   console.warn(

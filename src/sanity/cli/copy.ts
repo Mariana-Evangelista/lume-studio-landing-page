@@ -13,6 +13,7 @@ export type PromoteCopyOptions = {
   readonly drafts?: boolean;
   readonly dryRun?: boolean;
   readonly force?: boolean;
+  readonly strict?: boolean;
   readonly base?: typeof siteContent;
   readonly contentPath?: string;
 };
@@ -36,6 +37,33 @@ function emitContent(next: typeof siteContent): string {
   return `import type { SiteContent } from "./types";\n\nexport const siteContent = ${JSON.stringify(next, null, 2)} as const satisfies SiteContent;\n`;
 }
 
+function fallbackPaths(base: unknown, promoted: unknown, source: unknown, path = ""): string[] {
+  if (Array.isArray(base)) {
+    const sources = Array.isArray(source) ? source : [];
+    const values = Array.isArray(promoted) ? promoted : [];
+    return base.flatMap((item, index) =>
+      fallbackPaths(item, values[index], sources[index], `${path}[${index}]`),
+    );
+  }
+
+  if (base && typeof base === "object") {
+    const sources = source && typeof source === "object" ? (source as Record<string, unknown>) : {};
+    const values =
+      promoted && typeof promoted === "object" ? (promoted as Record<string, unknown>) : {};
+    return Object.keys(base as Record<string, unknown>).flatMap((key) =>
+      fallbackPaths(
+        (base as Record<string, unknown>)[key],
+        values[key],
+        sources[key],
+        path ? `${path}.${key}` : key,
+      ),
+    );
+  }
+
+  if (promoted === base && source !== undefined && source !== base) return [path];
+  return [];
+}
+
 export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteCopyResult> {
   if (!options.force && (await exists(join(options.root, "prototype/copy.json")))) {
     throw new Error(
@@ -53,6 +81,13 @@ export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteC
   }
 
   const promoted = applyPageOverrides(indexPageCopy, document as CopyDocument);
+  const sourceSections = ((
+    document as { pages?: { index?: { sections?: Record<string, unknown> } } }
+  ).pages?.index?.sections ?? {}) as Record<string, unknown>;
+  const fallbacks = fallbackPaths(indexPageCopy, promoted, sourceSections);
+  if (options.strict && fallbacks.length > 0) {
+    throw new Error(`Copy fields fell back to the code baseline: ${fallbacks.join(", ")}`);
+  }
   const base = options.base ?? siteContent;
   const next = {
     ...base,
