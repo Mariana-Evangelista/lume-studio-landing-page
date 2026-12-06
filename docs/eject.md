@@ -1,4 +1,4 @@
-# Finalize and eject
+﻿# Finalize and eject
 
 Phase 9 turns a workflow-generated site into a plain Astro product. There are three entry points:
 
@@ -108,7 +108,7 @@ npm run test:e2e
 ## What is kept
 
 - Product Astro code: `src/components`, `src/layouts`, `src/pages`, `src/static-data`, `src/config`, `src/styles`, `src/types`
-- `src/assets` when present, including the committed, managed `src/assets/sanity/` tree
+- `src/assets` when present, including the committed `src/assets/sanity/defaults/` and `src/assets/sanity/overrides/` trees
 - `src/images` with the media registry and manifest when Sanity is present
 - `src/i18n` only when the site is multilingual
 - Sanity product integration (`src/sanity`, including `src/sanity/cli`, `sanity.config.*`, `@sanity/client`) when present

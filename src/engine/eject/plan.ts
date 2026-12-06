@@ -92,6 +92,7 @@ export const PRODUCT_KEEP_PATHS = [
   ".github",
   "vercel.json",
   "docs/production.md",
+  "docs/publish.md",
   "docs/sanity-preview.md",
   "docs/sanity-media.md",
   "astro.config.mjs",
@@ -141,6 +142,7 @@ export const PRODUCT_SCRIPTS = [
   "sanity:copy:check",
   "sanity:content:pull",
   "sanity:content:check",
+  "sanity:publish:test",
   "sanity:assets:orphans",
   "sanity:assets:prune",
 ] as const;
@@ -569,16 +571,13 @@ export function productEnvExample(features: SiteFeatures): string {
   }
 
   return [
-    "# Sanity is an editorial overlay. The public build reads src/static-data",
-    "# and the committed media manifest; it never calls Sanity.",
-    "# Promote approved content with npm run sanity:content:pull and build.",
+    "# Development (fill now). Never commit real values.",
+    "SANITY_ENV=development",
     "SANITY_PROJECT_ID=",
-    "SANITY_DATASET=",
-    "SANITY_API_VERSION=2026-01-01",
-    "",
-    "# Safe to expose: the embedded Studio only needs the project id and dataset.",
     "PUBLIC_SANITY_PROJECT_ID=",
-    "PUBLIC_SANITY_DATASET=",
+    "SANITY_DATASET=develop",
+    "PUBLIC_SANITY_DATASET=develop",
+    "SANITY_API_VERSION=2026-01-01",
     "",
     "# Server-only read credential for preview and promotion. Never expose it to the browser.",
     "SANITY_READ_TOKEN=",
@@ -590,6 +589,18 @@ export function productEnvExample(features: SiteFeatures): string {
     "# secret minted by the Studio and exchanged at /preview/enable.",
     "SANITY_PREVIEW_SECRET=",
     "SANITY_STUDIO_URL=",
+    "",
+    "# Deploy (add after finalization). These are GitHub Actions and Vercel",
+    "# environment variables/secrets, not values in this file.",
+    "# DEPLOY_ENABLED=false",
+    "# VERCEL_TOKEN=",
+    "# VERCEL_ORG_ID=",
+    "# VERCEL_PROJECT_ID=",
+    "# DEPLOY_BOT_TOKEN=",
+    "# GITHUB_DISPATCH_TOKEN=",
+    "# GITHUB_REPOSITORY=",
+    "# SANITY_PUBLISH_SECRET=",
+    "# VERCEL_AUTOMATION_BYPASS_SECRET=",
     "",
   ].join("\n");
 }
@@ -647,9 +658,10 @@ export function productAgentsFile(): string {
 
 - The public build never calls Sanity. Approved content is promoted into code
   with \`npm run sanity:content:pull\` (copy + media + alt).
-- Managed images and alt live in \`src/assets/sanity\` and
-  \`src/images/sanity-manifest.json\`. Both are committed. The promotion replaces
-  the managed folder and deletes stale files; the code baseline stays untouched.
+- Managed images and alt live in \`src/assets/sanity/defaults\` (seed) and
+  \`src/assets/sanity/overrides\` (published), plus
+  \`src/images/sanity-manifest.json\`. All are committed. The promotion replaces
+  only the overrides folder and deletes stale files; defaults stay untouched.
 - Alt is editable in the Studio, required for content slots (1-160 characters,
   no HTML) and empty for decorative slots. A replaced or new image needs a new
   alt.
@@ -658,6 +670,13 @@ export function productAgentsFile(): string {
   Sanity storage and never run in a build or deploy.
 - The promotion CLI lives in \`src/sanity/cli\` and must not import the workflow,
   \`prototype\`, \`page-spec\`, or \`scripts\`.
+- In auto publish mode, a Sanity publish triggers the relay and deploy pipeline;
+  the bot commits the promoted files and the Studio shows deployment status. In
+  development, \`sanity:publish:test\` runs the same promotion and tests without
+  commit or deploy.
+- Development envs live in \`.env\`; deploy envs and secrets are added later in
+  GitHub Actions and Vercel. Never commit values. All repository artifacts are
+  in English.
 
 ## Production requirements
 
@@ -769,7 +788,7 @@ export function productReadme(options: {
 
   if (features.sanity) {
     lines.push(
-      "- Sanity is an editorial overlay for allowlisted copy and images. Promote approved content with `npm run sanity:content:pull`; the public build reads src/static-data and the committed media manifest. Read credentials from environment variables only.",
+      "- Sanity is an editorial overlay for allowlisted copy and images. Promote approved content with `npm run sanity:content:pull`; the public build reads src/static-data, src/assets/sanity/defaults and the committed overrides manifest. Development envs live in .env; deploy envs/secrets are added later in GitHub Actions and Vercel. Read credentials from environment variables only.",
     );
   }
 
@@ -817,6 +836,7 @@ export function productReadme(options: {
     "sanity:copy:check": "Report drift between the published copy and the code.",
     "sanity:content:pull": "Promote copy, images and alt in one transaction.",
     "sanity:content:check": "Report copy drift and validate committed media.",
+    "sanity:publish:test": "Run the development publish pipeline without commit or deploy.",
     "sanity:assets:orphans": "List Sanity assets unreferenced by the document.",
     "sanity:assets:prune": "Remove listed Sanity assets after the grace period.",
     "preview:build": 'Build a draft preview for a static host (`preview.mode: "build"`).',

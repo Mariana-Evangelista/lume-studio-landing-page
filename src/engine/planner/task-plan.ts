@@ -796,16 +796,17 @@ export function buildTaskPlan(
           ],
         },
         acceptance: [
-          "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, the source path under src/assets, baseline alt, decorative flag, display width/height and kind; the registry is data-only, SVG stays code-only and video fields exist only when integrations.sanity.media.video is true.",
+          "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, a page scope, the default source path under src/assets/sanity/defaults/<page>/<section>/, baseline alt, decorative flag, display width/height and kind; the registry is data-only, SVG stays code-only and video fields exist only when integrations.sanity.media.video is true.",
+          "assets:sync routes prototype raster images into src/assets/sanity/defaults/<page>/<section>/ when Sanity is enabled and leaves SVG/MP4 outside sanity; without Sanity it keeps src/assets/<section>/ and creates no sanity folder.",
           "The Studio schema derives image and alt fields from the registry; content slots require a 1-160 character alt without HTML, decorative slots require an empty alt, and the seed never duplicates slot names.",
           "The seed uploads an image slot only when it has no asset, stores the asset reference plus alt, never overwrites an existing image or alt and lets the reset commands replace the baseline; the production variants target the production dataset.",
           "The CLI loads .env through process.loadEnvFile() (no dotenv) and uses the dataset selected by SANITY_DATASET/PUBLIC_SANITY_DATASET.",
           "The seed never uploads SVG and uploads video only when integrations.sanity.media.video is true, as MP4/H.264 up to 50 MB.",
-          "package.json exposes sanity:media to promote the published image slots as one WebP per slot into committed src/assets/sanity/<section>, write src/images/sanity-manifest.json, replace the managed folder atomically, remove stale files and empty directories, and keep the previous state when a download or validation fails.",
-          "package.json exposes sanity:media:check to validate the manifest and committed files offline, including missing files, orphan files, unknown manifest version, slots outside the registry, SVG/JPG/PNG, staging/backup leftovers, disabled video and invalid alt.",
+          "package.json exposes sanity:media to promote the published image slots as one WebP per slot into committed src/assets/sanity/overrides/<page>/<section>/, write src/images/sanity-manifest.json, replace only the overrides folder atomically, remove stale overrides and empty directories, keep src/assets/sanity/defaults untouched, and keep the previous state when a download or validation fails.",
+          "package.json exposes sanity:media:check to validate defaults for every registry slot and the overrides manifest/files offline, including missing files, orphan files, unknown manifest version, slots outside the registry, SVG/JPG/PNG, staging/backup leftovers, disabled video and invalid alt.",
           "sanity:media never runs in prebuild, predev, build or deploy; the public build needs no Sanity token and no network for media.",
-          "src/assets/sanity is committed and removed from .gitignore; staging and backup directories are ignored; src/images/sanity-manifest.json is versioned and starts with version 1 and no slots.",
-          "SiteImage resolves the manifest first and falls back to the imported code asset, uses the manifest alt, accepts typed preview overrides, supports decorative slots, renders width/height/srcset/loading/decoding and never imports Sanity or a CDN URL.",
+          "src/assets/sanity/defaults and src/assets/sanity/overrides are committed and removed from .gitignore; staging and backup directories are ignored; src/images/sanity-manifest.json is versioned and starts with version 1 and no slots.",
+          "SiteImage resolves the override manifest first and falls back to the imported default from src/assets/sanity/defaults, uses the manifest alt, accepts typed preview overrides, supports decorative slots, renders width/height/srcset/loading/decoding and never imports Sanity or a CDN URL.",
           ...(videoEnabled
             ? [
                 "SiteVideo resolves the committed video first and falls back to the code MP4; the poster is an image slot and the public page keeps media-src 'self'.",
@@ -856,8 +857,9 @@ export function buildTaskPlan(
         },
         acceptance: [
           "package.json exposes sanity:copy:pull, sanity:copy:check, sanity:content:pull and sanity:content:check.",
-          "sanity:copy:pull reads the singleton siteContent document, validates against SANITY_ALLOWLIST, reuses applySanityOverrides and writes src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
-          "The promotion preserves meta, notFound, pageTitle, metaDescription, hrefs, link structure and every field Sanity does not own.",
+          "sanity:copy:pull reads the singleton siteContent document, validates against SANITY_ALLOWLIST, reuses applyPageOverrides and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
+          "The document uses pages: { <pageId>: { sections } }; a landing has only pages.index and a multi-page site has one entry per PageSpec page.",
+          "The promotion preserves meta, notFound, pageTitle, metaDescription, hrefs, link structure and every field Sanity does not own, for every page.",
           "The promotion is atomic, supports --dry-run and --check, refuses to run when prototype/copy.json exists unless --force, reports fields that fell back and fails with --strict when any did.",
           "sanity:content:pull prepares copy and media before writing, commits both with backups and rolls back on failure; sanity:content:check reports copy drift plus the offline media check.",
           "sanity:copy:check fails explicitly without a read token; sanity:media:check keeps working offline.",
@@ -1247,6 +1249,8 @@ export function buildTaskPlan(
     index += 1;
     const published = spec.integrations.sanity?.publicContent === "published";
     const hasSanity = Boolean(spec.integrations.sanity);
+    const autoPublish =
+      hasSanity && (spec.integrations.sanity?.publish?.mode ?? "manual") === "auto";
     entries.push({
       pageId: mainPageId,
       sectionId: "global",
@@ -1266,7 +1270,7 @@ export function buildTaskPlan(
             "README.md",
             ...(hasSanity
               ? [
-                  ...(published ? ["src/pages/api/**"] : []),
+                  ...(autoPublish ? ["src/pages/api/**", "docs/publish.md"] : []),
                   "src/pages/index.astro",
                   "src/sanity/*.ts",
                   "src/sanity/preview/**",
@@ -1277,54 +1281,65 @@ export function buildTaskPlan(
         },
         acceptance: [
           "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
-          "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
+          "deploy.yml triggers on push to deployment.productionBranch and workflow_dispatch; when Sanity auto publish is enabled it also triggers on repository_dispatch (sanity-publish), with one concurrency group.",
           "The deploy job runs under the production environment with required reviewers.",
           "Concurrency queues deploy runs instead of cancelling an in-flight deploy.",
           "Failed runs upload Playwright reports and test results as artifacts.",
           "deploy.yml installs dependencies with npm ci and Playwright browsers, then runs every gate.",
           "The deploy workflow builds once with vercel build --prod and reuses .vercel/output for gates, e2e and the prebuilt deploy; it never runs a second npm run build.",
-          "vercel deploy captures the deployment URL and id, and vercel inspect --wait confirms READY before the status reports deployed.",
+          "vercel deploy creates a preview deployment, vercel inspect --wait confirms READY, the smoke test runs against the preview URL, and vercel promote promotes only after smoke passes.",
+          "The workflow never deploys directly with --prod; it promotes after the preview smoke and repeats the smoke on the production URL.",
           "After READY, a smoke request to the production URL returns 200 and a known marker or sitemap before success is reported.",
           "A missing DEPLOY_ENABLED guard writes a failed deploymentStatus with the reason instead of leaving the document queued.",
           "The build mirrors public/_headers into .vercel/output/config.json and fails when required headers are missing.",
           "The workflow caches npm and sets job and build/deploy step timeouts.",
-          "deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
+          "When Sanity is enabled, deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
           "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED and fails explicitly on dispatch when it is missing.",
           "No deployment runs during implementation; the task only prepares files and configuration from the documented .env names.",
-          "Development works end to end with the local .env only: publish updates the public page, the local relay writes the status and the Studio shows it without GitHub Actions or Vercel.",
+          "Development works end to end with the local .env only: the Studio action calls the local relay, the runner promotes on the development dataset and runs tests without commit or deploy.",
           "After the Sanity task merges, the engine runs npm run sanity:seed against the development dataset automatically; seed failures are reported but do not fail the task. It does not run sanity:media; media promotion is editorial.",
           "The Studio, preview and public build read the dataset from PUBLIC_SANITY_DATASET or SANITY_DATASET using the PageSpec datasets as defaults; development and production never share a dataset.",
-          "The deploy workflow runs npm run sanity:media:check before vercel build; the check is offline, fails on stale/missing managed media and never downloads from Sanity.",
-          "Source media lives in src/assets/<section> or src/assets/shared and managed overrides in committed src/assets/sanity/<section>; nothing is stored under public/media or public/sanity.",
-          "In code mode, the deploy is triggered by the PR/commit and the deploy workflow writes deploymentStatus; no publish relay or public API route is created.",
+          "When Sanity is enabled, the deploy workflow runs npm run sanity:media:check before vercel build; the check is offline, fails on stale/missing managed media and never downloads from Sanity.",
+          "Source media lives in src/assets/<section> or src/assets/shared; Sanity defaults live in src/assets/sanity/defaults and overrides in src/assets/sanity/overrides; nothing is stored under public/media or public/sanity.",
+          "The pipeline variant follows integrations.sanity and publish.mode: no Sanity is a simple deploy; Sanity manual deploys on push/PR with sanity:media:check; Sanity auto uses the relay, bot commit and deploymentStatus.",
           "The public site keeps seo.robots from the PageSpec; only /admin and /preview are always noindex.",
           "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
           "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
           "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
           ...(hasSanity
             ? [
-                ...(published
+                ...(autoPublish
                   ? [
                       "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
-                      "In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.",
-                      "The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.",
-                      "The relay deduplicates publishes by document _rev and stores requestedRev and deployedRev in deploymentStatus.",
+                      "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes disabled when false.",
+                      "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
+                      "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
+                      "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
+                      "package.json exposes sanity:publish:test for the development runner; it never commits or deploys.",
+                      "No PR is required; the bot commit uses DEPLOY_BOT_TOKEN with branch protection bypass and [skip ci].",
+                    ]
+                  : [
+                      "Sanity manual mode: promotion and commit happen in the content PR; the deploy workflow runs on push/PR and runs sanity:media:check without a relay or bot.",
+                    ]),
+                ...(published
+                  ? [
                       "Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.",
                       "The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.",
                     ]
-                  : [
-                      "In code mode, no publish API, relay route or publish-and-deploy action is created; approval happens in the Studio and promotion happens through the product CLI and a PR.",
-                      "The deploy workflow writes deploymentStatus without a public route; the Studio reads it for the status banner.",
-                    ]),
+                  : []),
               ]
-            : []),
+            : [
+                "Without Sanity, the pipeline is a simple build + preview + smoke + promote; it has no sanity:* command, relay, bot, deploymentStatus or src/assets/sanity.",
+              ]),
           "No secret is committed; secrets are documented by name only.",
-          "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
+          "All repository artifacts are in English: folders, files, docs, workflows, jobs, schemas, fields, envs, commits, tests and logs.",
+          "docs/production.md and docs/publish.md document the production and publish variants, the environment matrix, webhook setup, rollback and troubleshooting.",
           "README maps every production secret and environment variable one-to-one with .env.example without values, for projects with and without Sanity.",
           "README stays minimal and uses these sections in order: Manual setup, Environment variables, Start from zero, Commands, Production, Media, Docs; one line per command and no engine internals.",
           "README documents the source and managed media folders, the promotion commands, the offline media check and the manual orphan commands, and links docs/sanity-media.md.",
           "docs/production.md documents the committed media check before the build, the code-asset fallback and the maintenance commands for projects with Sanity.",
-          "npm run check:environment and npm run check:pipeline pass.",
+          ".env.example keeps development variables active and deploy variables commented/empty for after finalization; the workflow never reads .env.",
+          "npm run check:environment and npm run check:pipeline pass for the selected variant.",
         ],
         behaviors: [],
         skills: ["astro-production", "frontend-design"],
@@ -1339,7 +1354,7 @@ export function buildTaskPlan(
       },
     });
 
-    if (hasSanity) {
+    if (autoPublish) {
       const statusId = taskId(index, "editorial-status");
       entries.push({
         pageId: mainPageId,
@@ -1376,8 +1391,9 @@ export function buildTaskPlan(
                   "In development, publishing reports a local status without a pipeline; production builds disable that path.",
                 ]
               : [
-                  "A 'Preview' action opens the preview; promotion is the documented sanity:content:pull + PR flow, not a publish-and-deploy button.",
-                  "The status banner and Site status item read deploymentStatus written by the deploy workflow; no publish API route is created.",
+                  "The Studio shows publish-and-deploy status; the Sanity webhook/relay dispatches the automated pipeline and no PR is required.",
+                  "In development, a 'Publish and test (dev)' action calls the local relay and shows the test status without commit or deploy.",
+                  "The status banner and Site status item read deploymentStatus written by the relay and deploy workflow.",
                 ]),
             "Polling stops after a timeout and points to the run instead of waiting forever.",
             "A manual sanity:baseline:check script compares the published document with src/static-data and reports drift without failing the build.",

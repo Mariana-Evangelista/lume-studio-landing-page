@@ -1,6 +1,6 @@
-# Sanity integration and draft preview
+﻿# Sanity integration and draft preview
 
-Sanity is an optional editorial layer. The recommended model is `publicContent: "code"`: visible copy lives in `src/static-data`, images and alt live in `src/assets/sanity` plus `src/images/sanity-manifest.json`, and the public build never calls Sanity. Only `/preview` reads Sanity in runtime. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
+Sanity is an optional editorial layer. The recommended model is `publicContent: "code"`: visible copy lives in `src/static-data`, images and alt live in `src/assets/sanity/defaults` (seed) and `src/assets/sanity/overrides` (published) plus `src/images/sanity-manifest.json`, and the public build never calls Sanity. Only `/preview` reads Sanity in runtime. Both are enabled only by `integrations.sanity` in `page-spec.json`; a project without it carries no Sanity dependency, route, environment variable or preview artifact.
 
 This document is the contract for the generated project and for the `sanity-integrator` agent. The README is the onboarding guide.
 
@@ -8,7 +8,7 @@ This document is the contract for the generated project and for the `sanity-inte
 
 Preview lets an editor open the private Studio at `/admin`, edit copy, images and alt against the current site baseline, click **Preview**, and see the unpublished result rendered with the real components and CSS. Public pages stay prerendered, static and unchanged: the public build never calls Sanity.
 
-Publishing in the Studio approves the document, but it does not update the public site. Once a change is approved in preview, the content is promoted into the code and a new build ships it:
+Publishing in the Studio approves the document. In auto publish mode it triggers the relay, promotion, tests, build, bot commit and deploy; in manual mode the content is promoted into the code through a PR. Public pages stay static and never read Sanity. In development, the Studio action runs the same promotion and tests without commit or deploy:
 
 ```bash
 npm run sanity:content:pull   # copy + media + alt
@@ -116,7 +116,7 @@ const media = await resolvePreviewMedia();
 ```
 
 - `src/static-data` is the only copy source for public pages and ships with the build.
-- `src/assets/sanity` plus `src/images/sanity-manifest.json` are the only media sources for public pages.
+- `src/assets/sanity/defaults` and `src/assets/sanity/overrides` plus `src/images/sanity-manifest.json` are the only media sources for public pages.
 - `resolvePreviewSiteContent()` uses the `previewDrafts` perspective and is only reachable from the preview route.
 - `resolvePreviewMedia()` returns draft image URLs and alt, validates them against the same limits and falls back to the baseline.
 - The resolver validates every Sanity value against `SANITY_ALLOWLIST` and keeps the static value when a field is missing, empty or invalid.
@@ -125,14 +125,14 @@ const media = await resolvePreviewMedia();
 
 ## Promotion
 
-| Command                        | Behavior                                                          |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `npm run sanity:copy:pull`     | Promote the approved copy into `src/static-data/site-content.ts`. |
-| `npm run sanity:media`         | Promote images, alt and enabled video into `src/assets/sanity`.   |
-| `npm run sanity:content:pull`  | Run copy and media in one two-phase transaction with rollback.    |
-| `npm run sanity:copy:check`    | Compare the published copy with the code and report drift.        |
-| `npm run sanity:media:check`   | Offline manifest/file/alt check; safe for CI.                     |
-| `npm run sanity:content:check` | Copy drift plus the offline media check.                          |
+| Command                        | Behavior                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| `npm run sanity:copy:pull`     | Promote the approved copy into `src/static-data/site-content.ts`.         |
+| `npm run sanity:media`         | Promote images, alt and enabled video into `src/assets/sanity/overrides`. |
+| `npm run sanity:content:pull`  | Run copy and media in one two-phase transaction with rollback.            |
+| `npm run sanity:copy:check`    | Compare the published copy with the code and report drift.                |
+| `npm run sanity:media:check`   | Offline manifest/file/alt check; safe for CI.                             |
+| `npm run sanity:content:check` | Copy drift plus the offline media check.                                  |
 
 - `sanity:copy:pull` preserves `meta`, `notFound`, hrefs, SEO and any field Sanity does not own.
 - The promotion never reads `prototype/`, `page-spec.json` or `scripts/`; those paths do not exist after the eject.
@@ -141,6 +141,19 @@ const media = await resolvePreviewMedia();
 - An image replacement requires a new alt; an alt-only change updates the manifest without downloading the image again.
 - Old managed images are deleted because the managed folder is replaced as a whole.
 
+## Publish automation
+
+`integrations.sanity.publish` selects the editorial deploy mode:
+
+- `manual`: promotion and commit happen in a content PR; the deploy workflow runs on push/PR and runs `sanity:media:check`, without a relay or bot.
+- `auto`: a Sanity publish triggers the webhook, relay, promotion, tests, one build, preview smoke, bot commit and `vercel promote`; no PR is required. Failures are written to `deploymentStatus` and shown in the Studio.
+
+`publish.dev.mode: "test"` runs the same promotion and tests in development without commit or deploy. `DEPLOY_ENABLED=false` blocks production deploy until enabled.
+
+Development envs live in `.env`; deploy envs and secrets are added later in GitHub Actions and Vercel. The workflow never reads `.env`.
+
+Multi-page is optional: the document uses `pages` with one `index` for a landing and one entry per PageSpec page when `content.pages` exists. All repository artifacts are in English.
+
 ## Invariants
 
 1. `astro.config.mjs` keeps `output: "static"`. There is no project-wide SSR.
@@ -148,7 +161,7 @@ const media = await resolvePreviewMedia();
 3. With `integrations.sanity`, `/admin` is required and preview is `on-demand`; only `build` is a host-driven exception.
 4. The public build never calls Sanity and needs no read token. `src/static-data` and the committed media are the only public sources.
 5. Exactly one static `/admin` route exists: the project owns it and suppresses the route injected by `@sanity/astro`.
-6. Publishing in the Studio never changes the public site; only a promotion plus a new build does.
+6. Publishing in auto mode triggers the automated pipeline; manual mode promotes through a PR and a build. The public site only changes after a successful build/deploy.
 7. Public headers stay intact: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options: DENY`. Only the Presentation iframe changes `DENY` to `SAMEORIGIN` or `frame-ancestors 'self'`.
 8. Public HTML, canonical, hreflang, `sitemap.xml`, `robots.txt` and client JavaScript stay identical to a build without preview.
 9. Defaults preserve current behavior: `deployment.mode` is `"static"` and `preview.mode` is `"on-demand"` whenever Sanity is enabled.
@@ -228,7 +241,7 @@ The workflow is removed; the Sanity integration is not. The product keeps:
 
 - `src/sanity/**`, including `src/sanity/cli/**`;
 - `src/images/registry.ts` and `src/images/sanity-manifest.json`;
-- `src/assets/sanity/**`;
+- `src/assets/sanity/defaults/**` and `src/assets/sanity/overrides/**`;
 - `docs/sanity-preview.md` and `docs/sanity-media.md`;
 - `sanity.config.*`, `sanity.cli.*` and the product scripts.
 

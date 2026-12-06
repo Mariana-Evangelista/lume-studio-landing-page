@@ -667,6 +667,62 @@
                 "published"
               ]
             },
+            "publish": {
+              "default": {
+                "mode": "manual",
+                "relayRoute": "/api/sanity/publish",
+                "statusDocument": "deploymentStatus",
+                "dev": {
+                  "mode": "test",
+                  "runner": "local"
+                }
+              },
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "default": "manual",
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "auto"
+                  ]
+                },
+                "relayRoute": {
+                  "default": "/api/sanity/publish",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "statusDocument": {
+                  "default": "deploymentStatus",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "dev": {
+                  "default": {
+                    "mode": "test",
+                    "runner": "local"
+                  },
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "default": "test",
+                      "type": "string",
+                      "enum": [
+                        "test"
+                      ]
+                    },
+                    "runner": {
+                      "default": "local",
+                      "type": "string",
+                      "enum": [
+                        "local",
+                        "dispatch"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
             "datasets": {
               "type": "object",
               "properties": {

@@ -12,7 +12,9 @@ type PageSpecLike = {
     pipeline?: string;
     productionBranch?: string;
   } | null;
-  integrations?: { sanity?: { publicContent?: string } | null } | null;
+  integrations?: {
+    sanity?: { publicContent?: string; publish?: { mode?: string } | null } | null;
+  } | null;
 };
 
 type PipelineOptions = { root?: string };
@@ -104,17 +106,18 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
   } else {
     checked.push(".github/workflows/deploy.yml");
     const deploy = await readFile(deployPath, "utf8");
+    const sanity = Boolean(spec.integrations?.sanity);
+    const autoPublish = sanity && spec.integrations?.sanity?.publish?.mode === "auto";
     const requirements: Array<[RegExp, string]> = [
-      [/repository_dispatch/i, "deploy.yml must trigger on repository_dispatch."],
-      [/sanity-publish/i, "deploy.yml must listen to the sanity-publish dispatch type."],
       [/concurrency/i, "deploy.yml must configure concurrency."],
       [/cancel-in-progress:\s*false/i, "deploy.yml must queue deploy runs instead of cancelling them."],
       [/vercel pull[^\n]*--environment=production/i, "deploy.yml must pull the production environment."],
       [/vercel build[^\n]*--prod/i, "deploy.yml must build the production output."],
-      [/vercel deploy[^\n]*--prebuilt[^\n]*--prod/i, "deploy.yml must deploy the prebuilt output."],
+      [/vercel deploy[^\n]*--prebuilt/i, "deploy.yml must deploy the prebuilt output."],
+      [/vercel promote/i, "deploy.yml must promote the preview deployment after smoke."],
       [/inspect[^\n]*--wait/i, "deploy.yml must wait for the deployment with vercel inspect --wait."],
       [/--json/i, "deploy.yml must capture the deployment URL and id."],
-      [/curl\s+-f/i, "deploy.yml must smoke-test the production URL."],
+      [/curl\s+-f/i, "deploy.yml must smoke-test the URL."],
       [/deploymentId/, "deploy.yml must report the deployment id."],
       [/environment:\s*production/i, "deploy.yml must run under the production environment."],
       [/upload-artifact/i, "deploy.yml must upload failure artifacts."],
@@ -127,10 +130,22 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       [/vars\.DEPLOY_ENABLED/, "deploy.yml must read the DEPLOY_ENABLED repository variable."],
       [/exit\s+1/i, "deploy.yml must fail explicitly when DEPLOY_ENABLED is missing."],
       [/permissions:/i, "deploy.yml must declare explicit permissions."],
-      [/contents:\s*read/i, "deploy.yml must use contents: read."],
-      [/SANITY_ENV\s*[:=]\s*production/i, "deploy.yml must set SANITY_ENV=production."],
       [/scripts\/deploy\/vercel-headers/i, "deploy.yml must mirror the public headers into the host config."],
     ];
+    if (autoPublish) {
+      requirements.push(
+        [/repository_dispatch/i, "auto publish requires deploy.yml to trigger on repository_dispatch."],
+        [/sanity-publish/i, "auto publish requires the sanity-publish dispatch type."],
+        [/sanity:content:pull[^\n]*--strict/i, "auto publish requires sanity:content:pull --strict."],
+        [/DEPLOY_BOT_TOKEN/, "auto publish requires DEPLOY_BOT_TOKEN for the bot commit."],
+        [/contents:\s*write/i, "auto publish requires contents: write for the bot commit."],
+      );
+    }
+    if (sanity) {
+      requirements.push(
+        [/SANITY_ENV\s*[:=]\s*production/i, "deploy.yml must set SANITY_ENV=production."],
+      );
+    }
     for (const [pattern, message] of requirements) {
       if (!pattern.test(deploy)) errors.push(message);
     }
@@ -174,7 +189,8 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
   }
 
   if (spec.integrations?.sanity) {
-    if (spec.integrations.sanity.publicContent === "published") {
+    const autoPublish = spec.integrations.sanity.publish?.mode === "auto";
+    if (autoPublish) {
       for (const route of ["publish.ts", "status.ts"]) {
         const path = join(root, "src", "pages", "api", "sanity", route);
         if (!(await exists(path))) {
@@ -215,7 +231,7 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
     const manifest = await readFile(join(root, "package.json"), "utf8")
       .then((raw) => JSON.parse(raw) as { scripts?: Record<string, string> })
       .catch(() => ({ scripts: {} as Record<string, string> }));
-    for (const script of [
+    const scripts = [
       "sanity:seed",
       "sanity:seed:production",
       "sanity:media",
@@ -224,7 +240,9 @@ export async function checkPipeline(options: PipelineOptions = {}): Promise<Pipe
       "sanity:copy:check",
       "sanity:content:pull",
       "sanity:content:check",
-    ]) {
+      ...(autoPublish ? ["sanity:publish:test"] : []),
+    ];
+    for (const script of scripts) {
       if (!manifest.scripts?.[script]) {
         errors.push(`package.json must expose the ${script} command.`);
       }

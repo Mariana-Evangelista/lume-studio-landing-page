@@ -1,4 +1,4 @@
-# Sanity media overrides
+﻿# Sanity media overrides
 
 Sanity can replace the raster images and, when enabled, the videos that ship with the code. The public build never downloads media: the approved image, its alt and the manifest are promoted into the repository and served as static files. The code assets remain the baseline and the fallback. SVG assets are brand and design code and never enter Sanity.
 
@@ -9,7 +9,8 @@ This document is the contract for the generated project and for the `sanity-inte
 ```text
 src/assets/<section>/             source media (assets:sync)
 src/assets/shared/                shared source media
-src/assets/sanity/<section>/      managed overrides (committed, sanity:media)
+src/assets/sanity/defaults/<page>/<section>/   committed defaults (assets:sync)
+src/assets/sanity/overrides/<page>/<section>/  committed overrides (sanity:media)
 src/assets/.sanity-staging/       temporary staging, gitignored
 src/assets/.sanity-backup/        temporary rollback, gitignored
 src/images/registry.ts            overridable slots
@@ -45,7 +46,7 @@ src/images/sanity-manifest.json   committed manifest
 
 - `id` is stable and never derived from a file name at runtime.
 - `field` matches the Studio field exactly, for example `hero.poster`.
-- `sourcePath` points under `src/assets/<section>/` or `src/assets/shared/`.
+- `sourcePath` points under `src/assets/sanity/defaults/<page>/<section>/`; non-Sanity assets stay in `src/assets/<section>/` or `src/assets/shared/`.
 - `alt` is the baseline alt. `decorative` slots require an empty alt.
 - SVG files never appear in the registry.
 - Video slots appear only when `integrations.sanity.media.video` is `true`.
@@ -74,7 +75,7 @@ The Studio schema, the seed, the promotion and the check read the same registry.
 - The normal seed only fills empty fields; it never overwrites an editor change.
 - The seed fills an image slot only when the slot has no asset. If an asset exists, it does not touch the image or the alt, even when the alt is empty.
 - The seed and the CLI load `.env` explicitly through the shared server env loader because they run outside Astro, and they use the dataset selected by `SANITY_DATASET`/`PUBLIC_SANITY_DATASET`.
-- Each empty image slot uploads the committed WebP source and stores the asset reference plus alt.
+- Each empty image slot uploads the committed default WebP and stores the asset reference plus alt.
 - SVG is never uploaded. Video uploads only when the PageSpec enables it, as MP4/H.264 up to 50 MB.
 - After the Sanity task merges, the engine runs `sanity:seed` against the development dataset. It does not run `sanity:media`: media promotion is an editorial action and must not dirty the committed tree.
 
@@ -89,7 +90,7 @@ The Studio schema, the seed, the promotion and the check read the same registry.
 5. Validates content type, dimensions, size and alt.
 6. Computes the new manifest in memory.
 7. Fails when an image changed and the alt is empty or identical to the previous manifest alt, unless `--allow-same-alt` is passed.
-8. Replaces `src/assets/sanity/` with the staging tree through backup, rename and rollback.
+8. Replaces `src/assets/sanity/overrides/` with the staging tree through backup, rename and rollback; defaults are not touched.
 9. Writes `src/images/sanity-manifest.json` last, atomically.
 10. Removes the backup, empty directories and any file outside the new manifest.
 
@@ -111,7 +112,7 @@ A failed download or validation aborts the promotion and keeps the previous fold
 
 ## Components
 
-`SiteImage` resolves `manifest.slots[slot]` first and falls back to the imported code asset. It uses the manifest alt, renders explicit `width`, `height`, `srcset`, `loading` and `decoding`, supports preview overrides and decorative slots, and never imports Sanity or a CDN URL.
+`SiteImage` resolves `manifest.slots[slot]` first and falls back to the imported default from `src/assets/sanity/defaults/`. It uses the manifest alt, renders explicit `width`, `height`, `srcset`, `loading` and `decoding`, supports preview overrides and decorative slots, and never imports Sanity or a CDN URL.
 
 `SiteVideo` exists only when video overrides are enabled. It resolves the committed MP4 first and falls back to the code MP4; its poster is an image slot.
 
@@ -150,4 +151,4 @@ npm run check:security
 npm run build
 ```
 
-`check:media` validates the managed folder and the manifest. `sanity:media:check` is the offline product check the CI runs. `check:pipeline` keeps the deploy workflow on product scripts and never on `sanity:media`. `check:security` keeps the public CSP strict and the private routes noindex.
+`check:media` validates defaults and overrides against the manifest. `sanity:media:check` is the offline product check the CI runs. `check:pipeline` keeps the deploy workflow on product scripts and never on `sanity:media`; the auto publish variant adds the relay, bot commit and status. `check:security` keeps the public CSP strict and the private routes noindex.
