@@ -673,6 +673,9 @@ export function buildTaskPlan(
         },
         acceptance: [
           "package.json declares @sanity/client and @sanity/astro.",
+          ...(previewEnabled
+            ? ["package.json declares @sanity/preview-url-secret for Studio-minted preview secrets."]
+            : []),
           "astro.config.mjs resolves the Sanity project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as the documented fallback; it never passes a hardcoded dataset to @sanity/astro.",
           "src/sanity/config.ts is the single source for the project id, dataset and api version defaults; astro.config.mjs imports it instead of duplicating literals.",
           "astro.config.mjs loads .env with process.loadEnvFile() (no dotenv) before resolving the Sanity integration, so the embedded Studio and the build agree in development and production.",
@@ -743,7 +746,9 @@ export function buildTaskPlan(
           ...(previewEnabled
             ? [
                 "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
-                "tests/project/sanity-preview.spec.ts covers the enable route, the cookie and secret validation with fixture values.",
+                "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
+                "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
+                "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin and HTTP/HTTPS cookies.",
               ]
             : []),
           "tests/project/sanity-resolver.spec.ts passes.",
@@ -798,9 +803,9 @@ export function buildTaskPlan(
         },
         acceptance: [
           "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, a page scope, the default source path under src/assets/sanity/defaults/<page>/<section>/, baseline alt, decorative flag, display width/height and kind; the registry is data-only, SVG stays code-only and video fields exist only when integrations.sanity.media.video is true.",
-          "assets:sync routes prototype raster images into src/assets/sanity/defaults/<page>/<section>/ when Sanity is enabled and leaves SVG/MP4 outside sanity; without Sanity it keeps src/assets/<section>/ and creates no sanity folder.",
+          "assets:sync routes prototype raster images into src/assets/sanity/defaults/<page>/<section>/ when Sanity is enabled, never creates src/assets/<section>/ rasters in that case, and leaves SVG/MP4 outside sanity; without Sanity it keeps src/assets/<section>/ and creates no sanity folder.",
           "The Studio schema derives image and alt fields from the registry; content slots require a 1-160 character alt without HTML, decorative slots require an empty alt, and the seed never duplicates slot names.",
-          "The seed uploads an image slot only when it has no asset, stores the asset reference plus alt, never overwrites an existing image or alt and lets the reset commands replace the baseline; the production variants target the production dataset.",
+          "The seed always starts from siteContentDocument(), copies existing media _ref and alt and the deploymentStatus field, and createOrReplace replaces the document so stale top-level fields are removed.",
           "The CLI loads .env through process.loadEnvFile() (no dotenv) and uses the dataset selected by SANITY_DATASET/PUBLIC_SANITY_DATASET.",
           "The seed never uploads SVG and uploads video only when integrations.sanity.media.video is true, as MP4/H.264 up to 50 MB.",
           "package.json exposes sanity:media to promote the published image slots as one WebP per slot into committed src/assets/sanity/overrides/<page>/<section>/, write src/images/sanity-manifest.json, replace only the overrides folder atomically, remove stale overrides and empty directories, keep src/assets/sanity/defaults untouched, and keep the previous state when a download or validation fails.",

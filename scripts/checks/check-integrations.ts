@@ -53,6 +53,7 @@ export type IntegrationsOptions = {
 
 const SANITY_CLIENT = "@sanity/client";
 const SANITY_ASTRO = "@sanity/astro";
+const SANITY_PREVIEW_URL_SECRET = "@sanity/preview-url-secret";
 const SPEC_CANDIDATES = ["page-spec.json"];
 const DEFAULT_PREVIEW_ROUTE = "/preview";
 const ADMIN_ROUTE = "/admin";
@@ -670,6 +671,26 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       errors.push({
         code: "preview_route_indexable",
         message: `The preview route "${previewRoute}" must render a noindex robots directive.`,
+      });
+    }
+
+    if (!hasPackage(packageJson, SANITY_PREVIEW_URL_SECRET)) {
+      errors.push({
+        code: "preview_secret_package_missing",
+        message: `Preview mode is "${previewMode}" but ${SANITY_PREVIEW_URL_SECRET} is missing from package.json.`,
+      });
+    }
+
+    const enableSource = await routeSourceText(root, `${previewRoute}/enable`);
+    if (enableSource === undefined) {
+      errors.push({
+        code: "preview_enable_missing",
+        message: `Preview mode is "${previewMode}" but no enable route exists at "${previewRoute}/enable".`,
+      });
+    } else if (!/validatePreviewUrl/.test(enableSource)) {
+      errors.push({
+        code: "preview_enable_static_secret",
+        message: `The preview enable route must validate the Studio-minted secret with validatePreviewUrl.`,
       });
     }
 

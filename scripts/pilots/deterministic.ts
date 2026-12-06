@@ -374,6 +374,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       astro: "^7.4.2",
       "@sanity/client": "^7.0.0",
       "@sanity/astro": "^3.0.0",
+      "@sanity/preview-url-secret": "^4.1.5",
       "@astrojs/vercel": "^11.0.0",
     },
     scripts: sanityScripts,
@@ -383,6 +384,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       astro: "^7.4.2",
       "@sanity/client": "^7.0.0",
       "@sanity/astro": "^3.0.0",
+      "@sanity/preview-url-secret": "^4.1.5",
       "@astrojs/node": "^11.0.0",
     },
     scripts: sanityScripts,
@@ -431,7 +433,8 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   const adminFiles = {
     ...cliFiles,
     "src/pages/admin/index.astro": studioRoute,
-    "src/pages/preview/enable.ts": privateRoute(false),
+    "src/pages/preview/enable.ts":
+      'import { validatePreviewUrl } from "@sanity/preview-url-secret";\nexport const GET = () => validatePreviewUrl;\n',
     "src/pages/preview/[...path].astro": privateRoute(false),
     "astro.config.mjs":
       "const dataset = process.env.SANITY_DATASET;\nconst withoutStudioRoute = true;\nconst studio = { studioBasePath: '/admin' };\nexport default { dataset, studio, withoutStudioRoute };\n",

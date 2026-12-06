@@ -30,6 +30,7 @@ type RegistrySlot = {
 
 const SOURCE_EXTENSIONS = new Set([".webp", ".svg", ".mp4"]);
 const MANAGED_IMAGE_EXTENSIONS = new Set([".webp"]);
+const RASTER_EXTENSIONS = new Set([".webp", ".jpg", ".jpeg", ".png"]);
 const LEGACY_RASTER = new Set([".jpg", ".jpeg", ".png"]);
 const ALT_MAX_LENGTH = 160;
 
@@ -325,6 +326,13 @@ export async function checkMedia(options: { root?: string } = {}): Promise<Media
     if (relative.startsWith("src/assets/.sanity-staging/")) continue;
     if (relative.startsWith("src/assets/.sanity-backup/")) continue;
     checked.push(relative);
+
+    if (sanityEnabled && RASTER_EXTENSIONS.has(extensionName)) {
+      errors.push(
+        `${relative}: managed raster belongs in src/assets/sanity/defaults or overrides when Sanity is enabled.`,
+      );
+      continue;
+    }
 
     if (LEGACY_RASTER.has(extensionName)) {
       warnings.push(
