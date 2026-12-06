@@ -148,10 +148,34 @@ function markupComments(content: string): Array<{ start: number; end: number; te
   return comments;
 }
 
+function astroComments(content: string): Array<{ start: number; end: number; text: string }> {
+  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!frontmatter || frontmatter.index !== 0) return markupComments(content);
+
+  const body = frontmatter[1] ?? "";
+  const bodyStart = frontmatter[0].indexOf(body);
+  const comments = tsComments(body, "component.ts").map((comment) => ({
+    ...comment,
+    start: comment.start + bodyStart,
+    end: comment.end + bodyStart,
+  }));
+  const markupStart = frontmatter[0].length;
+  const markup = content.slice(markupStart);
+  comments.push(
+    ...markupComments(markup).map((comment) => ({
+      ...comment,
+      start: comment.start + markupStart,
+      end: comment.end + markupStart,
+    })),
+  );
+  return comments;
+}
+
 function collectComments(
   content: string,
   file: string,
 ): Array<{ start: number; end: number; text: string }> {
+  if (file.endsWith(".astro")) return astroComments(content);
   if (/\.(ts|tsx|js|jsx)$/.test(file)) {
     return tsComments(content, file);
   }
@@ -211,7 +235,9 @@ function scanEmptyFields(content: string, file: string, findings: AiTraceFinding
     const attribute = match[1];
     const tag = tagAround(content, match.index);
     const decorative =
-      /role\s*=\s*["']presentation["']/i.test(tag) || /aria-hidden\s*=\s*["']true["']/i.test(tag);
+      /role\s*=\s*["']presentation["']/i.test(tag) ||
+      /aria-hidden\s*=\s*["']true["']/i.test(tag) ||
+      /\bdecorative\b/i.test(tag);
 
     if (attribute === "alt" && decorative) continue;
 
