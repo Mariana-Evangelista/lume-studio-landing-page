@@ -1618,7 +1618,7 @@
         "24-cro-audit"
       ],
       "allowEmpty": true,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "26-production-pipeline",

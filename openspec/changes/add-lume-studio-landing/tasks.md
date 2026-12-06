@@ -637,7 +637,7 @@
 
 ## 25. [index] Audit remediation
 
-- [ ] 25-remediation [page:index] [section:global] Fix every audit finding for Lume Studio - Pilates, including copy and PageSpec findings, without changing engine or workflow code.
+- [x] 25-remediation [page:index] [section:global] Fix every audit finding for Lume Studio - Pilates, including copy and PageSpec findings, without changing engine or workflow code.
 
 **Files:** src/sanity/**, sanity.config.ts, sanity.cli.ts, astro.config.mjs, astro.config.ts, src/components/**, src/layouts/**, src/pages/**, src/assets/**, src/scripts/**, src/i18n/**, src/styles/global.css, src/static-data/types.ts, src/static-data/index.ts, tests/project/**, tests/utils/**, public/**, prototype/copy.json, page-spec.json
 
