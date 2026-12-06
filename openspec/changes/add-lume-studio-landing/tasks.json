@@ -989,7 +989,7 @@
     {
       "id": "16-sanity-overrides",
       "title": "[index] Sanity media overrides",
-      "description": "Register every overridable media slot, seed the default WebP images into Sanity and wire the media components for Lume Studio - Pilates.",
+      "description": "Register every overridable media slot, seed the default WebP images into Sanity and wire committed media, alt and preview overrides for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
       "pageId": "index",
       "sectionId": "global",
@@ -997,10 +997,13 @@
         "owned": [
           "src/images/**",
           "src/sanity/cli/**",
+          "src/sanity/preview/media.ts",
+          "src/pages/preview/**",
           "src/assets/sanity/**",
           "src/components/ui/SiteImage.astro",
           "src/components/sections/**",
           "tests/project/media.spec.ts",
+          "tests/project/sanity-media-sync.spec.ts",
           "package.json",
           "package-lock.json"
         ],
@@ -1008,6 +1011,8 @@
           "page-spec.json",
           "docs/sanity-media.md",
           "docs/sanity-preview.md",
+          "astro.config.mjs",
+          ".gitignore",
           "src/assets/**",
           "src/static-data/**",
           "src/sanity/**",
@@ -1019,22 +1024,22 @@
         ]
       },
       "acceptance": [
-        "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, the source path under src/assets, alt text, width and height; SVG assets stay code-only and are never uploaded to Sanity.",
-        "The registry exports the field definitions the Studio schema consumes, including the video flag, so the schema, seed and sync never duplicate slot names.",
-        "The seed uploads every empty image slot from the code WebP source, stores the asset reference and alt, and never overwrites an editor change; the reset commands replace the baseline.",
-        "package.json exposes sanity:seed, sanity:seed:reset, sanity:seed:production and sanity:seed:production:reset without flags; the non-reset variants only fill empty fields, the reset variants replace, and the production commands target the production dataset.",
-        "The seed and media scripts load .env explicitly through a shared server env loader because they run outside Astro; the production variants use the production dataset from the environment.",
+        "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, a page scope, the default source path under src/assets/sanity/defaults/<page>/<section>/, baseline alt, decorative flag, display width/height and kind; the registry is data-only, SVG stays code-only and video fields exist only when integrations.sanity.media.video is true.",
+        "assets:sync routes prototype raster images into src/assets/sanity/defaults/<page>/<section>/ when Sanity is enabled and leaves SVG/MP4 outside sanity; without Sanity it keeps src/assets/<section>/ and creates no sanity folder.",
+        "The Studio schema derives image and alt fields from the registry; content slots require a 1-160 character alt without HTML, decorative slots require an empty alt, and the seed never duplicates slot names.",
+        "The seed uploads an image slot only when it has no asset, stores the asset reference plus alt, never overwrites an existing image or alt and lets the reset commands replace the baseline; the production variants target the production dataset.",
+        "The CLI loads .env through process.loadEnvFile() (no dotenv) and uses the dataset selected by SANITY_DATASET/PUBLIC_SANITY_DATASET.",
         "The seed never uploads SVG and uploads video only when integrations.sanity.media.video is true, as MP4/H.264 up to 50 MB.",
-        "package.json exposes sanity:media to download the published image slots as WebP 1x/2x into src/assets/sanity/<section>, write src/images/sanity-manifest.json and prune stale generated files.",
-        "package.json exposes prebuild to run sanity:media before a local build, and the command exits successfully with the code-asset fallback when a download fails.",
-        "package.json exposes predev to run sanity:media before npm run dev with the same fallback, so published media changes reach the local public pages on reload.",
-        "sanity:media never writes the source folders, assets:sync never writes src/assets/sanity, and a failed download warns and falls back to the code asset without failing the build.",
-        "SiteImage resolves the generated manifest first and falls back to the imported code asset; it renders width, height, srcset, loading and decoding without importing Sanity or a CDN.",
+        "package.json exposes sanity:media to promote the published image slots as one WebP per slot into committed src/assets/sanity/overrides/<page>/<section>/, write src/images/sanity-manifest.json, replace only the overrides folder atomically, remove stale overrides and empty directories, keep src/assets/sanity/defaults untouched, and keep the previous state when a download or validation fails.",
+        "package.json exposes sanity:media:check to validate defaults for every registry slot and the overrides manifest/files offline, including missing files, orphan files, unknown manifest version, slots outside the registry, SVG/JPG/PNG, staging/backup leftovers, disabled video and invalid alt.",
+        "sanity:media never runs in prebuild, predev, build or deploy; the public build needs no Sanity token and no network for media.",
+        "src/assets/sanity/defaults and src/assets/sanity/overrides are committed and removed from .gitignore; staging and backup directories are ignored; src/images/sanity-manifest.json is versioned and starts with version 1 and no slots.",
+        "SiteImage resolves the override manifest first and falls back to the imported default from src/assets/sanity/defaults, uses the manifest alt, accepts typed preview overrides, supports decorative slots, renders width/height/srcset/loading/decoding and never imports Sanity or a CDN URL.",
         "Video stays code-only because integrations.sanity.media.video is false.",
+        "src/sanity/preview/media.ts resolves drafts and the draft alt, validates limits and passes typed overrides to SiteImage; /preview sets its own CSP with cdn.sanity.io while public pages keep img-src 'self' data: and media-src 'self'.",
         "Section components use SiteImage for raster images and keep SVG imports direct; no component references /prototype or a Sanity CDN URL.",
-        "src/assets/sanity/ is gitignored and src/images/sanity-manifest.json is committed as an empty object until the first sync.",
-        "sanity:assets:orphans lists image assets unreferenced by the published document and drafts with a grace period, and sanity:assets:prune removes only that list; neither runs during a build or deploy.",
-        "npm run build, npm run check:media and tests/project/media.spec.ts pass."
+        "assets:sync never writes src/assets/sanity, and sanity:assets:orphans/prune only clean Sanity storage; neither runs during a build or deploy.",
+        "npm run build works without SANITY_* and without network; npm run check:media, tests/project/media.spec.ts, tests/project/sanity-media-sync.spec.ts and check:eject-ready pass."
       ],
       "behaviors": [],
       "skills": [
@@ -1058,7 +1063,73 @@
       "status": "in_progress"
     },
     {
-      "id": "17-sanity-admin-studio",
+      "id": "17-sanity-copy-promotion",
+      "title": "[index] Sanity content promotion",
+      "description": "Promote approved Sanity copy into src/static-data and combine copy and media promotion for Lume Studio - Pilates.",
+      "agent": "sanity-integrator",
+      "pageId": "index",
+      "sectionId": "global",
+      "files": {
+        "owned": [
+          "src/sanity/cli/**",
+          "package.json",
+          "package-lock.json",
+          "tests/project/sanity-copy-promotion.spec.ts"
+        ],
+        "readOnly": [
+          "page-spec.json",
+          "docs/sanity-preview.md",
+          "docs/sanity-media.md",
+          "src/static-data/**",
+          "src/images/**",
+          "src/assets/sanity/**",
+          "src/sanity/**",
+          "src/config/site.ts",
+          "src/static-data/pages.ts",
+          "public/fonts/**",
+          ".workflow/design-manifests/**",
+          ".workflow/prototype-screenshots/**"
+        ]
+      },
+      "acceptance": [
+        "package.json exposes sanity:copy:pull, sanity:copy:check, sanity:content:pull and sanity:content:check.",
+        "package.json exposes sanity:publish:test and sanity:deploy:status; src/sanity/cli/publish-test.ts and src/sanity/cli/deploy-status.ts exist.",
+        "sanity:publish:test promotes on the development dataset and runs media check, typecheck, build and behavior e2e without commit or deploy.",
+        "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
+        "sanity:copy:pull reads the singleton siteContent document, validates against SANITY_ALLOWLIST, reuses applyPageOverrides and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
+        "The document uses pages: { <pageId>: { sections } }; a landing has only pages.index and a multi-page site has one entry per PageSpec page.",
+        "The promotion preserves meta, notFound, pageTitle, metaDescription, hrefs, link structure and every field Sanity does not own, for every page.",
+        "The promotion is atomic, supports --dry-run and --check, refuses to run when prototype/copy.json exists unless --force, reports fields that fell back and fails with --strict when any did.",
+        "sanity:content:pull prepares copy and media before writing, commits both with backups and rolls back on failure; sanity:content:check reports copy drift plus the offline media check.",
+        "src/sanity/cli/** is product code, imports only product modules and survives engine:eject; it never imports src/engine, src/mastra, scripts/**, page-spec*, prototype/**, .workflow, openspec or data.",
+        "sanity:copy:check fails explicitly without a read token; sanity:media:check keeps working offline.",
+        "No promotion command runs in prebuild, predev, build or deploy, and the public build never calls Sanity.",
+        "tests/project/sanity-copy-promotion.spec.ts covers preview parity, preservation of non-owned fields, dry-run, idempotency, fallback reporting and transaction rollback.",
+        "npm run build, npm run check:imports and npm run check:eject-ready pass."
+      ],
+      "behaviors": [],
+      "skills": [
+        "astro-production",
+        "sanity-best-practices"
+      ],
+      "quality": [
+        "No comments in product code.",
+        "Use English semantic identifiers.",
+        "Do not use px; use canonical Tailwind utilities or relative units.",
+        "Keep src/styles/global.css as the only product CSS file. It may receive keyframes and motion rules, but never change its generated @theme tokens, @font-face rules or top-level imports.",
+        "Import prototype media only from src/assets; never import, glob or reference prototype files at runtime.",
+        "Do not use style tags, style attributes, set:html, inline scripts or inline event handlers.",
+        "Hydrate React islands only for interaction."
+      ],
+      "dependsOn": [
+        "01-foundation",
+        "15-sanity-preview",
+        "16-sanity-overrides"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "18-sanity-admin-studio",
       "title": "[index] Sanity Studio at /admin",
       "description": "Add the embedded Sanity Studio and its private editorial route for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -1095,8 +1166,8 @@
         "astro.config.mjs registers @sanity/astro with studioRouterHistory hash and studioBasePath /admin.",
         "The embedded Studio uses @sanity/astro in hash mode with studioBasePath /admin.",
         "The Studio mounts with client:only=\"react\" so it renders only in the browser and needs no hydration guard.",
-        "The Studio schema includes the allowlisted supporting image fields with alt text.",
-        "The embedded Studio reads the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_* through src/sanity/config.ts; no dataset literal is hardcoded in sanity.config.ts or astro.config.mjs.",
+        "The Studio schema includes the allowlisted supporting image fields with alt text and validates the content alt length and decorative empty alt.",
+        "The Studio reads the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_* through src/sanity/config.ts; no dataset literal is hardcoded in sanity.config.ts or astro.config.mjs.",
         "The Studio schema imports every media field from src/images/registry.ts and adds video fields only when integrations.sanity.media.video is true; videos are MP4/H.264 up to 50 MB.",
         "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
         "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.",
@@ -1127,12 +1198,13 @@
         "13-seo-assets-404",
         "14-sanity-foundation",
         "15-sanity-preview",
-        "16-sanity-overrides"
+        "16-sanity-overrides",
+        "17-sanity-copy-promotion"
       ],
       "status": "pending"
     },
     {
-      "id": "18-e2e-and-gates",
+      "id": "19-e2e-and-gates",
       "title": "[index] End-to-end tests and gates implementation",
       "description": "Implement shared Playwright helpers and route coverage for every acceptance route of Lume Studio - Pilates.",
       "agent": "astro-builder",
@@ -1195,12 +1267,12 @@
         "12-footer",
         "13-seo-assets-404",
         "15-sanity-preview",
-        "17-sanity-admin-studio"
+        "18-sanity-admin-studio"
       ],
       "status": "pending"
     },
     {
-      "id": "19-architecture-refactor",
+      "id": "20-architecture-refactor",
       "title": "[index] Architecture and reuse refactor",
       "description": "Review and refactor duplicated UI, cross-section imports and misplaced assets or scripts for Lume Studio - Pilates without changing content, routes, SEO, behavior or visual design.",
       "agent": "astro-builder",
@@ -1252,13 +1324,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "18-e2e-and-gates"
+        "19-e2e-and-gates"
       ],
       "allowEmpty": true,
       "status": "pending"
     },
     {
-      "id": "20-architecture-audit",
+      "id": "21-architecture-audit",
       "title": "[index] Architecture audit",
       "description": "Audit component reuse, section boundaries, asset placement and script ownership for Lume Studio - Pilates.",
       "agent": "architecture-reviewer",
@@ -1302,13 +1374,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "19-architecture-refactor"
+        "20-architecture-refactor"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "21-seo-audit",
+      "id": "22-seo-audit",
       "title": "[index] SEO audit",
       "description": "Audit the built SEO surface and report findings for Lume Studio - Pilates.",
       "agent": "seo-auditor",
@@ -1351,13 +1423,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "20-architecture-audit"
+        "21-architecture-audit"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "22-qa-audit",
+      "id": "23-qa-audit",
       "title": "[index] QA audit",
       "description": "Audit accessibility, Playwright route coverage and visual stability for Lume Studio - Pilates.",
       "agent": "qa-reviewer",
@@ -1401,13 +1473,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "18-e2e-and-gates"
+        "19-e2e-and-gates"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "23-cro-audit",
+      "id": "24-cro-audit",
       "title": "[index] CRO audit",
       "description": "Audit conversion hierarchy, CTA clarity, trust signals and mobile reading order for Lume Studio - Pilates.",
       "agent": "cro-auditor",
@@ -1449,13 +1521,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "22-qa-audit"
+        "23-qa-audit"
       ],
       "reportOnly": true,
       "status": "pending"
     },
     {
-      "id": "24-remediation",
+      "id": "25-remediation",
       "title": "[index] Audit remediation",
       "description": "Fix every audit finding for Lume Studio - Pilates, including copy and PageSpec findings, without changing engine or workflow code.",
       "agent": "remediation-engineer",
@@ -1543,13 +1615,13 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "23-cro-audit"
+        "24-cro-audit"
       ],
       "allowEmpty": true,
       "status": "pending"
     },
     {
-      "id": "25-production-pipeline",
+      "id": "26-production-pipeline",
       "title": "[index] Production pipeline",
       "description": "Prepare the GitHub Actions production pipeline, the deployment headers and the runtime publishing endpoints for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -1563,6 +1635,7 @@
           "docs/production.md",
           "README.md",
           "src/pages/api/**",
+          "docs/publish.md",
           "src/pages/index.astro",
           "src/sanity/*.ts",
           "src/sanity/preview/**"
@@ -1579,42 +1652,50 @@
       },
       "acceptance": [
         "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate on push and pull request.",
-        "deploy.yml triggers on push to deployment.productionBranch, repository_dispatch (sanity-publish) and workflow_dispatch, with one concurrency group.",
+        "deploy.yml never triggers on push, including deployment.productionBranch: it runs only on workflow_dispatch and, when Sanity auto publish is enabled, on repository_dispatch (sanity-publish), with one concurrency group.",
         "The deploy job runs under the production environment with required reviewers.",
         "Concurrency queues deploy runs instead of cancelling an in-flight deploy.",
         "Failed runs upload Playwright reports and test results as artifacts.",
         "deploy.yml installs dependencies with npm ci and Playwright browsers, then runs every gate.",
         "The deploy workflow builds once with vercel build --prod and reuses .vercel/output for gates, e2e and the prebuilt deploy; it never runs a second npm run build.",
-        "vercel deploy captures the deployment URL and id, and vercel inspect --wait confirms READY before the status reports deployed.",
+        "vercel deploy creates a preview deployment, vercel inspect --wait confirms READY, the smoke test runs against the preview URL, and vercel promote promotes only after smoke passes.",
+        "The workflow never deploys directly with --prod; it promotes after the preview smoke and repeats the smoke on the production URL.",
         "After READY, a smoke request to the production URL returns 200 and a known marker or sitemap before success is reported.",
-        "A missing DEPLOY_ENABLED guard writes a failed deploymentStatus with the reason instead of leaving the document queued.",
+        "A publish received while DEPLOY_ENABLED is not true writes deploymentStatus disabled with the reason instead of leaving the document queued.",
         "The build mirrors public/_headers into .vercel/output/config.json and fails when required headers are missing.",
         "The workflow caches npm and sets job and build/deploy step timeouts.",
-        "deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
-        "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED and fails explicitly on dispatch when it is missing.",
+        "When Sanity is enabled, deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
+        "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED, skips the deploy cleanly when the switch is off and never fails a run for a disabled deploy.",
         "No deployment runs during implementation; the task only prepares files and configuration from the documented .env names.",
-        "Development works end to end with the local .env only: publish updates the public page, the local relay writes the status and the Studio shows it without GitHub Actions or Vercel.",
-        "After the Sanity task merges, the engine runs npm run sanity:seed against the development dataset automatically; seed failures are reported but do not fail the task.",
+        "Development works end to end with the local .env only: the Studio action calls the local relay, the runner promotes on the development dataset and runs tests without commit or deploy.",
+        "After the Sanity task merges, the engine runs npm run sanity:seed against the development dataset automatically; seed failures are reported but do not fail the task. It does not run sanity:media; media promotion is editorial.",
         "The Studio, preview and public build read the dataset from PUBLIC_SANITY_DATASET or SANITY_DATASET using the PageSpec datasets as defaults; development and production never share a dataset.",
-        "The deploy workflow runs npm run sanity:media after pulling the environment and before vercel build; media failures fall back to code assets without blocking the deploy.",
-        "Source media lives in src/assets/<section> or src/assets/shared and generated overrides in src/assets/sanity/<section>; nothing is stored under public/media or public/sanity.",
+        "When Sanity is enabled, the deploy workflow runs npm run sanity:media:check before vercel build; the check is offline, fails on stale/missing managed media and never downloads from Sanity.",
+        "Source media lives in src/assets/<section> or src/assets/shared; Sanity defaults live in src/assets/sanity/defaults and overrides in src/assets/sanity/overrides; nothing is stored under public/media or public/sanity.",
+        "The pipeline variant follows integrations.sanity and publish.mode: no Sanity is a simple deploy; Sanity manual deploys on manual dispatch with sanity:media:check; Sanity auto uses the relay, bot commit and deploymentStatus.",
         "The public site keeps seo.robots from the PageSpec; only /admin and /preview are always noindex.",
         "An Astro build hook writes the public headers into the host output so the built site carries security and cache rules.",
         "vercel.json disables automatic production deployments for deployment.productionBranch and mirrors the public headers.",
         "The production build receives security and cache headers through the host-native format; public/_headers stays the source of truth.",
         "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
-        "In development, publishing can report a local status without the pipeline; the development-only path is disabled in production builds.",
-        "The relay dispatches GitHub Actions and writes the deploymentStatus document with environment, status, reason and run URL.",
-        "The relay deduplicates publishes by document _rev and stores requestedRev and deployedRev in deploymentStatus.",
-        "Public pages read the published document through resolveSiteContent() with a static-data fallback; components never query Sanity.",
-        "The public build uses SANITY_DATASET=production and fails when the published document is missing or invalid.",
+        "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
+        "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
+        "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
+        "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
+        "package.json exposes sanity:publish:test and sanity:deploy:status for the development runner and the deploy workflow; the pipeline consumes the CLI created by the Sanity tasks.",
+        "The pipeline never creates or edits package.json, src/sanity/cli/** or src/images/**; if the CLI or a script is missing, it blocks with missingSpec.",
+        "sanity:publish:test runs the development promotion and tests without commit or deploy.",
+        "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
+        "No PR is required; the bot commit uses DEPLOY_BOT_TOKEN with branch protection bypass and [skip ci].",
         "No secret is committed; secrets are documented by name only.",
-        "docs/production.md documents production with and without Sanity, the environment matrix, webhook setup, rollback and troubleshooting.",
+        "All repository artifacts are in English: folders, files, docs, workflows, jobs, schemas, fields, envs, commits, tests and logs.",
+        "docs/production.md and docs/publish.md document the production and publish variants, the environment matrix, webhook setup, rollback and troubleshooting.",
         "README maps every production secret and environment variable one-to-one with .env.example without values, for projects with and without Sanity.",
         "README stays minimal and uses these sections in order: Manual setup, Environment variables, Start from zero, Commands, Production, Media, Docs; one line per command and no engine internals.",
-        "README documents the source and generated media folders, prebuild, the seed/media commands and the manual orphan commands, and links docs/sanity-media.md.",
-        "docs/production.md documents the media sync before the build, the code-asset fallback and the maintenance commands for projects with Sanity.",
-        "npm run check:environment and npm run check:pipeline pass."
+        "README documents the source and managed media folders, the promotion commands, the offline media check and the manual orphan commands, and links docs/sanity-media.md.",
+        "docs/production.md documents the committed media check before the build, the code-asset fallback and the maintenance commands for projects with Sanity.",
+        ".env.example keeps development variables active and deploy variables commented/empty for after finalization; the workflow never reads .env.",
+        "npm run check:environment and npm run check:pipeline pass for the selected variant."
       ],
       "behaviors": [],
       "skills": [
@@ -1632,12 +1713,14 @@
       ],
       "dependsOn": [
         "01-foundation",
-        "15-sanity-preview"
+        "15-sanity-preview",
+        "16-sanity-overrides",
+        "17-sanity-copy-promotion"
       ],
       "status": "pending"
     },
     {
-      "id": "26-editorial-status",
+      "id": "27-editorial-status",
       "title": "[index] Editorial deploy status",
       "description": "Add the deployment status document, the Studio banner and the preview-and-publish action for Lume Studio - Pilates.",
       "agent": "sanity-integrator",
@@ -1665,10 +1748,10 @@
         "deploymentStatus is a document with environment, status, documentRev, requestedRev, deployedRev, deploymentId, readyState, requestedAt, finishedAt, deployUrl, runUrl and failureReason.",
         "The siteContent document shows a status banner with the current state and the last run.",
         "The Studio menu shows a 'Site status' item with the latest runs.",
-        "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
-        "After publishing, the action polls the status document and reports progress, success or failure.",
+        "The Studio shows publish-and-deploy status; the Sanity webhook/relay dispatches the automated pipeline and no PR is required.",
+        "In development, a 'Publish and test (dev)' action calls the local relay and shows the test status without commit or deploy.",
+        "The status banner and Site status item read deploymentStatus written by the relay and deploy workflow.",
         "Polling stops after a timeout and points to the run instead of waiting forever.",
-        "In development, publishing reports a local status without a pipeline; production builds disable that path.",
         "A manual sanity:baseline:check script compares the published document with src/static-data and reports drift without failing the build.",
         "Document actions use the current Sanity API and avoid deprecated callbacks such as onComplete.",
         "npm run typecheck and tests/project/e2e/admin.spec.ts pass."
@@ -1688,7 +1771,7 @@
         "Hydrate React islands only for interaction."
       ],
       "dependsOn": [
-        "25-production-pipeline"
+        "26-production-pipeline"
       ],
       "status": "pending"
     }
