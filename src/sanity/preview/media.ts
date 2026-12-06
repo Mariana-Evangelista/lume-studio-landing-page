@@ -22,10 +22,6 @@ export async function resolvePreviewMedia(): Promise<PreviewMedia> {
 
   if (!document || typeof document !== "object") return {};
 
-  const projectId = process.env.PUBLIC_SANITY_PROJECT_ID ?? process.env.SANITY_PROJECT_ID ?? "";
-  const dataset = process.env.PUBLIC_SANITY_DATASET ?? process.env.SANITY_DATASET ?? "";
-  if (!projectId || !dataset) return {};
-
   const media: PreviewMedia = {};
   for (const slot of mediaRegistry) {
     const image = readImageRef(document as Record<string, unknown>, slot.field);

@@ -1,4 +1,4 @@
-import { access, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
 import {
@@ -164,6 +164,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
   if (options.dryRun) return { manifest: next, changed: summary.length > 0 || removed, summary };
 
   if (Object.keys(nextSlots).length === 0) {
+    await rm(staging, { recursive: true, force: true });
     await rm(join(options.root, MANAGED_ROOT), { recursive: true, force: true });
   } else if (requiresSwap) {
     const backup = await backupManaged(options.root);
@@ -204,6 +205,19 @@ async function listManagedFiles(directory: string, prefix = ""): Promise<string[
 export async function checkMediaManifest(root: string): Promise<MediaCheckResult> {
   const errors: string[] = [];
   const checked: string[] = [];
+  const raw = await readFile(join(root, MANIFEST_PATH), "utf8").catch(() => null);
+  if (raw === null) {
+    return { success: false, errors: [`${MANIFEST_PATH} is missing.`], checked };
+  }
+  const parsed = JSON.parse(raw) as { version?: unknown; slots?: unknown };
+  if (parsed.version !== 1 || !parsed.slots || typeof parsed.slots !== "object") {
+    return {
+      success: false,
+      errors: [`${MANIFEST_PATH} must use { version: 1, slots: { ... } }.`],
+      checked,
+    };
+  }
+
   const manifest = await readManifest(root);
   const managed = join(root, MANAGED_ROOT);
 
@@ -211,6 +225,10 @@ export async function checkMediaManifest(root: string): Promise<MediaCheckResult
     const slot = getMediaSlot(id);
     if (!slot) errors.push(`Slot "${id}" is not in the registry.`);
     if (slot && !isValidAlt(slot, entry.alt)) errors.push(`Slot "${id}" has an invalid alt.`);
+    const extension = entry.file.split(".").pop()?.toLowerCase();
+    if (extension !== "webp" && extension !== "mp4") {
+      errors.push(`Slot "${id}" uses an unsupported managed format.`);
+    }
     const path = join(managed, ...entry.file.split("/"));
     if (!(await exists(path))) errors.push(`Slot "${id}" has no file at ${entry.file}.`);
     checked.push(entry.file);
