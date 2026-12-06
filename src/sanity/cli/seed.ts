@@ -3,25 +3,40 @@ import { basename, join } from "node:path";
 import { mediaRegistry } from "../../images/registry";
 import { siteContentDocument } from "../studio/seed-value";
 import { writeClient } from "./client";
+import { loadSanityEnv } from "./env";
 import { readImageRef } from "./media-url";
 
 type Document = Record<string, unknown>;
+
+function readMediaSlot(document: Document, field: string): Record<string, unknown> {
+  const value = field.split(".").reduce<unknown>((current, key) => {
+    if (!current || typeof current !== "object") return undefined;
+    return (current as Record<string, unknown>)[key];
+  }, document);
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
 
 function setMediaSlot(
   document: Document,
   field: string,
   value: { image: { _type: "image"; asset: { _type: "reference"; _ref: string } }; alt: string },
 ): void {
-  const [section, name] = field.split(".");
-  const current = document[section];
-  const sectionValue =
-    current && typeof current === "object" ? (current as Record<string, unknown>) : {};
-  sectionValue[name] = value;
-  document[section] = sectionValue;
+  const keys = field.split(".");
+  const name = keys.pop();
+  if (!name) throw new Error(`Invalid media field "${field}".`);
+
+  let target: Record<string, unknown> = document;
+  for (const key of keys) {
+    const current = target[key];
+    target[key] = current && typeof current === "object" ? current : {};
+    target = target[key] as Record<string, unknown>;
+  }
+  target[name] = value;
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  loadSanityEnv();
   if (args.includes("--production")) process.env.SANITY_DATASET = "production";
 
   const client = writeClient();
@@ -39,10 +54,8 @@ async function main(): Promise<void> {
     const asset = await client.assets.upload("image", createReadStream(absolute), {
       filename: basename(absolute),
     });
-    const [section, name] = slot.field.split(".");
-    const sectionValue = (document[section] as Record<string, unknown> | undefined) ?? {};
-    const media = (sectionValue[name] as { alt?: unknown } | undefined) ?? {};
-    const alt = typeof media.alt === "string" && media.alt.length > 0 ? media.alt : slot.alt;
+    const existingAlt = readMediaSlot(document, slot.field).alt;
+    const alt = typeof existingAlt === "string" && existingAlt.length > 0 ? existingAlt : slot.alt;
     setMediaSlot(document, slot.field, {
       image: { _type: "image", asset: { _type: "reference", _ref: asset._id } },
       alt,

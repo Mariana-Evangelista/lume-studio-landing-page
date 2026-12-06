@@ -1,5 +1,6 @@
 import type { SanityClient } from "@sanity/client";
 import { mediaRegistry } from "../../images/registry";
+import { readImageRef } from "./media-url";
 
 type Document = Record<string, unknown>;
 
@@ -11,13 +12,8 @@ type Asset = {
 function collectRefs(document: Document): Set<string> {
   const refs = new Set<string>();
   for (const slot of mediaRegistry) {
-    const [section, name] = slot.field.split(".");
-    const value = document[section];
-    if (!value || typeof value !== "object") continue;
-    const media = (value as Record<string, unknown>)[name];
-    if (!media || typeof media !== "object") continue;
-    const ref = (media as { image?: { asset?: { _ref?: unknown } } }).image?.asset?._ref;
-    if (typeof ref === "string") refs.add(ref);
+    const media = readImageRef(document, slot.field);
+    if (media) refs.add(media.ref);
   }
   return refs;
 }
@@ -25,8 +21,9 @@ function collectRefs(document: Document): Set<string> {
 export async function listOrphanAssets(
   client: Pick<SanityClient, "fetch">,
 ): Promise<readonly Asset[]> {
-  const document = (await client.fetch(`*[_id == "siteContent"][0]`)) as Document | null;
-  const refs = collectRefs(document ?? {});
+  const published = (await client.fetch(`*[_id == "siteContent"][0]`)) as Document | null;
+  const draft = (await client.fetch(`*[_id == "drafts.siteContent"][0]`)) as Document | null;
+  const refs = new Set([...collectRefs(published ?? {}), ...collectRefs(draft ?? {})]);
   const assets = (await client.fetch(
     `*[_type == "sanity.imageAsset"]{_id, _createdAt}`,
   )) as Asset[];

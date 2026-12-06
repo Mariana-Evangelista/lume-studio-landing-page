@@ -1,8 +1,7 @@
-﻿import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+﻿import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import sharp from "sharp";
 import { checkMediaManifest, promoteMedia } from "../../src/sanity/cli/media";
 
 const REF = "image-abc123-1200x900-webp";
@@ -25,6 +24,18 @@ function document(alt = ALT, ref = REF) {
   };
 }
 
+function documentWithFounder() {
+  const value = document();
+  const sections = value.pages.index.sections as Record<string, unknown>;
+  sections.aboutInstructors = {
+    founder: {
+      image: { asset: { _ref: "image-def456-1000x1200-webp" } },
+      alt: "Founder leading a class.",
+    },
+  };
+  return value;
+}
+
 async function root(): Promise<string> {
   const path = await mkdtemp(join(tmpdir(), "sanity-media-"));
   await mkdir(join(path, "src", "images"), { recursive: true });
@@ -32,11 +43,9 @@ async function root(): Promise<string> {
 }
 
 async function imageBuffer(): Promise<Buffer> {
-  return sharp({
-    create: { width: 1200, height: 900, channels: 3, background: "#ffffff" },
-  })
-    .webp()
-    .toBuffer();
+  return readFile(
+    join(process.cwd(), "src/assets/sanity/defaults/index/about-classes/class-small-group.webp"),
+  );
 }
 
 test.describe("sanity media promotion", () => {
@@ -135,6 +144,34 @@ test.describe("sanity media promotion", () => {
     expect(Object.keys(result.manifest.slots)).toHaveLength(0);
     await expect(
       access(join(path, "src/assets/sanity/overrides/index/aboutClasses/smallGroup.webp")),
+    ).rejects.toThrow();
+  });
+
+  test("keeps an unchanged slot when another slot is removed", async () => {
+    const path = await root();
+    const buffer = await imageBuffer();
+
+    await promoteMedia({
+      root: path,
+      client: { fetch: async () => documentWithFounder() },
+      projectId: "project",
+      dataset: "production",
+      download: async () => buffer,
+    });
+
+    await promoteMedia({
+      root: path,
+      client: { fetch: async () => document() },
+      projectId: "project",
+      dataset: "production",
+      download: async () => buffer,
+    });
+
+    await expect(
+      access(join(path, "src/assets/sanity/overrides/index/aboutClasses/smallGroup.webp")),
+    ).resolves.toBe(undefined);
+    await expect(
+      access(join(path, "src/assets/sanity/overrides/index/aboutInstructors/founder.webp")),
     ).rejects.toThrow();
   });
 

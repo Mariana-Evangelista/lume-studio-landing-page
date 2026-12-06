@@ -1,6 +1,5 @@
-import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import sharp from "sharp";
 import {
   ALT_MAX_LENGTH,
   getMediaSlot,
@@ -60,19 +59,37 @@ async function defaultDownload(url: string): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function toWebp(
-  buffer: Buffer,
-  slot: MediaSlot,
-): Promise<{
-  buffer: Buffer;
-  width: number;
-  height: number;
-}> {
-  const image = sharp(buffer);
-  const metadata = await image.metadata();
-  if (!metadata.width || !metadata.height) throw new Error(`Invalid image for slot ${slot.id}.`);
-  const output = await image.webp({ quality: 82 }).toBuffer();
-  return { buffer: output, width: metadata.width, height: metadata.height };
+function readUInt24LE(buffer: Buffer, offset: number): number {
+  return buffer[offset]! | (buffer[offset + 1]! << 8) | (buffer[offset + 2]! << 16);
+}
+
+function webpDimensions(buffer: Buffer): { width: number; height: number } {
+  const isWebp =
+    buffer.length >= 30 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP";
+  if (!isWebp) throw new Error("Downloaded media is not a WebP image.");
+
+  const chunk = buffer.toString("ascii", 12, 16);
+
+  if (chunk === "VP8X") {
+    return { width: readUInt24LE(buffer, 24) + 1, height: readUInt24LE(buffer, 27) + 1 };
+  }
+
+  if (chunk === "VP8L") {
+    const bits = buffer.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+
+  if (chunk === "VP8 ") {
+    return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff };
+  }
+
+  throw new Error("Unsupported WebP image format.");
+}
+
+function toWebp(buffer: Buffer): { buffer: Buffer; width: number; height: number } {
+  return { buffer, ...webpDimensions(buffer) };
 }
 
 function assertAlt(slot: MediaSlot, alt: string): void {
@@ -116,6 +133,10 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
       ) {
         const updatedAt = prior.alt === media.alt ? prior.updatedAt : new Date().toISOString();
         nextSlots[slot.id] = { ...prior, alt: media.alt, updatedAt };
+        if (!options.dryRun) {
+          await mkdir(dirname(target), { recursive: true });
+          await copyFile(join(options.root, MANAGED_ROOT, file), target);
+        }
         if (prior.alt !== media.alt) summary.push(`alt: ${slot.id}`);
         continue;
       }
@@ -134,7 +155,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
       const download = options.download ?? defaultDownload;
       const url = imageUrl(media.ref, options.projectId, options.dataset, slot.displayWidth * 2);
       const raw = await download(url);
-      const webp = await toWebp(raw, slot);
+      const webp = toWebp(raw);
       if (!options.dryRun) {
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, webp.buffer);
@@ -161,12 +182,19 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
   const next: SanityManifest = { version: 1, slots: nextSlots };
   const removed = Object.keys(previous.slots).some((id) => !nextSlots[id]);
   if (removed) requiresSwap = true;
-  if (options.dryRun) return { manifest: next, changed: summary.length > 0 || removed, summary };
+  const changed =
+    summary.length > 0 || removed || JSON.stringify(previous) !== JSON.stringify(next);
+
+  if (options.dryRun) return { manifest: next, changed, summary };
 
   if (Object.keys(nextSlots).length === 0) {
     await rm(staging, { recursive: true, force: true });
     await rm(join(options.root, MANAGED_ROOT), { recursive: true, force: true });
-  } else if (requiresSwap) {
+    if (changed) await writeManifest(options.root, next);
+    return { manifest: next, changed, summary };
+  }
+
+  if (requiresSwap) {
     const backup = await backupManaged(options.root);
     try {
       await commitStaging(options.root);
@@ -177,12 +205,10 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
       throw error;
     }
     return { manifest: next, changed: true, summary };
-  } else {
-    await rm(staging, { recursive: true, force: true });
   }
 
-  const changed = summary.length > 0 || JSON.stringify(previous) !== JSON.stringify(next);
-  await writeManifest(options.root, next);
+  await rm(staging, { recursive: true, force: true });
+  if (changed) await writeManifest(options.root, next);
   return { manifest: next, changed, summary };
 }
 
@@ -200,6 +226,22 @@ async function listManagedFiles(directory: string, prefix = ""): Promise<string[
     }),
   );
   return files.flat();
+}
+
+async function listEmptyDirectories(directory: string, prefix = ""): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const empty: string[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const nested = await listEmptyDirectories(join(directory, entry.name), relative);
+    const hasFiles = (await readdir(join(directory, entry.name), { withFileTypes: true })).some(
+      (child) => child.isFile(),
+    );
+    if (nested.length > 0) empty.push(...nested);
+    if (!hasFiles && nested.length === 0) empty.push(relative);
+  }
+  return empty;
 }
 
 export async function checkMediaManifest(root: string): Promise<MediaCheckResult> {
@@ -228,6 +270,8 @@ export async function checkMediaManifest(root: string): Promise<MediaCheckResult
     }
   }
 
+  const videoEnabled = mediaRegistry.some((slot) => slot.kind === "video");
+
   for (const [id, entry] of Object.entries(manifest.slots)) {
     const slot = getMediaSlot(id);
     if (!slot) errors.push(`Slot "${id}" is not in the registry.`);
@@ -235,6 +279,9 @@ export async function checkMediaManifest(root: string): Promise<MediaCheckResult
     const extension = entry.file.split(".").pop()?.toLowerCase();
     if (extension !== "webp" && extension !== "mp4") {
       errors.push(`Slot "${id}" uses an unsupported managed format.`);
+    }
+    if (!videoEnabled && (entry.kind === "video" || extension === "mp4")) {
+      errors.push(`Slot "${id}" uses video but video overrides are disabled.`);
     }
     const path = join(managed, ...entry.file.split("/"));
     if (!(await exists(path))) errors.push(`Slot "${id}" has no file at ${entry.file}.`);
@@ -245,6 +292,9 @@ export async function checkMediaManifest(root: string): Promise<MediaCheckResult
     for (const relative of await listManagedFiles(managed)) {
       const matched = Object.values(manifest.slots).some((entry) => entry.file === relative);
       if (!matched) errors.push(`Managed file ${relative} is not in the manifest.`);
+    }
+    for (const relative of await listEmptyDirectories(managed)) {
+      errors.push(`Managed directory ${relative} is empty.`);
     }
   }
 

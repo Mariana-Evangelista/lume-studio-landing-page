@@ -1,4 +1,4 @@
-import { mediaRegistry } from "../../images/registry";
+import { isValidAlt, mediaRegistry } from "../../images/registry";
 import { getSanityReadClient } from "../client";
 import { loadSanityPreviewContent } from "../content";
 import { parseImageRef, readImageRef } from "../cli/media-url";
@@ -27,14 +27,18 @@ export async function resolvePreviewMedia(): Promise<PreviewMedia> {
     const image = readImageRef(document as Record<string, unknown>, slot.field);
     if (!image) continue;
     const alt = slot.decorative === true ? "" : image.alt;
-    if (slot.decorative !== true && alt.trim().length === 0) continue;
-    const { width, height } = parseImageRef(image.ref);
-    media[slot.id] = {
-      src: `/preview/media/${encodeURIComponent(slot.id)}`,
-      alt,
-      width,
-      height,
-    };
+    if (!isValidAlt(slot, alt)) continue;
+    try {
+      const { width, height } = parseImageRef(image.ref);
+      media[slot.id] = {
+        src: `/preview/media/${encodeURIComponent(slot.id)}`,
+        alt,
+        width,
+        height,
+      };
+    } catch {
+      continue;
+    }
   }
   return media;
 }
