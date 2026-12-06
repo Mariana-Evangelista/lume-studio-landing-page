@@ -1,18 +1,26 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 
 const Studio = lazy(async () => {
   const module = await import("@sanity/astro/studio/studio-component");
   return { default: module.StudioComponent };
 });
 
+function subscribe(): () => void {
+  return () => {};
+}
+
+function getClientSnapshot(): boolean {
+  return true;
+}
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
 export function StudioComponent() {
-  const [mounted, setMounted] = useState(false);
+  const isClient = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
+  if (!isClient) return null;
 
   return (
     <Suspense fallback={null}>

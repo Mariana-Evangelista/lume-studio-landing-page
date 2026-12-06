@@ -1,6 +1,7 @@
 import { defineField, defineType } from "sanity";
 import { mediaRegistry } from "../../../images/registry";
 import { SANITY_ALLOWLIST } from "../../allowlist";
+import { DeploymentStatusBanner } from "../deployment-status-banner";
 import { siteContentValue } from "../seed-value";
 import {
   detailListField,
@@ -40,6 +41,15 @@ export const siteContent = defineType({
   type: "document",
   initialValue: siteContentValue(),
   fields: [
+    defineField({
+      name: "deploymentStatus",
+      title: "Deployment status",
+      type: "string",
+      readOnly: true,
+      description:
+        "Latest publish, test and deploy status written by the Sanity relay and deploy workflow.",
+      components: { input: DeploymentStatusBanner },
+    }),
     defineField({
       name: "pages",
       title: "Pages",

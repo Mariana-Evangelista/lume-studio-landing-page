@@ -31,7 +31,7 @@ export default defineConfig({
                 S.document().schemaType(SANITY_DOCUMENT_TYPE).documentId(SANITY_DOCUMENT_TYPE),
               ),
             S.listItem()
-              .title("Deployment status")
+              .title("Site status")
               .id("deploymentStatus")
               .child(S.document().schemaType("deploymentStatus").documentId("deploymentStatus")),
           ]),

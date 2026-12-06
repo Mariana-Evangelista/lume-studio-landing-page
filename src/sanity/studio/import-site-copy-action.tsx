@@ -50,7 +50,6 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
         };
       }
       await client.patch(props.id).set({ pages }).commit();
-      props.onComplete();
     } finally {
       setRunning(false);
       setOpen(false);

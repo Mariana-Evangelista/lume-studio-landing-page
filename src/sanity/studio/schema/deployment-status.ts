@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { deploymentStatusLabel } from "../deployment-status";
 
 export const deploymentStatus = defineType({
   name: "deploymentStatus",
@@ -33,4 +34,15 @@ export const deploymentStatus = defineType({
     defineField({ name: "runUrl", title: "Run URL", type: "url", readOnly: true }),
     defineField({ name: "failureReason", title: "Failure reason", type: "text", readOnly: true }),
   ],
+  preview: {
+    select: {
+      status: "status",
+      environment: "environment",
+      requestedAt: "requestedAt",
+    },
+    prepare: ({ status, environment, requestedAt }) => ({
+      title: deploymentStatusLabel(typeof status === "string" ? status : undefined),
+      subtitle: [environment, requestedAt].filter(Boolean).join(" · "),
+    }),
+  },
 });
