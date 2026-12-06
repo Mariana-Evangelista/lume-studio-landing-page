@@ -149,7 +149,7 @@ function markupComments(content: string): Array<{ start: number; end: number; te
 }
 
 function astroComments(content: string): Array<{ start: number; end: number; text: string }> {
-  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const frontmatter = content.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/);
   if (!frontmatter || frontmatter.index !== 0) return markupComments(content);
 
   const body = frontmatter[1] ?? "";

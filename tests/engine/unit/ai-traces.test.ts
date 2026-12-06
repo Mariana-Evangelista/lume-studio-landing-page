@@ -70,7 +70,7 @@ describe("AI trace scanner", () => {
   it("does not treat an Astro frontmatter glob as a comment", async () => {
     await render(
       "src/components/hero/Hero.astro",
-      `---\nconst overrides = import.meta.glob("../../assets/sanity/overrides/**/*.webp");\n---\n<section data-section="hero"></section>\n`,
+      `\uFEFF---\nconst overrides = import.meta.glob("../../assets/sanity/overrides/**/*.webp");\n---\n<section data-section="hero"></section>\n`,
     );
 
     const result = await scanAiTraces(root, pageSpec);
