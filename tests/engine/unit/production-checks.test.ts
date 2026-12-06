@@ -92,6 +92,11 @@ async function createPipelineRoot(overrides: {
   });
 
   await mkdir(join(root, ".github", "workflows"), { recursive: true });
+  await mkdir(join(root, "scripts", "deploy"), { recursive: true });
+  await writeFile(
+    join(root, "scripts", "deploy", "vercel-headers.mjs"),
+    "// header mirror\n",
+  );
   await writeFile(
     join(root, ".github", "workflows", "ci.yml"),
     [
@@ -310,6 +315,18 @@ describe("checkPipeline", () => {
     if (!result.success) {
       expect(result.errors.join(" ")).toContain("npm run test:unit");
       expect(result.errors.join(" ")).toContain("npm run test:integration");
+    }
+  });
+
+  it("fails when the header mirror script is missing", async () => {
+    const root = await createPipelineRoot({});
+    await rm(join(root, "scripts", "deploy", "vercel-headers.mjs"), { force: true });
+
+    const result = await checkPipeline({ root });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.errors.join(" ")).toContain("scripts/deploy/vercel-headers.mjs is missing");
     }
   });
 
