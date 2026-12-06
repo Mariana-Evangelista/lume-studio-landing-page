@@ -33,6 +33,9 @@ describe("persistTaskState", () => {
     );
 
     expect(first.committed).toBe(true);
+    expect(await git(temp.root, ["log", "-1", "--format=%s"])).toBe(
+      "chore(workflow): plan add-demo-landing [skip ci]",
+    );
 
     const committed = await git(temp.root, ["show", "--name-only", "--format=", "HEAD"]);
     expect(committed).toContain("openspec/changes/add-demo-landing/tasks.json");

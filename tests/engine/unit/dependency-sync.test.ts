@@ -177,6 +177,33 @@ describe("repository dependency sync", () => {
     expect(calls).toEqual([["ci", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"]]);
   });
 
+  it("retries with the online registry after a registry failure", async () => {
+    const root = await createRepository();
+    await markLockfileNewer(root);
+    const calls: string[][] = [];
+
+    const result = await syncRepositoryDependencies({
+      repoRoot: root,
+      executor: async (_command, args) => {
+        calls.push(args);
+        if (calls.length === 1) {
+          throw new Error("npm error code ETARGET\nNo matching version found for vite@8.4.1.");
+        }
+        await installPackages(root);
+      },
+      log: () => undefined,
+    });
+
+    expect(result).toMatchObject({
+      synced: true,
+      command: "npm install --no-audit --no-fund --include=dev --prefer-online",
+    });
+    expect(calls).toEqual([
+      ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-offline"],
+      ["install", "--no-audit", "--no-fund", "--include=dev", "--prefer-online"],
+    ]);
+  });
+
   it("switches from npm ci to npm install when the tree is locked", async () => {
     const root = await createRepository({ install: false });
     const calls: string[][] = [];

@@ -32,18 +32,19 @@ Environment: `SANITY_ENV=production`, `SANITY_PROJECT_ID`, `PUBLIC_SANITY_PROJEC
 
 ## Pipeline
 
-1. `ci.yml` runs lint, typecheck, build, unit, integration, e2e and `sanity:media:check` on push and pull request.
+1. `ci.yml` runs lint, typecheck, build, unit, integration, e2e and `sanity:media:check` only for the production branch on push and pull request, plus manual dispatch. Test and development branches never trigger GitHub Actions.
 2. `deploy.yml` runs only from manual dispatch or the Sanity publish dispatch and checks `DEPLOY_ENABLED`.
 3. The promotion runs with `sanity:content:pull --force --strict`.
 4. `sanity:media:check` validates defaults and overrides.
-5. `vercel build --prod` runs once.
-6. The behavior e2e suite runs against the prebuilt output.
-7. `vercel deploy --prebuilt` creates a preview.
-8. The preview smoke runs; production is untouched.
-9. Auto mode commits the promoted files with the bot and `[skip ci]`.
-10. `vercel promote` promotes the deployment.
-11. The production smoke runs.
-12. `deploymentStatus` is written and shown in the Studio.
+5. `npm run test:unit` and `npm run test:integration` run before the build.
+6. `vercel build --prod` runs once.
+7. The behavior e2e suite runs against the prebuilt output.
+8. `vercel deploy --prebuilt` creates a preview.
+9. The preview smoke runs; production is untouched.
+10. Auto mode commits the promoted files with the bot and `[skip ci]`.
+11. `vercel promote` promotes the deployment.
+12. The production smoke runs.
+13. `deploymentStatus` is written and shown in the Studio.
 
 The publish pipeline does not run the pixel visual gate: client copy, media and alt change the page by design.
 

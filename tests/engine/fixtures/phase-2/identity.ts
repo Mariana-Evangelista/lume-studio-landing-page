@@ -12,4 +12,4 @@ export const PHASE_2_BRANCH = buildBranchName(
   PHASE_2_IDENTITY.taskId,
 );
 
-export const PHASE_2_BASE_REF = "master";
+export const PHASE_2_BASE_REF = "HEAD";
