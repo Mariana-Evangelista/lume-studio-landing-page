@@ -1377,7 +1377,7 @@
         "20-architecture-refactor"
       ],
       "reportOnly": true,
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "id": "22-seo-audit",
