@@ -336,6 +336,22 @@ const SANITY_CLI_SCRIPTS = [
   "sanity:assets:prune",
 ] as const;
 
+async function checkScriptTarget(
+  root: string,
+  script: string,
+  command: string,
+  errors: IntegrationError[],
+): Promise<void> {
+  const target = command.match(/src\/sanity\/cli\/[\w.-]+\.ts/)?.[0];
+  if (!target) return;
+  if (!(await exists(join(root, target)))) {
+    errors.push({
+      code: "sanity_cli_script_target_missing",
+      message: `package.json ${script} points at ${target}, which does not exist.`,
+    });
+  }
+}
+
 async function checkSanityCli(
   root: string,
   spec: PageSpecLike,
@@ -393,7 +409,9 @@ async function checkSanityCli(
         code: "sanity_cli_script_missing",
         message: `package.json must expose ${script} when Sanity is enabled.`,
       });
+      continue;
     }
+    await checkScriptTarget(root, script, scripts[script], errors);
   }
 
   const autoPublish = (sanity.publish?.mode ?? "manual") === "auto";
@@ -414,7 +432,9 @@ async function checkSanityCli(
         code: "sanity_publish_script_missing",
         message: `package.json must expose ${script} for auto publish.`,
       });
+      continue;
     }
+    await checkScriptTarget(root, script, scripts[script], errors);
   }
 
   for (const route of ["publish.ts", "status.ts"]) {
