@@ -28,6 +28,16 @@
 
 Content Releases, scheduled drafts and scheduled publishing are disabled by default (`integrations.sanity.releases: false`), so the document menu only offers the normal publish. Projects whose plan supports releases can enable them in the PageSpec.
 
+## Publish status tool
+
+The Studio registers a **Publish status** tool at the end of the tool menu. It polls `deploymentStatus` and renders the same colored steps as the publish dialog, so closing the dialog or navigating to Structure does not stop the follow-up. The status document banner updates live too.
+
+## Protected documents
+
+The Studio hides the top create-new control and registers every section document and the deployment status document as singletons, so editors cannot create extra documents. Document actions `delete`, `unpublish`, `unpublishVersion` and `duplicate` are filtered. `discardChanges` stays available with its confirmation so an editor can abandon a draft without touching the published version.
+
+`sanity.studio.css` at the repository root hides the create button and is loaded only by `/admin`; public pages keep `src/styles/global.css` as their only stylesheet.
+
 The development runner never reuses the Studio dev server for e2e. It starts the production preview on `PLAYWRIGHT_PREVIEW_PORT` (default `4322`) with `CI=1`, so the Astro dev toolbar cannot leak into the tests.
 
 ## Production flow

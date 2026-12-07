@@ -926,6 +926,7 @@ export function buildTaskPlan(
           owned: [
             "sanity.config.ts",
             "sanity.cli.ts",
+            "sanity.studio.css",
             "src/sanity/studio/**",
             "src/pages/admin/**",
             "public/_headers",
@@ -959,6 +960,10 @@ export function buildTaskPlan(
           "Contact values are explicit editable fields with their own href, never label-based lookups into a navigation array.",
           "The left menu labels the deployment status document 'Deploy status' and the schema title is 'Deploy status'.",
           "The Studio document is seeded from src/static-data with initialValue, one section document per section and an import action.",
+          "The top create-new control is hidden and document creation is blocked with document.singletons and newDocumentOptions for every section type and the deployment status document.",
+          "A Publish status tool is registered last in tools, polls deploymentStatus, shows live steps and stays available after closing the publish dialog or switching tools.",
+          "Document actions delete, unpublish, unpublishVersion and duplicate are filtered; discardChanges remains available with its confirmation.",
+          "sanity.studio.css at the repository root hides the create button and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
           "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
           "On localhost the built-in publish action is replaced by a development publish action that publishes the document in the development dataset, calls the local relay and shows the live deployment steps; production keeps the built-in publish and the webhook.",
           "The development publish action surfaces validation, relay and status errors with a friendly message and avoids deprecated callbacks.",
