@@ -123,6 +123,18 @@ test.describe("studio protections", () => {
     expect(tool).toContain("DeploymentStatusBanner");
   });
 
+  test("renders the refresh control as a spaced Sanity UI button", async () => {
+    const banner = await readFile(
+      join(process.cwd(), "src/sanity/studio/deployment-status-banner.tsx"),
+      "utf8",
+    );
+
+    expect(banner).toContain("Button");
+    expect(banner).toContain("RefreshIcon");
+    expect(banner).toContain("Stack gap");
+    expect(banner).toContain("disabled");
+  });
+
   test("keeps discard changes and blocks destructive actions", () => {
     expect(isBlockedDocumentAction("delete")).toBe(true);
     expect(isBlockedDocumentAction("unpublish")).toBe(true);

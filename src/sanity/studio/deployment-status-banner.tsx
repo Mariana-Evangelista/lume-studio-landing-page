@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Stack } from "@sanity/ui";
+import { RefreshIcon } from "@sanity/icons/Refresh";
 import { useClient } from "sanity";
 import { SANITY_API_VERSION } from "../config";
 import {
@@ -23,7 +25,7 @@ const INITIAL_STATE: BannerState = {
 
 export function DeploymentStatusBanner() {
   const client = useClient({ apiVersion: SANITY_API_VERSION });
-  const refreshButtonRef = useRef<HTMLButtonElement>(null);
+  const refreshRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<BannerState | null>(null);
 
   const loadStatus = useCallback(
@@ -57,32 +59,44 @@ export function DeploymentStatusBanner() {
     };
   }, [loadStatus]);
 
-  useEffect(() => {
-    const button = refreshButtonRef.current;
-    if (!button) return;
-
-    function handleRefresh(): void {
-      setState(null);
-      void loadStatus(() => false);
-    }
-
-    button.addEventListener("click", handleRefresh);
-
-    return () => {
-      button.removeEventListener("click", handleRefresh);
-    };
+  const refresh = useCallback((): void => {
+    setState(null);
+    void loadStatus(() => false);
   }, [loadStatus]);
 
+  useEffect(() => {
+    const control = refreshRef.current;
+    if (!control) return;
+
+    control.addEventListener("click", refresh);
+
+    return () => {
+      control.removeEventListener("click", refresh);
+    };
+  }, [refresh]);
+
+  const loading = state === null;
+
   return (
-    <section aria-label="Deployment status">
-      {state === null ? <p role="status">Loading deployment status.</p> : null}
-      {state?.failed ? <p role="status">Deployment status is unavailable.</p> : null}
-      {state && !state.failed ? (
-        <DeploymentStatusSummary record={state.record} timedOut={state.timedOut} />
-      ) : null}
-      <button type="button" ref={refreshButtonRef}>
-        Refresh status
-      </button>
-    </section>
+    <Stack gap={4}>
+      <section aria-label="Deployment status">
+        {loading ? <p role="status">Loading deployment status.</p> : null}
+        {state?.failed ? <p role="status">Deployment status is unavailable.</p> : null}
+        {state && !state.failed ? (
+          <DeploymentStatusSummary record={state.record} timedOut={state.timedOut} />
+        ) : null}
+      </section>
+      <div ref={refreshRef}>
+        <Button
+          type="button"
+          mode="default"
+          tone="primary"
+          icon={RefreshIcon}
+          text={loading ? "Refreshing status" : "Refresh status"}
+          fontSize={1}
+          disabled={loading}
+        />
+      </div>
+    </Stack>
   );
 }
