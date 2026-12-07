@@ -1,17 +1,6 @@
-export type DeploymentStatusRecord = {
-  status?: string;
-  environment?: string;
-  documentRev?: string;
-  requestedRev?: string;
-  deployedRev?: string;
-  deploymentId?: string;
-  readyState?: string;
-  requestedAt?: string;
-  finishedAt?: string;
-  deployUrl?: string;
-  runUrl?: string;
-  failureReason?: string;
-};
+export * from "../status";
+
+import { isPendingDeploymentStatus, type DeploymentStatusRecord } from "../status";
 
 export type DeploymentPollResult = {
   record: DeploymentStatusRecord | null;
@@ -30,28 +19,6 @@ export const DEPLOYMENT_STATUS_QUERY = `*[_id == "deploymentStatus"][0]`;
 export const DEPLOYMENT_STATUS_TIMEOUT_MS = 90_000;
 export const DEPLOYMENT_STATUS_TEST_TIMEOUT_MS = 900_000;
 export const DEPLOYMENT_STATUS_INTERVAL_MS = 5_000;
-
-const PENDING_STATUSES = new Set(["queued", "testing", "building", "deploying", "requested"]);
-
-const STATUS_LABELS: Record<string, string> = {
-  queued: "Queued",
-  testing: "Running tests",
-  building: "Building",
-  deploying: "Deploying",
-  deployed: "Deployed",
-  tested: "Tests passed",
-  failed: "Failed",
-  disabled: "Deployment disabled",
-};
-
-export function isPendingDeploymentStatus(status: string | undefined): boolean {
-  return status !== undefined && PENDING_STATUSES.has(status);
-}
-
-export function deploymentStatusLabel(status: string | undefined): string {
-  if (!status) return "No status yet";
-  return STATUS_LABELS[status] ?? status;
-}
 
 function defaultSleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));

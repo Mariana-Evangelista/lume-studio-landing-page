@@ -72,18 +72,23 @@ jobs:
 
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run sanity:deploy:status -- --status testing --step content || true
       - run: npm run sanity:content:pull -- --force --strict
+      - run: npm run sanity:deploy:status -- --status testing --step media || true
       - run: npm run sanity:media:check
+      - run: npm run sanity:deploy:status -- --status testing --step typecheck || true
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run test:integration
 
+      - run: npm run sanity:deploy:status -- --status building --step build || true
       - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - run: npx playwright test tests/project/e2e
       - run: node scripts/deploy/vercel-headers.mjs
 
+      - run: npm run sanity:deploy:status -- --status deploying --step preview || true
       - run: npx vercel deploy --prebuilt --json --token=${{ secrets.VERCEL_TOKEN }} > deploy.json
       - name: Inspect preview
         run: |
@@ -91,6 +96,7 @@ jobs:
           echo "deploymentId=$(node -p \"require('./deploy.json').deploymentId\")" >> "$GITHUB_ENV"
           npx vercel inspect --wait "$URL" --token=${{ secrets.VERCEL_TOKEN }}
           echo "PREVIEW_URL=$URL" >> "$GITHUB_ENV"
+      - run: npm run sanity:deploy:status -- --status deploying --step smoke || true
       - name: Smoke preview
         run: curl -fsS "$PREVIEW_URL"
 
@@ -110,9 +116,11 @@ jobs:
       - name: Promote to production
         run: |
           URL=$(node -p "require('./deploy.json').url")
+          npm run sanity:deploy:status -- --status deploying --step promote || true
           npx vercel promote "$URL" --token=${{ secrets.VERCEL_TOKEN }}
           echo "PRODUCTION_URL=$(node -p "require('./deploy.json').url")" >> "$GITHUB_ENV"
 
+      - run: npm run sanity:deploy:status -- --status deploying --step production-smoke || true
       - name: Smoke production
         run: curl -fsS "$PRODUCTION_URL"
 

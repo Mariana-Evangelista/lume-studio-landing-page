@@ -1,6 +1,12 @@
 import type { APIRoute } from "astro";
 import { spawn } from "node:child_process";
-import { writeClient } from "../../../sanity/cli/client";
+import {
+  createDeploymentSteps,
+  friendlyFailure,
+  type DeploymentMode,
+} from "../../../sanity/status";
+import { updateDeploymentStatus } from "../../../sanity/cli/status";
+import { resolveNpmInvocation } from "../../../sanity/cli/npm-command";
 import { falsePrerender } from "../../../sanity/preview/prerender-flag";
 
 export const prerender = falsePrerender;
@@ -27,23 +33,17 @@ export function isPublishAuthorized(header: string | null, secret: string | unde
   return Boolean(secret) && header === secret;
 }
 
-async function writeStatus(status: string, rev: string, reason = ""): Promise<void> {
-  const now = new Date().toISOString();
-  await writeClient().createOrReplace({
-    _id: "deploymentStatus",
-    _type: "deploymentStatus",
-    environment: process.env.SANITY_ENV ?? "production",
-    status,
-    documentRev: rev,
-    requestedRev: rev,
-    deployedRev: "",
-    deploymentId: "",
-    readyState: status,
-    requestedAt: now,
-    finishedAt: now,
-    deployUrl: "",
-    runUrl: "",
-    failureReason: reason,
+async function writeQueued(rev: string, mode: DeploymentMode, environment: string): Promise<void> {
+  await updateDeploymentStatus({
+    status: "queued",
+    rev,
+    mode,
+    environment,
+    step: "",
+    progress: 0,
+    steps: createDeploymentSteps(mode),
+    readyState: "queued",
+    restart: true,
   });
 }
 
@@ -71,23 +71,48 @@ export const POST: APIRoute = async ({ request, url }) => {
   const rev = body._rev ?? body.rev ?? "";
   if (!rev) return new Response("Missing revision", { status: 400 });
 
-  const development =
-    resolvePublishMode({
-      hostname: url.hostname,
-      nodeEnv: process.env.NODE_ENV,
-      sanityEnv: process.env.SANITY_ENV,
-    }) === "test";
+  const mode = resolvePublishMode({
+    hostname: url.hostname,
+    nodeEnv: process.env.NODE_ENV,
+    sanityEnv: process.env.SANITY_ENV,
+  });
 
-  if (development) {
-    await writeStatus("testing", rev);
-    const child = spawn("npm", ["run", "sanity:publish:test"], {
-      cwd: process.cwd(),
-      detached: true,
-      stdio: "ignore",
-      env: { ...process.env, PUBLISH_REV: rev },
-      shell: process.platform === "win32",
+  if (mode === "test") {
+    const environment = "development";
+    await writeQueued(rev, "test", environment);
+
+    const invocation = resolveNpmInvocation();
+    const child = spawn(
+      invocation.command,
+      [...invocation.prefixArgs, "run", "sanity:publish:test"],
+      {
+        cwd: process.cwd(),
+        detached: true,
+        stdio: "ignore",
+        env: { ...process.env, PUBLISH_REV: rev },
+        shell: invocation.shell,
+        windowsHide: true,
+      },
+    );
+
+    child.on("error", (error) => {
+      const failure = friendlyFailure("spawn", error);
+      void updateDeploymentStatus({
+        status: "failed",
+        rev,
+        mode: "test",
+        environment,
+        step: "",
+        progress: 0,
+        steps: createDeploymentSteps("test"),
+        readyState: "failed",
+        failureReason: failure.reason,
+        failureCode: failure.code,
+        failureDetail: failure.detail,
+      });
     });
     child.unref();
+
     return new Response(JSON.stringify({ mode: "test", rev }), {
       status: 202,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -99,11 +124,26 @@ export const POST: APIRoute = async ({ request, url }) => {
     return new Response(null, { status: 401 });
   }
 
-  await writeStatus("queued", rev);
+  const environment = process.env.SANITY_ENV ?? "production";
+  await writeQueued(rev, "deploy", environment);
   try {
     await dispatch(rev);
   } catch (error) {
-    await writeStatus("failed", rev, error instanceof Error ? error.message : String(error));
+    const failure = friendlyFailure("deploy", error);
+    await updateDeploymentStatus({
+      status: "failed",
+      rev,
+      mode: "deploy",
+      environment,
+      step: "",
+      progress: 0,
+      steps: createDeploymentSteps("deploy"),
+      readyState: "failed",
+      failureReason:
+        "The production pipeline could not be queued. Check the GitHub dispatch configuration and retry.",
+      failureCode: "dispatch_failed",
+      failureDetail: failure.detail || String(error),
+    });
     return new Response(null, { status: 502 });
   }
 

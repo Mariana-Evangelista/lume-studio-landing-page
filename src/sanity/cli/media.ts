@@ -236,20 +236,33 @@ async function listManagedFiles(directory: string, prefix = ""): Promise<string[
   return files.flat();
 }
 
-async function listEmptyDirectories(directory: string, prefix = ""): Promise<string[]> {
+async function scanDirectories(
+  directory: string,
+  relative: string,
+): Promise<{ empty: string[]; hasContent: boolean }> {
   const entries = await readdir(directory, { withFileTypes: true });
   const empty: string[] = [];
+  let hasContent = false;
+
   for (const entry of entries) {
+    if (entry.isFile()) {
+      hasContent = true;
+      continue;
+    }
     if (!entry.isDirectory()) continue;
-    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const nested = await listEmptyDirectories(join(directory, entry.name), relative);
-    const hasFiles = (await readdir(join(directory, entry.name), { withFileTypes: true })).some(
-      (child) => child.isFile(),
-    );
-    if (nested.length > 0) empty.push(...nested);
-    if (!hasFiles && nested.length === 0) empty.push(relative);
+
+    const childRelative = relative ? `${relative}/${entry.name}` : entry.name;
+    const child = await scanDirectories(join(directory, entry.name), childRelative);
+    if (child.hasContent) hasContent = true;
+    empty.push(...child.empty);
   }
-  return empty;
+
+  if (!hasContent && entries.length === 0 && relative) empty.push(relative);
+  return { empty, hasContent };
+}
+
+async function listEmptyDirectories(directory: string, prefix = ""): Promise<string[]> {
+  return (await scanDirectories(directory, prefix)).empty;
 }
 
 export async function checkMediaManifest(root: string): Promise<MediaCheckResult> {

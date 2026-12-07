@@ -506,6 +506,8 @@
       "@sanity/astro",
       "@sanity/preview-url-secret",
       "@sanity/visual-editing",
+      "@sanity/ui",
+      "@sanity/icons",
       "@vercel/stega",
       "@astrojs/vercel"
     ],

@@ -29,6 +29,7 @@ export function DeploymentStatusBanner() {
     async (isCancelled: () => boolean): Promise<void> => {
       try {
         const result = await pollDeploymentStatus({
+          intervalMs: 3_000,
           fetchStatus: () => client.fetch<DeploymentStatusRecord | null>(DEPLOYMENT_STATUS_QUERY),
         });
         if (isCancelled()) return;

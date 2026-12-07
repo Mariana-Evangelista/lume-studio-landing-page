@@ -1,4 +1,65 @@
 {
   "version": 1,
-  "slots": {}
+  "slots": {
+    "aboutIntroduction.studio": {
+      "file": "index/aboutIntroduction/studio.webp",
+      "width": 1264,
+      "height": 842,
+      "alt": "The Lume studio practice room in natural light.",
+      "kind": "image",
+      "assetRef": "image-6acbb6c41e8fdadcea8c81834e0f4171680e6b2a-1264x842-webp",
+      "rev": "image-6acbb6c41e8fdadcea8c81834e0f4171680e6b2a-1264x842-webp",
+      "updatedAt": "2026-12-07T14:01:27.588Z"
+    },
+    "aboutClasses.smallGroup": {
+      "file": "index/aboutClasses/smallGroup.webp",
+      "width": 1280,
+      "height": 853,
+      "alt": "A small group class practising on mats with an instructor nearby.",
+      "kind": "image",
+      "assetRef": "image-81c0e11cee4bd877805b85ff2f1ff85e5adca661-1280x853-webp",
+      "rev": "image-81c0e11cee4bd877805b85ff2f1ff85e5adca661-1280x853-webp",
+      "updatedAt": "2026-12-07T14:01:27.626Z"
+    },
+    "aboutClasses.private": {
+      "file": "index/aboutClasses/private.webp",
+      "width": 1280,
+      "height": 714,
+      "alt": "A one-to-one Pilates session in the studio.",
+      "kind": "image",
+      "assetRef": "image-1c8ceb7a032073c2d19bf258987c8c0896a68de1-1280x714-webp",
+      "rev": "image-1c8ceb7a032073c2d19bf258987c8c0896a68de1-1280x714-webp",
+      "updatedAt": "2026-12-07T14:01:27.653Z"
+    },
+    "aboutClasses.trial": {
+      "file": "index/aboutClasses/trial.webp",
+      "width": 1280,
+      "height": 853,
+      "alt": "A first class at Lume Studio.",
+      "kind": "image",
+      "assetRef": "image-d9ed1e49c0efa56d2084e044e4a1958a9f41118e-1280x853-webp",
+      "rev": "image-d9ed1e49c0efa56d2084e044e4a1958a9f41118e-1280x853-webp",
+      "updatedAt": "2026-12-07T14:01:27.696Z"
+    },
+    "aboutInstructors.founder": {
+      "file": "index/aboutInstructors/founder.webp",
+      "width": 1920,
+      "height": 2880,
+      "alt": "Portrait of Emily Carter, founder.",
+      "kind": "image",
+      "assetRef": "image-4eb2107df77d9c6728eaae94eb9d58f546999897-1920x2880-webp",
+      "rev": "image-4eb2107df77d9c6728eaae94eb9d58f546999897-1920x2880-webp",
+      "updatedAt": "2026-12-07T14:01:27.734Z"
+    },
+    "aboutInstructors.senior": {
+      "file": "index/aboutInstructors/senior.webp",
+      "width": 1920,
+      "height": 2131,
+      "alt": "Portrait of James Brooks, senior instructor.",
+      "kind": "image",
+      "assetRef": "image-5e1963854a287c621f36c89234ed8f8dc6ed4fe3-1920x2131-webp",
+      "rev": "image-5e1963854a287c621f36c89234ed8f8dc6ed4fe3-1920x2131-webp",
+      "updatedAt": "2026-12-07T14:01:27.755Z"
+    }
+  }
 }

@@ -21,7 +21,9 @@ const IDLE_STATE: ActionState = { phase: "idle" };
 
 function PublishTestStatus({ state }: { state: ActionState }) {
   if (state.phase === "running") {
-    return <p role="status">The local relay is promoting and testing the document.</p>;
+    return (
+      <p role="status">The local relay is queued. Progress will appear here as each step runs.</p>
+    );
   }
 
   if (state.phase === "failed") {
@@ -68,6 +70,7 @@ export const PublishTestAction: DocumentActionComponent = (props) => {
 
       const result = await pollDeploymentStatus({
         timeoutMs: DEPLOYMENT_STATUS_TEST_TIMEOUT_MS,
+        intervalMs: 2_000,
         fetchStatus: () => client.fetch<DeploymentStatusRecord | null>(DEPLOYMENT_STATUS_QUERY),
       });
       setState({ phase: "finished", result });
