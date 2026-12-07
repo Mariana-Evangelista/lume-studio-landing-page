@@ -21,7 +21,7 @@ const { item, open } = Astro.props;
       data-faq-btn
       aria-expanded={open ? "true" : "false"}
       aria-controls={item.panelId}
-      class="group grid min-h-18 w-full grid-cols-[minmax(0,1fr)_3.5rem_1.25rem] items-center gap-3 py-3 text-left text-[0.9375rem] leading-6 text-body-ink transition-colors duration-300 group-data-[open=true]:text-text hover:text-text max-md:min-h-16 max-md:grid-cols-[minmax(0,1fr)_2.75rem_1.125rem] max-md:gap-2"
+      class="group grid min-h-18 w-full cursor-pointer grid-cols-[minmax(0,1fr)_3.5rem_1.25rem] items-center gap-3 py-3 text-left text-[0.9375rem] leading-6 text-body-ink transition-colors duration-300 group-data-[open=true]:text-text hover:text-text max-md:min-h-16 max-md:grid-cols-[minmax(0,1fr)_2.75rem_1.125rem] max-md:gap-2"
     >
       <span
         data-faq-question
