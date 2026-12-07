@@ -19,9 +19,27 @@ export type SanityManifest = {
 
 export const MANAGED_ROOT = "src/assets/sanity/overrides";
 export const DEFAULTS_ROOT = "src/assets/sanity/defaults";
-export const STAGING_ROOT = "src/assets/.sanity-staging";
-export const BACKUP_ROOT = "src/assets/.sanity-backup";
+export const STAGING_ROOT = ".sanity-staging";
+export const BACKUP_ROOT = ".sanity-backup";
 export const MANIFEST_PATH = "src/images/sanity-manifest.json";
+
+const RETRYABLE_FS_CODES = new Set(["EPERM", "EBUSY", "EACCES", "ENOTEMPTY"]);
+
+export function isRetryableFsError(error: unknown): boolean {
+  const code = (error as { code?: unknown } | undefined)?.code;
+  return typeof code === "string" && RETRYABLE_FS_CODES.has(code);
+}
+
+export async function withFsRetry<T>(operation: () => Promise<T>, attempts = 8): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (attempt >= attempts - 1 || !isRetryableFsError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+  }
+}
 
 export function emptyManifest(): SanityManifest {
   return { version: 1, slots: {} };
@@ -42,8 +60,10 @@ export async function writeManifest(root: string, manifest: SanityManifest): Pro
   const path = join(root, MANIFEST_PATH);
   await mkdir(dirname(path), { recursive: true });
   const temp = `${path}.tmp`;
-  await writeFile(temp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-  await rename(temp, path);
+  await withFsRetry(async () => {
+    await writeFile(temp, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    await rename(temp, path);
+  });
 }
 
 export function slotFile(slot: { readonly pageId: string; readonly field: string }): string {
@@ -55,7 +75,7 @@ export function slotFile(slot: { readonly pageId: string; readonly field: string
 
 export async function prepareStaging(root: string): Promise<string> {
   const staging = join(root, STAGING_ROOT);
-  await rm(staging, { recursive: true, force: true });
+  await withFsRetry(() => rm(staging, { recursive: true, force: true }));
   await mkdir(staging, { recursive: true });
   return staging;
 }
@@ -63,9 +83,9 @@ export async function prepareStaging(root: string): Promise<string> {
 export async function backupManaged(root: string): Promise<string> {
   const managed = join(root, MANAGED_ROOT);
   const backup = join(root, BACKUP_ROOT);
-  await rm(backup, { recursive: true, force: true });
+  await withFsRetry(() => rm(backup, { recursive: true, force: true }));
   try {
-    await rename(managed, backup);
+    await withFsRetry(() => rename(managed, backup));
   } catch {
     return backup;
   }
@@ -75,9 +95,9 @@ export async function backupManaged(root: string): Promise<string> {
 export async function restoreManaged(root: string): Promise<void> {
   const managed = join(root, MANAGED_ROOT);
   const backup = join(root, BACKUP_ROOT);
-  await rm(managed, { recursive: true, force: true });
+  await withFsRetry(() => rm(managed, { recursive: true, force: true }));
   try {
-    await rename(backup, managed);
+    await withFsRetry(() => rename(backup, managed));
   } catch {
     return;
   }
@@ -87,8 +107,8 @@ export async function commitStaging(root: string): Promise<void> {
   const managed = join(root, MANAGED_ROOT);
   const staging = join(root, STAGING_ROOT);
   const backup = join(root, BACKUP_ROOT);
-  await rm(managed, { recursive: true, force: true });
+  await withFsRetry(() => rm(managed, { recursive: true, force: true }));
   await mkdir(dirname(managed), { recursive: true });
-  await rename(staging, managed);
-  await rm(backup, { recursive: true, force: true });
+  await withFsRetry(() => rename(staging, managed));
+  await withFsRetry(() => rm(backup, { recursive: true, force: true }));
 }

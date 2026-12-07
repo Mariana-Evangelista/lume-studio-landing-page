@@ -187,6 +187,15 @@ export function friendlyFailure(
     };
   }
 
+  if (stepId === "content" && /EPERM|EBUSY|EACCES/i.test(`${code} ${detail}`)) {
+    return {
+      reason:
+        "The media promotion could not replace the committed images because a file is in use. Close any process using src/assets/sanity/overrides and retry.",
+      code: code || "media_locked",
+      detail,
+    };
+  }
+
   const reasons: Record<string, string> = {
     content: "Content promotion failed. Check the Sanity content and retry.",
     media: "Media validation failed. Check the image manifest and retry.",

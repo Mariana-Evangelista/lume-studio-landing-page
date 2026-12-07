@@ -31,7 +31,7 @@ function mediaFields(section: string) {
     .map((slot) => {
       const name = slot.field.slice(prefix.length);
       const title = MEDIA_TITLES[section]?.[name] ?? name;
-      return mediaField(name, title, slot.alt, slot.decorative === true, slot.kind);
+      return mediaField(name, title, slot.alt, slot.decorative === true, slot.kind, slot.id);
     });
 }
 

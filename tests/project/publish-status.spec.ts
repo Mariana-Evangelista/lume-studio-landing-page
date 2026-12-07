@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { buildDeploymentStatus } from "../../src/sanity/cli/deploy-status";
+import { isRetryableFsError, withFsRetry } from "../../src/sanity/cli/manifest";
 import { resolveNpmInvocation } from "../../src/sanity/cli/npm-command";
 import {
   createDeploymentSteps,
@@ -84,6 +85,37 @@ test.describe("deployment steps", () => {
     expect(result.reason).toContain("could not start");
     expect(result.code).toBe("spawn_failed");
     expect(result.detail).toContain("spawn EINVAL");
+  });
+
+  test("reports a locked media promotion with a friendly reason", () => {
+    const error = Object.assign(
+      new Error("EPERM: operation not permitted, rename '.sanity-staging' -> 'overrides'"),
+      { code: "EPERM" },
+    );
+    const result = friendlyFailure("content", error);
+
+    expect(result.reason).toContain("file is in use");
+    expect(result.code).toBe("EPERM");
+    expect(result.detail).toContain("EPERM");
+  });
+
+  test("retries transient Windows filesystem locks", async () => {
+    let attempts = 0;
+    const value = await withFsRetry(async () => {
+      attempts += 1;
+      if (attempts < 3) throw Object.assign(new Error("locked"), { code: "EPERM" });
+      return "ok";
+    });
+
+    expect(value).toBe("ok");
+    expect(attempts).toBe(3);
+  });
+
+  test("recognizes retryable filesystem errors only", () => {
+    expect(isRetryableFsError({ code: "EPERM" })).toBe(true);
+    expect(isRetryableFsError({ code: "EBUSY" })).toBe(true);
+    expect(isRetryableFsError({ code: "ENOENT" })).toBe(false);
+    expect(isRetryableFsError(new Error("no code"))).toBe(false);
   });
 
   test("builds a status document with mode, progress and steps", () => {

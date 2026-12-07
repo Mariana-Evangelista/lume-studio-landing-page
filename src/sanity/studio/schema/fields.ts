@@ -2,6 +2,7 @@ import { defineArrayMember, defineField } from "sanity";
 import { isValidHref } from "../../href";
 import { SANITY_ALLOWLIST } from "../../allowlist";
 import { ALT_MAX_LENGTH, type MediaKind } from "../../../images/registry";
+import { mediaAltIssue } from "./media-alt";
 
 function hrefField(title = "Redirect link") {
   return defineField({
@@ -76,6 +77,7 @@ export function mediaField(
   alt: string,
   decorative = false,
   kind: MediaKind = "image",
+  slotId = "",
 ) {
   const assetField =
     kind === "video"
@@ -104,18 +106,25 @@ export function mediaField(
         type: "text",
         rows: 2,
         initialValue: alt,
-        validation: (rule) =>
-          decorative
-            ? rule.max(0)
-            : rule
-                .required()
-                .min(1)
-                .max(ALT_MAX_LENGTH)
-                .custom((value) =>
-                  typeof value === "string" && /[<>]/.test(value)
-                    ? "Alt text must not contain HTML."
-                    : true,
-                ),
+        validation: (rule) => {
+          const base = decorative ? rule.max(0) : rule.required().min(1).max(ALT_MAX_LENGTH);
+
+          return base
+            .custom((value, context) => {
+              if (decorative || kind !== "image" || !slotId) return true;
+              const issue = mediaAltIssue(
+                context.parent as
+                  { image?: { asset?: { _ref?: unknown } }; alt?: unknown } | undefined,
+                slotId,
+              );
+              return issue ?? true;
+            })
+            .custom((value) =>
+              typeof value === "string" && /[<>]/.test(value)
+                ? "Alt text must not contain HTML."
+                : true,
+            );
+        },
       }),
     ],
     preview: {

@@ -20,6 +20,7 @@ import {
   readManifest,
   restoreManaged,
   slotFile,
+  withFsRetry,
   writeManifest,
   type ManifestSlot,
   type SanityManifest,
@@ -183,7 +184,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
       requiresSwap = true;
     }
   } catch (error) {
-    if (!options.dryRun) await rm(staging, { recursive: true, force: true });
+    if (!options.dryRun) await withFsRetry(() => rm(staging, { recursive: true, force: true }));
     throw error;
   }
 
@@ -196,8 +197,8 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
   if (options.dryRun) return { manifest: next, changed, summary };
 
   if (Object.keys(nextSlots).length === 0) {
-    await rm(staging, { recursive: true, force: true });
-    await rm(join(options.root, MANAGED_ROOT), { recursive: true, force: true });
+    await withFsRetry(() => rm(staging, { recursive: true, force: true }));
+    await withFsRetry(() => rm(join(options.root, MANAGED_ROOT), { recursive: true, force: true }));
     if (changed) await writeManifest(options.root, next);
     return { manifest: next, changed, summary };
   }
@@ -207,7 +208,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
     try {
       await commitStaging(options.root);
       await writeManifest(options.root, next);
-      await rm(backup, { recursive: true, force: true });
+      await withFsRetry(() => rm(backup, { recursive: true, force: true }));
     } catch (error) {
       await restoreManaged(options.root);
       throw error;
@@ -215,7 +216,7 @@ export async function promoteMedia(options: PromoteMediaOptions): Promise<Promot
     return { manifest: next, changed: true, summary };
   }
 
-  await rm(staging, { recursive: true, force: true });
+  await withFsRetry(() => rm(staging, { recursive: true, force: true }));
   if (changed) await writeManifest(options.root, next);
   return { manifest: next, changed, summary };
 }
