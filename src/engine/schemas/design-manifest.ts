@@ -42,6 +42,12 @@ export const ManifestTextSchema = z.object({
   assignedFrom: z.enum(["section", "geometry", "page"]).default("section"),
 });
 
+export const ManifestCtaSchema = z.object({
+  text: z.string().min(1),
+  href: z.string().default(""),
+  kind: z.enum(["link", "button"]).default("link"),
+});
+
 export const ManifestSectionSchema = z.object({
   id: z.string().min(1),
   selector: z.string().min(1),
@@ -50,6 +56,7 @@ export const ManifestSectionSchema = z.object({
   aria: z.record(z.string(), z.unknown()).default({}),
   animations: z.array(ManifestAnimationSchema).default([]),
   interactions: z.array(ManifestInteractionSchema).default([]),
+  ctas: z.array(ManifestCtaSchema).default([]),
   screenshots: z.record(z.string(), z.string()).default({}),
   copyKeys: z.array(z.string().min(1)).default([]),
   texts: z.record(z.string(), z.array(ManifestTextSchema)).default({}),
@@ -70,6 +77,7 @@ export const DesignManifestSchema = z.object({
 export type ManifestBoundingBox = z.infer<typeof ManifestBoundingBoxSchema>;
 export type ManifestAnimation = z.infer<typeof ManifestAnimationSchema>;
 export type ManifestInteraction = z.infer<typeof ManifestInteractionSchema>;
+export type ManifestCta = z.infer<typeof ManifestCtaSchema>;
 export type ManifestText = z.infer<typeof ManifestTextSchema>;
 export type ManifestSection = z.infer<typeof ManifestSectionSchema>;
 export type DesignManifest = z.infer<typeof DesignManifestSchema>;

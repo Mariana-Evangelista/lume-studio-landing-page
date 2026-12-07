@@ -21,6 +21,7 @@
     "check:integrations": "npx tsx scripts/checks/check-integrations.ts",
     "check:routes": "npx tsx scripts/checks/check-routes.ts",
     "check:links": "npx tsx scripts/checks/check-links.ts",
+    "check:cta": "npx tsx scripts/checks/check-cta.ts",
     "check:motion": "npx tsx scripts/checks/check-motion.ts",
     "check:security": "npx tsx scripts/checks/check-security.ts",
     "check:code-quality": "npx tsx scripts/checks/check-code-quality.ts",
