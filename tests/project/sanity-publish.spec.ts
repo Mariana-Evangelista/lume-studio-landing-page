@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildDeploymentStatus } from "../../src/sanity/cli/deploy-status";
 import { isDeploymentRunActive } from "../../src/sanity/status";
+import { isBlockedDocumentAction } from "../../src/sanity/studio/document-actions";
 import { isPublishAuthorized, resolvePublishMode } from "../../src/pages/api/sanity/publish";
 
 const BASE = {
@@ -87,6 +88,49 @@ test.describe("development publish action", () => {
     expect(source.indexOf("publish.execute()")).toBeLessThan(source.indexOf("fetch(RELAY_PATH"));
     expect(source).toContain("onUpdate");
     expect(source).not.toContain("--drafts");
+  });
+});
+
+test.describe("studio protections", () => {
+  async function config(): Promise<string> {
+    return readFile(join(process.cwd(), "sanity.config.ts"), "utf8");
+  }
+
+  test("blocks document creation and destructive actions", async () => {
+    const source = await config();
+
+    expect(source).toContain("singletons");
+    expect(source).toContain("newDocumentOptions");
+    expect(source).toContain("isBlockedDocumentAction");
+    expect(source).toContain("publish-status");
+    expect(source).toContain("PublishStatusTool");
+  });
+
+  test("hides the create button only on the admin route", async () => {
+    const stylesheet = await readFile(join(process.cwd(), "sanity.studio.css"), "utf8");
+    const admin = await readFile(join(process.cwd(), "src/pages/admin/index.astro"), "utf8");
+
+    expect(stylesheet).toContain('[data-testid="new-document-button"]');
+    expect(admin).toContain("sanity.studio.css");
+  });
+
+  test("registers a persistent publish status tool", async () => {
+    const tool = await readFile(
+      join(process.cwd(), "src/sanity/studio/publish-status-tool.tsx"),
+      "utf8",
+    );
+
+    expect(tool).toContain("DeploymentStatusBanner");
+  });
+
+  test("keeps discard changes and blocks destructive actions", () => {
+    expect(isBlockedDocumentAction("delete")).toBe(true);
+    expect(isBlockedDocumentAction("unpublish")).toBe(true);
+    expect(isBlockedDocumentAction("unpublishVersion")).toBe(true);
+    expect(isBlockedDocumentAction("duplicate")).toBe(true);
+    expect(isBlockedDocumentAction("discardChanges")).toBe(false);
+    expect(isBlockedDocumentAction("publish")).toBe(false);
+    expect(isBlockedDocumentAction(undefined)).toBe(false);
   });
 });
 

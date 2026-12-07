@@ -1,12 +1,16 @@
+import { SyncIcon } from "@sanity/icons/Sync";
 import { defineConfig } from "sanity";
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from "./src/sanity/config";
-import { SECTION_TYPES } from "./src/sanity/sections";
+import { sectionTypeName, SECTION_TYPES } from "./src/sanity/sections";
 import { devPublishAction } from "./src/sanity/studio/dev-publish-action";
+import { isBlockedDocumentAction } from "./src/sanity/studio/document-actions";
 import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
+import { PublishStatusTool } from "./src/sanity/studio/publish-status-tool";
 import { schemaTypes } from "./src/sanity/studio/schema";
+import { studioPages } from "./src/sanity/studio/section-manifest";
 import { structure } from "./src/sanity/studio/structure";
 
 function isLocalStudio(): boolean {
@@ -14,6 +18,16 @@ function isLocalStudio(): boolean {
     typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)
   );
 }
+
+const singletons = [
+  ...studioPages.flatMap((page) =>
+    page.sections.map((section) => ({
+      documentId: `${page.id}.${section.id}`,
+      schemaType: sectionTypeName(page.id, section.id),
+    })),
+  ),
+  { documentId: "deploymentStatus", schemaType: "deploymentStatus" },
+];
 
 export default defineConfig({
   name: "lume-studio",
@@ -32,16 +46,28 @@ export default defineConfig({
       },
     }),
   ],
+  tools: (previous) => [
+    ...previous,
+    {
+      name: "publish-status",
+      title: "Publish status",
+      icon: SyncIcon,
+      component: PublishStatusTool,
+    },
+  ],
   schema: {
     types: schemaTypes,
   },
   document: {
+    singletons,
+    newDocumentOptions: () => [],
     actions: (previous, context) => {
-      if (!SECTION_TYPES.includes(context.schemaType)) return previous;
+      const allowed = previous.filter((action) => !isBlockedDocumentAction(action.action));
+      if (!SECTION_TYPES.includes(context.schemaType)) return allowed;
 
       const actions = isLocalStudio()
-        ? previous.map((action) => (action.action === "publish" ? devPublishAction : action))
-        : previous;
+        ? allowed.map((action) => (action.action === "publish" ? devPublishAction : action))
+        : allowed;
 
       return [importSiteCopyAction, ...actions];
     },

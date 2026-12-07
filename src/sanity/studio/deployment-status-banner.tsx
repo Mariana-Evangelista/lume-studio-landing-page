@@ -3,6 +3,7 @@ import { useClient } from "sanity";
 import { SANITY_API_VERSION } from "../config";
 import {
   DEPLOYMENT_STATUS_QUERY,
+  DEPLOYMENT_STATUS_TEST_TIMEOUT_MS,
   pollDeploymentStatus,
   type DeploymentStatusRecord,
 } from "./deployment-status";
@@ -29,7 +30,12 @@ export function DeploymentStatusBanner() {
     async (isCancelled: () => boolean): Promise<void> => {
       try {
         const result = await pollDeploymentStatus({
+          timeoutMs: DEPLOYMENT_STATUS_TEST_TIMEOUT_MS,
           intervalMs: 3_000,
+          onUpdate: (record) => {
+            if (isCancelled()) return;
+            setState({ record, timedOut: false, failed: false });
+          },
           fetchStatus: () => client.fetch<DeploymentStatusRecord | null>(DEPLOYMENT_STATUS_QUERY),
         });
         if (isCancelled()) return;
