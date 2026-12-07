@@ -83,6 +83,8 @@ Each section root uses `data-section="<section-id>"`. Copy nodes use `data-copy=
 
 The design manifest also records the CTA inventory for each section: every anchor or button whose class or `data-booking-request` marker identifies a booking/CTA control. The builder must render only those CTAs, with the prototype label and `data-cta` on the CtaLink output. `npm run check:cta` fails on an extra or missing CTA; a destination difference is only a warning because the Studio may change it later.
 
+`copy.json` `texts` arrays are extraction evidence for layout and manifest checks. They must never define visible headings, names, plan titles or other content; those belong in explicit copy fields and Studio fields. Only CTA labels and internal navigation links remain fixed in code.
+
 Every section id declared in `page-spec.json` must appear on a prototype section root. `generateDesignManifests` validates the markup before it launches a browser and fails with `section_markup_missing` (no annotated root) or `section_markup_incomplete` (listing the missing ids), so fix the prototype instead of retrying the step.
 
 ## Viewports
