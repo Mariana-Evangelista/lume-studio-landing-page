@@ -99,6 +99,28 @@ test.describe("deployment status polling", () => {
     expect(calls).toBe(1);
   });
 
+  test("reports every poll through onUpdate", async () => {
+    let clock = 0;
+    let index = 0;
+    const records = [{ status: "queued" }, { status: "testing" }, { status: "tested" }];
+    const updates: string[] = [];
+
+    const result = await pollDeploymentStatus({
+      fetchStatus: async () => records[Math.min(index, records.length - 1)],
+      onUpdate: (record) => updates.push(record.status ?? ""),
+      timeoutMs: 100,
+      intervalMs: 10,
+      now: () => clock,
+      sleep: async (milliseconds) => {
+        clock += milliseconds;
+        index += 1;
+      },
+    });
+
+    expect(result.record?.status).toBe("tested");
+    expect(updates).toEqual(["queued", "testing", "tested"]);
+  });
+
   test("labels known, custom and missing states", () => {
     expect(deploymentStatusLabel("testing")).toBe("Running tests");
     expect(deploymentStatusLabel("custom")).toBe("custom");
@@ -109,7 +131,7 @@ test.describe("deployment status polling", () => {
 test("document actions avoid deprecated callbacks", async () => {
   const files = await Promise.all([
     readFile(join(process.cwd(), "src/sanity/studio/import-site-copy-action.tsx"), "utf8"),
-    readFile(join(process.cwd(), "src/sanity/studio/publish-test-action.tsx"), "utf8"),
+    readFile(join(process.cwd(), "src/sanity/studio/dev-publish-action.tsx"), "utf8"),
   ]);
 
   expect(files.join("\n")).not.toContain("onComplete");

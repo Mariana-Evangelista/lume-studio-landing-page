@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildDeploymentStatus } from "../../src/sanity/cli/deploy-status";
+import { isDeploymentRunActive } from "../../src/sanity/status";
 import { isPublishAuthorized, resolvePublishMode } from "../../src/pages/api/sanity/publish";
 
 const BASE = {
@@ -30,6 +31,62 @@ test.describe("sanity publish routing", () => {
     expect(isPublishAuthorized("other", "secret")).toBe(false);
     expect(isPublishAuthorized("secret", undefined)).toBe(false);
     expect(isPublishAuthorized("", "")).toBe(false);
+  });
+});
+
+test.describe("development run lock", () => {
+  const now = Date.parse("2026-01-01T00:10:00.000Z");
+
+  test("blocks a fresh pending run", () => {
+    expect(
+      isDeploymentRunActive({ status: "testing", updatedAt: "2026-01-01T00:09:00.000Z" }, now),
+    ).toBe(true);
+  });
+
+  test("allows terminal, stale and untimestamped runs", () => {
+    expect(
+      isDeploymentRunActive({ status: "tested", updatedAt: "2026-01-01T00:09:00.000Z" }, now),
+    ).toBe(false);
+    expect(
+      isDeploymentRunActive({ status: "testing", updatedAt: "2025-12-31T23:50:00.000Z" }, now),
+    ).toBe(false);
+    expect(isDeploymentRunActive({ status: "testing", updatedAt: "" }, now)).toBe(false);
+  });
+});
+
+test.describe("development publish action", () => {
+  async function config(): Promise<string> {
+    return readFile(join(process.cwd(), "sanity.config.ts"), "utf8");
+  }
+
+  async function action(): Promise<string> {
+    return readFile(join(process.cwd(), "src/sanity/studio/dev-publish-action.tsx"), "utf8");
+  }
+
+  test("replaces the built-in publish action only on localhost", async () => {
+    const source = await config();
+
+    expect(source).toContain("devPublishAction");
+    expect(source).toContain('action.action === "publish"');
+    expect(source).toContain("localhost");
+  });
+
+  test("disables content releases and scheduling", async () => {
+    const source = await config();
+
+    expect(source).toContain("releases: { enabled: false }");
+    expect(source).toContain("scheduledDrafts: { enabled: false }");
+    expect(source).toContain("scheduledPublishing: { enabled: false }");
+  });
+
+  test("publishes the document before calling the relay and shows live steps", async () => {
+    const source = await action();
+
+    expect(source).toContain("useDocumentOperation");
+    expect(source).toContain("publish.execute()");
+    expect(source.indexOf("publish.execute()")).toBeLessThan(source.indexOf("fetch(RELAY_PATH"));
+    expect(source).toContain("onUpdate");
+    expect(source).not.toContain("--drafts");
   });
 });
 

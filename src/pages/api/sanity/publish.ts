@@ -1,11 +1,13 @@
 import type { APIRoute } from "astro";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import {
   createDeploymentSteps,
   friendlyFailure,
+  isDeploymentRunActive,
   type DeploymentMode,
+  type DeploymentStatusRecord,
 } from "../../../sanity/status";
-import { updateDeploymentStatus } from "../../../sanity/cli/status";
+import { readDeploymentStatus, updateDeploymentStatus } from "../../../sanity/cli/status";
 import { resolveNpmInvocation } from "../../../sanity/cli/npm-command";
 import { falsePrerender } from "../../../sanity/preview/prerender-flag";
 
@@ -15,6 +17,27 @@ type Payload = {
   _rev?: string;
   rev?: string;
 };
+
+let testRunActive = false;
+
+function jsonResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+function startTestRun(rev: string): ChildProcess {
+  const invocation = resolveNpmInvocation();
+  return spawn(invocation.command, [...invocation.prefixArgs, "run", "sanity:publish:test"], {
+    cwd: process.cwd(),
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, PUBLISH_REV: rev },
+    shell: invocation.shell,
+    windowsHide: true,
+  });
+}
 
 export function resolvePublishMode(options: {
   hostname: string;
@@ -79,23 +102,61 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   if (mode === "test") {
     const environment = "development";
-    await writeQueued(rev, "test", environment);
+    if (testRunActive) {
+      return jsonResponse(
+        { error: "A publish run is already in progress. Wait for it to finish." },
+        409,
+      );
+    }
+    testRunActive = true;
 
-    const invocation = resolveNpmInvocation();
-    const child = spawn(
-      invocation.command,
-      [...invocation.prefixArgs, "run", "sanity:publish:test"],
-      {
-        cwd: process.cwd(),
-        detached: true,
-        stdio: "ignore",
-        env: { ...process.env, PUBLISH_REV: rev },
-        shell: invocation.shell,
-        windowsHide: true,
-      },
-    );
+    let current: DeploymentStatusRecord | null;
+    try {
+      current = await readDeploymentStatus();
+    } catch (error) {
+      testRunActive = false;
+      throw error;
+    }
+
+    if (isDeploymentRunActive(current)) {
+      testRunActive = false;
+      return jsonResponse(
+        { error: "A publish run is already in progress. Wait for it to finish." },
+        409,
+      );
+    }
+
+    try {
+      await writeQueued(rev, "test", environment);
+    } catch (error) {
+      testRunActive = false;
+      throw error;
+    }
+
+    let child: ChildProcess;
+    try {
+      child = startTestRun(rev);
+    } catch (error) {
+      testRunActive = false;
+      const failure = friendlyFailure("spawn", error);
+      await updateDeploymentStatus({
+        status: "failed",
+        rev,
+        mode: "test",
+        environment,
+        step: "",
+        progress: 0,
+        steps: createDeploymentSteps("test"),
+        readyState: "failed",
+        failureReason: failure.reason,
+        failureCode: failure.code,
+        failureDetail: failure.detail,
+      });
+      return jsonResponse({ error: failure.reason }, 500);
+    }
 
     child.on("error", (error) => {
+      testRunActive = false;
       const failure = friendlyFailure("spawn", error);
       void updateDeploymentStatus({
         status: "failed",
@@ -111,12 +172,12 @@ export const POST: APIRoute = async ({ request, url }) => {
         failureDetail: failure.detail,
       });
     });
+    child.on("exit", () => {
+      testRunActive = false;
+    });
     child.unref();
 
-    return new Response(JSON.stringify({ mode: "test", rev }), {
-      status: 202,
-      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
+    return jsonResponse({ mode: "test", rev }, 202);
   }
 
   const secret = process.env.SANITY_PUBLISH_SECRET;

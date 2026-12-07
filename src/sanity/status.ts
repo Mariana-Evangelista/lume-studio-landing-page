@@ -61,6 +61,8 @@ export const DEPLOY_PIPELINE_STEPS: readonly DeploymentStepDefinition[] = [
 
 const PENDING_STATUSES = new Set(["queued", "requested", "testing", "building", "deploying"]);
 
+export const STALE_DEPLOYMENT_RUN_MS = 15 * 60 * 1000;
+
 const STATUS_LABELS: Record<string, string> = {
   queued: "Queued",
   requested: "Queued",
@@ -81,6 +83,16 @@ export type DeploymentTone = "default" | "primary" | "positive" | "caution" | "c
 
 export function isPendingDeploymentStatus(status: string | undefined): boolean {
   return status !== undefined && PENDING_STATUSES.has(status);
+}
+
+export function isDeploymentRunActive(
+  record: Pick<DeploymentStatusRecord, "status" | "updatedAt"> | null | undefined,
+  now = Date.now(),
+): boolean {
+  if (!record || !isPendingDeploymentStatus(record.status)) return false;
+  const updatedAt = record.updatedAt ? Date.parse(record.updatedAt) : Number.NaN;
+  if (!Number.isFinite(updatedAt)) return false;
+  return now - updatedAt < STALE_DEPLOYMENT_RUN_MS;
 }
 
 export function deploymentStatusLabel(status: string | undefined): string {

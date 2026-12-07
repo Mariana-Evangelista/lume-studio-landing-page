@@ -9,6 +9,7 @@ export type DeploymentPollResult = {
 
 export type DeploymentPollOptions = {
   fetchStatus: () => Promise<DeploymentStatusRecord | null>;
+  onUpdate?: (record: DeploymentStatusRecord) => void;
   timeoutMs?: number;
   intervalMs?: number;
   now?: () => number;
@@ -26,6 +27,7 @@ function defaultSleep(milliseconds: number): Promise<void> {
 
 export async function pollDeploymentStatus({
   fetchStatus,
+  onUpdate,
   timeoutMs = DEPLOYMENT_STATUS_TIMEOUT_MS,
   intervalMs = DEPLOYMENT_STATUS_INTERVAL_MS,
   now = Date.now,
@@ -36,6 +38,7 @@ export async function pollDeploymentStatus({
   for (;;) {
     const record = await fetchStatus();
     if (!record) return { record: null, timedOut: false };
+    onUpdate?.(record);
     if (!isPendingDeploymentStatus(record.status)) return { record, timedOut: false };
     if (now() - startedAt >= timeoutMs) return { record, timedOut: true };
     await sleep(intervalMs);

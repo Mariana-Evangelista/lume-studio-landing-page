@@ -540,6 +540,7 @@
       "readTokenEnv": "SANITY_READ_TOKEN",
       "writeTokenEnv": "SANITY_WRITE_TOKEN",
       "previewSecretEnv": "SANITY_PREVIEW_SECRET",
+      "releases": false,
       "preview": {
         "mode": "on-demand",
         "route": "/preview"

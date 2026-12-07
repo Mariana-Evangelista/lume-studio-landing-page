@@ -28,6 +28,12 @@ export type DeploymentStatusPatch = {
 
 const TERMINAL_STATUSES = new Set(["tested", "deployed", "failed", "disabled"]);
 
+export async function readDeploymentStatus(): Promise<DeploymentStatusRecord | null> {
+  return (await writeClient().fetch(
+    `*[_id == "deploymentStatus"][0]`,
+  )) as DeploymentStatusRecord | null;
+}
+
 export async function updateDeploymentStatus(
   patch: DeploymentStatusPatch,
 ): Promise<DeploymentStatusRecord> {
