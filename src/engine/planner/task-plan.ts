@@ -966,7 +966,7 @@ export function buildTaskPlan(
           "CTA labels and navigation labels are fixed in code; only CTA destinations are editable, and sections without a prototype CTA expose no CTA field.",
           "Contact values are explicit editable fields with their own href, never label-based lookups into a navigation array.",
           "The left menu labels the deployment status document 'Deploy status' and the schema title is 'Deploy status'.",
-          "The Studio document is seeded from src/static-data with initialValue, one section document per section and an import action that applies the copy to the published document and, when a draft exists, to the draft too so both stay synchronized.",
+          "The Studio document is seeded from src/static-data with initialValue, one section document per section and an import action that applies the copy to the published document and, when a draft exists, creates or replaces the draft too, even before it is persisted, so both stay synchronized.",
           "The top create-new control is hidden and document creation is blocked with document.singletons and newDocumentOptions for every section type and the deployment status document.",
           "A Publish status tool is registered last in tools, polls deploymentStatus, shows live steps and stays available after closing the publish dialog or switching tools.",
           "The Publish status tool renders its refresh control as a Sanity UI button with an icon and spacing that separates it from the status summary.",
