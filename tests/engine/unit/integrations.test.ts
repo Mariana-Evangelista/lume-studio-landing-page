@@ -102,6 +102,15 @@ async function sanityProject(config: string): Promise<string> {
     join(root, "src", "pages", "admin", "index.astro"),
     '---\nimport { StudioComponent } from "@sanity/astro/studio/studio-component";\n---\n<meta name="robots" content="noindex, nofollow" />\n<StudioComponent client:load />\n',
   );
+  await mkdir(join(root, "src", "sanity", "studio", "schema"), { recursive: true });
+  await writeFile(
+    join(root, "src", "sanity", "studio", "structure.ts"),
+    'const DeployStatus = "Deploy status";\nexport default DeployStatus;\n',
+  );
+  await writeFile(
+    join(root, "src", "sanity", "studio", "schema", "section-content.ts"),
+    "export const sectionContent = {};\n",
+  );
   await mkdir(join(root, "public"), { recursive: true });
   await writeFile(
     join(root, "public", "_headers"),

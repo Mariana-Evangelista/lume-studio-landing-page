@@ -54,6 +54,7 @@ export type IntegrationsOptions = {
 const SANITY_CLIENT = "@sanity/client";
 const SANITY_ASTRO = "@sanity/astro";
 const SANITY_PREVIEW_URL_SECRET = "@sanity/preview-url-secret";
+const SANITY_VISUAL_EDITING = "@sanity/visual-editing";
 const SPEC_CANDIDATES = ["page-spec.json"];
 const DEFAULT_PREVIEW_ROUTE = "/preview";
 const ADMIN_ROUTE = "/admin";
@@ -681,6 +682,20 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       });
     }
 
+    if (!hasPackage(packageJson, SANITY_VISUAL_EDITING)) {
+      errors.push({
+        code: "preview_visual_editing_package_missing",
+        message: `Preview mode is "${previewMode}" but ${SANITY_VISUAL_EDITING} is missing from package.json.`,
+      });
+    }
+
+    if (previewSource !== undefined && !/VisualEditing/.test(previewSource)) {
+      errors.push({
+        code: "preview_visual_editing_missing",
+        message: `The preview route must mount @sanity/visual-editing VisualEditing.`,
+      });
+    }
+
     const enableSource = await routeSourceText(root, `${previewRoute}/enable`);
     if (enableSource === undefined) {
       errors.push({
@@ -698,6 +713,41 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       errors.push({
         code: "preview_secret_public_prefix",
         message: ".env.example exposes a preview secret with a PUBLIC_ prefix.",
+      });
+    }
+  }
+
+  if (sanityEnabled) {
+    const structurePath = join(root, "src", "sanity", "studio", "structure.ts");
+    if (!(await exists(structurePath))) {
+      errors.push({
+        code: "studio_structure_missing",
+        message: "Sanity is enabled but src/sanity/studio/structure.ts is missing.",
+      });
+    } else {
+      const structure = await readFile(structurePath, "utf8");
+      if (!/Deploy status/.test(structure)) {
+        errors.push({
+          code: "deploy_status_label_missing",
+          message: "The Studio structure must label the deployment status item as Deploy status.",
+        });
+      }
+      if (/Site status/.test(structure)) {
+        errors.push({
+          code: "site_status_label_stale",
+          message: "The Studio structure must use Deploy status instead of Site status.",
+        });
+      }
+    }
+
+    if (
+      !(await exists(
+        join(root, "src", "sanity", "studio", "schema", "section-content.ts"),
+      ))
+    ) {
+      errors.push({
+        code: "section_content_schema_missing",
+        message: "Sanity is enabled but the sectionContent schema is missing.",
       });
     }
   }

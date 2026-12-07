@@ -674,7 +674,9 @@ export function buildTaskPlan(
         acceptance: [
           "package.json declares @sanity/client and @sanity/astro.",
           ...(previewEnabled
-            ? ["package.json declares @sanity/preview-url-secret for Studio-minted preview secrets."]
+            ? [
+                "package.json declares @sanity/preview-url-secret for Studio-minted preview secrets and @sanity/visual-editing for the preview overlay.",
+              ]
             : []),
           "astro.config.mjs resolves the Sanity project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as the documented fallback; it never passes a hardcoded dataset to @sanity/astro.",
           "src/sanity/config.ts is the single source for the project id, dataset and api version defaults; astro.config.mjs imports it instead of duplicating literals.",
@@ -746,6 +748,8 @@ export function buildTaskPlan(
           ...(previewEnabled
             ? [
                 "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
+                "The preview route composes the page from one sectionContent document per section, not from a single siteContent document.",
+                "The preview route mounts @sanity/visual-editing VisualEditing client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
                 "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
                 "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
                 "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin and HTTP/HTTPS cookies.",
@@ -802,10 +806,11 @@ export function buildTaskPlan(
           ],
         },
         acceptance: [
-          "src/images/registry.ts lists every overridable image slot with a stable id, the matching Sanity field, a page scope, the default source path under src/assets/sanity/defaults/<page>/<section>/, baseline alt, decorative flag, display width/height and kind; the registry is data-only, SVG stays code-only and video fields exist only when integrations.sanity.media.video is true.",
-          "assets:sync routes prototype raster images into src/assets/sanity/defaults/<page>/<section>/ when Sanity is enabled, never creates src/assets/<section>/ rasters in that case, and leaves SVG/MP4 outside sanity; without Sanity it keeps src/assets/<section>/ and creates no sanity folder.",
-          "The Studio schema derives image and alt fields from the registry; content slots require a 1-160 character alt without HTML, decorative slots require an empty alt, and the seed never duplicates slot names.",
-          "The seed always starts from siteContentDocument(), copies existing media _ref and alt and the deploymentStatus field, and createOrReplace replaces the document so stale top-level fields are removed.",
+          "src/images/registry.ts lists only PageSpec media entries with editable true, with a stable id, the matching section document field, page scope, default source path under src/assets/sanity/defaults/<page>/<section>/, baseline alt, decorative flag, display width/height and kind; entries with editable false stay in src/assets/<section>/ and are absent from the registry and Studio schema.",
+          "assets:sync maps every PageSpec media prototype path to its declared source: editable true goes to src/assets/sanity/defaults/<page>/<section>/, editable false stays in src/assets/<section>/ or src/assets/shared/, SVG stays code-only, and no raster appears outside src/assets/sanity unless it is declared editable false.",
+          "The Studio schema derives image and alt fields only from editable registry entries; content slots require a 1-160 character alt without HTML, decorative slots require an empty alt, and the seed never duplicates slot names.",
+          "The seed writes one sectionContent document per page section with _id <pageId>.<sectionId>, copies existing media _ref and alt, and removes the obsolete siteContent document instead of preserving stale fields.",
+          "The copy promotion reads the sectionContent documents for every page and composes the same pages/sections shape as src/static-data; it never reads a single siteContent document.",
           "The CLI loads .env through process.loadEnvFile() (no dotenv) and uses the dataset selected by SANITY_DATASET/PUBLIC_SANITY_DATASET.",
           "The seed never uploads SVG and uploads video only when integrations.sanity.media.video is true, as MP4/H.264 up to 50 MB.",
           "package.json exposes sanity:media to promote the published image slots as one WebP per slot into committed src/assets/sanity/overrides/<page>/<section>/, write src/images/sanity-manifest.json, replace only the overrides folder atomically, remove stale overrides and empty directories, keep src/assets/sanity/defaults untouched, and keep the previous state when a download or validation fails.",
@@ -870,8 +875,8 @@ export function buildTaskPlan(
                 "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
               ]
             : []),
-          "sanity:copy:pull reads the singleton siteContent document, validates against SANITY_ALLOWLIST, reuses applyPageOverrides and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
-          "The document uses pages: { <pageId>: { sections } }; a landing has only pages.index and a multi-page site has one entry per PageSpec page.",
+          "sanity:copy:pull reads every sectionContent document for every page, validates against SANITY_ALLOWLIST, reuses applyPageOverrides on the composed page and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
+          "The section documents use _id <pageId>.<sectionId>; a landing has only page index and a multi-page site has one document per section of every PageSpec page.",
           "The promotion preserves meta, notFound, pageTitle, metaDescription, hrefs, link structure and every field Sanity does not own, for every page.",
           "The promotion is atomic, supports --dry-run and --check, refuses to run when prototype/copy.json exists unless --force, reports fields that fell back and fails with --strict when any did.",
           "sanity:content:pull prepares copy and media before writing, commits both with backups and rolls back on failure; sanity:content:check reports copy drift plus the offline media check.",
@@ -932,7 +937,10 @@ export function buildTaskPlan(
           "The Studio reads the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_* through src/sanity/config.ts; no dataset literal is hardcoded in sanity.config.ts or astro.config.mjs.",
           "The Studio schema imports every media field from src/images/registry.ts and adds video fields only when integrations.sanity.media.video is true; videos are MP4/H.264 up to 50 MB.",
           "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
-          "The Studio document is seeded from src/static-data with initialValue, a singleton siteContent document and an import action.",
+          "The Studio structure groups one folder per PageSpec page and one document per section, with _id <pageId>.<sectionId>; no single siteContent mega-document remains.",
+          "Each section document renders only that section's fields; unrelated fields are hidden based on sectionId.",
+          "The left menu labels the deployment status document 'Deploy status' and the schema title is 'Deploy status'.",
+          "The Studio document is seeded from src/static-data with initialValue, one sectionContent document per section and an import action.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
           "/admin is absent from sitemap.xml and is never linked from a public page.",
           "public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.",
@@ -1399,8 +1407,8 @@ export function buildTaskPlan(
           },
           acceptance: [
             "deploymentStatus is a document with environment, status, documentRev, requestedRev, deployedRev, deploymentId, readyState, requestedAt, finishedAt, deployUrl, runUrl and failureReason.",
-            "The siteContent document shows a status banner with the current state and the last run.",
-            "The Studio menu shows a 'Site status' item with the latest runs.",
+            "The Deploy status document shows a status banner with the current state and the last run.",
+            "The Studio menu shows a 'Deploy status' item with the latest runs.",
             ...(published
               ? [
                   "A 'Preview and publish' action opens the preview, asks for confirmation and publishes the document.",
@@ -1410,7 +1418,7 @@ export function buildTaskPlan(
               : [
                   "The Studio shows publish-and-deploy status; the Sanity webhook/relay dispatches the automated pipeline and no PR is required.",
                   "In development, a 'Publish and test (dev)' action calls the local relay and shows the test status without commit or deploy.",
-                  "The status banner and Site status item read deploymentStatus written by the relay and deploy workflow.",
+                  "The status banner and Deploy status item read deploymentStatus written by the relay and deploy workflow.",
                 ]),
             "Polling stops after a timeout and points to the run instead of waiting forever.",
             "A manual sanity:baseline:check script compares the published document with src/static-data and reports drift without failing the build.",

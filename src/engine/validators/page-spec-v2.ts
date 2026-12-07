@@ -65,6 +65,105 @@ export function validatePageSpecV2(input: unknown): PageSpecV2ValidationResult {
     });
   }
 
+  const pageSections = new Map<string, Set<string>>();
+  if (data.content.pages.length > 0) {
+    for (const page of data.content.pages) {
+      pageSections.set(page.id, new Set(page.sections.map((section) => section.id)));
+    }
+  } else {
+    pageSections.set(
+      "index",
+      new Set(data.content.sections.map((section) => section.id)),
+    );
+  }
+
+  const mediaIds = new Set<string>();
+  const mediaSlots = new Set<string>();
+  for (const [index, asset] of data.media.entries()) {
+    const path = `media[${index}]`;
+    if (mediaIds.has(asset.id)) {
+      errors.push({
+        path: `${path}.id`,
+        message: `Duplicate media id "${asset.id}".`,
+        code: "duplicate_media_id",
+      });
+    }
+    mediaIds.add(asset.id);
+
+    const slot = `${asset.pageId}.${asset.sectionId}.${asset.field}`;
+    if (mediaSlots.has(slot)) {
+      errors.push({
+        path,
+        message: `Media slot "${slot}" is declared more than once.`,
+        code: "duplicate_media_slot",
+      });
+    }
+    mediaSlots.add(slot);
+
+    if (!pageSections.get(asset.pageId)?.has(asset.sectionId)) {
+      errors.push({
+        path,
+        message: `Media "${asset.id}" targets unknown page/section "${asset.pageId}:${asset.sectionId}".`,
+        code: "media_section_missing",
+      });
+    }
+
+    const sanityEnabled = Boolean(data.integrations.sanity);
+    if (sanityEnabled && asset.editable) {
+      const expected = `src/assets/sanity/defaults/${asset.pageId}/${asset.sectionId}/`;
+      if (!asset.source.replaceAll("\\", "/").startsWith(expected)) {
+        errors.push({
+          path: `${path}.source`,
+          message: `Editable media "${asset.id}" must live under ${expected}.`,
+          code: "media_editable_source",
+        });
+      }
+      if (asset.kind === "video" && data.integrations.sanity?.media.video !== true) {
+        errors.push({
+          path,
+          message: `Editable video "${asset.id}" requires integrations.sanity.media.video: true.`,
+          code: "media_video_disabled",
+        });
+      }
+    }
+
+    if (!asset.editable) {
+      const source = asset.source.replaceAll("\\", "/");
+      const sectionSource = `src/assets/${asset.sectionId}/`;
+      if (!source.startsWith(sectionSource) && !source.startsWith("src/assets/shared/")) {
+        errors.push({
+          path: `${path}.source`,
+          message: `Non-editable media "${asset.id}" must live under ${sectionSource} or src/assets/shared/.`,
+          code: "media_code_source",
+        });
+      }
+    }
+
+    if (asset.decorative) {
+      if (asset.alt !== "") {
+        errors.push({
+          path: `${path}.alt`,
+          message: `Decorative media "${asset.id}" must have an empty alt.`,
+          code: "media_decorative_alt",
+        });
+      }
+    } else if (asset.editable) {
+      if (asset.alt.trim().length === 0) {
+        errors.push({
+          path: `${path}.alt`,
+          message: `Editable media "${asset.id}" requires a non-empty alt.`,
+          code: "media_alt_missing",
+        });
+      } else if (asset.alt.length > 160 || /[<>]/.test(asset.alt)) {
+        errors.push({
+          path: `${path}.alt`,
+          message: `Media "${asset.id}" alt must be at most 160 characters and contain no HTML.`,
+          code: "media_alt_invalid",
+        });
+      }
+    }
+  }
+
   const pageIds = new Set<string>();
   const pagePaths = new Set<string>();
 

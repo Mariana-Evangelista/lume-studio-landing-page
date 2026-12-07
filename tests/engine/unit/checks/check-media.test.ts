@@ -12,7 +12,7 @@ afterEach(async () => {
 
 async function fixture(
   files: Record<string, string>,
-  spec: { sanity?: boolean; video?: boolean } = {},
+  spec: { sanity?: boolean; video?: boolean; media?: unknown[] } = {},
   manifest?: unknown,
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "media-check-"));
@@ -35,6 +35,7 @@ async function fixture(
 
   const pageSpec = {
     integrations: spec.sanity ? { sanity: { media: { video: spec.video === true } } } : undefined,
+    media: spec.media ?? [],
   };
   await writeFile(join(root, "page-spec.json"), JSON.stringify(pageSpec), "utf8");
   return root;
@@ -81,6 +82,20 @@ describe("checkMedia", () => {
     if (!result.success) {
       expect(result.errors.join(" ")).toContain("managed raster belongs in src/assets/sanity");
     }
+  });
+
+  it("allows declared non-editable raster code assets", async () => {
+    const root = await fixture(
+      { "src/assets/hero/poster.webp": "image" },
+      {
+        sanity: true,
+        media: [{ source: "src/assets/hero/poster.webp", editable: false }],
+      },
+    );
+
+    const result = await checkMedia({ root });
+
+    expect(result.success).toBe(true);
   });
 
   it("warns about legacy raster sources without failing", async () => {

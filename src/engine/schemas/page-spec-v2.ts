@@ -6,6 +6,7 @@ import { DeploymentSchema } from "./deployment";
 import { DesignReferenceSchema } from "./design-reference";
 import { IntegrationsSchema } from "./integrations";
 import { LibrariesSchema } from "./libraries";
+import { MediaSchema } from "./media";
 import { NotFoundSchema } from "./not-found";
 import { ProjectV2Schema } from "./project-v2";
 import { SeoSchema } from "./seo";
@@ -16,6 +17,7 @@ export const PageSpecV2Schema = z
     project: ProjectV2Schema,
     designReference: DesignReferenceSchema,
     content: ContentV2Schema,
+    media: MediaSchema,
     behaviors: z.array(BehaviorSchema).default([]),
     rules: z.array(z.string().min(1)).default([]),
     libraries: LibrariesSchema,

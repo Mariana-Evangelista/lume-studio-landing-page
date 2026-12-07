@@ -124,6 +124,15 @@ export const createWorktreeStep = createStep({
           (inputData.pageSpec as { integrations?: { sanity?: unknown } } | null)?.integrations
             ?.sanity,
         ),
+        media:
+          (inputData.pageSpec as {
+            media?: ReadonlyArray<{
+              source: string;
+              prototype?: string;
+              editable?: boolean;
+              sectionId: string;
+            }>;
+          } | null)?.media ?? [],
       });
       if (assets.copied.length > 0) {
         console.warn(

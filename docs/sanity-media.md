@@ -34,7 +34,9 @@ src/images/sanity-manifest.json   committed manifest
 - `npm run assets:sync` converts prototype JPG/PNG to WebP (quality 82), copies SVG and MP4 unchanged and never overwrites an existing target.
 - The promotion downloads a single WebP per image slot at the largest width needed (`min(displayWidth * 2, 3200)` or the native width). `astro:assets` generates the responsive `srcset` at build.
 - Managed images are WebP and managed video is MP4. SVG is never uploaded or downloaded.
-- `npm run check:media` fails on raster files outside `src/assets/sanity/` when Sanity is enabled, warns on legacy raster sources without Sanity, and validates the managed folder against the manifest.
+The PageSpec `media` registry must declare every raster: `editable: true` assets live under `src/assets/sanity/defaults`, appear in `src/images/registry.ts` and in the Studio; `editable: false` assets stay in `src/assets/<section>/`, are code assets and never appear in the registry or the Studio. `check:media` fails on a raster outside `src/assets/sanity` unless the PageSpec declares it `editable: false`.
+
+- `npm run check:media` fails on undeclared raster files outside `src/assets/sanity/` when Sanity is enabled, warns on legacy raster sources without Sanity, and validates the managed folder against the manifest.
 
 ## Registry
 

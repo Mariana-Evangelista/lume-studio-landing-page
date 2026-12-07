@@ -102,6 +102,8 @@ Editor authenticated in /admin
   -> Approve -> npm run sanity:content:pull -> PR -> build -> public site
 ```
 
+The preview page mounts `@sanity/visual-editing` `VisualEditing` client-only and the preview client enables stega, so the Studio overlay connects and edits map back to fields. The preview resolver composes one `sectionContent` document per section instead of reading a single `siteContent` document.
+
 The secret is consumed once and exchanged for a cookie. Internal navigation in preview never carries the secret in the URL. The preview page sets `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`, shows an unpublished-content banner and prefixes internal links so navigation stays under `/preview`.
 
 ## Copy, media and alt seams
