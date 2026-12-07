@@ -16,6 +16,12 @@ export type CopyLink = {
   readonly href: string;
 };
 
+export type ContactCopy = {
+  readonly title: string;
+  readonly label: string;
+  readonly href: string;
+};
+
 export type CopyItem = {
   readonly title: string;
   readonly body?: string;
@@ -89,7 +95,6 @@ export type AboutFirstVisitCopy = {
   readonly headline: string;
   readonly body: string;
   readonly items: readonly CopyItem[];
-  readonly cta: CopyLink;
   readonly texts: readonly string[];
 };
 
@@ -105,7 +110,6 @@ export type AboutTestimonialsCopy = {
   readonly headline: string;
   readonly body: string;
   readonly testimonials: readonly CopyTestimonial[];
-  readonly cta: CopyLink;
   readonly texts: readonly string[];
 };
 
@@ -125,7 +129,6 @@ export type FaqCopy = {
   readonly body: string;
   readonly paragraphs: readonly string[];
   readonly faq: readonly CopyFaqEntry[];
-  readonly cta: CopyLink;
   readonly texts: readonly string[];
 };
 
@@ -133,7 +136,10 @@ export type VisitDetailsCopy = {
   readonly headline: string;
   readonly body: string;
   readonly items: readonly CopyItem[];
-  readonly links: readonly CopyLink[];
+  readonly contacts: {
+    readonly phone: ContactCopy;
+    readonly email: ContactCopy;
+  };
   readonly cta: CopyLink;
   readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
@@ -144,7 +150,10 @@ export type FooterCopy = {
   readonly body: string;
   readonly paragraphs: readonly string[];
   readonly items: readonly CopyItem[];
-  readonly links: readonly CopyLink[];
+  readonly contacts: {
+    readonly email: ContactCopy;
+    readonly instagram: ContactCopy;
+  };
   readonly cta: CopyLink;
   readonly navigationLabel: string;
   readonly exploreLabel: string;

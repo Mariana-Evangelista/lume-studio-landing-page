@@ -2,42 +2,48 @@ import { expect, test } from "@playwright/test";
 import { indexPageCopy } from "../../../src/static-data";
 import { openIndexPage, sectionLocator } from "./support";
 
-test("every conversion section offers the free-trial action", async ({ page }) => {
+const PLAIN_SECTIONS = [
+  "about-introduction",
+  "about-classes",
+  "about-first-visit",
+  "about-instructors",
+  "about-testimonials",
+  "faq",
+] as const;
+
+test("only sections with prototype evidence offer a CTA", async ({ page }) => {
   await openIndexPage(page);
 
-  const tallyHref = indexPageCopy.hero.cta.href;
-  const sections = [
-    "hero",
-    "about-first-visit",
-    "about-testimonials",
-    "pricing",
-    "faq",
-    "visit-details",
-  ];
+  await expect(sectionLocator(page, "header").locator("[data-cta]")).not.toHaveCount(0);
 
-  for (const sectionId of sections) {
-    const link = sectionLocator(page, sectionId).locator(`a[href="${tallyHref}"]`).first();
-    await expect(link).toBeVisible();
+  for (const sectionId of ["hero", "pricing", "visit-details", "footer"] as const) {
+    await expect(sectionLocator(page, sectionId).locator("[data-cta]").first()).toBeVisible();
+  }
+
+  for (const sectionId of PLAIN_SECTIONS) {
+    await expect(sectionLocator(page, sectionId).locator("[data-cta]")).toHaveCount(0);
   }
 });
 
-test("every trial CTA uses the same free-class label", async ({ page }) => {
+test("CTA labels and destinations follow the static copy", async ({ page }) => {
   await openIndexPage(page);
 
-  const tallyHref = indexPageCopy.hero.cta.href;
-  const expected = indexPageCopy.hero.cta.label;
-  const ctas = page.locator(`a[href="${tallyHref}"]`);
-  const count = await ctas.count();
+  const expectations = [
+    { sectionId: "header", cta: indexPageCopy.header.cta },
+    { sectionId: "hero", cta: indexPageCopy.hero.cta },
+    { sectionId: "visit-details", cta: indexPageCopy.visitDetails.cta },
+    { sectionId: "footer", cta: indexPageCopy.footer.cta },
+  ] as const;
 
-  expect(count).toBeGreaterThan(0);
-
-  for (let index = 0; index < count; index += 1) {
-    await expect(ctas.nth(index)).toContainText(expected);
+  for (const { sectionId, cta } of expectations) {
+    const links = sectionLocator(page, sectionId).locator(`[data-cta][href="${cta.href}"]`);
+    await expect(links.first()).toContainText(cta.label);
   }
+
+  await expect(sectionLocator(page, "pricing")).toContainText(indexPageCopy.pricing.cta.label);
 });
 
-test("tally clicks emit one attribution event with the source section", async ({ page }) => {
-  await page.route("**://tally.so/**", (route) => route.abort());
+test("CTA clicks emit one attribution event with the source section", async ({ page }) => {
   await openIndexPage(page);
 
   await page.evaluate(() => {
@@ -49,13 +55,11 @@ test("tally clicks emit one attribution event with the source section", async ({
     });
   });
 
-  const link = page.locator('[data-section="pricing"] a[href^="https://tally.so"]').first();
-  await link.scrollIntoViewIfNeeded();
-  await link.click();
+  await sectionLocator(page, "hero").locator("[data-cta]").first().click();
 
   const events = await page.evaluate(
     () => (globalThis as { __ctaEvents?: string[] }).__ctaEvents ?? [],
   );
 
-  expect(events).toEqual(["pricing"]);
+  expect(events).toEqual(["hero"]);
 });

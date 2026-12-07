@@ -25,8 +25,11 @@ import {
   type SanityManifest,
 } from "./manifest";
 import { imageUrl, readImageRef } from "./media-url";
-import { SANITY_SECTION_TYPE } from "../config";
-import { composeSectionContentDocument, type SectionContentDocument } from "../sections";
+import {
+  composeSectionContentDocument,
+  SECTION_TYPES,
+  type SectionContentDocument,
+} from "../sections";
 
 type MediaDocument = Record<string, unknown>;
 
@@ -104,12 +107,12 @@ function assertAlt(slot: MediaSlot, alt: string): void {
 }
 
 export async function promoteMedia(options: PromoteMediaOptions): Promise<PromoteMediaResult> {
-  const sectionDocuments = (await options.client.fetch(
-    `*[_type == "${SANITY_SECTION_TYPE}"]{pageId, sectionId, content}`,
-  )) as SectionContentDocument[];
+  const sectionDocuments = (await options.client.fetch(`*[_type in $sectionTypes]`, {
+    sectionTypes: SECTION_TYPES,
+  })) as SectionContentDocument[];
   const document = composeSectionContentDocument(sectionDocuments) as MediaDocument;
   if (Object.keys(document.pages as Record<string, unknown>).length === 0) {
-    throw new Error("The sectionContent documents are missing.");
+    throw new Error("The section documents are missing.");
   }
 
   const previous = await readManifest(options.root);

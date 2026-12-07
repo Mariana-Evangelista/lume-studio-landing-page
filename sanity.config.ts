@@ -2,12 +2,8 @@ import { defineConfig } from "sanity";
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 
-import {
-  SANITY_API_VERSION,
-  SANITY_DATASET,
-  SANITY_PROJECT_ID,
-  SANITY_SECTION_TYPE,
-} from "./src/sanity/config";
+import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from "./src/sanity/config";
+import { SECTION_TYPES } from "./src/sanity/sections";
 import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
 import { publishTestAction } from "./src/sanity/studio/publish-test-action";
 import { schemaTypes } from "./src/sanity/studio/schema";
@@ -32,7 +28,7 @@ export default defineConfig({
   },
   document: {
     actions: (previous, context) =>
-      context.schemaType === SANITY_SECTION_TYPE
+      SECTION_TYPES.includes(context.schemaType)
         ? [importSiteCopyAction, publishTestAction, ...previous]
         : previous,
   },

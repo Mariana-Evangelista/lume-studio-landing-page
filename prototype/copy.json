@@ -80,13 +80,13 @@
               "href": "#visit-details"
             },
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Book a trial",
+              "href": "#pricing"
             }
           ],
           "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
+            "label": "Book a trial",
+            "href": "#pricing"
           },
           "primaryLinks": [
             "#about-classes",
@@ -111,7 +111,7 @@
             "Pricing",
             "FAQ",
             "Visit",
-            "Book a free class"
+            "Book a trial"
           ],
           "guidance": "Logo assets/shared/logo.svg used unaltered, wordmark left. Nav links right at 13px. The About Us dropdown is mandatory; its items are listed in 'items' and each item's 'meta' holds its anchor href, in this exact order."
         },
@@ -120,20 +120,20 @@
           "headline": "A calmer way to move.",
           "links": [
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Book a free first class",
+              "href": "#pricing"
             }
           ],
           "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
+            "label": "Book a free first class",
+            "href": "#pricing"
           },
           "texts": [
             "PILATES THAT MEETS YOU WHERE YOU ARE.",
             "A calmer way to move.",
             "A calmer way",
             "to move.",
-            "Book a free class",
+            "Book a free first class",
             "Pause film",
             "PAUSE FILM"
           ],
@@ -224,11 +224,7 @@
             "We recommend a format",
             "After class we suggest where to begin, and you decide in your own time."
           ],
-          "guidance": "Steps are a real ordered list, separated by hairlines, no icons or cards.",
-          "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
-          }
+          "guidance": "Steps are a real ordered list, separated by hairlines, no icons or cards."
         },
         "about-instructors": {
           "headline": "Who teaches here.",
@@ -284,11 +280,7 @@
             "I came in knowing nothing and left knowing I would be back.",
             "Sample reviews, written for this concept project."
           ],
-          "guidance": "Three sample reviews, fictional for this case study. No star ratings or aggregate scores. Attribution is an 11px caps line ending in the class booked.",
-          "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
-          }
+          "guidance": "Three sample reviews, fictional for this case study. No star ratings or aggregate scores. Attribution is an 11px caps line ending in the class booked."
         },
         "pricing": {
           "eyebrow": "PRICING",
@@ -305,52 +297,52 @@
           ],
           "links": [
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Book the free trial",
+              "href": "mailto:hello@lumestudio.example?subject=Free%20trial%20request"
             },
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Ask about this plan",
+              "href": "mailto:hello@lumestudio.example?subject=Question%20about%20Small%20Group%201x"
             },
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Ask about this plan",
+              "href": "mailto:hello@lumestudio.example?subject=Question%20about%20Small%20Group%202x"
             },
             {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
+              "label": "Ask about this plan",
+              "href": "mailto:hello@lumestudio.example?subject=Question%20about%20Private%20Sessions"
             }
           ],
           "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
+            "label": "Book the free trial",
+            "href": "mailto:hello@lumestudio.example?subject=Free%20trial%20request"
           },
           "texts": [
             "PRICING",
             "Three ways to move. One free way to start.",
             "One free way to start.",
             "Start with the trial. Stay with the plan that fits your week.",
-            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book a free class $0 one visit",
-            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book a free class",
+            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book the free trial $0 one visit",
+            "Free Intro Trial One 50-minute small-group class and a welcome chat. Book the free trial",
             "Free Intro Trial",
             "One 50-minute small-group class and a welcome chat.",
-            "Book a free class",
+            "Book the free trial",
             "$0 ONE VISIT",
             "ONE VISIT",
-            "Small Group 1x Four classes a month, maximum four people. Book a free class $189 PER MONTH",
-            "Small Group 1x Four classes a month, maximum four people. Book a free class",
+            "Small Group 1x Four classes a month, maximum four people. Book the free trial $189 PER MONTH",
+            "Small Group 1x Four classes a month, maximum four people. Book the free trial",
             "Small Group 1x",
             "Four classes a month, maximum four people.",
-            "Book a free class",
+            "Book the free trial",
             "$189 PER MONTH",
             "PER MONTH",
-            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book a free class $329 PER MONTH",
-            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book a free class",
+            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book the free trial $329 PER MONTH",
+            "Small Group 2x Eight classes a month, at a lower price per class than the 1x plan. Book the free trial",
             "Small Group 2x",
             "Eight classes a month, at a lower price per class than the 1x plan.",
             "$329 PER MONTH",
-            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book a free class $115 PER SESSION",
-            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book a free class",
+            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book the free trial $115 PER SESSION",
+            "Private Session One to one, at your pace. FIVE-SESSION PACK FOR $525 Book the free trial",
             "Private Session",
             "One to one, at your pace.",
             "FIVE-SESSION PACK FOR $525",
@@ -402,11 +394,7 @@
             "Can I pause or cancel?",
             "Is the trial really free?"
           ],
-          "guidance": "Each question is a semantic disclosure control with aria-expanded and full keyboard operation. Questions and answers are fictional.",
-          "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
-          }
+          "guidance": "Each question is a semantic disclosure control with aria-expanded and full keyboard operation. Questions and answers are fictional."
         },
         "visit-details": {
           "headline": "Come see the room.",
@@ -423,33 +411,11 @@
             {
               "title": "GETTING THERE",
               "body": "Street parking nearby, a public lot one block away, and bus stops within a short walk."
-            },
-            {
-              "title": "PHONE",
-              "body": "(512) 555-0147"
-            },
-            {
-              "title": "EMAIL",
-              "body": "hello@lumestudio.example"
-            }
-          ],
-          "links": [
-            {
-              "label": "(512) 555-0147",
-              "href": "tel:+15125550147"
-            },
-            {
-              "label": "hello@lumestudio.example",
-              "href": "mailto:hello@lumestudio.example"
-            },
-            {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
             }
           ],
           "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
+            "label": "Book the free trial",
+            "href": "#pricing"
           },
           "texts": [
             "Come see the room.",
@@ -464,12 +430,24 @@
             "(512) 555-0147",
             "EMAIL",
             "hello@lumestudio.example",
-            "Book a free class"
+            "Book the free trial"
           ],
           "guidance": "The street address appears here and nowhere else on the page. Opening hours are the only schedule shown anywhere; booking stays a request. Map holds at 1.65:1 in the right four columns (assets/visit-details/map.svg).",
           "mediaAlt": [
             "Illustrated map marking Lume Studio on South Congress Avenue in Austin."
-          ]
+          ],
+          "contacts": {
+            "phone": {
+              "title": "PHONE",
+              "label": "(512) 555-0147",
+              "href": "tel:+15125550147"
+            },
+            "email": {
+              "title": "EMAIL",
+              "label": "hello@lumestudio.example",
+              "href": "mailto:hello@lumestudio.example"
+            }
+          }
         },
         "footer": {
           "eyebrow": "EXPLORE",
@@ -513,55 +491,9 @@
               "meta": "#about-testimonials"
             }
           ],
-          "links": [
-            {
-              "label": "Classes",
-              "href": "#about-classes"
-            },
-            {
-              "label": "Pricing",
-              "href": "#pricing"
-            },
-            {
-              "label": "First visit",
-              "href": "#about-first-visit"
-            },
-            {
-              "label": "FAQ",
-              "href": "#faq"
-            },
-            {
-              "label": "Our studio",
-              "href": "#about-introduction"
-            },
-            {
-              "label": "Your first visit",
-              "href": "#about-first-visit"
-            },
-            {
-              "label": "Instructors",
-              "href": "#about-instructors"
-            },
-            {
-              "label": "Reviews",
-              "href": "#about-testimonials"
-            },
-            {
-              "label": "hello@lumestudio.example",
-              "href": "mailto:hello@lumestudio.example"
-            },
-            {
-              "label": "@lumestudio.atx",
-              "href": "https://www.instagram.com/lumestudio.atx"
-            },
-            {
-              "label": "Book a free class",
-              "href": "https://tally.so/r/1WVXyO"
-            }
-          ],
           "cta": {
-            "label": "Book a free class",
-            "href": "https://tally.so/r/1WVXyO"
+            "label": "Book a trial",
+            "href": "#pricing"
           },
           "navigationLabel": "Footer",
           "exploreLabel": "Explore",
@@ -598,11 +530,23 @@
             "Reviews",
             "hello@lumestudio.example",
             "@lumestudio.atx",
-            "Book a free class",
+            "Book a trial",
             "© 2026 Lume Studio",
             "Concept project. Names, prices, reviews and contact details are fictional."
           ],
-          "guidance": "Compact two-column light footer. Left: logo.svg unaltered. Right: navigation. Beneath: email and Instagram with icons, then the legal line with the fiction disclosure."
+          "guidance": "Compact two-column light footer. Left: logo.svg unaltered. Right: navigation. Beneath: email and Instagram with icons, then the legal line with the fiction disclosure.",
+          "contacts": {
+            "email": {
+              "title": "EMAIL",
+              "label": "hello@lumestudio.example",
+              "href": "mailto:hello@lumestudio.example"
+            },
+            "instagram": {
+              "title": "INSTAGRAM",
+              "label": "@lumestudio.atx",
+              "href": "https://www.instagram.com/lumestudio.atx"
+            }
+          }
         }
       },
       "missingSections": []

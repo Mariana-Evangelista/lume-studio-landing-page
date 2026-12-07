@@ -7,14 +7,17 @@ export type VisitDetail = {
 };
 
 export function resolveVisitDetails(copy: VisitDetailsCopy): readonly VisitDetail[] {
-  const linkByLabel = new Map(copy.links.map((link) => [link.label, link]));
+  const items = copy.items.map((item) => ({
+    label: item.title,
+    value: item.body ?? item.title,
+  }));
+  const contacts = [copy.contacts.phone, copy.contacts.email].map((contact) => ({
+    label: contact.title,
+    value: contact.label,
+    href: contact.href,
+  }));
 
-  return copy.items.map((item) => {
-    const value = item.body ?? item.title;
-    const link = linkByLabel.get(value);
-
-    return link ? { label: item.title, value, href: link.href } : { label: item.title, value };
-  });
+  return [...items, ...contacts];
 }
 
 export function resolveVisitMapAlt(copy: VisitDetailsCopy): string {

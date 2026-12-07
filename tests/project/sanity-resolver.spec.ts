@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SANITY_ALLOWLIST } from "../../src/sanity/allowlist";
 import { SANITY_SECTION_QUERY, loadSanityPreviewContent } from "../../src/sanity/content";
+import { SECTION_TYPES } from "../../src/sanity/sections";
 import { applySanityOverrides } from "../../src/sanity/overrides";
 import { resolvePreviewSiteContent } from "../../src/sanity/resolver";
 import { indexPageCopy } from "../../src/static-data";
@@ -32,7 +33,7 @@ test.describe("sanity preview resolver", () => {
   test("reads the sectionContent documents in the preview perspective", async () => {
     let requestedPerspective: string | undefined;
     let requestedQuery = "";
-    let requestedParams: Record<string, string> = {};
+    let requestedParams: Record<string, string | string[]> = {};
     let stegaEnabled = false;
 
     await loadSanityPreviewContent({
@@ -53,8 +54,8 @@ test.describe("sanity preview resolver", () => {
     expect(requestedPerspective).toBe("drafts");
     expect(stegaEnabled).toBe(true);
     expect(requestedQuery).toBe(SANITY_SECTION_QUERY);
-    expect(requestedQuery).toContain("_type == $sectionType");
-    expect(requestedParams).toEqual({ sectionType: "sectionContent" });
+    expect(requestedQuery).toContain("_type in $sectionTypes");
+    expect(requestedParams).toEqual({ sectionTypes: SECTION_TYPES });
   });
 
   test("composes the section documents into page sections", async () => {
@@ -64,9 +65,9 @@ test.describe("sanity preview resolver", () => {
         fetch: () =>
           Promise.resolve([
             {
-              pageId: "index",
-              sectionId: "hero",
-              content: { hero: { headline: fixtureHeadline } },
+              _id: "index.hero",
+              _type: "sectionIndexHero",
+              headline: fixtureHeadline,
             },
           ]),
       }),
@@ -140,19 +141,31 @@ test.describe("sanity preview resolver", () => {
     expect(content.pricing.trialNote).toBe(fixtureTrialNote);
   });
 
-  test("overrides contact text without changing links", () => {
+  test("ignores CTA labels and only accepts the destination", () => {
+    const content = applySanityOverrides(indexPageCopy, {
+      header: { cta: { label: "Fixture label", href: "#faq" } },
+    });
+
+    expect(content.header.cta.label).toBe(indexPageCopy.header.cta.label);
+    expect(content.header.cta.href).toBe("#faq");
+  });
+
+  test("overrides contact values and CTA destinations without changing labels", () => {
     const fixtureAddress = "Fixture address";
     const fixturePhone = "Fixture phone";
     const content = applySanityOverrides(indexPageCopy, {
       visitDetails: {
         items: [{ body: fixtureAddress }],
-        links: [{ label: fixturePhone, href: indexPageCopy.visitDetails.cta.href }],
+        phone: { label: fixturePhone, href: "tel:+15550100" },
+        cta: { href: "#pricing" },
       },
     });
 
     expect(content.visitDetails.items[0].body).toBe(fixtureAddress);
     expect(content.visitDetails.items[0].title).toBe(indexPageCopy.visitDetails.items[0].title);
-    expect(content.visitDetails.links[0].label).toBe(fixturePhone);
-    expect(content.visitDetails.links[0].href).toBe(indexPageCopy.visitDetails.links[0].href);
+    expect(content.visitDetails.contacts.phone.label).toBe(fixturePhone);
+    expect(content.visitDetails.contacts.phone.href).toBe("tel:+15550100");
+    expect(content.visitDetails.cta.label).toBe(indexPageCopy.visitDetails.cta.label);
+    expect(content.visitDetails.cta.href).toBe("#pricing");
   });
 });

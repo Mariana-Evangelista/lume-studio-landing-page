@@ -1,79 +1,100 @@
 ﻿import { expect, test } from "@playwright/test";
 import { buildSectionSeedDocuments } from "../../src/sanity/cli/seed";
 import { applyPageOverrides } from "../../src/sanity/overrides";
-import { composeSectionContentDocument } from "../../src/sanity/sections";
-import { sectionContentDocuments, siteContentValue } from "../../src/sanity/studio/seed-value";
+import {
+  composeSectionContentDocument,
+  parseSectionDocumentId,
+  sectionTypeName,
+} from "../../src/sanity/sections";
+import { sectionContentDocuments, sectionValue } from "../../src/sanity/studio/seed-value";
 import { indexPageCopy } from "../../src/static-data";
 
 test.describe("sanity seed baseline", () => {
+  test("derives section type names and ids from the page and section", () => {
+    expect(sectionTypeName("index", "aboutIntroduction")).toBe("sectionIndexAboutIntroduction");
+    expect(parseSectionDocumentId("index.aboutIntroduction")).toEqual({
+      pageId: "index",
+      sectionId: "aboutIntroduction",
+    });
+    expect(parseSectionDocumentId("index")).toBeNull();
+  });
   test("maps the current copy without changing it", () => {
     const document = composeSectionContentDocument(sectionContentDocuments());
 
     expect(applyPageOverrides(indexPageCopy, document)).toEqual(indexPageCopy);
   });
 
-  test("builds one sectionContent document per section", () => {
+  test("builds one section document per section with a dedicated type", () => {
     const documents = sectionContentDocuments();
 
     expect(documents.length).toBeGreaterThan(1);
-    expect(documents.every((document) => document._type === "sectionContent")).toBe(true);
-    expect(documents.every((document) => document._id === `index.${document.sectionId}`)).toBe(
-      true,
-    );
+    expect(documents.every((document) => document._type.startsWith("sectionIndex"))).toBe(true);
+    expect(documents.every((document) => document._id.startsWith("index."))).toBe(true);
     expect(documents.some((document) => document._id === "siteContent")).toBe(false);
   });
 
   test("keeps every object array item keyed", () => {
-    const value = siteContentValue();
-    const sections = (value.pages as { index: { sections: Record<string, unknown> } }).index
-      .sections;
-    const header = sections.header as { items: Array<{ _key: string }> };
-    const faq = sections.faq as { faq: Array<{ _key: string }> };
+    const steps = sectionValue("aboutFirstVisit").items as Array<{ _key: string }>;
+    const faq = sectionValue("faq").faq as Array<{ _key: string }>;
 
-    expect(header.items.every((item) => item._key.length > 0)).toBe(true);
-    expect(faq.faq.every((item) => item._key.length > 0)).toBe(true);
+    expect(steps.every((item) => item._key.length > 0)).toBe(true);
+    expect(faq.every((item) => item._key.length > 0)).toBe(true);
   });
 
   test("seeds editable media alt from the registry", () => {
     const documents = sectionContentDocuments();
-    const classes = documents.find((document) => document.sectionId === "aboutClasses");
-    const hero = documents.find((document) => document.sectionId === "hero");
-    const sections = classes?.content as Record<string, { smallGroup: { alt: string } }>;
-    const heroSections = hero?.content as Record<string, Record<string, unknown>> | undefined;
+    const classes = documents.find((document) => document._id === "index.aboutClasses");
+    const hero = documents.find((document) => document._id === "index.hero");
 
-    expect(sections.aboutClasses.smallGroup.alt).toBe(indexPageCopy.aboutClasses.mediaAlt[0]);
-    expect(heroSections?.hero).not.toHaveProperty("poster");
-    expect(heroSections?.hero).not.toHaveProperty("still");
+    expect(classes?.smallGroup).toMatchObject({ alt: indexPageCopy.aboutClasses.mediaAlt[0] });
+    expect(hero).not.toHaveProperty("poster");
+    expect(hero).not.toHaveProperty("still");
+  });
+
+  test("seeds contacts and CTA destinations only where the prototype has them", () => {
+    const documents = new Map(
+      sectionContentDocuments().map((document) => [document._id, document]),
+    );
+
+    expect(documents.get("index.header")).toMatchObject({
+      cta: { href: indexPageCopy.header.cta.href },
+    });
+    expect(documents.get("index.aboutFirstVisit")).not.toHaveProperty("cta");
+    expect(documents.get("index.aboutTestimonials")).not.toHaveProperty("cta");
+    expect(documents.get("index.faq")).not.toHaveProperty("cta");
+    expect(documents.get("index.visitDetails")).toMatchObject({
+      phone: { label: indexPageCopy.visitDetails.contacts.phone.label },
+      email: { href: indexPageCopy.visitDetails.contacts.email.href },
+    });
+    expect(documents.get("index.footer")).toMatchObject({
+      email: { label: indexPageCopy.footer.contacts.email.label },
+      instagram: { href: indexPageCopy.footer.contacts.instagram.href },
+    });
+    expect(documents.get("index.pricing")?.links).toEqual(
+      indexPageCopy.pricing.links.map((link) => ({ href: link.href })),
+    );
   });
 
   test("keeps existing media on the matching section document", () => {
     const existing = {
       _id: "index.aboutClasses",
-      _type: "sectionContent",
-      pageId: "index",
-      sectionId: "aboutClasses",
-      content: {
-        aboutClasses: {
-          smallGroup: {
-            image: { asset: { _ref: "image-abc123-1200x900-webp" } },
-            alt: "Existing alt",
-          },
-          headline: "Stale headline",
-        },
+      _type: "sectionIndexAboutClasses",
+      smallGroup: {
+        image: { asset: { _ref: "image-abc123-1200x900-webp" } },
+        alt: "Existing alt",
       },
+      headline: "Stale headline",
     };
 
     const document = buildSectionSeedDocuments([existing]).find(
       (entry) => entry._id === "index.aboutClasses",
     );
 
-    expect(document?.content).toMatchObject({
-      aboutClasses: {
-        headline: indexPageCopy.aboutClasses.headline,
-        smallGroup: {
-          image: { asset: { _ref: "image-abc123-1200x900-webp" } },
-          alt: "Existing alt",
-        },
+    expect(document).toMatchObject({
+      headline: indexPageCopy.aboutClasses.headline,
+      smallGroup: {
+        image: { asset: { _ref: "image-abc123-1200x900-webp" } },
+        alt: "Existing alt",
       },
     });
   });

@@ -67,13 +67,13 @@ test("renders header and footer copy from the static data", async ({ page }) => 
 
   const header = page.locator("#header");
   const footer = page.locator("#footer");
-  const emailLink = indexPageCopy.footer.links.find((link) => link.href.startsWith("mailto:"));
+  const emailLink = indexPageCopy.footer.contacts.email;
 
   await expect(header).toContainText(indexPageCopy.header.items[0]!.title);
   await expect(header).toContainText(indexPageCopy.header.cta.label);
   await expect(footer).toContainText(indexPageCopy.footer.paragraphs[1]!);
   await expect(footer).toContainText(indexPageCopy.footer.paragraphs[2]!);
-  await expect(footer).toContainText(emailLink!.label);
+  await expect(footer).toContainText(emailLink.label);
 });
 
 test("resolves every in-page anchor to a rendered target", async ({ page }) => {

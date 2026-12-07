@@ -33,13 +33,10 @@ function selectLinks(links: readonly CopyLink[], labels: readonly string[]): rea
   });
 }
 
-function resolveContacts(links: readonly CopyLink[]): readonly FooterContactLink[] {
-  const email = links.find((link) => link.href.startsWith("mailto:"));
-  const instagram = links.find((link) => link.href.startsWith("https://www.instagram.com/"));
-
+function resolveContacts(copy: FooterCopy): readonly FooterContactLink[] {
   return [
-    ...(email ? [{ ...email, kind: "email" as const }] : []),
-    ...(instagram ? [{ ...instagram, kind: "instagram" as const }] : []),
+    { ...copy.contacts.email, kind: "email" as const },
+    { ...copy.contacts.instagram, kind: "instagram" as const },
   ];
 }
 
@@ -55,7 +52,7 @@ export function resolveFooterContent(copy: FooterCopy): FooterContent {
       label: copy.aboutLabel,
       links: selectLinks(links, copy.aboutLinks),
     },
-    contacts: resolveContacts(copy.links),
+    contacts: resolveContacts(copy),
     cta: copy.cta,
     copyright: copy.copyright,
     disclosure: copy.disclosure,

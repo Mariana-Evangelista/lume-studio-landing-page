@@ -1,9 +1,12 @@
 const ATTRIBUTION_EVENT = "lume:cta-click";
-const TALLY_ORIGIN = "https://tally.so";
 
-function isTallyLink(anchor: HTMLAnchorElement): boolean {
+function isExternalHttp(anchor: HTMLAnchorElement): boolean {
   try {
-    return new URL(anchor.href).origin === TALLY_ORIGIN;
+    const destination = new URL(anchor.href);
+    return (
+      (destination.protocol === "http:" || destination.protocol === "https:") &&
+      destination.origin !== window.location.origin
+    );
   } catch {
     return false;
   }
@@ -33,10 +36,10 @@ document.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
 
-  const anchor = target.closest<HTMLAnchorElement>("a[href]");
-  if (!anchor || !isTallyLink(anchor)) return;
+  const anchor = target.closest<HTMLAnchorElement>("a[data-cta][href]");
+  if (!anchor) return;
 
-  forwardCampaignParameters(anchor);
+  if (isExternalHttp(anchor)) forwardCampaignParameters(anchor);
 
   const sectionId = resolveSectionId(anchor);
   anchor.dispatchEvent(

@@ -91,7 +91,7 @@ test.describe("preview secret and session", () => {
 
 test.describe("preview paths and hosts", () => {
   test("prefixes internal preview links only", () => {
-    const externalHref = indexPageCopy.visitDetails.cta.href;
+    const externalHref = "https://example.com/classes";
     const content = prefixPreviewLinks({
       ...indexPageCopy,
       header: {

@@ -1,4 +1,4 @@
 import { deploymentStatus } from "./deployment-status";
-import { sectionContent } from "./section-content";
+import { sectionContentTypes } from "./section-content";
 
-export const schemaTypes = [sectionContent, deploymentStatus];
+export const schemaTypes = [...sectionContentTypes, deploymentStatus];

@@ -1,4 +1,5 @@
 import type { StructureBuilder } from "sanity/structure";
+import { sectionTypeName } from "../sections";
 import { studioPages } from "./section-manifest";
 
 export function structure(S: StructureBuilder) {
@@ -19,7 +20,7 @@ export function structure(S: StructureBuilder) {
                     .id(`${page.id}.${section.id}`)
                     .child(
                       S.document()
-                        .schemaType("sectionContent")
+                        .schemaType(sectionTypeName(page.id, section.id))
                         .documentId(`${page.id}.${section.id}`),
                     ),
                 ),

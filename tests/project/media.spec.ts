@@ -10,15 +10,11 @@ const ALT = "A small group class in the studio.";
 function document(alt = ALT, ref = REF) {
   return [
     {
-      pageId: "index",
-      sectionId: "aboutClasses",
-      content: {
-        aboutClasses: {
-          smallGroup: {
-            image: { asset: { _ref: ref } },
-            alt,
-          },
-        },
+      _id: "index.aboutClasses",
+      _type: "sectionIndexAboutClasses",
+      smallGroup: {
+        image: { asset: { _ref: ref } },
+        alt,
       },
     },
   ];
@@ -28,15 +24,11 @@ function documentWithFounder() {
   return [
     ...document(),
     {
-      pageId: "index",
-      sectionId: "aboutInstructors",
-      content: {
-        aboutInstructors: {
-          founder: {
-            image: { asset: { _ref: "image-def456-1000x1200-webp" } },
-            alt: "Founder leading a class.",
-          },
-        },
+      _id: "index.aboutInstructors",
+      _type: "sectionIndexAboutInstructors",
+      founder: {
+        image: { asset: { _ref: "image-def456-1000x1200-webp" } },
+        alt: "Founder leading a class.",
       },
     },
   ];
@@ -142,7 +134,7 @@ test.describe("sanity media promotion", () => {
 
     const result = await promoteMedia({
       root: path,
-      client: { fetch: async () => [{ pageId: "index", sectionId: "hero", content: {} }] },
+      client: { fetch: async () => [{ _id: "index.hero", _type: "sectionIndexHero" }] },
       projectId: "project",
       dataset: "production",
       download: async () => buffer,

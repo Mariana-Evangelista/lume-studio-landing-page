@@ -7,9 +7,9 @@ import { checkCopy, promoteCopy } from "../../src/sanity/cli/copy";
 function document(headline: string) {
   return [
     {
-      pageId: "index",
-      sectionId: "hero",
-      content: { hero: { headline } },
+      _id: "index.hero",
+      _type: "sectionIndexHero",
+      headline,
     },
   ];
 }

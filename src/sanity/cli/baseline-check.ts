@@ -12,7 +12,7 @@ async function main(): Promise<void> {
 
   if (result.changed) {
     console.warn(
-      "Baseline drift detected: the published siteContent differs from src/static-data.",
+      "Baseline drift detected: the published section documents differ from src/static-data.",
     );
     console.warn("Review the Studio document or run npm run sanity:content:pull.");
     return;

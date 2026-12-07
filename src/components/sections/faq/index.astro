@@ -1,6 +1,5 @@
 ---
 import type { FaqCopy } from "../../../static-data/types";
-import CtaLink from "../../ui/CtaLink.astro";
 import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import FaqRow from "./components/FaqRow.astro";
@@ -34,16 +33,6 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
             <FaqRow item={item} open={index === 0} />
           ))}
         </div>
-      </div>
-
-      <div class="mt-10 max-md:mt-3 min-[64.0625rem]:col-span-3 min-[64.0625rem]:col-start-8 min-[64.0625rem]:mt-0 min-[64.0625rem]:self-end min-[64.0625rem]:pb-2">
-        <CtaLink
-          href={copy.cta.href}
-          label={copy.cta.label}
-          variant="solid"
-          size="md"
-          class="max-md:min-h-11"
-        />
       </div>
     </div>
   </SectionContainer>

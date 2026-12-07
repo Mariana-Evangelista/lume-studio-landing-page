@@ -1,6 +1,7 @@
 ---
 import { FiInstagram, FiMail } from "react-icons/fi";
 import CtaLink from "../../../ui/CtaLink.astro";
+import { EXTERNAL_LINK_HINT, isExternalHref } from "../../../ui/scripts/external-link";
 import type { CopyLink } from "../../../../static-data/types";
 import type { FooterContactLink } from "../scripts/footer-content";
 
@@ -28,16 +29,18 @@ const contactLabelClasses =
   <div class="flex flex-row items-center gap-4 min-[48rem]:w-full min-[48rem]:flex-col min-[48rem]:items-start min-[48rem]:gap-2.5">
     {contacts.map((contact) => {
       const Icon = contactIcons[contact.kind];
+      const external = isExternalHref(contact.href);
 
-      return contact.kind === "instagram" ? (
-        <span class={contactLinkClasses}>
+      return (
+        <a
+          href={contact.href}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+          class={contactLinkClasses}
+        >
           <Icon aria-hidden="true" className={contactIconClasses} />
           <span class={contactLabelClasses}>{contact.label}</span>
-        </span>
-      ) : (
-        <a href={contact.href} class={contactLinkClasses}>
-          <Icon aria-hidden="true" className={contactIconClasses} />
-          <span class={contactLabelClasses}>{contact.label}</span>
+          {external && <span class="sr-only"> ({EXTERNAL_LINK_HINT})</span>}
         </a>
       );
     })}

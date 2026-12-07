@@ -58,7 +58,7 @@ test("hero copy keeps the staged entrance keyframes", async ({ page }) => {
 
   const eyebrow = page.locator("#hero p").first();
   const headline = page.locator("#hero-title span").first();
-  const action = page.locator('#hero a[href^="https://"]').first();
+  const action = page.locator("#hero a[data-cta]").first();
 
   await expect(eyebrow).toHaveCSS("animation-name", "hero-in");
   await expect(headline).toHaveCSS("animation-name", "hero-in");
@@ -69,7 +69,7 @@ test("hero promise and CTA paint within 250ms", async ({ page }) => {
   await openIndexPage(page);
 
   const headline = page.locator("#hero-title span").first();
-  const action = page.locator('#hero a[href^="https://"]').first();
+  const action = page.locator("#hero a[data-cta]").first();
 
   for (const target of [headline, action]) {
     const total = (await readAnimationDurationMs(target)) + (await readAnimationDelayMs(target));

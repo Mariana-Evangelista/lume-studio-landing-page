@@ -1,46 +1,27 @@
 import { createReadStream } from "node:fs";
 import { basename, join } from "node:path";
 import { mediaRegistry } from "../../images/registry";
-import { SANITY_DOCUMENT_TYPE, SANITY_SECTION_TYPE } from "../config";
-import { sectionContentDocuments, type SiteContentDocument } from "../studio/seed-value";
+import { SANITY_DOCUMENT_TYPE } from "../config";
+import { parseSectionDocumentId } from "../sections";
+import { sectionContentDocuments, type SectionSeedDocument } from "../studio/seed-value";
 import { writeClient } from "./client";
 import { loadSanityEnv } from "./env";
 import { readImageRef } from "./media-url";
 
-type SectionDocument = SiteContentDocument & {
-  pageId: string;
-  sectionId: string;
-  content?: Record<string, unknown>;
-};
+type Document = Record<string, unknown>;
+type SectionDocument = SectionSeedDocument & Document;
 
-function readMediaSlot(document: Record<string, unknown>, field: string): Record<string, unknown> {
-  const value = field.split(".").reduce<unknown>((current, key) => {
-    if (!current || typeof current !== "object") return undefined;
-    return (current as Record<string, unknown>)[key];
-  }, document);
+function readMediaSlot(document: Document, field: string): Record<string, unknown> {
+  const value = document[field];
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
 function setMediaSlot(
-  document: Record<string, unknown>,
+  document: Document,
   field: string,
   value: { image: { _type: "image"; asset: { _type: "reference"; _ref: string } }; alt: string },
 ): void {
-  const keys = field.split(".");
-  const name = keys.pop();
-  if (!name) throw new Error(`Invalid media field "${field}".`);
-
-  let target: Record<string, unknown> = document;
-  for (const key of keys) {
-    const current = target[key];
-    target[key] = current && typeof current === "object" ? current : {};
-    target = target[key] as Record<string, unknown>;
-  }
-  target[name] = value;
-}
-
-function mediaPath(sectionId: string, fieldName: string): string {
-  return `content.${sectionId}.${fieldName}`;
+  document[field] = value;
 }
 
 export function buildSectionSeedDocuments(
@@ -50,14 +31,15 @@ export function buildSectionSeedDocuments(
 
   return sectionContentDocuments().map((document) => {
     const existing = existingById.get(document._id);
-    const next: SectionDocument = document as SectionDocument;
+    const next = document as SectionDocument;
+    const parsed = parseSectionDocumentId(document._id);
+    if (!parsed) return next;
 
     for (const slot of mediaRegistry) {
-      if (slot.pageId !== next.pageId || slot.sectionId !== next.sectionId) continue;
-      const path = mediaPath(next.sectionId, slot.fieldName);
-      const media = existing ? readImageRef(existing, path) : undefined;
+      if (slot.pageId !== parsed.pageId || slot.sectionId !== parsed.sectionId) continue;
+      const media = existing ? readImageRef(existing, slot.fieldName) : undefined;
       if (!media) continue;
-      setMediaSlot(next, path, {
+      setMediaSlot(next, slot.fieldName, {
         image: { _type: "image", asset: { _type: "reference", _ref: media.ref } },
         alt: media.alt.length > 0 ? media.alt : slot.alt,
       });
@@ -74,30 +56,34 @@ async function main(): Promise<void> {
 
   const client = writeClient();
   const reset = args.includes("--reset");
+  const seedDocuments = sectionContentDocuments();
+  const ids = seedDocuments.map((document) => document._id);
   const existing = reset
     ? []
-    : ((await client.fetch(
-        `*[_type == "${SANITY_SECTION_TYPE}"]{_id, pageId, sectionId, content}`,
-      )) as SectionDocument[]);
+    : ((await client.fetch(`*[_id in $ids]{...}`, { ids })) as SectionDocument[]);
   const existingById = new Map(existing.map((document) => [document._id, document]));
   const documents = buildSectionSeedDocuments(existing);
 
   let uploaded = 0;
   for (const document of documents) {
+    const parsed = parseSectionDocumentId(document._id);
+    if (!parsed) continue;
+
     for (const slot of mediaRegistry) {
-      if (slot.pageId !== document.pageId || slot.sectionId !== document.sectionId) continue;
-      const path = mediaPath(document.sectionId, slot.fieldName);
-      if (readImageRef(document, path)) continue;
+      if (slot.pageId !== parsed.pageId || slot.sectionId !== parsed.sectionId) continue;
+      if (readImageRef(document, slot.fieldName)) continue;
 
       const absolute = join(process.cwd(), slot.sourcePath);
       const asset = await client.assets.upload("image", createReadStream(absolute), {
         filename: basename(absolute),
       });
       const existingDocument = existingById.get(document._id);
-      const existingAlt = existingDocument ? readMediaSlot(existingDocument, path).alt : undefined;
+      const existingAlt = existingDocument
+        ? readMediaSlot(existingDocument, slot.fieldName).alt
+        : undefined;
       const alt =
         typeof existingAlt === "string" && existingAlt.length > 0 ? existingAlt : slot.alt;
-      setMediaSlot(document, path, {
+      setMediaSlot(document, slot.fieldName, {
         image: { _type: "image", asset: { _type: "reference", _ref: asset._id } },
         alt,
       });
@@ -105,13 +91,31 @@ async function main(): Promise<void> {
     }
   }
 
-  const currentIds = new Set(documents.map((document) => document._id));
-  const staleIds = existing.map((document) => document._id).filter((id) => !currentIds.has(id));
+  const expectedTypes = new Map(documents.map((document) => [document._id, document._type]));
+  const tracked = (await client.fetch(
+    `*[_type match "section*" || _type == "sectionContent" || _id == "siteContent"]{_id, _type}`,
+  )) as Array<{ _id: string; _type: string }>;
+  const deleteIds = new Set<string>();
+  for (const document of tracked) {
+    const expected = expectedTypes.get(document._id);
+    if (
+      document._id === SANITY_DOCUMENT_TYPE ||
+      !expected ||
+      expected !== document._type ||
+      reset
+    ) {
+      deleteIds.add(document._id);
+    }
+  }
+
+  if (deleteIds.size > 0) {
+    const cleanup = client.transaction();
+    for (const id of deleteIds) cleanup.delete(id);
+    await cleanup.commit();
+  }
 
   const transaction = client.transaction();
   for (const document of documents) transaction.createOrReplace(document);
-  for (const id of staleIds) transaction.delete(id);
-  transaction.delete(SANITY_DOCUMENT_TYPE);
   await transaction.commit();
 
   console.warn(

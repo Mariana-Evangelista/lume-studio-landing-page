@@ -1,15 +1,13 @@
 export const SANITY_ALLOWLIST = {
+  contactLabel: 160,
   header: {
-    itemTitle: 80,
-    linkLabel: 80,
-    ctaLabel: 80,
+    ctaHref: 2048,
   },
   hero: {
     eyebrow: 90,
     headline: 160,
     supportLine: 220,
-    linkLabel: 80,
-    ctaLabel: 80,
+    ctaHref: 2048,
   },
   aboutIntroduction: {
     eyebrow: 60,
@@ -28,7 +26,6 @@ export const SANITY_ALLOWLIST = {
     body: 400,
     itemTitle: 80,
     itemBody: 400,
-    ctaLabel: 80,
   },
   aboutInstructors: {
     headline: 160,
@@ -40,7 +37,6 @@ export const SANITY_ALLOWLIST = {
     body: 240,
     quote: 400,
     name: 120,
-    ctaLabel: 80,
   },
   pricing: {
     eyebrow: 60,
@@ -48,8 +44,7 @@ export const SANITY_ALLOWLIST = {
     body: 240,
     paragraph: 400,
     trialNote: 300,
-    linkLabel: 80,
-    ctaLabel: 80,
+    ctaHref: 2048,
   },
   faq: {
     headline: 160,
@@ -57,22 +52,18 @@ export const SANITY_ALLOWLIST = {
     paragraph: 800,
     question: 160,
     answer: 800,
-    ctaLabel: 80,
   },
   visitDetails: {
     headline: 160,
     body: 400,
     itemTitle: 80,
     itemBody: 400,
-    linkLabel: 120,
-    ctaLabel: 80,
+    ctaHref: 2048,
   },
   footer: {
     eyebrow: 60,
     body: 160,
     paragraph: 400,
-    itemTitle: 80,
-    linkLabel: 80,
-    ctaLabel: 80,
+    ctaHref: 2048,
   },
 } as const;

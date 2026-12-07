@@ -1,6 +1,5 @@
 ---
 import type { AboutTestimonialsCopy } from "../../../static-data/types";
-import CtaLink from "../../ui/CtaLink.astro";
 import SectionContainer from "../../ui/SectionContainer.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import TestimonialQuote from "./components/TestimonialQuote.astro";
@@ -38,16 +37,6 @@ const gridClasses = "min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64
         {testimonials.map((testimonial, index) => (
           <TestimonialQuote testimonial={testimonial} layout={layouts[index] ?? "left"} />
         ))}
-      </div>
-
-      <div class="mt-7 min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-4 min-[64.0625rem]:mt-10">
-        <CtaLink
-          href={copy.cta.href}
-          label={copy.cta.label}
-          variant="solid"
-          size="md"
-          class="max-md:min-h-11"
-        />
       </div>
 
       <p class="mt-8 text-[0.8125rem] leading-5 tracking-[0.01em] text-muted min-[64.0625rem]:col-span-5 min-[64.0625rem]:col-start-1 min-[64.0625rem]:row-start-5 min-[64.0625rem]:mt-8">

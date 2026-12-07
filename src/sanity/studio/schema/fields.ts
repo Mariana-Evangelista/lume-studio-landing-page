@@ -1,5 +1,74 @@
 import { defineArrayMember, defineField } from "sanity";
+import { isValidHref } from "../../href";
+import { SANITY_ALLOWLIST } from "../../allowlist";
 import { ALT_MAX_LENGTH, type MediaKind } from "../../../images/registry";
+
+function hrefField(title = "Redirect link") {
+  return defineField({
+    name: "href",
+    title,
+    type: "string",
+    description: "Where the button sends visitors. The label stays fixed in code.",
+    validation: (rule) =>
+      rule.custom((value) =>
+        typeof value !== "string" || !isValidHref(value)
+          ? "Use an https, http, mailto, tel, /path or #anchor destination."
+          : true,
+      ),
+  });
+}
+
+export function ctaField() {
+  return defineField({
+    name: "cta",
+    title: "CTA destination",
+    type: "object",
+    fields: [hrefField()],
+    preview: {
+      select: { title: "href" },
+    },
+  });
+}
+
+export function ctaListField(name: string, title: string) {
+  return defineField({
+    name,
+    title,
+    type: "array",
+    description:
+      "One destination per plan, in order: Free Intro Trial, Small Group 1x, Small Group 2x, Private Session.",
+    of: [
+      defineArrayMember({
+        type: "object",
+        name: `${name}Entry`,
+        fields: [hrefField()],
+        preview: {
+          select: { title: "href" },
+        },
+      }),
+    ],
+  });
+}
+
+export function contactField(name: string, title: string) {
+  return defineField({
+    name,
+    title,
+    type: "object",
+    fields: [
+      defineField({
+        name: "label",
+        title: "Value",
+        type: "string",
+        validation: (rule) => rule.required().max(SANITY_ALLOWLIST.contactLabel),
+      }),
+      hrefField("Link"),
+    ],
+    preview: {
+      select: { title: "label", subtitle: "href" },
+    },
+  });
+}
 
 export function mediaField(
   name: string,
@@ -74,36 +143,6 @@ export function textField(name: string, title: string, maxLength: number) {
   });
 }
 
-export function labelField(name: string, title: string, maxLength: number) {
-  return defineField({
-    name,
-    title,
-    type: "object",
-    fields: [stringField("label", "Label", maxLength)],
-    preview: {
-      select: { title: "label" },
-    },
-  });
-}
-
-export function labelListField(name: string, title: string, maxLength: number) {
-  return defineField({
-    name,
-    title,
-    type: "array",
-    of: [
-      defineArrayMember({
-        type: "object",
-        name: `${name}Entry`,
-        fields: [stringField("label", "Label", maxLength)],
-        preview: {
-          select: { title: "label" },
-        },
-      }),
-    ],
-  });
-}
-
 export function paragraphListField(name: string, title: string, maxLength: number) {
   return defineField({
     name,
@@ -115,24 +154,6 @@ export function paragraphListField(name: string, title: string, maxLength: numbe
         name: `${name}Entry`,
         rows: 3,
         validation: (rule) => rule.max(maxLength),
-      }),
-    ],
-  });
-}
-
-export function titleListField(name: string, title: string, maxLength: number) {
-  return defineField({
-    name,
-    title,
-    type: "array",
-    of: [
-      defineArrayMember({
-        type: "object",
-        name: `${name}Entry`,
-        fields: [stringField("title", "Title", maxLength)],
-        preview: {
-          select: { title: "title" },
-        },
       }),
     ],
   });

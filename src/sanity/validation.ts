@@ -1,4 +1,5 @@
 import { VERCEL_STEGA_REGEX } from "@vercel/stega";
+import { isValidHref } from "./href";
 
 const VISIBLE_TEXT = VERCEL_STEGA_REGEX;
 
@@ -39,4 +40,10 @@ export function readTextList(
 ): readonly string[] {
   const candidates = readArray(value);
   return fallback.map((item, index) => readText(candidates[index], item, maxLength));
+}
+
+export function readHref(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const candidate = value.replace(VISIBLE_TEXT, "").trim();
+  return isValidHref(candidate) ? value : fallback;
 }
