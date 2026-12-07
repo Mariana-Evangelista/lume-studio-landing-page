@@ -229,7 +229,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 ### Clean Astro output
 
-- Static Astro is the default. React is only for interactive islands; never hydrate display-only content and never use `client:only` for SEO-relevant content.
+- Static Astro is the default. React is only for interactive islands; never hydrate display-only content and never use `client:only` for SEO-relevant content. The only allowed `client:only` is `PreviewVisualEditing` inside `src/pages/preview`, because the Sanity overlay needs the browser and the route is `noindex`.
 
 - No `set:html`, inline scripts or inline event handlers. JSON-LD script data is the only `set:html` exception.
 
@@ -239,7 +239,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - Every absolute external `http(s)` link opens in a new tab, sets `rel="noopener noreferrer"` and announces the new tab to assistive technology. Same-origin links, `mailto:` and `tel:` stay in the same tab unless a rule says otherwise. `npm run check:links` enforces this on the built HTML.
 
-- `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` and arbitrary values that duplicate a canonical utility or `@theme` token. It resolves class strings in `class`, `className`, `class:list`, `cn`, `clsx` and equivalent helpers, keeps variants and negatives, and reports non-canonical arbitrary values as warnings. Copy files (`src/static-data/site-content.ts` and localized equivalents) are excluded from these text checks.
+- `npm run check:code-quality` blocks comments, non-English identifiers, `px`, extra CSS files, inline styling, inline scripts, `set:html`, `client:only` outside `src/pages/preview` and arbitrary values that duplicate a canonical utility or `@theme` token. It resolves class strings in `class`, `className`, `class:list`, `cn`, `clsx` and equivalent helpers, keeps variants and negatives, and reports non-canonical arbitrary values as warnings. Copy files (`src/static-data/site-content.ts` and localized equivalents) are excluded from these text checks.
 
 ## Commands agents must run
 

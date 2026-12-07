@@ -604,8 +604,9 @@ function scanAstro(
   }
 
   let match: RegExpExecArray | null;
+  const allowsClientOnly = /[\\/]src[\\/]pages[\\/]preview[\\/]/.test(file);
   CLIENT_ONLY_PATTERN.lastIndex = 0;
-  while ((match = CLIENT_ONLY_PATTERN.exec(content)) !== null) {
+  while (!allowsClientOnly && (match = CLIENT_ONLY_PATTERN.exec(content)) !== null) {
     push(
       "no-client-only",
       match.index,
