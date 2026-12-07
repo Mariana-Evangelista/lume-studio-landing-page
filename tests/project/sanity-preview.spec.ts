@@ -6,6 +6,7 @@ import { PREVIEW_COOKIE_NAME, buildPreviewCookie } from "../../src/sanity/previe
 import { isPreviewRequestAllowed } from "../../src/sanity/preview/host";
 import { prefixPreviewLinks } from "../../src/sanity/preview/links";
 import { resolvePreviewPathname, resolveStudioPreviewPath } from "../../src/sanity/preview/path";
+import { resolvePreviewPerspective } from "../../src/sanity/preview/perspective";
 import { isValidPreviewSecret, isPreviewSecretMatch } from "../../src/sanity/preview/secret";
 import {
   PREVIEW_SESSION_TTL_MS,
@@ -254,7 +255,7 @@ test.describe("preview live editing", () => {
     const source = await readFile("src/sanity/preview/VisualEditing.tsx", "utf8");
 
     expect(source).toContain("@sanity/astro/visual-editing/component");
-    expect(source).toContain('experimental_refreshStrategy="in-place"');
+    expect(source).toContain('experimental_refreshStrategy: "in-place"');
     expect(source).not.toContain("@sanity/visual-editing/react");
   });
 
@@ -276,5 +277,18 @@ test.describe("preview live editing", () => {
 
     expect(source).toContain('attributeFilter: ["class"]');
     expect(source).toContain('record.type === "attributes"');
+  });
+
+  test("follows the Studio perspective through a cookie", async () => {
+    const source = await readFile("src/sanity/preview/VisualEditing.tsx", "utf8");
+
+    expect(source).toContain("onPerspectiveChange");
+    expect(source).toContain("writePreviewPerspectiveCookie");
+  });
+
+  test("maps only the published perspective to published content", () => {
+    expect(resolvePreviewPerspective("published")).toBe("published");
+    expect(resolvePreviewPerspective("drafts")).toBe("drafts");
+    expect(resolvePreviewPerspective(undefined)).toBe("drafts");
   });
 });

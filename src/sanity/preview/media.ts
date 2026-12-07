@@ -3,6 +3,7 @@ import { isValidAlt, mediaRegistry } from "../../images/registry";
 import { getSanityReadClient } from "../client";
 import { loadSanityPreviewContent } from "../content";
 import { parseImageRef, readImageRef } from "../cli/media-url";
+import type { PreviewPerspective } from "./perspective";
 
 export type PreviewMediaEntry = {
   readonly src: string;
@@ -13,10 +14,12 @@ export type PreviewMediaEntry = {
 
 export type PreviewMedia = Record<string, PreviewMediaEntry>;
 
-export async function resolvePreviewMedia(): Promise<PreviewMedia> {
+export async function resolvePreviewMedia(
+  perspective: PreviewPerspective = "drafts",
+): Promise<PreviewMedia> {
   let document: unknown;
   try {
-    document = await loadSanityPreviewContent(getSanityReadClient());
+    document = await loadSanityPreviewContent(getSanityReadClient(), perspective);
   } catch {
     return {};
   }

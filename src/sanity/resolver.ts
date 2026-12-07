@@ -2,6 +2,7 @@
 import type { IndexPageCopy } from "../static-data/types";
 import { loadSanityPreviewContent } from "./content";
 import { applyPageOverrides } from "./overrides";
+import type { PreviewPerspective } from "./preview/perspective";
 
 export type SanityPreviewLoader = () => Promise<unknown>;
 
@@ -10,12 +11,14 @@ function warnFallback(message: string): void {
 }
 
 export async function resolvePreviewSiteContent(
-  loadDocument: SanityPreviewLoader = loadSanityPreviewContent,
+  loadDocument?: SanityPreviewLoader,
+  perspective: PreviewPerspective = "drafts",
 ): Promise<IndexPageCopy> {
   let document: unknown;
 
   try {
-    document = await loadDocument();
+    const loader = loadDocument ?? (() => loadSanityPreviewContent(undefined, perspective));
+    document = await loader();
   } catch {
     warnFallback("Sanity preview request failed");
     return indexPageCopy;

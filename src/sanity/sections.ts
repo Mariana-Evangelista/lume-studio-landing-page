@@ -11,9 +11,25 @@ export type ComposedPageSections = {
 };
 
 const SECTION_FIELDS = new Set(["_id", "_type"]);
+const DRAFT_ID_PREFIX = "drafts.";
+const VERSION_ID_PREFIX = "versions.";
 
 function isMetadataField(key: string): boolean {
   return SECTION_FIELDS.has(key) || key.startsWith("_");
+}
+
+function publishedDocumentId(id: string): string {
+  if (id.startsWith(DRAFT_ID_PREFIX)) {
+    return id.slice(DRAFT_ID_PREFIX.length);
+  }
+
+  if (id.startsWith(VERSION_ID_PREFIX)) {
+    const rest = id.slice(VERSION_ID_PREFIX.length);
+    const separator = rest.indexOf(".");
+    return separator === -1 ? id : rest.slice(separator + 1);
+  }
+
+  return id;
 }
 
 function pascalCase(value: string): string {
@@ -36,9 +52,10 @@ export function parseSectionDocumentId(id: string): {
   pageId: string;
   sectionId: string;
 } | null {
-  const separator = id.indexOf(".");
-  if (separator <= 0 || separator === id.length - 1) return null;
-  return { pageId: id.slice(0, separator), sectionId: id.slice(separator + 1) };
+  const baseId = publishedDocumentId(id);
+  const separator = baseId.indexOf(".");
+  if (separator <= 0 || separator === baseId.length - 1) return null;
+  return { pageId: baseId.slice(0, separator), sectionId: baseId.slice(separator + 1) };
 }
 
 export function sectionDocumentId(pageId: string, sectionId: string): string {

@@ -58,6 +58,25 @@ test.describe("sanity preview resolver", () => {
     expect(requestedParams).toEqual({ sectionTypes: SECTION_TYPES });
   });
 
+  test("reads the published perspective when the preview selects it", async () => {
+    let requestedPerspective: string | undefined;
+
+    await loadSanityPreviewContent(
+      {
+        withConfig: (config) => {
+          requestedPerspective = config.perspective;
+
+          return {
+            fetch: () => Promise.resolve(null),
+          };
+        },
+      },
+      "published",
+    );
+
+    expect(requestedPerspective).toBe("published");
+  });
+
   test("composes the section documents into page sections", async () => {
     const fixtureHeadline = "Fixture section headline";
     const content = await loadSanityPreviewContent({

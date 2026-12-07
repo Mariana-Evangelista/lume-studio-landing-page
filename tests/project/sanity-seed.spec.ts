@@ -17,11 +17,31 @@ test.describe("sanity seed baseline", () => {
       sectionId: "aboutIntroduction",
     });
     expect(parseSectionDocumentId("index")).toBeNull();
+    expect(parseSectionDocumentId("drafts.index.aboutIntroduction")).toEqual({
+      pageId: "index",
+      sectionId: "aboutIntroduction",
+    });
+    expect(parseSectionDocumentId("versions.rSummer.index.aboutIntroduction")).toEqual({
+      pageId: "index",
+      sectionId: "aboutIntroduction",
+    });
   });
   test("maps the current copy without changing it", () => {
     const document = composeSectionContentDocument(sectionContentDocuments());
 
     expect(applyPageOverrides(indexPageCopy, document)).toEqual(indexPageCopy);
+  });
+
+  test("composes draft documents under the published section id", () => {
+    const document = composeSectionContentDocument([
+      {
+        _id: "drafts.index.hero",
+        _type: "sectionIndexHero",
+        headline: "Draft headline fixture",
+      },
+    ]);
+
+    expect(document.pages.index?.sections.hero).toEqual({ headline: "Draft headline fixture" });
   });
 
   test("builds one section document per section with a dedicated type", () => {

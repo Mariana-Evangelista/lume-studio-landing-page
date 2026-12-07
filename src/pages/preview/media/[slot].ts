@@ -6,6 +6,10 @@ import { loadSanityPreviewContent } from "../../../sanity/content";
 import { imageUrl, readImageRef } from "../../../sanity/cli/media-url";
 import { falsePrerender } from "../../../sanity/preview/prerender-flag";
 import { PREVIEW_COOKIE_NAME } from "../../../sanity/preview/cookie";
+import {
+  PREVIEW_PERSPECTIVE_COOKIE,
+  resolvePreviewPerspective,
+} from "../../../sanity/preview/perspective";
 import { isPreviewRequestAllowed } from "../../../sanity/preview/host";
 import { getPreviewSecret } from "../../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../../sanity/preview/session";
@@ -22,7 +26,8 @@ export const GET: APIRoute = async ({ cookies, params, request }) => {
   const slot = getMediaSlot(decodeURIComponent(params.slot ?? ""));
   if (!slot) return new Response(null, { status: 404 });
 
-  const document = await loadSanityPreviewContent(getSanityReadClient());
+  const perspective = resolvePreviewPerspective(cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value);
+  const document = await loadSanityPreviewContent(getSanityReadClient(), perspective);
   if (!document || typeof document !== "object") return new Response(null, { status: 404 });
 
   const media = readImageRef(document as Record<string, unknown>, slot.field);
