@@ -43,6 +43,9 @@ export default defineConfig({
       fs: {
         allow: [".", hoistedNodeModules],
       },
+      watch: {
+        ignored: ["**/.sanity-staging/**", "**/.sanity-backup/**"],
+      },
     },
   },
 });

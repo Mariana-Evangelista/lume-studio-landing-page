@@ -833,6 +833,8 @@ export function buildTaskPlan(
           "package.json exposes sanity:media:check to validate defaults for every registry slot and the overrides manifest/files offline, including missing files, orphan files, unknown manifest version, slots outside the registry, SVG/JPG/PNG, staging/backup leftovers, disabled video and invalid alt.",
           "sanity:media never runs in prebuild, predev, build or deploy; the public build needs no Sanity token and no network for media.",
           "src/assets/sanity/defaults and src/assets/sanity/overrides are committed and removed from .gitignore; staging and backup directories are ignored; src/images/sanity-manifest.json is versioned and starts with version 1 and no slots.",
+          "Media promotion writes staging and backup at the repository root, outside src and ignored by Vite and git, so Windows can rename them while astro dev is running.",
+          "Media promotion retries EPERM, EBUSY, EACCES and ENOTEMPTY with backoff and reports a friendly media_locked failure when the overrides remain in use.",
           "SiteImage resolves the override manifest first and falls back to the imported default from src/assets/sanity/defaults, uses the manifest alt, accepts typed preview overrides, supports decorative slots, renders width/height/srcset/loading/decoding and never imports Sanity or a CDN URL.",
           ...(videoEnabled
             ? [
@@ -968,7 +970,7 @@ export function buildTaskPlan(
           "Document actions delete, unpublish, unpublishVersion and duplicate are filtered; discardChanges remains available with its confirmation.",
           "sanity.studio.css at the repository root hides the create button and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
           "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
-          "Section documents validate a replaced image against src/images/sanity-manifest.json and block publishing with an English message until the alt changes.",
+          "The alt field compares the current asset ref with src/images/sanity-manifest.json and shows the English message under Alt text until the alt changes.",
           "On localhost the built-in publish action is replaced by a development publish action that publishes the document in the development dataset, calls the local relay and shows the live deployment steps; production keeps the built-in publish and the webhook.",
           "The development publish action surfaces validation, relay and status errors with a friendly message and avoids deprecated callbacks.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
