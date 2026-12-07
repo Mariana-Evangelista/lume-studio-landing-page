@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { draftRemoved } from "../../src/sanity/preview/draft-revisions";
 import { isImageRef, previewImageRef } from "../../src/sanity/preview/media-ref";
 import { previewMediaSrc } from "../../src/sanity/preview/media-src";
 import { publishedRevisionChanged } from "../../src/sanity/preview/published-revision";
@@ -89,5 +90,30 @@ test.describe("published preview refresh", () => {
         revisions([["index.hero", "rev-1"]]),
       ),
     ).toBe(false);
+  });
+});
+
+test.describe("preview draft watch", () => {
+  test("ignores the first snapshot", () => {
+    expect(draftRemoved(null, new Set(["drafts.index.hero"]))).toBe(false);
+  });
+
+  test("keeps watching when drafts are added", () => {
+    expect(
+      draftRemoved(
+        new Set(["drafts.index.hero"]),
+        new Set(["drafts.index.hero", "drafts.index.faq"]),
+      ),
+    ).toBe(false);
+  });
+
+  test("reloads when a draft disappears", () => {
+    expect(draftRemoved(new Set(["drafts.index.hero"]), new Set())).toBe(true);
+    expect(
+      draftRemoved(
+        new Set(["drafts.index.hero", "drafts.index.faq"]),
+        new Set(["drafts.index.hero"]),
+      ),
+    ).toBe(true);
   });
 });

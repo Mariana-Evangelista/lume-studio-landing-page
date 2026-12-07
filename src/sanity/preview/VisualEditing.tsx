@@ -3,6 +3,7 @@ import { VisualEditingComponent } from "@sanity/astro/visual-editing/component";
 import { startPreviewAnchorNavigation } from "./anchor-navigation";
 import { createPreviewHistoryAdapter } from "./history";
 import { PreviewLiveMedia } from "./live-media";
+import { PreviewDraftWatch } from "./draft-watch";
 import { PreviewPublishedRefresh } from "./published-refresh";
 import { startPreviewLiveReveal } from "./live-reveal";
 import {
@@ -46,6 +47,7 @@ export function PreviewVisualEditing({ perspective }: PreviewVisualEditingProps)
       />
       <PreviewLiveMedia />
       <PreviewPublishedRefresh />
+      <PreviewDraftWatch />
     </>
   );
 }
