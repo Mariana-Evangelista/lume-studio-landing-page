@@ -235,6 +235,7 @@ describe("applyRulesFacts", () => {
     });
     expect(enabled.integrations?.sanity).toMatchObject({
       apiVersion: "2026-01-01",
+      releases: false,
       preview: { mode: "on-demand", route: "/preview" },
     });
     expect(enabled.libraries.allowed).toContain("@sanity/client");

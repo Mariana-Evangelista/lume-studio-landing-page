@@ -473,6 +473,7 @@ function applySanity(spec: PageSpecV2, enabled: boolean | undefined): void {
     writeTokenEnv: "SANITY_WRITE_TOKEN",
     previewSecretEnv: "SANITY_PREVIEW_SECRET",
     publicContent: "code",
+    releases: false,
     publish: {
       mode: "manual",
       relayRoute: "/api/sanity/publish",

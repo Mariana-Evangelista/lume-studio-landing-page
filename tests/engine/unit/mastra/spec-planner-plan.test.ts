@@ -285,6 +285,7 @@ describe("buildTaskPlan", () => {
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
       publicContent: "code",
+      releases: false,
       publish: {
         mode: "manual",
         relayRoute: "/api/sanity/publish",

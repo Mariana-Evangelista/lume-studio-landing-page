@@ -13,17 +13,20 @@
 
 1. Open `/admin` on localhost.
 2. Edit the section documents.
-3. Run **Publish and test (dev)**.
-4. The Studio action posts to `/api/sanity/publish`.
+3. Click **Publish**. On localhost the built-in publish action is replaced by the development publish action.
+4. The action publishes the document in the development dataset and posts to `/api/sanity/publish`.
 5. The relay writes `deploymentStatus: queued`, starts `npm run sanity:publish:test` and returns `202`.
 6. The runner updates the same document before and after each step:
-   - content promotion
+   - content promotion (published content)
    - media check
    - typecheck
    - build
    - behavior e2e
-7. The Studio polls the status document and shows the current step, progress and colors.
+7. The Studio polls the status document and shows the current step, progress and colors while the dialog is open.
 8. The run ends as `tested` or `failed`; nothing is committed or deployed.
+9. A second publish while a fresh run is pending is rejected with `409` and a clear message. Pending runs older than 15 minutes are treated as stale.
+
+Content Releases, scheduled drafts and scheduled publishing are disabled by default (`integrations.sanity.releases: false`), so the document menu only offers the normal publish. Projects whose plan supports releases can enable them in the PageSpec.
 
 The development runner never reuses the Studio dev server for e2e. It starts the production preview on `PLAYWRIGHT_PREVIEW_PORT` (default `4322`) with `CI=1`, so the Astro dev toolbar cannot leak into the tests.
 
