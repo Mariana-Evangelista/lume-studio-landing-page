@@ -970,7 +970,7 @@ export function buildTaskPlan(
           "A Publish status tool is registered last in tools, polls deploymentStatus, shows live steps and stays available after closing the publish dialog or switching tools.",
           "The Publish status tool renders its refresh control as a Sanity UI button with an icon and spacing that separates it from the status summary.",
           "Document actions delete, unpublish, unpublishVersion and duplicate are filtered; discardChanges remains available with its confirmation.",
-          "sanity.studio.css at the repository root hides the create button and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
+          "sanity.studio.css at the repository root hides the create button, shows a pointer cursor on enabled Studio buttons, and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
           "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
           "The alt field compares the current asset ref with src/images/sanity-manifest.json and shows the English message under Alt text until the alt changes.",
           "On localhost the built-in publish action is replaced by a development publish action that publishes the document in the development dataset, calls the local relay and shows the live deployment steps; production keeps the built-in publish and the webhook.",
