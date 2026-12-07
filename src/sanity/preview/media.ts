@@ -28,12 +28,13 @@ export async function resolvePreviewMedia(): Promise<PreviewMedia> {
     const image = readImageRef(document as Record<string, unknown>, slot.field);
     if (!image) continue;
     const alt = slot.decorative === true ? "" : image.alt;
-    if (!isValidAlt(slot, alt.replace(VERCEL_STEGA_REGEX, ""))) continue;
+    const visibleAlt = alt.replace(VERCEL_STEGA_REGEX, "");
+    if (!isValidAlt(slot, visibleAlt)) continue;
     try {
       const { width, height } = parseImageRef(image.ref);
       media[slot.id] = {
         src: `/preview/media/${encodeURIComponent(slot.id)}`,
-        alt,
+        alt: visibleAlt,
         width,
         height,
       };
