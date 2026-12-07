@@ -677,7 +677,7 @@ export function buildTaskPlan(
           readOnly: ["page-spec.json", "docs/sanity-preview.md", ...GENERATED_READ_ONLY],
         },
         acceptance: [
-          "package.json declares @sanity/client and @sanity/astro.",
+          "package.json declares @sanity/client and @sanity/astro 4.1.2 or newer, which provides the in-place preview refresh strategy.",
           ...(previewEnabled
             ? [
                 "package.json declares @sanity/preview-url-secret for Studio-minted preview secrets, @sanity/visual-editing for the preview overlay and @vercel/stega for stega-safe copy handling.",
@@ -754,7 +754,9 @@ export function buildTaskPlan(
             ? [
                 "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
                 "The preview route composes the page from one section document per section, not from a single siteContent document.",
-                "The preview route mounts @sanity/visual-editing VisualEditing client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
+                "The preview route mounts the visual editing overlay client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
+                "The preview overlay uses the @sanity/astro in-place refresh strategy: after an autosave it morphs fresh preview HTML into the live DOM and patches stega text from the document stream, so the page never reloads and the scroll position survives.",
+                "The preview page reveals nodes inserted by an in-place refresh (data-reveal and data-drift) so newly added cards are visible without a reload; the module is loaded only by the preview route and the public site never imports it.",
                 "Preview text validation and layout transformations clean stega with @vercel/stega before measuring, comparing or splitting a string, then render the encoded suffix intact so every preview field decodes without console errors.",
                 "Every editable non-text field renders data-sanity built with createDataAttribute (document id, section type and field path); CTA destinations, pricing plan destinations and images open the section document in Presentation.",
                 "Visible titles, class formats, instructor names, pricing plans and other general content are explicit editable fields; texts is design evidence only and never defines visible copy.",
@@ -762,7 +764,7 @@ export function buildTaskPlan(
                 "astro.config.mjs pre-bundles @sanity/visual-editing/react and react/compiler-runtime in vite.optimizeDeps.include, so astro dev does not re-optimize late and load a second React copy that breaks the overlay with an invalid hook call.",
                 "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
                 "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
-                "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin and HTTP/HTTPS cookies.",
+                "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin, HTTP/HTTPS cookies, the in-place preview refresh strategy and the absence of preview editing on public pages.",
               ]
             : []),
           "tests/project/sanity-resolver.spec.ts passes.",
