@@ -721,6 +721,7 @@ export function buildTaskPlan(
             "src/sanity/*.ts",
             "src/sanity/preview/**",
             "src/pages/preview/**",
+            "src/components/ui/SiteImage.astro",
             "tests/project/sanity-resolver.spec.ts",
             ...(previewEnabled ? ["tests/project/sanity-preview.spec.ts"] : []),
           ],
@@ -754,6 +755,8 @@ export function buildTaskPlan(
             ? [
                 "The preview route resolves drafts or the published perspective through resolvePreviewSiteContent() from a preview-scoped cookie and stays noindex and no-store.",
                 "The preview follows the Presentation perspective: onPerspectiveChange persists drafts or published in a preview-scoped cookie, the route and the media endpoint read it, and switching reloads the preview once so published never shows draft content.",
+                "Internal anchor links in the preview scroll without changing the URL or reloading: a preview-only history adapter publishes pathname and search without the hash, and a preview-only click handler prevents default for hash links.",
+                "Preview image overrides update live: SiteImage marks preview images with data-preview-media-slot, preview media URLs carry the asset ref as a cache-busting query, and a preview-only usePresentationQuery component updates src and alt as drafts change.",
                 "The preview route composes the page from one section document per section, not from a single siteContent document.",
                 "The preview route mounts the visual editing overlay client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
                 "The preview overlay uses the @sanity/astro in-place refresh strategy: after an autosave it morphs fresh preview HTML into the live DOM and patches stega text from the document stream, so the page never reloads and the scroll position survives.",

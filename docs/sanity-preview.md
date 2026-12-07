@@ -108,6 +108,8 @@ The secret is consumed once and exchanged for a cookie. Internal navigation in p
 
 The preview follows the Presentation perspective. `onPerspectiveChange` persists `drafts` or `published` in a preview-scoped cookie, and the route, the resolver and the media endpoint read that cookie. Drafts renders the unpublished edits, while published renders the last published documents, so switching the Studio perspective reloads the preview once and never shows draft content under published. Content Releases and scheduling are off by default through `integrations.sanity.releases: false`, so Presentation only offers the drafts and published perspectives.
 
+Internal anchor links in the preview never reload the page: a preview-only history adapter publishes pathname and search to Presentation without the hash, and a preview-only click handler scrolls hash links without changing the URL. Image overrides update live: `SiteImage` marks preview images with `data-preview-media-slot`, preview media URLs carry the asset ref as a cache-busting query, and a preview-only `usePresentationQuery` component updates `src` and `alt` as drafts change. The live query is an alpha API; the in-place morph remains the fallback after autosave.
+
 ## Copy, media and alt seams
 
 Public pages read visible copy directly from `src/static-data`; they never import `src/sanity` and never fetch Sanity during the build. Managed images and alt come from the committed manifest.
