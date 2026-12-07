@@ -57,6 +57,7 @@ type ExtractedSection = {
   aria: Record<string, string>;
   animations: DesignManifest["sections"][number]["animations"];
   interactions: DesignManifest["sections"][number]["interactions"];
+  ctas: DesignManifest["sections"][number]["ctas"];
   copyKeys: string[];
   texts: ExtractedText[];
 };
@@ -298,6 +299,46 @@ async function extractViewport(
         element,
       }),
     );
+
+    const isCtaHidden = (element: Element): boolean => {
+      let current: Element | null = element;
+      while (current) {
+        if (current.hasAttribute("hidden")) return true;
+        const style = window.getComputedStyle(current);
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          style.visibility === "collapse"
+        ) {
+          return true;
+        }
+        current = current.parentElement;
+      }
+      return false;
+    };
+
+    const ctaClassPattern = /(^|[\s_-])(book|cta|ask)(?=$|[\s_-])/i;
+    const readCtas = (element: Element): ExtractedSection["ctas"] => {
+      const ctas: ExtractedSection["ctas"] = [];
+
+      for (const node of Array.from(element.querySelectorAll("a,button"))) {
+        if (isCtaHidden(node)) continue;
+        const className = node.getAttribute("class") ?? "";
+        if (!node.hasAttribute("data-booking-request") && !ctaClassPattern.test(className)) {
+          continue;
+        }
+        const text = normalizeText(node.textContent ?? "");
+        if (text.length === 0) continue;
+        const href = node.getAttribute("href") ?? "";
+        ctas.push({
+          text,
+          href,
+          kind: node.tagName.toLowerCase() === "button" ? "button" : "link",
+        });
+      }
+
+      return ctas;
+    };
 
     const assignSection = (element: HTMLElement): { sectionId: string | null; reason: string } => {
       if (element === document.body) {
@@ -624,6 +665,7 @@ async function extractViewport(
         aria,
         animations,
         interactions: readInteractions(element),
+        ctas: readCtas(element),
         copyKeys,
         texts: textsBySection.get(id) ?? [],
       };
@@ -661,6 +703,7 @@ function mergeSections(extractions: ViewportExtraction[]): DesignManifest["secti
         aria: {},
         animations: [],
         interactions: [],
+        ctas: [],
         screenshots: {},
         copyKeys: [],
         texts: {},
@@ -686,6 +729,9 @@ function mergeSections(extractions: ViewportExtraction[]): DesignManifest["secti
         }
       }
       if (existing.interactions.length === 0) existing.interactions = section.interactions;
+      if (section.ctas.length > existing.ctas.length) {
+        existing.ctas = section.ctas;
+      }
       existing.texts[extraction.viewport] = section.texts;
       for (const key of section.copyKeys) {
         if (!existing.copyKeys.includes(key)) existing.copyKeys.push(key);

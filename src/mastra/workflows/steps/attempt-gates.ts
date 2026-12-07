@@ -237,7 +237,7 @@ export async function runStaticGates(
     join(worktreePath, ".workflow", "design-manifests", "index.json"),
   );
 
-  const [seo, integrations, links, motion] = await Promise.all([
+  const [seo, integrations, links, motion, cta] = await Promise.all([
     build.status === "passed"
       ? scanSeoGate(worktreePath, pageSpec)
       : {
@@ -290,9 +290,23 @@ export async function runStaticGates(
           skippedReason: "Build failed, no design manifest, or the task has no section scope.",
           summary: "Skipped because motion evidence is unavailable for this task.",
         },
+    build.status === "passed" && hasMotionManifest && (sectionScope || globalScope)
+      ? runCommandGate(
+          "cta",
+          "npm",
+          ["run", "check:cta", "--", ...(sectionScope ? ["--section", sectionScope] : [])],
+          worktreePath,
+        )
+      : {
+          gate: "cta",
+          command: "npm run check:cta",
+          status: "skipped" as const,
+          skippedReason: "Build failed, no design manifest, or the task has no section scope.",
+          summary: "Skipped because CTA evidence is unavailable for this task.",
+        },
   ]);
 
-  return [lint, typecheck, lockfile, build, code, routes, seo, aiTrace, integrations, links, motion];
+  return [lint, typecheck, lockfile, build, code, routes, seo, aiTrace, integrations, links, motion, cta];
 }
 
 export async function runRuntimeGates(input: {

@@ -101,6 +101,7 @@ describe("design manifest spec contract", () => {
         aria: {},
         animations: [],
         interactions: [],
+        ctas: [],
         screenshots: {},
         copyKeys: [],
         texts: {},
