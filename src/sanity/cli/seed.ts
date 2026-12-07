@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { basename, join } from "node:path";
 import { mediaRegistry } from "../../images/registry";
 import { SANITY_DOCUMENT_TYPE } from "../config";
-import { parseSectionDocumentId } from "../sections";
+import { parseSectionDocumentId, draftDocumentId } from "../sections";
 import { sectionContentDocuments, type SectionSeedDocument } from "../studio/seed-value";
 import { writeClient } from "./client";
 import { loadSanityEnv } from "./env";
@@ -110,12 +110,18 @@ async function main(): Promise<void> {
 
   if (deleteIds.size > 0) {
     const cleanup = client.transaction();
-    for (const id of deleteIds) cleanup.delete(id);
+    for (const id of deleteIds) {
+      cleanup.delete(id);
+      cleanup.delete(draftDocumentId(id));
+    }
     await cleanup.commit();
   }
 
   const transaction = client.transaction();
-  for (const document of documents) transaction.createOrReplace(document);
+  for (const document of documents) {
+    transaction.createOrReplace(document);
+    transaction.delete(draftDocumentId(document._id));
+  }
   await transaction.commit();
 
   console.warn(

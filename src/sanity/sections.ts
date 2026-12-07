@@ -18,7 +18,7 @@ function isMetadataField(key: string): boolean {
   return SECTION_FIELDS.has(key) || key.startsWith("_");
 }
 
-function publishedDocumentId(id: string): string {
+export function publishedDocumentId(id: string): string {
   if (id.startsWith(DRAFT_ID_PREFIX)) {
     return id.slice(DRAFT_ID_PREFIX.length);
   }
@@ -30,6 +30,10 @@ function publishedDocumentId(id: string): string {
   }
 
   return id;
+}
+
+export function draftDocumentId(id: string): string {
+  return `${DRAFT_ID_PREFIX}${publishedDocumentId(id)}`;
 }
 
 function pascalCase(value: string): string {

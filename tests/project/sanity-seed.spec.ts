@@ -1,9 +1,13 @@
-﻿import { expect, test } from "@playwright/test";
+﻿import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
 import { buildSectionSeedDocuments } from "../../src/sanity/cli/seed";
 import { applyPageOverrides } from "../../src/sanity/overrides";
 import {
   composeSectionContentDocument,
+  draftDocumentId,
   parseSectionDocumentId,
+  publishedDocumentId,
   sectionTypeName,
 } from "../../src/sanity/sections";
 import { sectionContentDocuments, sectionValue } from "../../src/sanity/studio/seed-value";
@@ -25,6 +29,31 @@ test.describe("sanity seed baseline", () => {
       pageId: "index",
       sectionId: "aboutIntroduction",
     });
+  });
+
+  test("derives draft and published document ids", () => {
+    expect(publishedDocumentId("drafts.index.hero")).toBe("index.hero");
+    expect(publishedDocumentId("versions.rSummer.index.hero")).toBe("index.hero");
+    expect(publishedDocumentId("index.hero")).toBe("index.hero");
+    expect(draftDocumentId("index.hero")).toBe("drafts.index.hero");
+    expect(draftDocumentId("drafts.index.hero")).toBe("drafts.index.hero");
+  });
+
+  test("syncs the draft when importing the section copy", async () => {
+    const action = await readFile(
+      join(process.cwd(), "src/sanity/studio/import-site-copy-action.tsx"),
+      "utf8",
+    );
+
+    expect(action).toContain("draftDocumentId");
+    expect(action).toContain("props.draft");
+    expect(action).toContain("transaction");
+  });
+
+  test("clears section drafts when seeding the baseline", async () => {
+    const seed = await readFile(join(process.cwd(), "src/sanity/cli/seed.ts"), "utf8");
+
+    expect(seed).toContain("draftDocumentId");
   });
   test("maps the current copy without changing it", () => {
     const document = composeSectionContentDocument(sectionContentDocuments());

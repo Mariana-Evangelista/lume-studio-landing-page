@@ -2,7 +2,12 @@
 import { useClient, type DocumentActionComponent } from "sanity";
 import { mediaRegistry } from "../../images/registry";
 import { SANITY_API_VERSION } from "../config";
-import { parseSectionDocumentId, SECTION_TYPES } from "../sections";
+import {
+  draftDocumentId,
+  parseSectionDocumentId,
+  publishedDocumentId,
+  SECTION_TYPES,
+} from "../sections";
 import { sectionValue } from "./seed-value";
 
 function withoutMedia(sectionId: string, value: Record<string, unknown>) {
@@ -27,7 +32,13 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
       if (!parsed) return;
 
       const value = withoutMedia(parsed.sectionId, sectionValue(parsed.sectionId));
-      await client.patch(props.id).set(value).commit();
+      const publishedId = publishedDocumentId(props.id);
+      const transaction = client.transaction();
+      transaction.patch(publishedId, (patch) => patch.set(value));
+      if (props.draft) {
+        transaction.patch(draftDocumentId(publishedId), (patch) => patch.set(value));
+      }
+      await transaction.commit();
     } finally {
       setRunning(false);
       setOpen(false);

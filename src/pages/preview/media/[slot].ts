@@ -5,6 +5,7 @@ import { SANITY_DATASET, SANITY_PROJECT_ID } from "../../../sanity/config";
 import { loadSanityPreviewContent } from "../../../sanity/content";
 import { imageUrl, readImageRef } from "../../../sanity/cli/media-url";
 import { falsePrerender } from "../../../sanity/preview/prerender-flag";
+import { isImageRef } from "../../../sanity/preview/media-ref";
 import { PREVIEW_COOKIE_NAME } from "../../../sanity/preview/cookie";
 import {
   PREVIEW_PERSPECTIVE_COOKIE,
@@ -26,14 +27,19 @@ export const GET: APIRoute = async ({ cookies, params, request }) => {
   const slot = getMediaSlot(decodeURIComponent(params.slot ?? ""));
   if (!slot) return new Response(null, { status: 404 });
 
-  const perspective = resolvePreviewPerspective(cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value);
-  const document = await loadSanityPreviewContent(getSanityReadClient(), perspective);
-  if (!document || typeof document !== "object") return new Response(null, { status: 404 });
+  const requestedRef = new URL(request.url).searchParams.get("v");
+  let ref = isImageRef(requestedRef) ? requestedRef : undefined;
 
-  const media = readImageRef(document as Record<string, unknown>, slot.field);
-  if (!media) return new Response(null, { status: 404 });
+  if (!ref) {
+    const perspective = resolvePreviewPerspective(cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value);
+    const document = await loadSanityPreviewContent(getSanityReadClient(), perspective);
+    if (!document || typeof document !== "object") return new Response(null, { status: 404 });
+    ref = readImageRef(document as Record<string, unknown>, slot.field)?.ref;
+  }
 
-  const url = imageUrl(media.ref, SANITY_PROJECT_ID, SANITY_DATASET, slot.displayWidth * 2);
+  if (!ref) return new Response(null, { status: 404 });
+
+  const url = imageUrl(ref, SANITY_PROJECT_ID, SANITY_DATASET, slot.displayWidth * 2);
   const response = await fetch(url);
   if (!response.ok) return new Response(null, { status: 404 });
 
