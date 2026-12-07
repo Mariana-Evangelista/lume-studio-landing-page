@@ -85,9 +85,11 @@ test.describe("sanity seed baseline", () => {
   test("keeps every object array item keyed", () => {
     const steps = sectionValue("aboutFirstVisit").items as Array<{ _key: string }>;
     const faq = sectionValue("faq").faq as Array<{ _key: string }>;
+    const pricingLinks = sectionValue("pricing").links as Array<{ _key: string }>;
 
     expect(steps.every((item) => item._key.length > 0)).toBe(true);
     expect(faq.every((item) => item._key.length > 0)).toBe(true);
+    expect(pricingLinks.every((item) => item._key.length > 0)).toBe(true);
   });
 
   test("seeds editable media alt from the registry", () => {
@@ -120,7 +122,10 @@ test.describe("sanity seed baseline", () => {
       instagram: { href: indexPageCopy.footer.contacts.instagram.href },
     });
     expect(documents.get("index.pricing")?.links).toEqual(
-      indexPageCopy.pricing.links.map((link) => ({ href: link.href })),
+      indexPageCopy.pricing.links.map((link, index) => ({
+        _key: `link-${index}`,
+        href: link.href,
+      })),
     );
   });
 

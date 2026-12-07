@@ -80,6 +80,10 @@ function cta(link: CopyLink): SectionValue {
   return { href: link.href };
 }
 
+function ctaLinks(links: readonly CopyLink[]): SectionValue[] {
+  return links.map((link, index) => ({ _key: `link-${index}`, href: link.href }));
+}
+
 function contact(value: ContactCopy): SectionValue {
   return { label: value.label, href: value.href };
 }
@@ -133,7 +137,7 @@ function sectionValues(copy: IndexPageCopy = indexPageCopy): Record<string, Sect
       paragraphs: copy.pricing.paragraphs,
       trialNote: copy.pricing.trialNote,
       plans: pricingPlans(copy.pricing.plans),
-      links: copy.pricing.links.map(cta),
+      links: ctaLinks(copy.pricing.links),
       cta: cta(copy.pricing.cta),
     },
     faq: {
