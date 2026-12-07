@@ -882,7 +882,9 @@ export function buildTaskPlan(
             ? [
                 "package.json exposes sanity:publish:test and sanity:deploy:status; src/sanity/cli/publish-test.ts and src/sanity/cli/deploy-status.ts exist.",
                 "sanity:publish:test promotes on the development dataset and runs media check, typecheck, build and behavior e2e without commit or deploy.",
-                "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",
+                "sanity:publish:test records mode, step, progress and steps[] before and after each stage, uses process.execPath with npm_execpath so Windows never spawns a .cmd directly, and runs e2e against its own production preview instead of the Astro dev server.",
+                "sanity:deploy:status writes the deploymentStatus document with status, rev, mode, step, progress, steps, deploy URL, run URL, failureReason, failureCode and failureDetail.",
+                "The Studio status summary uses colored Sanity UI badges/icons for queued, running, passed, failed and disabled, and shows a friendly failure reason with technical detail.",
               ]
             : []),
           "sanity:copy:pull reads every section document for every page, validates against SANITY_ALLOWLIST, reuses applyPageOverrides on the composed page and writes every page in src/static-data/site-content.ts without reading prototype/, page-spec.json, scripts/ or the engine.",
@@ -1345,11 +1347,12 @@ export function buildTaskPlan(
                 ...(autoPublish
                   ? [
                       "src/pages/api/sanity/publish.ts and status.ts run on demand, require a relay secret, set no-store and never expose tokens.",
-                      "The relay validates the revision, writes deploymentStatus queued and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
+                      "The relay validates the revision, writes deploymentStatus queued with steps and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
                       "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, unit, integration, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
-                      "The workflow writes deploymentStatus with environment, status, requestedRev, deployedRev, deploymentId, deployUrl, runUrl and failureReason; failures are visible in the Studio banner.",
+                      "The workflow updates deploymentStatus mode, step, progress and steps through content, media, build, preview, smoke, promote and production smoke; failures are visible in the colored Studio banner.",
                       "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
                       "package.json exposes sanity:publish:test and sanity:deploy:status for the development runner and the deploy workflow; the pipeline consumes the CLI created by the Sanity tasks.",
+                      "The runner and relay never spawn .cmd files directly: they use process.execPath with npm_execpath and only fall back to npm with shell on Windows when npm_execpath is unavailable.",
                       "The pipeline never creates or edits package.json, src/sanity/cli/** or src/images/**; if the CLI or a script is missing, it blocks with missingSpec.",
                       "sanity:publish:test runs the development promotion and tests without commit or deploy.",
                       "sanity:deploy:status writes the deploymentStatus document with status, rev, deploy URL, run URL and failure reason.",

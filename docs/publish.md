@@ -12,24 +12,60 @@
 ## Development flow
 
 1. Open `/admin` on localhost.
-2. Edit the `siteContent` document.
+2. Edit the section documents.
 3. Run **Publish and test (dev)**.
-4. The local relay writes `deploymentStatus: testing` in the development dataset.
-5. `npm run sanity:publish:test` promotes, runs media check, typecheck, build and behavior e2e.
-6. The status becomes `tested` or `failed`; nothing is committed or deployed.
+4. The Studio action posts to `/api/sanity/publish`.
+5. The relay writes `deploymentStatus: queued`, starts `npm run sanity:publish:test` and returns `202`.
+6. The runner updates the same document before and after each step:
+   - content promotion
+   - media check
+   - typecheck
+   - build
+   - behavior e2e
+7. The Studio polls the status document and shows the current step, progress and colors.
+8. The run ends as `tested` or `failed`; nothing is committed or deployed.
+
+The development runner never reuses the Studio dev server for e2e. It starts the production preview on `PLAYWRIGHT_PREVIEW_PORT` (default `4322`) with `CI=1`, so the Astro dev toolbar cannot leak into the tests.
 
 ## Production flow
 
-1. An editor publishes `siteContent`.
+1. An editor publishes a section.
 2. The Sanity webhook calls `/api/sanity/publish` with `SANITY_PUBLISH_SECRET`.
 3. The relay writes `deploymentStatus: queued` and dispatches `sanity-publish`.
-4. GitHub Actions promotes, validates, builds once, previews, smokes, commits the promoted files with `DEPLOY_BOT_TOKEN`, and promotes to production.
-5. The Studio reads `deploymentStatus`; failures show the reason and run URL.
+4. GitHub Actions updates the status through content, media, build, preview, smoke, promote and production smoke.
+5. GitHub Actions promotes, validates, builds once, previews, smokes, commits the promoted files with `DEPLOY_BOT_TOKEN`, and promotes to production.
+6. The Studio reads `deploymentStatus`; failures show a friendly reason, technical detail and run URL.
 
 `DEPLOY_ENABLED=false` blocks production until the repository variable and secrets are configured. The deploy workflow never runs on push, and a publish received while the switch is off writes `deploymentStatus: disabled`.
 
 ## Status document
 
-`deploymentStatus` records environment, status, documentRev, requestedRev, deployedRev, deploymentId, readyState, requestedAt, finishedAt, deployUrl, runUrl and failureReason.
+`deploymentStatus` records:
+
+- `environment`, `status`, `mode`;
+- `step`, `progress`, `steps[]`;
+- `documentRev`, `requestedRev`, `deployedRev`, `deploymentId`, `readyState`;
+- `requestedAt`, `updatedAt`, `finishedAt`;
+- `deployUrl`, `runUrl`;
+- `failureReason`, `failureCode`, `failureDetail`.
+
+Each step has `id`, `label`, `status`, `startedAt`, `finishedAt` and `message`.
+
+The Studio summary uses Sanity UI tones and icons:
+
+- queued / disabled: caution;
+- testing / building / deploying: primary;
+- tested / deployed: positive;
+- failed: critical.
+
+## Process execution
+
+Never spawn `.cmd` files directly. On Windows, prefer:
+
+```text
+process.execPath + process.env.npm_execpath + npm arguments
+```
+
+Use `npm exec --yes -- playwright ...` instead of `npx playwright ...`. Fall back to `npm` with `shell: true` only when `npm_execpath` is unavailable.
 
 All repository artifacts are in English.
