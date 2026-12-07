@@ -12,6 +12,10 @@ export type ComposedPageSections = {
 
 const SECTION_FIELDS = new Set(["_id", "_type"]);
 
+function isMetadataField(key: string): boolean {
+  return SECTION_FIELDS.has(key) || key.startsWith("_");
+}
+
 function pascalCase(value: string): string {
   return value
     .split(/[^a-zA-Z0-9]+/)
@@ -52,7 +56,7 @@ export function composeSectionContentDocument(
 
     const page = pages[parsed.pageId] ?? { sections: {} };
     page.sections[parsed.sectionId] = Object.fromEntries(
-      Object.entries(document).filter(([key]) => !SECTION_FIELDS.has(key)),
+      Object.entries(document).filter(([key]) => !isMetadataField(key)),
     );
     pages[parsed.pageId] = page;
   }
