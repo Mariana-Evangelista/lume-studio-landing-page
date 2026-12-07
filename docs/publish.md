@@ -40,6 +40,8 @@ Replacing an image requires a new alt. The alt field compares the current asset 
 
 Media promotion stages and backs up at the repository root (`.sanity-staging`, `.sanity-backup`), outside `src`, so Windows can replace the overrides while the dev server is running. Transient `EPERM`, `EBUSY`, `EACCES` and `ENOTEMPTY` locks are retried with backoff; a persistent lock reports `media_locked` with a friendly message.
 
+In development the optimized image URL carries the promoted asset revision and `/_image` responds with `Cache-Control: no-store`, so a replaced image appears on a normal reload instead of staying cached for a year. Production keeps content-hashed filenames and immutable caching.
+
 `sanity.studio.css` at the repository root hides the create button and is loaded only by `/admin`; public pages keep `src/styles/global.css` as their only stylesheet.
 
 The development runner never reuses the Studio dev server for e2e. It starts the production preview on `PLAYWRIGHT_PREVIEW_PORT` (default `4322`) with `CI=1`, so the Astro dev toolbar cannot leak into the tests.

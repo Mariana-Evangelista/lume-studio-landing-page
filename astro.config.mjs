@@ -52,6 +52,30 @@ function windowsModulesJunction() {
   };
 }
 
+function devImageCachePlugin() {
+  return {
+    name: "dev-image-cache",
+    apply: "serve",
+    /** @param {import("vite").ViteDevServer} server */
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (!request.url?.startsWith("/_image")) {
+          next();
+          return;
+        }
+
+        const setHeader = response.setHeader.bind(response);
+        response.setHeader = (name, value) =>
+          String(name).toLowerCase() === "cache-control"
+            ? setHeader(name, "no-store")
+            : setHeader(name, value);
+
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   output: "static",
 
@@ -92,7 +116,7 @@ export default defineConfig({
   },
 
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [devImageCachePlugin(), tailwindcss()],
     optimizeDeps: {
       include: [
         "react/compiler-runtime",
