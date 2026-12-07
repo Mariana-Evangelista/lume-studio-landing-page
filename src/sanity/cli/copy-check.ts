@@ -7,6 +7,7 @@ async function main(): Promise<void> {
     root: process.cwd(),
     client: readClient(),
     drafts: args.includes("--drafts"),
+    force: args.includes("--force"),
   });
 
   for (const fallback of result.fallbacks) {

@@ -1,7 +1,9 @@
 ﻿import { createReadStream } from "node:fs";
 import { basename, join } from "node:path";
 import { mediaRegistry } from "../../images/registry";
-import { siteContentDocument } from "../studio/seed-value";
+import { indexPageCopy } from "../../static-data";
+import type { IndexPageCopy } from "../../static-data/types";
+import { siteContentDocument, type SiteContentDocument } from "../studio/seed-value";
 import { writeClient } from "./client";
 import { loadSanityEnv } from "./env";
 import { readImageRef } from "./media-url";
@@ -34,6 +36,29 @@ function setMediaSlot(
   target[name] = value;
 }
 
+export function buildSeedDocument(
+  existing: Document | null,
+  copy: IndexPageCopy = indexPageCopy,
+): SiteContentDocument {
+  const document = siteContentDocument(copy);
+  if (!existing) return document;
+
+  for (const slot of mediaRegistry) {
+    const media = readImageRef(existing, slot.field);
+    if (!media) continue;
+    setMediaSlot(document, slot.field, {
+      image: { _type: "image", asset: { _type: "reference", _ref: media.ref } },
+      alt: media.alt.length > 0 ? media.alt : slot.alt,
+    });
+  }
+
+  if (typeof existing.deploymentStatus === "string") {
+    document.deploymentStatus = existing.deploymentStatus;
+  }
+
+  return document;
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   loadSanityEnv();
@@ -44,7 +69,7 @@ async function main(): Promise<void> {
   const existing = reset
     ? null
     : ((await client.fetch(`*[_id == "siteContent"][0]`)) as Document | null);
-  const document: Document = existing ?? siteContentDocument();
+  const document = buildSeedDocument(existing);
 
   let uploaded = 0;
   for (const slot of mediaRegistry) {
@@ -54,7 +79,7 @@ async function main(): Promise<void> {
     const asset = await client.assets.upload("image", createReadStream(absolute), {
       filename: basename(absolute),
     });
-    const existingAlt = readMediaSlot(document, slot.field).alt;
+    const existingAlt = existing ? readMediaSlot(existing, slot.field).alt : undefined;
     const alt = typeof existingAlt === "string" && existingAlt.length > 0 ? existingAlt : slot.alt;
     setMediaSlot(document, slot.field, {
       image: { _type: "image", asset: { _type: "reference", _ref: asset._id } },
@@ -63,11 +88,11 @@ async function main(): Promise<void> {
     uploaded += 1;
   }
 
-  await client.createOrReplace(document as Document & { _id: string; _type: string });
+  await client.createOrReplace(document);
   console.warn(
     uploaded > 0
       ? `Sanity baseline seeded with ${uploaded} image(s).`
-      : "Sanity baseline already has its media; nothing to seed.",
+      : "Sanity baseline already has its media; stale fields were removed.",
   );
 }
 

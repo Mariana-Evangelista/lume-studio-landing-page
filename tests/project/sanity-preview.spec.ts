@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { site } from "../../src/config/site";
-import { GET } from "../../src/pages/preview/enable";
+import { GET, handlePreviewEnable } from "../../src/pages/preview/enable";
 import { PREVIEW_COOKIE_NAME, buildPreviewCookie } from "../../src/sanity/preview/cookie";
 import { isPreviewRequestAllowed } from "../../src/sanity/preview/host";
 import { prefixPreviewLinks } from "../../src/sanity/preview/links";
-import { resolvePreviewPathname } from "../../src/sanity/preview/path";
+import { resolvePreviewPathname, resolveStudioPreviewPath } from "../../src/sanity/preview/path";
 import { isValidPreviewSecret, isPreviewSecretMatch } from "../../src/sanity/preview/secret";
 import {
   PREVIEW_SESSION_TTL_MS,
@@ -78,6 +78,15 @@ test.describe("preview secret and session", () => {
     expect(cookie).toContain("SameSite=Lax");
     expect(cookie).not.toContain(FIXTURE_SECRET);
   });
+
+  test("omits Secure on HTTP so localhost can store the cookie", () => {
+    const token = createPreviewSession(FIXTURE_SECRET);
+    const cookie = buildPreviewCookie(token, false);
+
+    expect(cookie).not.toContain("Secure");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Path=/preview");
+  });
 });
 
 test.describe("preview paths and hosts", () => {
@@ -110,6 +119,14 @@ test.describe("preview paths and hosts", () => {
     expect(resolvePreviewPathname(null)).toBeNull();
   });
 
+  test("prefixes Studio preview paths and preserves query and hash", () => {
+    expect(resolveStudioPreviewPath("/")).toBe("/preview");
+    expect(resolveStudioPreviewPath("/faq")).toBe("/preview/faq");
+    expect(resolveStudioPreviewPath("/preview/faq")).toBe("/preview/faq");
+    expect(resolveStudioPreviewPath("/faq?x=1#section")).toBe("/preview/faq?x=1#section");
+    expect(resolveStudioPreviewPath(site.url)).toBeNull();
+  });
+
   test("refuses preview on the production origin", () => {
     expect(isPreviewRequestAllowed("http://localhost:4321/preview")).toBe(true);
     expect(isPreviewRequestAllowed(`${site.url}/preview`)).toBe(false);
@@ -136,9 +153,60 @@ test.describe("preview enable route", () => {
     expect(cookie).toContain(`${PREVIEW_COOKIE_NAME}=`);
     expect(cookie).toContain("Path=/preview");
     expect(cookie).toContain("HttpOnly");
-    expect(cookie).toContain("Secure");
+    expect(cookie).not.toContain("Secure");
     expect(cookie).toContain("SameSite=Lax");
     expect(cookie).not.toContain(FIXTURE_SECRET);
+  });
+
+  test("sets Secure on an HTTPS enable request", async () => {
+    const url = new URL("https://preview.example.test/preview/enable");
+    url.searchParams.set("sanity-preview-secret", FIXTURE_SECRET);
+    url.searchParams.set("sanity-preview-pathname", "/faq");
+
+    const response = await handlePreviewEnable(new Request(url), {
+      sessionSecret: FIXTURE_SECRET,
+      validateStudioUrl: async () => ({ isValid: false }),
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("set-cookie") ?? "").toContain("Secure");
+  });
+
+  test("accepts a Studio-minted preview secret", async () => {
+    const response = await handlePreviewEnable(
+      createRouteContext(
+        enableUrl({
+          "sanity-preview-secret": "studio-minted-secret",
+          "sanity-preview-pathname": "/faq",
+        }),
+      ).request,
+      {
+        sessionSecret: FIXTURE_SECRET,
+        validateStudioUrl: async () => ({ isValid: true, redirectTo: "/faq" }),
+      },
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/preview/faq");
+    expect(response.headers.get("set-cookie") ?? "").toContain(`${PREVIEW_COOKIE_NAME}=`);
+  });
+
+  test("rejects a Studio secret that fails validation", async () => {
+    const response = await handlePreviewEnable(
+      createRouteContext(
+        enableUrl({
+          "sanity-preview-secret": "studio-minted-secret",
+          "sanity-preview-pathname": "/faq",
+        }),
+      ).request,
+      {
+        sessionSecret: FIXTURE_SECRET,
+        validateStudioUrl: async () => ({ isValid: false }),
+      },
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   test("rejects an invalid secret with a generic 404", async () => {

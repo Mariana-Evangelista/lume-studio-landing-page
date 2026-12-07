@@ -25,3 +25,24 @@ export function resolvePreviewPathname(pathname: string | null | undefined): str
 
   return `${SANITY_PREVIEW_PATH}${candidate}`;
 }
+
+export function resolveStudioPreviewPath(pathname: string | null | undefined): string | null {
+  if (typeof pathname !== "string") return null;
+
+  const candidate = pathname.trim();
+  if (!candidate.startsWith("/") || candidate.startsWith("//")) return null;
+
+  try {
+    const url = new URL(candidate, "http://localhost");
+    if (hasUnsafePathCharacter(url.pathname)) return null;
+    const target =
+      url.pathname === SANITY_PREVIEW_PATH || url.pathname.startsWith(`${SANITY_PREVIEW_PATH}/`)
+        ? url.pathname
+        : url.pathname === "/"
+          ? SANITY_PREVIEW_PATH
+          : `${SANITY_PREVIEW_PATH}${url.pathname}`;
+    return `${target}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}

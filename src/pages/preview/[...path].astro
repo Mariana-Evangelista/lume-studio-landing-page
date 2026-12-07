@@ -41,6 +41,7 @@ if (!isAuthorized) {
 
 Astro.response.headers.set("Cache-Control", "no-store, private");
 Astro.response.headers.set("X-Robots-Tag", "noindex");
+Astro.response.headers.set("X-Frame-Options", "SAMEORIGIN");
 Astro.csp?.insertDirective("img-src 'self' data: https://cdn.sanity.io");
 Astro.csp?.insertDirective("media-src 'self' https://cdn.sanity.io");
 

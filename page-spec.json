@@ -391,6 +391,7 @@
       "shadcn",
       "@sanity/client",
       "@sanity/astro",
+      "@sanity/preview-url-secret",
       "@astrojs/vercel"
     ],
     "forbidden": [
