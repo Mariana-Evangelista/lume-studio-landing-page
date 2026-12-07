@@ -968,6 +968,7 @@ export function buildTaskPlan(
           "Document actions delete, unpublish, unpublishVersion and duplicate are filtered; discardChanges remains available with its confirmation.",
           "sanity.studio.css at the repository root hides the create button and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
           "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
+          "Section documents validate a replaced image against src/images/sanity-manifest.json and block publishing with an English message until the alt changes.",
           "On localhost the built-in publish action is replaced by a development publish action that publishes the document in the development dataset, calls the local relay and shows the live deployment steps; production keeps the built-in publish and the webhook.",
           "The development publish action surfaces validation, relay and status errors with a friendly message and avoids deprecated callbacks.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
