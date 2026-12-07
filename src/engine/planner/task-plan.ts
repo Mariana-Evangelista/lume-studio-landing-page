@@ -675,7 +675,7 @@ export function buildTaskPlan(
           "package.json declares @sanity/client and @sanity/astro.",
           ...(previewEnabled
             ? [
-                "package.json declares @sanity/preview-url-secret for Studio-minted preview secrets and @sanity/visual-editing for the preview overlay.",
+                "package.json declares @sanity/preview-url-secret for Studio-minted preview secrets, @sanity/visual-editing for the preview overlay and @vercel/stega for stega-safe copy handling.",
               ]
             : []),
           "astro.config.mjs resolves the Sanity project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as the documented fallback; it never passes a hardcoded dataset to @sanity/astro.",
@@ -750,6 +750,8 @@ export function buildTaskPlan(
                 "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
                 "The preview route composes the page from one sectionContent document per section, not from a single siteContent document.",
                 "The preview route mounts @sanity/visual-editing VisualEditing client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
+                "Preview text validation and layout transformations clean stega with @vercel/stega before measuring, comparing or splitting a string, then render the encoded suffix intact so every preview field decodes without console errors.",
+                "astro.config.mjs pre-bundles @sanity/visual-editing/react and react/compiler-runtime in vite.optimizeDeps.include, so astro dev does not re-optimize late and load a second React copy that breaks the overlay with an invalid hook call.",
                 "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
                 "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
                 "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin and HTTP/HTTPS cookies.",
