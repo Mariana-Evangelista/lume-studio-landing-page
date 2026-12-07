@@ -1,14 +1,17 @@
+import { vercelStegaSplit } from "@vercel/stega";
+
 export type HeroHeading = {
   readonly firstLine: string;
   readonly secondLine: string;
 };
 
 export function splitHeroHeadline(headline: string): HeroHeading {
-  const trimmed = headline.trim();
+  const { cleaned, encoded } = vercelStegaSplit(headline);
+  const trimmed = cleaned.trim();
   const words = trimmed.split(/\s+/);
 
   if (words.length < 2) {
-    return { firstLine: trimmed, secondLine: "" };
+    return { firstLine: trimmed, secondLine: encoded };
   }
 
   const middle = trimmed.length / 2;
@@ -23,6 +26,6 @@ export function splitHeroHeadline(headline: string): HeroHeading {
 
   return {
     firstLine: words.slice(0, splitIndex).join(" "),
-    secondLine: words.slice(splitIndex).join(" "),
+    secondLine: `${words.slice(splitIndex).join(" ")}${encoded}`,
   };
 }

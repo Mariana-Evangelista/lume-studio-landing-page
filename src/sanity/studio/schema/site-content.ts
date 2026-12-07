@@ -17,7 +17,6 @@ import {
 } from "./fields";
 
 const MEDIA_TITLES: Record<string, Record<string, string>> = {
-  hero: { poster: "Poster", still: "Still" },
   aboutIntroduction: { studio: "Studio image" },
   aboutClasses: { smallGroup: "Small group", private: "Private session", trial: "Trial class" },
   aboutInstructors: { founder: "Founder portrait", senior: "Senior instructor portrait" },

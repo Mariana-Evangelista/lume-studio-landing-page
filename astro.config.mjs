@@ -93,6 +93,13 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: [
+        "react/compiler-runtime",
+        "react/jsx-runtime",
+        "@sanity/visual-editing/react",
+      ],
+    },
     resolve: {
       alias: {
         "@sanity/astro/studio/studio-component": "@sanity/astro/studio/studio-component.tsx",

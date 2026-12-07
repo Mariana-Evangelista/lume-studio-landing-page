@@ -1,4 +1,4 @@
-﻿import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -8,32 +8,38 @@ const REF = "image-abc123-1200x900-webp";
 const ALT = "A small group class in the studio.";
 
 function document(alt = ALT, ref = REF) {
-  return {
-    pages: {
-      index: {
-        sections: {
-          aboutClasses: {
-            smallGroup: {
-              image: { asset: { _ref: ref } },
-              alt,
-            },
+  return [
+    {
+      pageId: "index",
+      sectionId: "aboutClasses",
+      content: {
+        aboutClasses: {
+          smallGroup: {
+            image: { asset: { _ref: ref } },
+            alt,
           },
         },
       },
     },
-  };
+  ];
 }
 
 function documentWithFounder() {
-  const value = document();
-  const sections = value.pages.index.sections as Record<string, unknown>;
-  sections.aboutInstructors = {
-    founder: {
-      image: { asset: { _ref: "image-def456-1000x1200-webp" } },
-      alt: "Founder leading a class.",
+  return [
+    ...document(),
+    {
+      pageId: "index",
+      sectionId: "aboutInstructors",
+      content: {
+        aboutInstructors: {
+          founder: {
+            image: { asset: { _ref: "image-def456-1000x1200-webp" } },
+            alt: "Founder leading a class.",
+          },
+        },
+      },
     },
-  };
-  return value;
+  ];
 }
 
 async function root(): Promise<string> {
@@ -136,7 +142,7 @@ test.describe("sanity media promotion", () => {
 
     const result = await promoteMedia({
       root: path,
-      client: { fetch: async () => ({ pages: { index: { sections: {} } } }) },
+      client: { fetch: async () => [{ pageId: "index", sectionId: "hero", content: {} }] },
       projectId: "project",
       dataset: "production",
       download: async () => buffer,

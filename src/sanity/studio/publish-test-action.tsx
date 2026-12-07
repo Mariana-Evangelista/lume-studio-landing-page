@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useClient, type DocumentActionComponent } from "sanity";
-import { SANITY_API_VERSION, SANITY_DOCUMENT_TYPE } from "../config";
+import { SANITY_API_VERSION, SANITY_SECTION_TYPE } from "../config";
 import {
   DEPLOYMENT_STATUS_QUERY,
   DEPLOYMENT_STATUS_TEST_TIMEOUT_MS,
@@ -41,7 +41,7 @@ export const PublishTestAction: DocumentActionComponent = (props) => {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<ActionState>(IDLE_STATE);
 
-  if (props.type !== SANITY_DOCUMENT_TYPE) return null;
+  if (props.type !== SANITY_SECTION_TYPE) return null;
   if (typeof window === "undefined") return null;
   if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return null;
 

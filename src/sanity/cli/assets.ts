@@ -1,5 +1,7 @@
 import type { SanityClient } from "@sanity/client";
 import { mediaRegistry } from "../../images/registry";
+import { SANITY_SECTION_TYPE } from "../config";
+import { composeSectionContentDocument, type SectionContentDocument } from "../sections";
 import { readImageRef } from "./media-url";
 
 type Document = Record<string, unknown>;
@@ -19,11 +21,18 @@ function collectRefs(document: Document): Set<string> {
 }
 
 export async function listOrphanAssets(
-  client: Pick<SanityClient, "fetch">,
+  client: Pick<SanityClient, "fetch" | "withConfig">,
 ): Promise<readonly Asset[]> {
-  const published = (await client.fetch(`*[_id == "siteContent"][0]`)) as Document | null;
-  const draft = (await client.fetch(`*[_id == "drafts.siteContent"][0]`)) as Document | null;
-  const refs = new Set([...collectRefs(published ?? {}), ...collectRefs(draft ?? {})]);
+  const query = `*[_type == "${SANITY_SECTION_TYPE}"]{pageId, sectionId, content}`;
+  const published = (await client.fetch(query)) as SectionContentDocument[];
+  const draftClient = client.withConfig({ perspective: "raw" });
+  const draft = (await draftClient.fetch(
+    `*[_id in path("drafts.**") && _type == "${SANITY_SECTION_TYPE}"]{pageId, sectionId, content}`,
+  )) as SectionContentDocument[];
+  const refs = new Set([
+    ...collectRefs(composeSectionContentDocument(published) as Document),
+    ...collectRefs(composeSectionContentDocument(draft) as Document),
+  ]);
   const assets = (await client.fetch(
     `*[_type == "sanity.imageAsset"]{_id, _createdAt}`,
   )) as Asset[];

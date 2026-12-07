@@ -5,12 +5,13 @@ import { structureTool } from "sanity/structure";
 import {
   SANITY_API_VERSION,
   SANITY_DATASET,
-  SANITY_DOCUMENT_TYPE,
   SANITY_PROJECT_ID,
+  SANITY_SECTION_TYPE,
 } from "./src/sanity/config";
 import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
 import { publishTestAction } from "./src/sanity/studio/publish-test-action";
 import { schemaTypes } from "./src/sanity/studio/schema";
+import { structure } from "./src/sanity/studio/structure";
 
 export default defineConfig({
   name: "lume-studio",
@@ -19,23 +20,7 @@ export default defineConfig({
   dataset: SANITY_DATASET,
   apiVersion: SANITY_API_VERSION,
   plugins: [
-    structureTool({
-      structure: (S) =>
-        S.list()
-          .title("Content")
-          .items([
-            S.listItem()
-              .title("Site content")
-              .id(SANITY_DOCUMENT_TYPE)
-              .child(
-                S.document().schemaType(SANITY_DOCUMENT_TYPE).documentId(SANITY_DOCUMENT_TYPE),
-              ),
-            S.listItem()
-              .title("Site status")
-              .id("deploymentStatus")
-              .child(S.document().schemaType("deploymentStatus").documentId("deploymentStatus")),
-          ]),
-    }),
+    structureTool({ structure }),
     presentationTool({
       previewUrl: {
         previewMode: { enable: "/preview/enable" },
@@ -47,7 +32,7 @@ export default defineConfig({
   },
   document: {
     actions: (previous, context) =>
-      context.schemaType === SANITY_DOCUMENT_TYPE
+      context.schemaType === SANITY_SECTION_TYPE
         ? [importSiteCopyAction, publishTestAction, ...previous]
         : previous,
   },

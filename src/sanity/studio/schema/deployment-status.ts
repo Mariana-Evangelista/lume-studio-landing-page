@@ -1,13 +1,20 @@
 import { defineField, defineType } from "sanity";
+import { DeploymentStatusBanner } from "../deployment-status-banner";
 import { deploymentStatusLabel } from "../deployment-status";
 
 export const deploymentStatus = defineType({
   name: "deploymentStatus",
-  title: "Deployment status",
+  title: "Deploy status",
   type: "document",
   fields: [
     defineField({ name: "environment", title: "Environment", type: "string", readOnly: true }),
-    defineField({ name: "status", title: "Status", type: "string", readOnly: true }),
+    defineField({
+      name: "status",
+      title: "Status",
+      type: "string",
+      readOnly: true,
+      components: { input: DeploymentStatusBanner },
+    }),
     defineField({
       name: "documentRev",
       title: "Document revision",

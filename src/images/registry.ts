@@ -7,6 +7,8 @@ export type MediaKind = "image" | "video";
 export type MediaSlot = {
   readonly id: string;
   readonly pageId: string;
+  readonly sectionId: string;
+  readonly fieldName: string;
   readonly field: string;
   readonly sourcePath: string;
   readonly alt: string;
@@ -18,30 +20,10 @@ export type MediaSlot = {
 
 export const mediaRegistry: readonly MediaSlot[] = [
   {
-    id: "hero.poster",
-    pageId: "index",
-    field: "pages.index.sections.hero.poster",
-    sourcePath: "src/assets/sanity/defaults/index/hero/fallback-poster.webp",
-    alt: "",
-    decorative: true,
-    displayWidth: 1600,
-    displayHeight: 900,
-    kind: "image",
-  },
-  {
-    id: "hero.still",
-    pageId: "index",
-    field: "pages.index.sections.hero.still",
-    sourcePath: "src/assets/sanity/defaults/index/hero/film-still.webp",
-    alt: "",
-    decorative: true,
-    displayWidth: 1600,
-    displayHeight: 900,
-    kind: "image",
-  },
-  {
     id: "aboutIntroduction.studio",
     pageId: "index",
+    sectionId: "aboutIntroduction",
+    fieldName: "studio",
     field: "pages.index.sections.aboutIntroduction.studio",
     sourcePath: "src/assets/sanity/defaults/index/about-introduction/studio-structure.webp",
     alt: indexPageCopy.aboutIntroduction.mediaAlt[0] ?? "",
@@ -52,6 +34,8 @@ export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "aboutClasses.smallGroup",
     pageId: "index",
+    sectionId: "aboutClasses",
+    fieldName: "smallGroup",
     field: "pages.index.sections.aboutClasses.smallGroup",
     sourcePath: "src/assets/sanity/defaults/index/about-classes/class-small-group.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[0] ?? "",
@@ -62,6 +46,8 @@ export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "aboutClasses.private",
     pageId: "index",
+    sectionId: "aboutClasses",
+    fieldName: "private",
     field: "pages.index.sections.aboutClasses.private",
     sourcePath: "src/assets/sanity/defaults/index/about-classes/class-private.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[1] ?? "",
@@ -72,6 +58,8 @@ export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "aboutClasses.trial",
     pageId: "index",
+    sectionId: "aboutClasses",
+    fieldName: "trial",
     field: "pages.index.sections.aboutClasses.trial",
     sourcePath: "src/assets/sanity/defaults/index/about-classes/class-trial.webp",
     alt: indexPageCopy.aboutClasses.mediaAlt[2] ?? "",
@@ -82,6 +70,8 @@ export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "aboutInstructors.founder",
     pageId: "index",
+    sectionId: "aboutInstructors",
+    fieldName: "founder",
     field: "pages.index.sections.aboutInstructors.founder",
     sourcePath: "src/assets/sanity/defaults/index/about-instructors/instructor-founder.webp",
     alt: indexPageCopy.aboutInstructors.mediaAlt[0] ?? "",
@@ -92,6 +82,8 @@ export const mediaRegistry: readonly MediaSlot[] = [
   {
     id: "aboutInstructors.senior",
     pageId: "index",
+    sectionId: "aboutInstructors",
+    fieldName: "senior",
     field: "pages.index.sections.aboutInstructors.senior",
     sourcePath: "src/assets/sanity/defaults/index/about-instructors/instructor-senior.webp",
     alt: indexPageCopy.aboutInstructors.mediaAlt[1] ?? "",

@@ -24,6 +24,7 @@ const isProduction =
   sanityEnvironment === "production" || (sanityEnvironment !== "development" && buildIsProduction);
 
 export const SANITY_DOCUMENT_TYPE = "siteContent";
+export const SANITY_SECTION_TYPE = "sectionContent";
 export const SANITY_PROJECT_ID =
   readString(
     metaEnv.PUBLIC_SANITY_PROJECT_ID,

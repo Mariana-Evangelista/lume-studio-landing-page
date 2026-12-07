@@ -1,19 +1,26 @@
 ﻿import { expect, test } from "@playwright/test";
-import { buildSeedDocument } from "../../src/sanity/cli/seed";
+import { buildSectionSeedDocuments } from "../../src/sanity/cli/seed";
 import { applyPageOverrides } from "../../src/sanity/overrides";
-import { siteContentDocument, siteContentValue } from "../../src/sanity/studio/seed-value";
+import { composeSectionContentDocument } from "../../src/sanity/sections";
+import { sectionContentDocuments, siteContentValue } from "../../src/sanity/studio/seed-value";
 import { indexPageCopy } from "../../src/static-data";
 
 test.describe("sanity seed baseline", () => {
   test("maps the current copy without changing it", () => {
-    expect(applyPageOverrides(indexPageCopy, siteContentValue())).toEqual(indexPageCopy);
+    const document = composeSectionContentDocument(sectionContentDocuments());
+
+    expect(applyPageOverrides(indexPageCopy, document)).toEqual(indexPageCopy);
   });
 
-  test("builds the singleton siteContent document", () => {
-    expect(siteContentDocument()).toMatchObject({
-      _id: "siteContent",
-      _type: "siteContent",
-    });
+  test("builds one sectionContent document per section", () => {
+    const documents = sectionContentDocuments();
+
+    expect(documents.length).toBeGreaterThan(1);
+    expect(documents.every((document) => document._type === "sectionContent")).toBe(true);
+    expect(documents.every((document) => document._id === `index.${document.sectionId}`)).toBe(
+      true,
+    );
+    expect(documents.some((document) => document._id === "siteContent")).toBe(false);
   });
 
   test("keeps every object array item keyed", () => {
@@ -27,44 +34,46 @@ test.describe("sanity seed baseline", () => {
     expect(faq.faq.every((item) => item._key.length > 0)).toBe(true);
   });
 
-  test("seeds media alt from the registry", () => {
-    const value = siteContentValue();
-    const sections = (value.pages as { index: { sections: Record<string, unknown> } }).index
-      .sections;
-    const hero = sections.hero as { poster: { alt: string }; still: { alt: string } };
-    const classes = sections.aboutClasses as { smallGroup: { alt: string } };
+  test("seeds editable media alt from the registry", () => {
+    const documents = sectionContentDocuments();
+    const classes = documents.find((document) => document.sectionId === "aboutClasses");
+    const hero = documents.find((document) => document.sectionId === "hero");
+    const sections = classes?.content as Record<string, { smallGroup: { alt: string } }>;
+    const heroSections = hero?.content as Record<string, Record<string, unknown>> | undefined;
 
-    expect(hero.poster.alt).toBe("");
-    expect(hero.still.alt).toBe("");
-    expect(classes.smallGroup.alt).toBe(indexPageCopy.aboutClasses.mediaAlt[0]);
+    expect(sections.aboutClasses.smallGroup.alt).toBe(indexPageCopy.aboutClasses.mediaAlt[0]);
+    expect(heroSections?.hero).not.toHaveProperty("poster");
+    expect(heroSections?.hero).not.toHaveProperty("still");
   });
 
-  test("replaces stale top-level fields and keeps existing media", () => {
+  test("keeps existing media on the matching section document", () => {
     const existing = {
-      header: { eyebrow: "stale" },
-      pages: {
-        index: {
-          sections: {
-            hero: {
-              poster: {
-                image: { asset: { _ref: "image-abc123-1200x900-webp" } },
-                alt: "Existing alt",
-              },
-            },
+      _id: "index.aboutClasses",
+      _type: "sectionContent",
+      pageId: "index",
+      sectionId: "aboutClasses",
+      content: {
+        aboutClasses: {
+          smallGroup: {
+            image: { asset: { _ref: "image-abc123-1200x900-webp" } },
+            alt: "Existing alt",
           },
+          headline: "Stale headline",
         },
       },
     };
 
-    const document = buildSeedDocument(existing);
+    const document = buildSectionSeedDocuments([existing]).find(
+      (entry) => entry._id === "index.aboutClasses",
+    );
 
-    expect(document).not.toHaveProperty("header");
-    const sections = (document.pages as { index: { sections: Record<string, unknown> } }).index
-      .sections;
-    expect(sections.hero).toMatchObject({
-      poster: {
-        image: { asset: { _ref: "image-abc123-1200x900-webp" } },
-        alt: "Existing alt",
+    expect(document?.content).toMatchObject({
+      aboutClasses: {
+        headline: indexPageCopy.aboutClasses.headline,
+        smallGroup: {
+          image: { asset: { _ref: "image-abc123-1200x900-webp" } },
+          alt: "Existing alt",
+        },
       },
     });
   });

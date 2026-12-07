@@ -1,32 +1,15 @@
 ﻿import { useState } from "react";
 import { useClient, type DocumentActionComponent } from "sanity";
 import { mediaRegistry } from "../../images/registry";
-import { SANITY_API_VERSION, SANITY_DOCUMENT_TYPE } from "../config";
+import { SANITY_API_VERSION, SANITY_SECTION_TYPE } from "../config";
 import { siteContentValue } from "./seed-value";
 
-type PageValue = {
-  sections?: Record<string, unknown>;
-};
-
-type PagesValue = Record<string, PageValue>;
-
-function deletePath(value: Record<string, unknown>, path: string): void {
-  const parts = path.split(".");
-  let current: Record<string, unknown> | undefined = value;
-  for (const part of parts.slice(0, -1)) {
-    const next = current?.[part];
-    if (!next || typeof next !== "object") return;
-    current = next as Record<string, unknown>;
-  }
-  if (current) delete current[parts.at(-1) ?? ""];
-}
-
-function copyWithoutMedia(): Record<string, unknown> {
-  const value = siteContentValue();
+function sectionWithMediaRemoved(sectionId: string, value: Record<string, unknown>) {
+  const next = { ...value };
   for (const slot of mediaRegistry) {
-    deletePath(value, slot.field);
+    if (slot.sectionId === sectionId) delete next[slot.fieldName];
   }
-  return value;
+  return next;
 }
 
 export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
@@ -34,22 +17,30 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
 
-  if (props.type !== SANITY_DOCUMENT_TYPE) return null;
+  if (props.type !== SANITY_SECTION_TYPE) return null;
 
   async function applyCopy(): Promise<void> {
     setRunning(true);
     try {
       const current = await client.getDocument(props.id);
-      const value = copyWithoutMedia();
-      const pages = (value.pages ?? {}) as PagesValue;
-      const currentPages = (current?.pages ?? {}) as PagesValue;
-      for (const [pageId, page] of Object.entries(pages)) {
-        page.sections = {
-          ...(currentPages[pageId]?.sections ?? {}),
-          ...(page.sections ?? {}),
-        };
-      }
-      await client.patch(props.id).set({ pages }).commit();
+      const sectionId =
+        typeof current?.sectionId === "string"
+          ? current.sectionId
+          : props.id.split(".").slice(1).join(".");
+      const pageId =
+        typeof current?.pageId === "string" ? current.pageId : (props.id.split(".")[0] ?? "index");
+      const pages = siteContentValue().pages as Record<
+        string,
+        { sections: Record<string, Record<string, unknown>> }
+      >;
+      const section = pages[pageId]?.sections?.[sectionId];
+      if (!section) return;
+
+      const content = {
+        ...(current?.content as Record<string, unknown> | undefined),
+        [sectionId]: sectionWithMediaRemoved(sectionId, section),
+      };
+      await client.patch(props.id).set({ content }).commit();
     } finally {
       setRunning(false);
       setOpen(false);
@@ -57,7 +48,7 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
   }
 
   return {
-    label: running ? "Importing current copy" : "Import current site copy",
+    label: running ? "Importing current copy" : "Import current section copy",
     tone: "primary",
     disabled: running,
     onHandle: () => setOpen(true),
@@ -66,7 +57,7 @@ export const ImportSiteCopyAction: DocumentActionComponent = (props) => {
           type: "confirm",
           tone: "critical",
           message:
-            "Replace every editable copy field with the copy currently rendered by the site?",
+            "Replace every editable field in this section with the copy rendered by the site?",
           confirmButtonText: "Import copy",
           onConfirm: () => {
             void applyCopy();

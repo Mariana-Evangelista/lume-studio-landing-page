@@ -16,6 +16,7 @@ import { PREVIEW_COOKIE_NAME } from "../../sanity/preview/cookie";
 import { isPreviewRequestAllowed } from "../../sanity/preview/host";
 import { prefixPreviewLinks } from "../../sanity/preview/links";
 import PreviewBanner from "../../sanity/preview/PreviewBanner.astro";
+import { PreviewVisualEditing } from "../../sanity/preview/VisualEditing";
 import { falsePrerender } from "../../sanity/preview/prerender-flag";
 import { getPreviewSecret } from "../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../sanity/preview/session";
@@ -52,6 +53,7 @@ const previewMedia = await resolvePreviewMedia();
 
 <Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent} skipLink={false}>
   <PreviewBanner />
+  <PreviewVisualEditing client:only="react" />
   <Header copy={content.header} />
   <main id="main" class="flex-1">
     <Hero copy={content.hero} />

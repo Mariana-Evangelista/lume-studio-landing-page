@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SANITY_ALLOWLIST } from "../../src/sanity/allowlist";
-import { SANITY_SITE_CONTENT_QUERY, loadSanityPreviewContent } from "../../src/sanity/content";
+import { SANITY_SECTION_QUERY, loadSanityPreviewContent } from "../../src/sanity/content";
 import { applySanityOverrides } from "../../src/sanity/overrides";
 import { resolvePreviewSiteContent } from "../../src/sanity/resolver";
 import { indexPageCopy } from "../../src/static-data";
@@ -29,14 +29,16 @@ test.describe("sanity preview resolver", () => {
     expect(content.hero.headline).toBe(draftHeadline);
   });
 
-  test("reads the singleton siteContent document in the preview perspective", async () => {
+  test("reads the sectionContent documents in the preview perspective", async () => {
     let requestedPerspective: string | undefined;
     let requestedQuery = "";
     let requestedParams: Record<string, string> = {};
+    let stegaEnabled = false;
 
     await loadSanityPreviewContent({
       withConfig: (config) => {
         requestedPerspective = config.perspective;
+        stegaEnabled = config.stega?.enabled === true;
 
         return {
           fetch: (query, params) => {
@@ -48,10 +50,38 @@ test.describe("sanity preview resolver", () => {
       },
     });
 
-    expect(requestedPerspective).toBe("previewDrafts");
-    expect(requestedQuery).toBe(SANITY_SITE_CONTENT_QUERY);
-    expect(requestedQuery).toContain("_id == $documentId");
-    expect(requestedParams).toEqual({ documentId: "siteContent" });
+    expect(requestedPerspective).toBe("drafts");
+    expect(stegaEnabled).toBe(true);
+    expect(requestedQuery).toBe(SANITY_SECTION_QUERY);
+    expect(requestedQuery).toContain("_type == $sectionType");
+    expect(requestedParams).toEqual({ sectionType: "sectionContent" });
+  });
+
+  test("composes the section documents into page sections", async () => {
+    const fixtureHeadline = "Fixture section headline";
+    const content = await loadSanityPreviewContent({
+      withConfig: () => ({
+        fetch: () =>
+          Promise.resolve([
+            {
+              pageId: "index",
+              sectionId: "hero",
+              content: { hero: { headline: fixtureHeadline } },
+            },
+          ]),
+      }),
+    });
+
+    expect(content).toEqual({
+      pages: { index: { sections: { hero: { headline: fixtureHeadline } } } },
+    });
+  });
+
+  test("validates stega-encoded copy by its visible length and keeps the suffix", () => {
+    const encoded = `${indexPageCopy.hero.headline}\u200b\u200b\u200b\u200b\u200c\u200d\u2060\u200b`;
+    const content = applySanityOverrides(indexPageCopy, { hero: { headline: encoded } });
+
+    expect(content.hero.headline).toBe(encoded);
   });
 
   test("applies allowlisted text and ignores unknown fields", () => {

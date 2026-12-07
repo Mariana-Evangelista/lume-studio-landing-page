@@ -381,6 +381,119 @@
     "Contact information is fake and should not lead to any page.",
     "This project need to be no index page, but the seo need to be configured for portfolio."
   ],
+  "media": [
+    {
+      "id": "hero.poster",
+      "pageId": "index",
+      "sectionId": "hero",
+      "field": "poster",
+      "kind": "image",
+      "editable": false,
+      "decorative": true,
+      "source": "src/assets/hero/fallback-poster.webp",
+      "prototype": "prototype/assets/hero/fallback-poster.jpg",
+      "alt": "",
+      "displayWidth": 1600,
+      "displayHeight": 900
+    },
+    {
+      "id": "hero.still",
+      "pageId": "index",
+      "sectionId": "hero",
+      "field": "still",
+      "kind": "image",
+      "editable": false,
+      "decorative": true,
+      "source": "src/assets/hero/film-still.webp",
+      "alt": "",
+      "displayWidth": 1600,
+      "displayHeight": 900
+    },
+    {
+      "id": "aboutIntroduction.studio",
+      "pageId": "index",
+      "sectionId": "aboutIntroduction",
+      "field": "studio",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-introduction/studio-structure.webp",
+      "prototype": "prototype/assets/about-us-introduction/studio-structure.png",
+      "alt": "The studio structure at Lume.",
+      "displayWidth": 1600,
+      "displayHeight": 762
+    },
+    {
+      "id": "aboutClasses.smallGroup",
+      "pageId": "index",
+      "sectionId": "aboutClasses",
+      "field": "smallGroup",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-classes/class-small-group.webp",
+      "prototype": "prototype/assets/about-us-classes/class-small-group.jpg",
+      "alt": "A small group class in the studio.",
+      "displayWidth": 1200,
+      "displayHeight": 900
+    },
+    {
+      "id": "aboutClasses.private",
+      "pageId": "index",
+      "sectionId": "aboutClasses",
+      "field": "private",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-classes/class-private.webp",
+      "prototype": "prototype/assets/about-us-classes/class-private.jpg",
+      "alt": "A private Pilates session.",
+      "displayWidth": 1200,
+      "displayHeight": 900
+    },
+    {
+      "id": "aboutClasses.trial",
+      "pageId": "index",
+      "sectionId": "aboutClasses",
+      "field": "trial",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-classes/class-trial.webp",
+      "prototype": "prototype/assets/about-us-classes/class-trial.jpg",
+      "alt": "A first trial class.",
+      "displayWidth": 1200,
+      "displayHeight": 900
+    },
+    {
+      "id": "aboutInstructors.founder",
+      "pageId": "index",
+      "sectionId": "aboutInstructors",
+      "field": "founder",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-instructors/instructor-founder.webp",
+      "prototype": "prototype/assets/about-us-instructors/instructor-founder.jpg",
+      "alt": "Portrait of the studio founder.",
+      "displayWidth": 1000,
+      "displayHeight": 1200
+    },
+    {
+      "id": "aboutInstructors.senior",
+      "pageId": "index",
+      "sectionId": "aboutInstructors",
+      "field": "senior",
+      "kind": "image",
+      "editable": true,
+      "decorative": false,
+      "source": "src/assets/sanity/defaults/index/about-instructors/instructor-senior.webp",
+      "prototype": "prototype/assets/about-us-instructors/instructor-senior.jpg",
+      "alt": "Portrait of the senior instructor.",
+      "displayWidth": 1000,
+      "displayHeight": 1200
+    }
+  ],
   "libraries": {
     "allowed": [
       "astro",
@@ -392,6 +505,8 @@
       "@sanity/client",
       "@sanity/astro",
       "@sanity/preview-url-secret",
+      "@sanity/visual-editing",
+      "@vercel/stega",
       "@astrojs/vercel"
     ],
     "forbidden": [

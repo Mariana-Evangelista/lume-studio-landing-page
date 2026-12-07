@@ -1,16 +1,19 @@
-﻿import { createReadStream } from "node:fs";
+import { createReadStream } from "node:fs";
 import { basename, join } from "node:path";
 import { mediaRegistry } from "../../images/registry";
-import { indexPageCopy } from "../../static-data";
-import type { IndexPageCopy } from "../../static-data/types";
-import { siteContentDocument, type SiteContentDocument } from "../studio/seed-value";
+import { SANITY_DOCUMENT_TYPE, SANITY_SECTION_TYPE } from "../config";
+import { sectionContentDocuments, type SiteContentDocument } from "../studio/seed-value";
 import { writeClient } from "./client";
 import { loadSanityEnv } from "./env";
 import { readImageRef } from "./media-url";
 
-type Document = Record<string, unknown>;
+type SectionDocument = SiteContentDocument & {
+  pageId: string;
+  sectionId: string;
+  content?: Record<string, unknown>;
+};
 
-function readMediaSlot(document: Document, field: string): Record<string, unknown> {
+function readMediaSlot(document: Record<string, unknown>, field: string): Record<string, unknown> {
   const value = field.split(".").reduce<unknown>((current, key) => {
     if (!current || typeof current !== "object") return undefined;
     return (current as Record<string, unknown>)[key];
@@ -19,7 +22,7 @@ function readMediaSlot(document: Document, field: string): Record<string, unknow
 }
 
 function setMediaSlot(
-  document: Document,
+  document: Record<string, unknown>,
   field: string,
   value: { image: { _type: "image"; asset: { _type: "reference"; _ref: string } }; alt: string },
 ): void {
@@ -36,27 +39,32 @@ function setMediaSlot(
   target[name] = value;
 }
 
-export function buildSeedDocument(
-  existing: Document | null,
-  copy: IndexPageCopy = indexPageCopy,
-): SiteContentDocument {
-  const document = siteContentDocument(copy);
-  if (!existing) return document;
+function mediaPath(sectionId: string, fieldName: string): string {
+  return `content.${sectionId}.${fieldName}`;
+}
 
-  for (const slot of mediaRegistry) {
-    const media = readImageRef(existing, slot.field);
-    if (!media) continue;
-    setMediaSlot(document, slot.field, {
-      image: { _type: "image", asset: { _type: "reference", _ref: media.ref } },
-      alt: media.alt.length > 0 ? media.alt : slot.alt,
-    });
-  }
+export function buildSectionSeedDocuments(
+  existingDocuments: readonly SectionDocument[],
+): SectionDocument[] {
+  const existingById = new Map(existingDocuments.map((document) => [document._id, document]));
 
-  if (typeof existing.deploymentStatus === "string") {
-    document.deploymentStatus = existing.deploymentStatus;
-  }
+  return sectionContentDocuments().map((document) => {
+    const existing = existingById.get(document._id);
+    const next: SectionDocument = document as SectionDocument;
 
-  return document;
+    for (const slot of mediaRegistry) {
+      if (slot.pageId !== next.pageId || slot.sectionId !== next.sectionId) continue;
+      const path = mediaPath(next.sectionId, slot.fieldName);
+      const media = existing ? readImageRef(existing, path) : undefined;
+      if (!media) continue;
+      setMediaSlot(next, path, {
+        image: { _type: "image", asset: { _type: "reference", _ref: media.ref } },
+        alt: media.alt.length > 0 ? media.alt : slot.alt,
+      });
+    }
+
+    return next;
+  });
 }
 
 async function main(): Promise<void> {
@@ -67,32 +75,49 @@ async function main(): Promise<void> {
   const client = writeClient();
   const reset = args.includes("--reset");
   const existing = reset
-    ? null
-    : ((await client.fetch(`*[_id == "siteContent"][0]`)) as Document | null);
-  const document = buildSeedDocument(existing);
+    ? []
+    : ((await client.fetch(
+        `*[_type == "${SANITY_SECTION_TYPE}"]{_id, pageId, sectionId, content}`,
+      )) as SectionDocument[]);
+  const existingById = new Map(existing.map((document) => [document._id, document]));
+  const documents = buildSectionSeedDocuments(existing);
 
   let uploaded = 0;
-  for (const slot of mediaRegistry) {
-    if (readImageRef(document, slot.field)) continue;
+  for (const document of documents) {
+    for (const slot of mediaRegistry) {
+      if (slot.pageId !== document.pageId || slot.sectionId !== document.sectionId) continue;
+      const path = mediaPath(document.sectionId, slot.fieldName);
+      if (readImageRef(document, path)) continue;
 
-    const absolute = join(process.cwd(), slot.sourcePath);
-    const asset = await client.assets.upload("image", createReadStream(absolute), {
-      filename: basename(absolute),
-    });
-    const existingAlt = existing ? readMediaSlot(existing, slot.field).alt : undefined;
-    const alt = typeof existingAlt === "string" && existingAlt.length > 0 ? existingAlt : slot.alt;
-    setMediaSlot(document, slot.field, {
-      image: { _type: "image", asset: { _type: "reference", _ref: asset._id } },
-      alt,
-    });
-    uploaded += 1;
+      const absolute = join(process.cwd(), slot.sourcePath);
+      const asset = await client.assets.upload("image", createReadStream(absolute), {
+        filename: basename(absolute),
+      });
+      const existingDocument = existingById.get(document._id);
+      const existingAlt = existingDocument ? readMediaSlot(existingDocument, path).alt : undefined;
+      const alt =
+        typeof existingAlt === "string" && existingAlt.length > 0 ? existingAlt : slot.alt;
+      setMediaSlot(document, path, {
+        image: { _type: "image", asset: { _type: "reference", _ref: asset._id } },
+        alt,
+      });
+      uploaded += 1;
+    }
   }
 
-  await client.createOrReplace(document);
+  const currentIds = new Set(documents.map((document) => document._id));
+  const staleIds = existing.map((document) => document._id).filter((id) => !currentIds.has(id));
+
+  const transaction = client.transaction();
+  for (const document of documents) transaction.createOrReplace(document);
+  for (const id of staleIds) transaction.delete(id);
+  transaction.delete(SANITY_DOCUMENT_TYPE);
+  await transaction.commit();
+
   console.warn(
     uploaded > 0
-      ? `Sanity baseline seeded with ${uploaded} image(s).`
-      : "Sanity baseline already has its media; stale fields were removed.",
+      ? `Sanity baseline seeded with ${uploaded} image(s) across ${documents.length} section document(s).`
+      : `Sanity baseline already has its media; ${documents.length} section document(s) are up to date.`,
   );
 }
 

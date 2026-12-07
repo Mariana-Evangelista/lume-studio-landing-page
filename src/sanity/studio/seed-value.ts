@@ -7,11 +7,20 @@ import type {
   IndexPageCopy,
 } from "../../static-data/types";
 import { getMediaSlot } from "../../images/registry";
-import { SANITY_DOCUMENT_TYPE } from "../config";
+import { SANITY_SECTION_TYPE } from "../config";
+import { sectionDocumentId } from "../sections";
 
 export type SiteContentValue = Record<string, unknown>;
 
 export type SiteContentDocument = SiteContentValue & { _id: string; _type: string };
+
+export type SectionContentDocument = SiteContentValue & {
+  _id: string;
+  _type: string;
+  pageId: string;
+  sectionId: string;
+  content: Record<string, SiteContentValue>;
+};
 
 function media(slotId: string): SiteContentValue {
   return { alt: getMediaSlot(slotId)?.alt ?? "" };
@@ -53,7 +62,7 @@ function faqEntries(items: readonly CopyFaqEntry[]): SiteContentValue[] {
   }));
 }
 
-function pageSections(copy: IndexPageCopy = indexPageCopy): SiteContentValue {
+function pageSections(copy: IndexPageCopy = indexPageCopy): Record<string, SiteContentValue> {
   return {
     header: {
       items: titles(copy.header.items),
@@ -66,8 +75,6 @@ function pageSections(copy: IndexPageCopy = indexPageCopy): SiteContentValue {
       supportLine: copy.hero.supportLine,
       links: labels(copy.hero.links),
       cta: label(copy.hero.cta),
-      poster: media("hero.poster"),
-      still: media("hero.still"),
     },
     aboutIntroduction: {
       eyebrow: copy.aboutIntroduction.eyebrow,
@@ -151,10 +158,17 @@ export function siteContentValue(
   };
 }
 
-export function siteContentDocument(copy: IndexPageCopy = indexPageCopy): SiteContentDocument {
-  return {
-    _id: SANITY_DOCUMENT_TYPE,
-    _type: SANITY_DOCUMENT_TYPE,
-    ...siteContentValue(copy),
-  };
+export function sectionContentDocuments(
+  copy: IndexPageCopy = indexPageCopy,
+  pageId = "index",
+): SectionContentDocument[] {
+  const sections = pageSections(copy);
+
+  return Object.entries(sections).map(([sectionId, sectionValue]) => ({
+    _id: sectionDocumentId(pageId, sectionId),
+    _type: SANITY_SECTION_TYPE,
+    pageId,
+    sectionId,
+    content: { [sectionId]: sectionValue },
+  }));
 }

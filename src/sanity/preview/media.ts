@@ -1,3 +1,4 @@
+import { VERCEL_STEGA_REGEX } from "@vercel/stega";
 import { isValidAlt, mediaRegistry } from "../../images/registry";
 import { getSanityReadClient } from "../client";
 import { loadSanityPreviewContent } from "../content";
@@ -27,7 +28,7 @@ export async function resolvePreviewMedia(): Promise<PreviewMedia> {
     const image = readImageRef(document as Record<string, unknown>, slot.field);
     if (!image) continue;
     const alt = slot.decorative === true ? "" : image.alt;
-    if (!isValidAlt(slot, alt)) continue;
+    if (!isValidAlt(slot, alt.replace(VERCEL_STEGA_REGEX, ""))) continue;
     try {
       const { width, height } = parseImageRef(image.ref);
       media[slot.id] = {

@@ -1,3 +1,7 @@
+import { VERCEL_STEGA_REGEX } from "@vercel/stega";
+
+const VISIBLE_TEXT = VERCEL_STEGA_REGEX;
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -17,11 +21,11 @@ export function readOptionalText(
 ): string | undefined {
   if (typeof value !== "string") return fallback;
 
-  const text = value.trim();
-  if (text.length === 0 || text.length > maxLength) return fallback;
-  if (text.includes("<") || text.includes(">")) return fallback;
+  const visible = value.replace(VISIBLE_TEXT, "").trim();
+  if (visible.length === 0 || visible.length > maxLength) return fallback;
+  if (visible.includes("<") || visible.includes(">")) return fallback;
 
-  return text;
+  return value;
 }
 
 export function readText(value: unknown, fallback: string, maxLength: number): string {

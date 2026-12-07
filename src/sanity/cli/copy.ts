@@ -1,8 +1,10 @@
-﻿import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { indexPageCopy } from "../../static-data";
 import { siteContent } from "../../static-data/site-content";
 import { applyPageOverrides } from "../overrides";
+import { SANITY_SECTION_TYPE } from "../config";
+import { composeSectionContentDocument, type SectionContentDocument } from "../sections";
 import type { QueryClient } from "./client-types";
 
 type CopyDocument = Record<string, unknown>;
@@ -72,13 +74,16 @@ export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteC
     );
   }
 
-  const query = `*[_id == "siteContent"][0]`;
+  const query = `*[_type == "${SANITY_SECTION_TYPE}"]{pageId, sectionId, content}`;
   const scoped = options.drafts
-    ? (options.client.withConfig?.({ perspective: "previewDrafts" }) ?? options.client)
+    ? (options.client.withConfig?.({ perspective: "drafts" }) ?? options.client)
     : options.client;
-  const document = await scoped.fetch(query);
-  if (!document || typeof document !== "object") {
-    throw new Error("The siteContent document is empty or missing.");
+  const documents = await scoped.fetch(query);
+  const document = composeSectionContentDocument(
+    (Array.isArray(documents) ? documents : []) as SectionContentDocument[],
+  );
+  if (Object.keys(document.pages).length === 0) {
+    throw new Error("The sectionContent documents are empty or missing.");
   }
 
   const promoted = applyPageOverrides(indexPageCopy, document as CopyDocument);
