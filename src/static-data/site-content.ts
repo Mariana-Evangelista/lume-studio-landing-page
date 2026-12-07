@@ -175,6 +175,23 @@ export const siteContent = {
             "A one-to-one Pilates session in the studio.",
             "A first class at Lume Studio.",
           ],
+          formats: [
+            {
+              title: "Small Group",
+              description:
+                "One instructor and up to four mats, so the guidance reaches everyone in the room. The pace is set by the people moving, and questions are welcome mid-movement.",
+            },
+            {
+              title: "Private Session",
+              description:
+                "One to one, built around where your body is today. A careful start or a specific goal, both are welcome here.",
+            },
+            {
+              title: "Intro Trial",
+              description:
+                "Your first class at the studio. Come as you are, ask everything, and decide afterwards.",
+            },
+          ],
         },
         "about-first-visit": {
           eyebrow: "+ YOUR FIRST VISIT",
@@ -240,6 +257,19 @@ export const siteContent = {
           mediaAlt: [
             "Portrait of Emily Carter, founder.",
             "Portrait of James Brooks, senior instructor.",
+          ],
+          instructors: [
+            {
+              name: "Emily Carter",
+              role: "FOUNDER",
+              description: "Matwork and the very first class.",
+            },
+            {
+              name: "James Brooks",
+              role: "SENIOR INSTRUCTOR",
+              description:
+                "Reformer, the machine with springs, and people coming back to movement.",
+            },
           ],
         },
         "about-testimonials": {
@@ -347,6 +377,36 @@ export const siteContent = {
             "Prices in USD. Monthly plans can be paused or cancelled with seven days' notice. The only dark surface on the page; the CTA is text with a 1px underline, and booking is a request, never a slot picker.",
           trialNote:
             "One class and a welcome chat. After that you choose a plan only if you want one.",
+          plans: [
+            {
+              name: "Free Intro Trial",
+              description: "One 50-minute small-group class and a welcome chat.",
+              detail: "",
+              amount: "$0",
+              period: "ONE VISIT",
+            },
+            {
+              name: "Small Group 1x",
+              description: "Four classes a month, maximum four people.",
+              detail: "",
+              amount: "$189",
+              period: "PER MONTH",
+            },
+            {
+              name: "Small Group 2x",
+              description: "Eight classes a month, at a lower price per class than the 1x plan.",
+              detail: "",
+              amount: "$329",
+              period: "PER MONTH",
+            },
+            {
+              name: "Private Session",
+              description: "One to one, at your pace.",
+              detail: "FIVE-SESSION PACK FOR $525",
+              amount: "$115",
+              period: "PER SESSION",
+            },
+          ],
         },
         faq: {
           headline: "Before your first class.",

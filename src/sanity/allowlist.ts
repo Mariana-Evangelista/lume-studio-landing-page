@@ -19,6 +19,8 @@ export const SANITY_ALLOWLIST = {
     headline: 160,
     body: 800,
     paragraph: 800,
+    formatTitle: 80,
+    formatDescription: 800,
   },
   aboutFirstVisit: {
     eyebrow: 80,
@@ -31,6 +33,9 @@ export const SANITY_ALLOWLIST = {
     headline: 160,
     body: 80,
     paragraph: 400,
+    instructorName: 120,
+    instructorRole: 80,
+    instructorDescription: 400,
   },
   aboutTestimonials: {
     headline: 160,
@@ -44,6 +49,11 @@ export const SANITY_ALLOWLIST = {
     body: 240,
     paragraph: 400,
     trialNote: 300,
+    planName: 80,
+    planDescription: 400,
+    planDetail: 120,
+    planAmount: 40,
+    planPeriod: 40,
     ctaHref: 2048,
   },
   faq: {

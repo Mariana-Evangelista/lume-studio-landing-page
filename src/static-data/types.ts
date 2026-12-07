@@ -22,6 +22,25 @@ export type ContactCopy = {
   readonly href: string;
 };
 
+export type ClassFormatCopy = {
+  readonly title: string;
+  readonly description: string;
+};
+
+export type InstructorCopy = {
+  readonly name: string;
+  readonly role: string;
+  readonly description: string;
+};
+
+export type PricingPlanCopy = {
+  readonly name: string;
+  readonly description: string;
+  readonly detail: string;
+  readonly amount: string;
+  readonly period: string;
+};
+
 export type CopyItem = {
   readonly title: string;
   readonly body?: string;
@@ -86,6 +105,7 @@ export type AboutClassesCopy = {
   readonly headline: string;
   readonly body: string;
   readonly paragraphs: readonly string[];
+  readonly formats: readonly ClassFormatCopy[];
   readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
@@ -102,6 +122,7 @@ export type AboutInstructorsCopy = {
   readonly headline: string;
   readonly body: string;
   readonly paragraphs: readonly string[];
+  readonly instructors: readonly InstructorCopy[];
   readonly mediaAlt: readonly string[];
   readonly texts: readonly string[];
 };
@@ -119,6 +140,7 @@ export type PricingCopy = {
   readonly body: string;
   readonly paragraphs: readonly string[];
   readonly trialNote: string;
+  readonly plans: readonly PricingPlanCopy[];
   readonly links: readonly CopyLink[];
   readonly cta: CopyLink;
   readonly texts: readonly string[];

@@ -2,13 +2,16 @@ import type { FieldDefinition } from "sanity";
 import { mediaRegistry } from "../../../images/registry";
 import { SANITY_ALLOWLIST } from "../../allowlist";
 import {
+  classFormatListField,
   contactField,
   ctaField,
   ctaListField,
   detailListField,
   faqListField,
+  instructorListField,
   mediaField,
   paragraphListField,
+  pricingPlanListField,
   stringField,
   testimonialListField,
   textField,
@@ -49,8 +52,12 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
   aboutClasses: [
     stringField("eyebrow", "Eyebrow", SANITY_ALLOWLIST.aboutClasses.eyebrow),
     stringField("headline", "Headline", SANITY_ALLOWLIST.aboutClasses.headline),
-    textField("body", "Body", SANITY_ALLOWLIST.aboutClasses.body),
-    paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.aboutClasses.paragraph),
+    classFormatListField(
+      "formats",
+      "Class formats",
+      SANITY_ALLOWLIST.aboutClasses.formatTitle,
+      SANITY_ALLOWLIST.aboutClasses.formatDescription,
+    ),
     ...mediaFields("aboutClasses"),
   ],
   aboutFirstVisit: [
@@ -66,8 +73,13 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
   ],
   aboutInstructors: [
     stringField("headline", "Headline", SANITY_ALLOWLIST.aboutInstructors.headline),
-    textField("body", "Body", SANITY_ALLOWLIST.aboutInstructors.body),
-    paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.aboutInstructors.paragraph),
+    instructorListField(
+      "instructors",
+      "Instructors",
+      SANITY_ALLOWLIST.aboutInstructors.instructorName,
+      SANITY_ALLOWLIST.aboutInstructors.instructorRole,
+      SANITY_ALLOWLIST.aboutInstructors.instructorDescription,
+    ),
     ...mediaFields("aboutInstructors"),
   ],
   aboutTestimonials: [
@@ -86,6 +98,13 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
     textField("body", "Body", SANITY_ALLOWLIST.pricing.body),
     paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.pricing.paragraph),
     textField("trialNote", "Trial note", SANITY_ALLOWLIST.pricing.trialNote),
+    pricingPlanListField("plans", "Plans", {
+      name: SANITY_ALLOWLIST.pricing.planName,
+      description: SANITY_ALLOWLIST.pricing.planDescription,
+      detail: SANITY_ALLOWLIST.pricing.planDetail,
+      amount: SANITY_ALLOWLIST.pricing.planAmount,
+      period: SANITY_ALLOWLIST.pricing.planPeriod,
+    }),
     ctaListField("links", "Plan CTA destinations"),
     ctaField(),
   ],

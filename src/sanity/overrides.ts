@@ -9,12 +9,15 @@ import type {
   CopyItem,
   CopyLink,
   CopyTestimonial,
+  ClassFormatCopy,
   FaqCopy,
   FooterCopy,
   HeaderCopy,
   HeroCopy,
   IndexPageCopy,
+  InstructorCopy,
   PricingCopy,
+  PricingPlanCopy,
   VisitDetailsCopy,
 } from "../static-data/types";
 import { SANITY_ALLOWLIST } from "./allowlist";
@@ -90,6 +93,64 @@ function mergeFaqEntries(
   });
 }
 
+function mergeClassFormats(
+  base: readonly ClassFormatCopy[],
+  value: unknown,
+  titleMaxLength: number,
+  descriptionMaxLength: number,
+): readonly ClassFormatCopy[] {
+  const sources = readArray(value);
+  return base.map((format, index) => {
+    const source = toRecord(sources[index]);
+    return {
+      ...format,
+      title: readText(source.title, format.title, titleMaxLength),
+      description: readText(source.description, format.description, descriptionMaxLength),
+    };
+  });
+}
+
+function mergeInstructors(
+  base: readonly InstructorCopy[],
+  value: unknown,
+  nameMaxLength: number,
+  roleMaxLength: number,
+  descriptionMaxLength: number,
+): readonly InstructorCopy[] {
+  const sources = readArray(value);
+  return base.map((instructor, index) => {
+    const source = toRecord(sources[index]);
+    return {
+      ...instructor,
+      name: readText(source.name, instructor.name, nameMaxLength),
+      role: readText(source.role, instructor.role, roleMaxLength),
+      description: readText(source.description, instructor.description, descriptionMaxLength),
+    };
+  });
+}
+
+function mergePricingPlans(
+  base: readonly PricingPlanCopy[],
+  value: unknown,
+): readonly PricingPlanCopy[] {
+  const sources = readArray(value);
+  return base.map((plan, index) => {
+    const source = toRecord(sources[index]);
+    return {
+      ...plan,
+      name: readText(source.name, plan.name, SANITY_ALLOWLIST.pricing.planName),
+      description: readText(
+        source.description,
+        plan.description,
+        SANITY_ALLOWLIST.pricing.planDescription,
+      ),
+      detail: readText(source.detail, plan.detail, SANITY_ALLOWLIST.pricing.planDetail),
+      amount: readText(source.amount, plan.amount, SANITY_ALLOWLIST.pricing.planAmount),
+      period: readText(source.period, plan.period, SANITY_ALLOWLIST.pricing.planPeriod),
+    };
+  });
+}
+
 function resolveHeader(base: HeaderCopy, value: unknown): HeaderCopy {
   const source = toRecord(value);
   return {
@@ -134,6 +195,12 @@ function resolveAboutClasses(base: AboutClassesCopy, value: unknown): AboutClass
       base.paragraphs,
       SANITY_ALLOWLIST.aboutClasses.paragraph,
     ),
+    formats: mergeClassFormats(
+      base.formats,
+      source.formats,
+      SANITY_ALLOWLIST.aboutClasses.formatTitle,
+      SANITY_ALLOWLIST.aboutClasses.formatDescription,
+    ),
   };
 }
 
@@ -163,6 +230,13 @@ function resolveAboutInstructors(base: AboutInstructorsCopy, value: unknown): Ab
       source.paragraphs,
       base.paragraphs,
       SANITY_ALLOWLIST.aboutInstructors.paragraph,
+    ),
+    instructors: mergeInstructors(
+      base.instructors,
+      source.instructors,
+      SANITY_ALLOWLIST.aboutInstructors.instructorName,
+      SANITY_ALLOWLIST.aboutInstructors.instructorRole,
+      SANITY_ALLOWLIST.aboutInstructors.instructorDescription,
     ),
   };
 }
@@ -198,6 +272,7 @@ function resolvePricing(base: PricingCopy, value: unknown): PricingCopy {
       SANITY_ALLOWLIST.pricing.paragraph,
     ),
     trialNote: readText(source.trialNote, base.trialNote, SANITY_ALLOWLIST.pricing.trialNote),
+    plans: mergePricingPlans(base.plans, source.plans),
     links: mergeCtaList(base.links, source.links),
     cta: mergeCta(base.cta, source.cta),
   };

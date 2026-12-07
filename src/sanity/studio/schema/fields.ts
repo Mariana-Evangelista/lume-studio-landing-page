@@ -159,6 +159,94 @@ export function paragraphListField(name: string, title: string, maxLength: numbe
   });
 }
 
+export function classFormatListField(
+  name: string,
+  title: string,
+  titleMaxLength: number,
+  descriptionMaxLength: number,
+) {
+  return defineField({
+    name,
+    title,
+    type: "array",
+    of: [
+      defineArrayMember({
+        type: "object",
+        name: `${name}Entry`,
+        fields: [
+          stringField("title", "Title", titleMaxLength),
+          textField("description", "Description", descriptionMaxLength),
+        ],
+        preview: {
+          select: { title: "title", subtitle: "description" },
+        },
+      }),
+    ],
+  });
+}
+
+export function instructorListField(
+  name: string,
+  title: string,
+  nameMaxLength: number,
+  roleMaxLength: number,
+  descriptionMaxLength: number,
+) {
+  return defineField({
+    name,
+    title,
+    type: "array",
+    of: [
+      defineArrayMember({
+        type: "object",
+        name: `${name}Entry`,
+        fields: [
+          stringField("name", "Name", nameMaxLength),
+          stringField("role", "Role", roleMaxLength),
+          textField("description", "Description", descriptionMaxLength),
+        ],
+        preview: {
+          select: { title: "name", subtitle: "role" },
+        },
+      }),
+    ],
+  });
+}
+
+export function pricingPlanListField(
+  name: string,
+  title: string,
+  maxLengths: {
+    name: number;
+    description: number;
+    detail: number;
+    amount: number;
+    period: number;
+  },
+) {
+  return defineField({
+    name,
+    title,
+    type: "array",
+    of: [
+      defineArrayMember({
+        type: "object",
+        name: `${name}Entry`,
+        fields: [
+          stringField("name", "Name", maxLengths.name),
+          textField("description", "Description", maxLengths.description),
+          stringField("detail", "Detail", maxLengths.detail),
+          stringField("amount", "Amount", maxLengths.amount),
+          stringField("period", "Period", maxLengths.period),
+        ],
+        preview: {
+          select: { title: "name", subtitle: "amount" },
+        },
+      }),
+    ],
+  });
+}
+
 export function detailListField(
   name: string,
   title: string,

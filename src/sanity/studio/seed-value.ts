@@ -1,11 +1,14 @@
 import { indexPageCopy } from "../../static-data";
 import type {
+  ClassFormatCopy,
   ContactCopy,
   CopyFaqEntry,
   CopyItem,
   CopyLink,
   CopyTestimonial,
   IndexPageCopy,
+  InstructorCopy,
+  PricingPlanCopy,
 } from "../../static-data/types";
 import { getMediaSlot } from "../../images/registry";
 import { sectionDocumentId, sectionTypeName } from "../sections";
@@ -26,6 +29,34 @@ function details(items: readonly CopyItem[]): SectionValue[] {
     _key: `detail-${index}`,
     title: item.title,
     body: item.body ?? "",
+  }));
+}
+
+function classFormats(formats: readonly ClassFormatCopy[]): SectionValue[] {
+  return formats.map((format, index) => ({
+    _key: `format-${index}`,
+    title: format.title,
+    description: format.description,
+  }));
+}
+
+function instructors(instructorsList: readonly InstructorCopy[]): SectionValue[] {
+  return instructorsList.map((instructor, index) => ({
+    _key: `instructor-${index}`,
+    name: instructor.name,
+    role: instructor.role,
+    description: instructor.description,
+  }));
+}
+
+function pricingPlans(plans: readonly PricingPlanCopy[]): SectionValue[] {
+  return plans.map((plan, index) => ({
+    _key: `plan-${index}`,
+    name: plan.name,
+    description: plan.description,
+    detail: plan.detail,
+    amount: plan.amount,
+    period: plan.period,
   }));
 }
 
@@ -73,8 +104,7 @@ function sectionValues(copy: IndexPageCopy = indexPageCopy): Record<string, Sect
     aboutClasses: {
       eyebrow: copy.aboutClasses.eyebrow,
       headline: copy.aboutClasses.headline,
-      body: copy.aboutClasses.body,
-      paragraphs: copy.aboutClasses.paragraphs,
+      formats: classFormats(copy.aboutClasses.formats),
       smallGroup: media("aboutClasses.smallGroup"),
       private: media("aboutClasses.private"),
       trial: media("aboutClasses.trial"),
@@ -87,8 +117,7 @@ function sectionValues(copy: IndexPageCopy = indexPageCopy): Record<string, Sect
     },
     aboutInstructors: {
       headline: copy.aboutInstructors.headline,
-      body: copy.aboutInstructors.body,
-      paragraphs: copy.aboutInstructors.paragraphs,
+      instructors: instructors(copy.aboutInstructors.instructors),
       founder: media("aboutInstructors.founder"),
       senior: media("aboutInstructors.senior"),
     },
@@ -103,6 +132,7 @@ function sectionValues(copy: IndexPageCopy = indexPageCopy): Record<string, Sect
       body: copy.pricing.body,
       paragraphs: copy.pricing.paragraphs,
       trialNote: copy.pricing.trialNote,
+      plans: pricingPlans(copy.pricing.plans),
       links: copy.pricing.links.map(cta),
       cta: cta(copy.pricing.cta),
     },

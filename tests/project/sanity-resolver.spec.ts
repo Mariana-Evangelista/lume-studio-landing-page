@@ -150,6 +150,51 @@ test.describe("sanity preview resolver", () => {
     expect(content.header.cta.href).toBe("#faq");
   });
 
+  test("overrides class titles, instructor names and pricing plans", () => {
+    const content = applySanityOverrides(indexPageCopy, {
+      aboutClasses: {
+        formats: [{ title: "Fixture class", description: "Fixture description" }],
+      },
+      aboutInstructors: {
+        instructors: [{ name: "Fixture instructor" }],
+      },
+      pricing: {
+        plans: [{ name: "Fixture plan", amount: "$999", period: "ONE DAY" }],
+      },
+    });
+
+    expect(content.aboutClasses.formats[0]).toMatchObject({
+      title: "Fixture class",
+      description: "Fixture description",
+    });
+    expect(content.aboutInstructors.instructors[0].name).toBe("Fixture instructor");
+    expect(content.aboutInstructors.instructors[0].role).toBe(
+      indexPageCopy.aboutInstructors.instructors[0].role,
+    );
+    expect(content.pricing.plans[0]).toMatchObject({
+      name: "Fixture plan",
+      amount: "$999",
+      period: "ONE DAY",
+    });
+    expect(content.pricing.plans[1].name).toBe(indexPageCopy.pricing.plans[1].name);
+  });
+
+  test("keeps navigation labels and links fixed", () => {
+    const content = applySanityOverrides(indexPageCopy, {
+      header: {
+        items: [{ title: "Hijacked" }],
+        links: [{ label: "Hijacked", href: "#hijacked" }],
+      },
+      footer: {
+        items: [{ title: "Hijacked" }],
+      },
+    });
+
+    expect(content.header.items).toEqual(indexPageCopy.header.items);
+    expect(content.header.links).toEqual(indexPageCopy.header.links);
+    expect(content.footer.items).toEqual(indexPageCopy.footer.items);
+  });
+
   test("overrides contact values and CTA destinations without changing labels", () => {
     const fixtureAddress = "Fixture address";
     const fixturePhone = "Fixture phone";

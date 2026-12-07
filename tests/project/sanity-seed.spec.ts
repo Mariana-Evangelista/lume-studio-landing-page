@@ -75,6 +75,31 @@ test.describe("sanity seed baseline", () => {
     );
   });
 
+  test("seeds editable classes, instructors and pricing plans", () => {
+    const documents = new Map(
+      sectionContentDocuments().map((document) => [document._id, document]),
+    );
+
+    expect(documents.get("index.aboutClasses")?.formats).toEqual(
+      indexPageCopy.aboutClasses.formats.map((format, index) => ({
+        _key: `format-${index}`,
+        ...format,
+      })),
+    );
+    expect(documents.get("index.aboutInstructors")?.instructors).toEqual(
+      indexPageCopy.aboutInstructors.instructors.map((instructor, index) => ({
+        _key: `instructor-${index}`,
+        ...instructor,
+      })),
+    );
+    expect(documents.get("index.pricing")?.plans).toEqual(
+      indexPageCopy.pricing.plans.map((plan, index) => ({
+        _key: `plan-${index}`,
+        ...plan,
+      })),
+    );
+  });
+
   test("keeps existing media on the matching section document", () => {
     const existing = {
       _id: "index.aboutClasses",

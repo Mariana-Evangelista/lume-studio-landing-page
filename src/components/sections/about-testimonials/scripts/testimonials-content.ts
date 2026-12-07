@@ -1,3 +1,4 @@
+import { vercelStegaSplit } from "@vercel/stega";
 import type { AboutTestimonialsCopy } from "../../../../static-data/types";
 
 export type TestimonialEntry = {
@@ -9,7 +10,7 @@ export type TestimonialEntry = {
 function resolveDetail(name: string, texts: readonly string[]): string {
   return (
     texts
-      .map((value) => value.trim())
+      .map((value) => vercelStegaSplit(value).cleaned.trim())
       .filter((value) => value.length > 0 && value !== name && name.endsWith(value))
       .sort((left, right) => right.length - left.length)[0] ?? ""
   );
@@ -22,12 +23,14 @@ function resolveSpeaker(name: string, detail: string): string {
 
 export function resolveTestimonials(copy: AboutTestimonialsCopy): readonly TestimonialEntry[] {
   return copy.testimonials.map((testimonial) => {
-    const name = testimonial.name.trim();
+    const { cleaned, encoded } = vercelStegaSplit(testimonial.name);
+    const name = cleaned.trim();
     const detail = resolveDetail(name, copy.texts);
+    const speaker = resolveSpeaker(name, detail);
 
     return {
       quote: testimonial.quote,
-      speaker: resolveSpeaker(name, detail),
+      speaker: `${speaker}${encoded}`,
       detail,
     };
   });

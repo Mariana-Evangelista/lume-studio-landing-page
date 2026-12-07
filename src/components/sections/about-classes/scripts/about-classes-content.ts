@@ -40,25 +40,13 @@ const classMedia: readonly ClassMedia[] = [
   },
 ];
 
-function resolveFormatTitles(copy: AboutClassesCopy): readonly string[] {
-  const reserved = new Set(
-    [copy.eyebrow, copy.headline, copy.body, ...copy.paragraphs].map((value) => value.trim()),
-  );
-
-  return copy.texts
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0 && !reserved.has(value));
-}
-
 export function resolveClassFormats(copy: AboutClassesCopy): readonly ClassFormat[] {
-  const titles = resolveFormatTitles(copy);
-
   return classMedia.map((media, index) => ({
     image: media.image,
     alt: copy.mediaAlt[media.altIndex] ?? "",
     mediaSide: media.mediaSide,
     slot: media.slot,
-    title: titles[index] ?? "",
-    description: copy.paragraphs[index] ?? "",
+    title: copy.formats[index]?.title ?? "",
+    description: copy.formats[index]?.description ?? "",
   }));
 }

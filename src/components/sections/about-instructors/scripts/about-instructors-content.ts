@@ -30,26 +30,14 @@ const instructorMedia: readonly InstructorMedia[] = [
   },
 ];
 
-function resolveInstructorNames(copy: AboutInstructorsCopy): readonly string[] {
-  const reserved = new Set(
-    [copy.headline, copy.body, ...copy.paragraphs].map((value) => value.trim()),
-  );
-
-  return copy.texts
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0 && !reserved.has(value));
-}
-
 export function resolveInstructorProfiles(
   copy: AboutInstructorsCopy,
 ): readonly InstructorProfile[] {
-  const names = resolveInstructorNames(copy);
-
   return instructorMedia.map((media, index) => ({
     ...media,
-    name: names[index] ?? "",
-    role: copy.paragraphs[index * 2] ?? "",
-    description: copy.paragraphs[index * 2 + 1] ?? "",
+    name: copy.instructors[index]?.name ?? "",
+    role: copy.instructors[index]?.role ?? "",
+    description: copy.instructors[index]?.description ?? "",
     alt: copy.mediaAlt[index] ?? "",
   }));
 }
