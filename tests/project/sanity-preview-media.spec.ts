@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { isImageRef, previewImageRef } from "../../src/sanity/preview/media-ref";
+import { previewMediaSrc } from "../../src/sanity/preview/media-src";
 import { publishedRevisionChanged } from "../../src/sanity/preview/published-revision";
 
 const REQUESTED_REF = "image-13cc0a17f184c01c309e6bc1e4a2a34f58b19446-1280x853-jpg";
@@ -17,14 +18,32 @@ test.describe("preview media ref", () => {
     expect(isImageRef(null)).toBe(false);
   });
 
-  test("prefers the requested ref", () => {
-    expect(previewImageRef(REQUESTED_REF, DOCUMENT_REF)).toBe(REQUESTED_REF);
+  test("keeps the requested ref while the client revision matches the document", () => {
+    expect(previewImageRef(REQUESTED_REF, "rev-1", DOCUMENT_REF, "rev-1")).toBe(REQUESTED_REF);
   });
 
-  test("falls back to the document ref", () => {
-    expect(previewImageRef("not-a-ref", DOCUMENT_REF)).toBe(DOCUMENT_REF);
-    expect(previewImageRef(null, DOCUMENT_REF)).toBe(DOCUMENT_REF);
-    expect(previewImageRef(null, undefined)).toBeUndefined();
+  test("falls back to the document when the client revision is stale", () => {
+    expect(previewImageRef(REQUESTED_REF, "rev-1", DOCUMENT_REF, "rev-2")).toBe(DOCUMENT_REF);
+    expect(previewImageRef(REQUESTED_REF, null, DOCUMENT_REF, "rev-2")).toBe(DOCUMENT_REF);
+  });
+
+  test("falls back to the requested ref when the document is unavailable", () => {
+    expect(previewImageRef(REQUESTED_REF, "rev-1", undefined, undefined)).toBe(REQUESTED_REF);
+    expect(previewImageRef("not-a-ref", "rev-1", undefined, undefined)).toBeUndefined();
+  });
+});
+
+test.describe("preview media URL", () => {
+  test("carries the document revision", () => {
+    expect(previewMediaSrc("aboutClasses.smallGroup", REQUESTED_REF, "rev-1")).toBe(
+      `/preview/media/aboutClasses.smallGroup?v=${encodeURIComponent(REQUESTED_REF)}&r=rev-1`,
+    );
+  });
+
+  test("omits the revision when it is unavailable", () => {
+    expect(previewMediaSrc("aboutClasses.smallGroup", REQUESTED_REF)).toBe(
+      `/preview/media/aboutClasses.smallGroup?v=${encodeURIComponent(REQUESTED_REF)}`,
+    );
   });
 });
 

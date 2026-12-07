@@ -38,7 +38,11 @@ export function PreviewLiveMedia() {
       const ref = field?.image?.asset?._ref;
       if (typeof ref !== "string" || ref.length === 0) continue;
 
-      const nextSrc = previewMediaSrc(slot.id, ref);
+      const nextSrc = previewMediaSrc(
+        slot.id,
+        ref,
+        typeof section?._rev === "string" ? section._rev : undefined,
+      );
       if (image.getAttribute("src") !== nextSrc) image.setAttribute("src", nextSrc);
 
       if (!slot.decorative && typeof field?.alt === "string" && isValidAlt(slot, field.alt)) {

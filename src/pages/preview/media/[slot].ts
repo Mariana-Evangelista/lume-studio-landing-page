@@ -2,10 +2,9 @@ import type { APIRoute } from "astro";
 import { getMediaSlot } from "../../../images/registry";
 import { getSanityReadClient } from "../../../sanity/client";
 import { SANITY_DATASET, SANITY_PROJECT_ID } from "../../../sanity/config";
-import { loadSanityPreviewContent } from "../../../sanity/content";
 import { imageUrl, readImageRef } from "../../../sanity/cli/media-url";
 import { falsePrerender } from "../../../sanity/preview/prerender-flag";
-import { isImageRef } from "../../../sanity/preview/media-ref";
+import { previewImageRef } from "../../../sanity/preview/media-ref";
 import { PREVIEW_COOKIE_NAME } from "../../../sanity/preview/cookie";
 import {
   PREVIEW_PERSPECTIVE_COOKIE,
@@ -27,20 +26,31 @@ export const GET: APIRoute = async ({ cookies, params, request }) => {
   const slot = getMediaSlot(decodeURIComponent(params.slot ?? ""));
   if (!slot) return new Response(null, { status: 404 });
 
-  const requestedRef = new URL(request.url).searchParams.get("v");
-  let ref = isImageRef(requestedRef) ? requestedRef : undefined;
+  const url = new URL(request.url);
+  const requestedRef = url.searchParams.get("v");
+  const requestedRevision = url.searchParams.get("r");
+  const perspective = resolvePreviewPerspective(cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value);
 
-  if (!ref) {
-    const perspective = resolvePreviewPerspective(cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value);
-    const document = await loadSanityPreviewContent(getSanityReadClient(), perspective);
-    if (!document || typeof document !== "object") return new Response(null, { status: 404 });
-    ref = readImageRef(document as Record<string, unknown>, slot.field)?.ref;
+  let documentRef: string | undefined;
+  let documentRevision: string | undefined;
+  const client = getSanityReadClient();
+  if (client) {
+    const section = await client
+      .withConfig({ perspective })
+      .fetch<Record<string, unknown> | null>(`*[_id == $id][0]`, {
+        id: `${slot.pageId}.${slot.sectionId}`,
+      });
+    if (section) {
+      documentRef = readImageRef(section, slot.fieldName)?.ref;
+      documentRevision = typeof section._rev === "string" ? section._rev : undefined;
+    }
   }
 
+  const ref = previewImageRef(requestedRef, requestedRevision, documentRef, documentRevision);
   if (!ref) return new Response(null, { status: 404 });
 
-  const url = imageUrl(ref, SANITY_PROJECT_ID, SANITY_DATASET, slot.displayWidth * 2);
-  const response = await fetch(url);
+  const image = imageUrl(ref, SANITY_PROJECT_ID, SANITY_DATASET, slot.displayWidth * 2);
+  const response = await fetch(image);
   if (!response.ok) return new Response(null, { status: 404 });
 
   return new Response(response.body, {

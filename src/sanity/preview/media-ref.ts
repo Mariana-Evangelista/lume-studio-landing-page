@@ -13,8 +13,17 @@ export function isImageRef(value: string | null | undefined): value is string {
 
 export function previewImageRef(
   requestedRef: string | null | undefined,
+  requestedRevision: string | null | undefined,
   documentRef: string | undefined,
+  documentRevision: string | undefined,
 ): string | undefined {
-  if (isImageRef(requestedRef)) return requestedRef;
-  return documentRef;
+  const requestedIsCurrent =
+    isImageRef(requestedRef) &&
+    typeof requestedRevision === "string" &&
+    requestedRevision.length > 0 &&
+    requestedRevision === documentRevision;
+
+  if (requestedIsCurrent) return requestedRef;
+
+  return documentRef ?? (isImageRef(requestedRef) ? requestedRef : undefined);
 }
