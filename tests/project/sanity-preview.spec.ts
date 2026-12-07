@@ -270,4 +270,11 @@ test.describe("preview live editing", () => {
 
     expect(source).toContain("startPreviewLiveReveal");
   });
+
+  test("restores reveal classes stripped by the morph", async () => {
+    const source = await readFile("src/sanity/preview/live-reveal.ts", "utf8");
+
+    expect(source).toContain('attributeFilter: ["class"]');
+    expect(source).toContain('record.type === "attributes"');
+  });
 });
