@@ -835,6 +835,7 @@ export function buildTaskPlan(
           "src/assets/sanity/defaults and src/assets/sanity/overrides are committed and removed from .gitignore; staging and backup directories are ignored; src/images/sanity-manifest.json is versioned and starts with version 1 and no slots.",
           "Media promotion writes staging and backup at the repository root, outside src and ignored by Vite and git, so Windows can rename them while astro dev is running.",
           "Media promotion retries EPERM, EBUSY, EACCES and ENOTEMPTY with backoff and reports a friendly media_locked failure when the overrides remain in use.",
+          "In development the optimized image URL carries the promoted asset revision and the /_image endpoint responds with Cache-Control no-store, so a replaced image appears on a normal reload instead of staying cached; production keeps content-hashed filenames and immutable caching.",
           "SiteImage resolves the override manifest first and falls back to the imported default from src/assets/sanity/defaults, uses the manifest alt, accepts typed preview overrides, supports decorative slots, renders width/height/srcset/loading/decoding and never imports Sanity or a CDN URL.",
           ...(videoEnabled
             ? [
@@ -967,6 +968,7 @@ export function buildTaskPlan(
           "The Studio document is seeded from src/static-data with initialValue, one section document per section and an import action.",
           "The top create-new control is hidden and document creation is blocked with document.singletons and newDocumentOptions for every section type and the deployment status document.",
           "A Publish status tool is registered last in tools, polls deploymentStatus, shows live steps and stays available after closing the publish dialog or switching tools.",
+          "The Publish status tool renders its refresh control as a Sanity UI button with an icon and spacing that separates it from the status summary.",
           "Document actions delete, unpublish, unpublishVersion and duplicate are filtered; discardChanges remains available with its confirmation.",
           "sanity.studio.css at the repository root hides the create button and is imported only by /admin; public pages keep src/styles/global.css as their only stylesheet.",
           "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
