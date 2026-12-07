@@ -103,6 +103,7 @@ export function normalizePageSpecV1ToV2(spec: PageSpec): PageSpecV2 {
         })),
       })),
     },
+    media: [],
     behaviors: shared.behaviors,
     rules: [],
     libraries: shared.libraries,

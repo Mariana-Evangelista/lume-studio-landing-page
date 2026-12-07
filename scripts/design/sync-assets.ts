@@ -16,7 +16,19 @@ export type SyncAssetsOptions = {
   sectionIds?: readonly string[];
   sanity?: boolean;
   pages?: readonly PageTarget[];
+  media?: readonly MediaAssetLike[];
 };
+
+export type MediaAssetLike = {
+  readonly source: string;
+  readonly prototype?: string;
+  readonly editable?: boolean;
+  readonly sectionId: string;
+};
+
+function normalizePrototypePath(value: string): string {
+  return value.replaceAll("\\", "/").replace(/^\.\//, "").replace(/^\/+/, "");
+}
 
 export type PageTarget = {
   readonly id: string;
@@ -164,6 +176,16 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
   }
 
   const entries = await readdir(prototypeRoot, { withFileTypes: true });
+  const mediaByPrototype = new Map<string, MediaAssetLike>();
+  for (const asset of options.media ?? []) {
+    if (asset.prototype) {
+      mediaByPrototype.set(
+        normalizePrototypePath(asset.prototype),
+        asset,
+      );
+    }
+  }
+
   for (const entry of entries) {
     const sourcePath = join(prototypeRoot, entry.name);
     const files = entry.isDirectory() ? await listFiles(sourcePath) : [sourcePath];
@@ -180,6 +202,20 @@ export async function syncPrototypeAssets(options: SyncAssetsOptions): Promise<S
 
     for (const source of files) {
       const extension = extname(source).toLowerCase();
+      const sourceRelative = normalizePrototypePath(relative(options.root, source));
+      const mapped = mediaByPrototype.get(sourceRelative);
+      if (mapped) {
+        const targetRelative = mapped.source
+          .replaceAll("\\", "/")
+          .replace(/^src\/assets\//, "");
+        const targetPath = join(assetsRoot, targetRelative);
+        const result = await copyConvertedAsset(source, targetPath);
+        const displayPath = relative(options.root, result.target).replace(/\\/g, "/");
+        if (result.copied) copied.push(displayPath);
+        else skipped.push(displayPath);
+        continue;
+      }
+
       const managed = sanity && MANAGED_RASTER_EXTENSIONS.has(extension);
       const fileRelative = entry.isDirectory()
         ? relative(sourcePath, source)
@@ -242,11 +278,13 @@ async function main(): Promise<void> {
   let sectionIds: string[] = [];
   let pages: PageTarget[] = [];
   let sanity = false;
+  let media: MediaAssetLike[] = [];
   try {
     const spec = JSON.parse(await readFile(options.specPath, "utf8")) as unknown;
     sectionIds = pageSectionIds(spec);
     pages = pageTargets(spec);
     sanity = isRecord(spec) && isRecord(spec.integrations) && isRecord(spec.integrations.sanity);
+    media = isRecord(spec) && Array.isArray(spec.media) ? (spec.media as MediaAssetLike[]) : [];
   } catch {
     console.warn(`⚠️  Could not read ${options.specPath}; folders will map to src/assets/shared.`);
   }
@@ -257,6 +295,7 @@ async function main(): Promise<void> {
     sectionIds,
     pages,
     sanity,
+    media,
   });
 
   for (const warning of result.warnings) console.warn(`⚠️  ${warning}`);

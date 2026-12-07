@@ -375,6 +375,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       "@sanity/client": "^7.0.0",
       "@sanity/astro": "^3.0.0",
       "@sanity/preview-url-secret": "^4.1.5",
+      "@sanity/visual-editing": "^6.2.1",
       "@astrojs/vercel": "^11.0.0",
     },
     scripts: sanityScripts,
@@ -385,6 +386,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
       "@sanity/client": "^7.0.0",
       "@sanity/astro": "^3.0.0",
       "@sanity/preview-url-secret": "^4.1.5",
+      "@sanity/visual-editing": "^6.2.1",
       "@astrojs/node": "^11.0.0",
     },
     scripts: sanityScripts,
@@ -402,6 +404,7 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
   };
   const privateRoute = (prerender: boolean): string =>
     `---\nexport const prerender = ${prerender};\n---\n<meta name="robots" content="noindex">\n`;
+  const previewRoute = `---\nexport const prerender = false;\nimport { VisualEditing } from "@sanity/visual-editing/react";\n---\n<meta name="robots" content="noindex">\n<VisualEditing client:only="react" />\n`;
   const studioImport = [
     "import",
     "{ StudioComponent }",
@@ -435,7 +438,9 @@ export async function runSanityPilot(): Promise<PilotScenarioResult[]> {
     "src/pages/admin/index.astro": studioRoute,
     "src/pages/preview/enable.ts":
       'import { validatePreviewUrl } from "@sanity/preview-url-secret";\nexport const GET = () => validatePreviewUrl;\n',
-    "src/pages/preview/[...path].astro": privateRoute(false),
+    "src/pages/preview/[...path].astro": previewRoute,
+    "src/sanity/studio/structure.ts": 'const title = "Deploy status";\nexport default title;\n',
+    "src/sanity/studio/schema/section-content.ts": "export const sectionContent = {};\n",
     "astro.config.mjs":
       "const dataset = process.env.SANITY_DATASET;\nconst withoutStudioRoute = true;\nconst studio = { studioBasePath: '/admin' };\nexport default { dataset, studio, withoutStudioRoute };\n",
     "sanity.config.ts": "export default { dataset: process.env.SANITY_DATASET };\n",

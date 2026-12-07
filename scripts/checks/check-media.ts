@@ -8,6 +8,7 @@ export type MediaResult =
 
 type PageSpecLike = {
   integrations?: { sanity?: { media?: { video?: boolean } | null } | null } | null;
+  media?: Array<{ source?: unknown; editable?: unknown }> | null;
 };
 
 type ManifestEntry = {
@@ -304,6 +305,11 @@ export async function checkMedia(options: { root?: string } = {}): Promise<Media
   const spec = await readSpec(root);
   const sanityEnabled = Boolean(spec.integrations?.sanity);
   const videoEnabled = spec.integrations?.sanity?.media?.video === true;
+  const codeAssets = new Set(
+    (spec.media ?? [])
+      .filter((asset) => asset.editable === false && typeof asset.source === "string")
+      .map((asset) => (asset.source as string).replaceAll("\\", "/").replace(/^\.\//, "")),
+  );
 
   for (const legacyRoot of ["public/media", "public/sanity"]) {
     if (await exists(join(root, legacyRoot))) {
@@ -327,7 +333,7 @@ export async function checkMedia(options: { root?: string } = {}): Promise<Media
     if (relative.startsWith("src/assets/.sanity-backup/")) continue;
     checked.push(relative);
 
-    if (sanityEnabled && RASTER_EXTENSIONS.has(extensionName)) {
+    if (sanityEnabled && RASTER_EXTENSIONS.has(extensionName) && !codeAssets.has(relative)) {
       errors.push(
         `${relative}: managed raster belongs in src/assets/sanity/defaults or overrides when Sanity is enabled.`,
       );
@@ -346,6 +352,12 @@ export async function checkMedia(options: { root?: string } = {}): Promise<Media
     }
   }
 
+  if (errors.length > 0) return { success: false, warnings, errors, checked };
+  for (const source of codeAssets) {
+    if (!(await exists(join(root, source)))) {
+      errors.push(`${source}: declared non-editable media is missing.`);
+    }
+  }
   if (errors.length > 0) return { success: false, warnings, errors, checked };
   return { success: true, warnings, checked };
 }

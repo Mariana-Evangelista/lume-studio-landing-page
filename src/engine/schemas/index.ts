@@ -6,6 +6,7 @@ export * from "./page";
 export * from "./content";
 export * from "./behaviors";
 export * from "./assets";
+export * from "./media";
 export * from "./libraries";
 export * from "./skills";
 export * from "./seo";
