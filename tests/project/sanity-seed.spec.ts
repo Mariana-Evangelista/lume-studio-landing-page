@@ -48,6 +48,8 @@ test.describe("sanity seed baseline", () => {
     expect(action).toContain("draftDocumentId");
     expect(action).toContain("props.draft");
     expect(action).toContain("transaction");
+    expect(action).toContain("createOrReplace");
+    expect(action).toContain("withoutMetadata");
   });
 
   test("clears section drafts when seeding the baseline", async () => {
