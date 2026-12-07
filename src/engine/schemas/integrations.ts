@@ -57,6 +57,8 @@ export const SanityIntegrationSchema = z.object({
   previewSecretEnv: z.string().min(1).default("SANITY_PREVIEW_SECRET"),
   /** Where the public build reads copy from. `published` opts into CMS-driven static builds. */
   publicContent: z.enum(["code", "published"]).default("code"),
+  /** Content Releases and scheduling. Off by default because the plan may not include them. */
+  releases: z.boolean().default(false),
   /** Editorial publish: manual promotion or an automated relay + deploy. */
   publish: SanityPublishSchema,
   /** Dataset per environment. `production` is required to enable published content. */

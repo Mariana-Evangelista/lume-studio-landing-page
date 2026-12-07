@@ -884,7 +884,8 @@ export function buildTaskPlan(
           ...(autoPublish
             ? [
                 "package.json exposes sanity:publish:test and sanity:deploy:status; src/sanity/cli/publish-test.ts and src/sanity/cli/deploy-status.ts exist.",
-                "sanity:publish:test promotes on the development dataset and runs media check, typecheck, build and behavior e2e without commit or deploy.",
+                "sanity:publish:test promotes the published content on the development dataset and runs media check, typecheck, build and behavior e2e without commit or deploy.",
+                "The development publish action publishes the document before it calls the relay, so sanity:publish:test always tests the content the editor just published.",
                 "sanity:publish:test records mode, step, progress and steps[] before and after each stage, uses process.execPath with npm_execpath so Windows never spawns a .cmd directly, and runs e2e against its own production preview instead of the Astro dev server.",
                 "sanity:deploy:status writes the deploymentStatus document with status, rev, mode, step, progress, steps, deploy URL, run URL, failureReason, failureCode and failureDetail.",
                 "The Studio status summary uses colored Sanity UI badges/icons for queued, running, passed, failed and disabled, and shows a friendly failure reason with technical detail.",
@@ -958,6 +959,9 @@ export function buildTaskPlan(
           "Contact values are explicit editable fields with their own href, never label-based lookups into a navigation array.",
           "The left menu labels the deployment status document 'Deploy status' and the schema title is 'Deploy status'.",
           "The Studio document is seeded from src/static-data with initialValue, one section document per section and an import action.",
+          "sanity.config.ts disables Content Releases, scheduled drafts and scheduled publishing when integrations.sanity.releases is false, so the Releases tool, the release menu on documents and the schedule actions are absent; the drafts and published perspectives remain.",
+          "On localhost the built-in publish action is replaced by a development publish action that publishes the document in the development dataset, calls the local relay and shows the live deployment steps; production keeps the built-in publish and the webhook.",
+          "The development publish action surfaces validation, relay and status errors with a friendly message and avoids deprecated callbacks.",
           "The built /admin route mounts the Studio, renders noindex and is prerendered.",
           "/admin is absent from sitemap.xml and is never linked from a public page.",
           "public/_headers sets Cache-Control: no-store and X-Robots-Tag: noindex for /admin.",
@@ -1335,7 +1339,7 @@ export function buildTaskPlan(
           "When Sanity is enabled, deploy.yml sets SANITY_ENV=production and mirrors public/_headers into the host config before deploying.",
           "deploy.yml gates the deploy job with the repository variable DEPLOY_ENABLED, skips the deploy cleanly when the switch is off and never fails a run for a disabled deploy.",
           "No deployment runs during implementation; the task only prepares files and configuration from the documented .env names.",
-          "Development works end to end with the local .env only: the Studio action calls the local relay, the runner promotes on the development dataset and runs tests without commit or deploy.",
+          "Development works end to end with the local .env only: Publish is the dev action that publishes the document, calls the local relay, and the runner promotes the published content and runs tests without commit or deploy.",
           "After the Sanity task merges, the engine runs npm run sanity:seed against the development dataset automatically; seed failures are reported but do not fail the task. It does not run sanity:media; media promotion is editorial.",
           "The Studio, preview and public build read the dataset from PUBLIC_SANITY_DATASET or SANITY_DATASET using the PageSpec datasets as defaults; development and production never share a dataset.",
           "When Sanity is enabled, the deploy workflow runs npm run sanity:media:check before vercel build; the check is offline, fails on stale/missing managed media and never downloads from Sanity.",
@@ -1353,7 +1357,8 @@ export function buildTaskPlan(
                       "The relay validates the revision, writes deploymentStatus queued with steps and dispatches repository_dispatch; the workflow checks DEPLOY_ENABLED and writes deploymentStatus disabled when the switch is off.",
                       "The workflow runs sanity:content:pull --force --strict, sanity:media:check, lint, typecheck, unit, integration, one vercel build, behavior e2e, preview deploy, smoke, bot commit and vercel promote.",
                       "The workflow updates deploymentStatus mode, step, progress and steps through content, media, build, preview, smoke, promote and production smoke; failures are visible in the colored Studio banner.",
-                      "In development, the Studio action calls the local relay; the runner promotes on the development dataset and runs tests without commit or deploy.",
+                      "In development, the built-in publish action is replaced by a dev publish action that publishes the document and calls the local relay; the runner promotes the published content on the development dataset and runs tests without commit or deploy.",
+                      "The development relay rejects a second publish with 409 while a fresh run is pending and treats a pending status older than 15 minutes as stale, so two runners never write the same files at once.",
                       "package.json exposes sanity:publish:test and sanity:deploy:status for the development runner and the deploy workflow; the pipeline consumes the CLI created by the Sanity tasks.",
                       "The runner and relay never spawn .cmd files directly: they use process.execPath with npm_execpath and only fall back to npm with shell on Windows when npm_execpath is unavailable.",
                       "The pipeline never creates or edits package.json, src/sanity/cli/** or src/images/**; if the CLI or a script is missing, it blocks with missingSpec.",
@@ -1435,7 +1440,7 @@ export function buildTaskPlan(
                 ]
               : [
                   "The Studio shows publish-and-deploy status; the Sanity webhook/relay dispatches the automated pipeline and no PR is required.",
-                  "In development, a 'Publish and test (dev)' action calls the local relay and shows the test status without commit or deploy.",
+                  "In development, the built-in publish action is replaced by a dev publish action that publishes the document, calls the local relay and shows live deployment steps without commit or deploy.",
                   "The status banner and Deploy status item read deploymentStatus written by the relay and deploy workflow.",
                 ]),
             "Polling stops after a timeout and points to the run instead of waiting forever.",

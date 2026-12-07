@@ -58,4 +58,4 @@ When the last task completes, `npm run engine:resume` and `npm run engine:finali
 
 ## Development
 
-`npm run sanity:publish:test` promotes in the development dataset and runs media check, typecheck, build and behavior e2e. It never commits or deploys. The Studio action **Publish and test (dev)** calls the local relay.
+`npm run sanity:publish:test` promotes the published content in the development dataset and runs media check, typecheck, build and behavior e2e. It never commits or deploys. On localhost the built-in Publish action is replaced by the development publish action, which publishes the document and calls the local relay.

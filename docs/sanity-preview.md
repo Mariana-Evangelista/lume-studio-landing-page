@@ -106,7 +106,7 @@ The preview page mounts the visual editing overlay client-only and the preview c
 
 The secret is consumed once and exchanged for a cookie. Internal navigation in preview never carries the secret in the URL. The preview page sets `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`, shows an unpublished-content banner and prefixes internal links so navigation stays under `/preview`.
 
-The preview follows the Presentation perspective. `onPerspectiveChange` persists `drafts` or `published` in a preview-scoped cookie, and the route, the resolver and the media endpoint read that cookie. Drafts renders the unpublished edits, while published renders the last published documents, so switching the Studio perspective reloads the preview once and never shows draft content under published.
+The preview follows the Presentation perspective. `onPerspectiveChange` persists `drafts` or `published` in a preview-scoped cookie, and the route, the resolver and the media endpoint read that cookie. Drafts renders the unpublished edits, while published renders the last published documents, so switching the Studio perspective reloads the preview once and never shows draft content under published. Content Releases and scheduling are off by default through `integrations.sanity.releases: false`, so Presentation only offers the drafts and published perspectives.
 
 ## Copy, media and alt seams
 

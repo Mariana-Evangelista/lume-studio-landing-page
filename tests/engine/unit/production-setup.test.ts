@@ -33,6 +33,7 @@ function sanitySpec(mode: "manual" | "auto"): PageSpecV2["integrations"] {
       writeTokenEnv: "SANITY_WRITE_TOKEN",
       previewSecretEnv: "SANITY_PREVIEW_SECRET",
       publicContent: "code",
+      releases: false,
       publish: {
         mode,
         relayRoute: "/api/sanity/publish",

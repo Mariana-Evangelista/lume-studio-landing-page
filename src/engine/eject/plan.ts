@@ -674,8 +674,9 @@ export function productAgentsFile(): string {
   \`prototype\`, \`page-spec\`, or \`scripts\`.
 - In auto publish mode, a Sanity publish triggers the relay and deploy pipeline;
   the bot commits the promoted files and the Studio shows deployment status. In
-  development, \`sanity:publish:test\` runs the same promotion and tests without
-  commit or deploy.
+  development, the built-in Publish action is replaced on localhost: it publishes
+  the document, calls the relay and runs \`sanity:publish:test\` without commit or
+  deploy.
 - Development envs live in \`.env\`; deploy envs and secrets are added later in
   GitHub Actions and Vercel. Never commit values. All repository artifacts are
   in English.
@@ -838,7 +839,7 @@ export function productReadme(options: {
     "sanity:copy:check": "Report drift between the published copy and the code.",
     "sanity:content:pull": "Promote copy, images and alt in one transaction.",
     "sanity:content:check": "Report copy drift and validate committed media.",
-    "sanity:publish:test": "Run the development publish pipeline without commit or deploy.",
+    "sanity:publish:test": "Run the development publish pipeline on published content without commit or deploy.",
     "sanity:deploy:status": "Write the deployment status document for the publish pipeline.",
     "sanity:baseline:check": "Compare the published Sanity baseline with the code copy without failing.",
     "sanity:assets:orphans": "List Sanity assets unreferenced by the document.",

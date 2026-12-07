@@ -468,6 +468,78 @@
         }
       }
     },
+    "media": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pageId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sectionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "default": "image",
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "editable": {
+            "default": true,
+            "type": "boolean"
+          },
+          "decorative": {
+            "default": false,
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prototype": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alt": {
+            "default": "",
+            "type": "string"
+          },
+          "displayWidth": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "displayHeight": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "pageId",
+          "sectionId",
+          "field",
+          "source",
+          "displayWidth",
+          "displayHeight"
+        ]
+      }
+    },
     "behaviors": {
       "default": [],
       "type": "array",
@@ -666,6 +738,10 @@
                 "code",
                 "published"
               ]
+            },
+            "releases": {
+              "default": false,
+              "type": "boolean"
             },
             "publish": {
               "default": {
