@@ -245,7 +245,7 @@ describe("checkMedia", () => {
 
   it("rejects a leftover staging directory", async () => {
     const root = await fixture(
-      { "src/assets/.sanity-staging/hero/poster.webp": "image" },
+      { ".sanity-staging/hero/poster.webp": "image" },
       { sanity: true },
       manifestEntry("hero/poster.webp"),
     );

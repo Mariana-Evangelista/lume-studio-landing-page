@@ -36,7 +36,9 @@ The Studio registers a **Publish status** tool at the end of the tool menu. It p
 
 The Studio hides the top create-new control and registers every section document and the deployment status document as singletons, so editors cannot create extra documents. Document actions `delete`, `unpublish`, `unpublishVersion` and `duplicate` are filtered. `discardChanges` stays available with its confirmation so an editor can abandon a draft without touching the published version.
 
-Replacing an image requires a new alt. The Studio compares the current asset ref with `src/images/sanity-manifest.json` and blocks publishing with an English message until the alt changes; the promotion pipeline enforces the same rule with `--strict`.
+Replacing an image requires a new alt. The alt field compares the current asset ref with `src/images/sanity-manifest.json` and shows the English message under Alt text until the alt changes; the promotion pipeline enforces the same rule with `--strict`.
+
+Media promotion stages and backs up at the repository root (`.sanity-staging`, `.sanity-backup`), outside `src`, so Windows can replace the overrides while the dev server is running. Transient `EPERM`, `EBUSY`, `EACCES` and `ENOTEMPTY` locks are retried with backoff; a persistent lock reports `media_locked` with a friendly message.
 
 `sanity.studio.css` at the repository root hides the create button and is loaded only by `/admin`; public pages keep `src/styles/global.css` as their only stylesheet.
 

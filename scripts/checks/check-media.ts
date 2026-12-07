@@ -155,8 +155,8 @@ async function checkManagedMedia(
   const sanityRoot = join(root, "src", "assets", "sanity");
   const managedRoot = join(sanityRoot, "overrides");
   const defaultsRoot = join(sanityRoot, "defaults");
-  const stagingRoot = join(root, "src", "assets", ".sanity-staging");
-  const backupRoot = join(root, "src", "assets", ".sanity-backup");
+  const stagingRoot = join(root, ".sanity-staging");
+  const backupRoot = join(root, ".sanity-backup");
   const managedExists = await exists(managedRoot);
   const sanityExists = await exists(sanityRoot);
 
@@ -170,8 +170,8 @@ async function checkManagedMedia(
   }
 
   for (const [path, label] of [
-    [stagingRoot, "src/assets/.sanity-staging"],
-    [backupRoot, "src/assets/.sanity-backup"],
+    [stagingRoot, ".sanity-staging"],
+    [backupRoot, ".sanity-backup"],
   ] as const) {
     if (await exists(path)) {
       errors.push(`${label}: leftover promotion directory; remove it before committing.`);
