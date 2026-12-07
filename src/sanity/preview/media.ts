@@ -3,6 +3,7 @@ import { isValidAlt, mediaRegistry } from "../../images/registry";
 import { getSanityReadClient } from "../client";
 import { loadSanityPreviewContent } from "../content";
 import { parseImageRef, readImageRef } from "../cli/media-url";
+import { previewMediaSrc } from "./media-src";
 import type { PreviewPerspective } from "./perspective";
 
 export type PreviewMediaEntry = {
@@ -36,7 +37,7 @@ export async function resolvePreviewMedia(
     try {
       const { width, height } = parseImageRef(image.ref);
       media[slot.id] = {
-        src: `/preview/media/${encodeURIComponent(slot.id)}`,
+        src: previewMediaSrc(slot.id, image.ref),
         alt: visibleAlt,
         width,
         height,

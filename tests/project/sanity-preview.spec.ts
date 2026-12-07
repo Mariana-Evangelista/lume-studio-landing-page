@@ -6,6 +6,8 @@ import { PREVIEW_COOKIE_NAME, buildPreviewCookie } from "../../src/sanity/previe
 import { isPreviewRequestAllowed } from "../../src/sanity/preview/host";
 import { prefixPreviewLinks } from "../../src/sanity/preview/links";
 import { resolvePreviewPathname, resolveStudioPreviewPath } from "../../src/sanity/preview/path";
+import { previewHistoryUrl } from "../../src/sanity/preview/history";
+import { previewMediaSrc } from "../../src/sanity/preview/media-src";
 import { resolvePreviewPerspective } from "../../src/sanity/preview/perspective";
 import { isValidPreviewSecret, isPreviewSecretMatch } from "../../src/sanity/preview/secret";
 import {
@@ -290,5 +292,30 @@ test.describe("preview live editing", () => {
     expect(resolvePreviewPerspective("published")).toBe("published");
     expect(resolvePreviewPerspective("drafts")).toBe("drafts");
     expect(resolvePreviewPerspective(undefined)).toBe("drafts");
+  });
+
+  test("keeps anchor navigation in place", async () => {
+    const history = await readFile("src/sanity/preview/history.ts", "utf8");
+    const anchors = await readFile("src/sanity/preview/anchor-navigation.ts", "utf8");
+    const visual = await readFile("src/sanity/preview/VisualEditing.tsx", "utf8");
+
+    expect(previewHistoryUrl({ pathname: "/preview", search: "?x=1" })).toBe("/preview?x=1");
+    expect(history).toContain("previewHistoryUrl");
+    expect(anchors).toContain("scrollIntoView");
+    expect(visual).toContain("createPreviewHistoryAdapter");
+    expect(visual).toContain("startPreviewAnchorNavigation");
+  });
+
+  test("updates preview images from the live document query", async () => {
+    const image = await readFile("src/components/ui/SiteImage.astro", "utf8");
+    const media = await readFile("src/sanity/preview/live-media.tsx", "utf8");
+    const mediaSrc = await readFile("src/sanity/preview/media-src.ts", "utf8");
+
+    expect(previewMediaSrc("aboutClasses.private", "image-abc-1200x900-webp")).toBe(
+      "/preview/media/aboutClasses.private?v=image-abc-1200x900-webp",
+    );
+    expect(image).toContain("data-preview-media-slot");
+    expect(media).toContain("usePresentationQuery");
+    expect(mediaSrc).toContain("?v=");
   });
 });

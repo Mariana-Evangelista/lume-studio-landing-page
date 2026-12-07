@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { VisualEditingComponent } from "@sanity/astro/visual-editing/component";
+import { startPreviewAnchorNavigation } from "./anchor-navigation";
+import { createPreviewHistoryAdapter } from "./history";
+import { PreviewLiveMedia } from "./live-media";
 import { startPreviewLiveReveal } from "./live-reveal";
 import {
   resolvePreviewPerspective,
@@ -11,8 +14,18 @@ type PreviewVisualEditingProps = {
   perspective: PreviewPerspective;
 };
 
+const previewHistory = createPreviewHistoryAdapter();
+
 export function PreviewVisualEditing({ perspective }: PreviewVisualEditingProps) {
-  useEffect(() => startPreviewLiveReveal(), []);
+  useEffect(() => {
+    const stopReveal = startPreviewLiveReveal();
+    const stopAnchors = startPreviewAnchorNavigation();
+
+    return () => {
+      stopReveal();
+      stopAnchors();
+    };
+  }, []);
 
   const handlePerspectiveChange = (next: unknown) => {
     const resolved = resolvePreviewPerspective(next);
@@ -22,11 +35,15 @@ export function PreviewVisualEditing({ perspective }: PreviewVisualEditingProps)
   };
 
   return (
-    <VisualEditingComponent
-      {...{
-        experimental_refreshStrategy: "in-place" as const,
-        onPerspectiveChange: handlePerspectiveChange,
-      }}
-    />
+    <>
+      <VisualEditingComponent
+        {...{
+          history: previewHistory,
+          experimental_refreshStrategy: "in-place" as const,
+          onPerspectiveChange: handlePerspectiveChange,
+        }}
+      />
+      <PreviewLiveMedia />
+    </>
   );
 }
