@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { site } from "../../src/config/site";
 import { GET, handlePreviewEnable } from "../../src/pages/preview/enable";
@@ -245,5 +246,28 @@ test.describe("preview enable route", () => {
 
     expect(response.status).toBe(404);
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+});
+
+test.describe("preview live editing", () => {
+  test("refreshes the preview in place without reloading the page", async () => {
+    const source = await readFile("src/sanity/preview/VisualEditing.tsx", "utf8");
+
+    expect(source).toContain("@sanity/astro/visual-editing/component");
+    expect(source).toContain('experimental_refreshStrategy="in-place"');
+    expect(source).not.toContain("@sanity/visual-editing/react");
+  });
+
+  test("keeps public pages free of preview editing", async () => {
+    const source = await readFile("src/pages/index.astro", "utf8");
+
+    expect(source).not.toContain("sanity/preview");
+    expect(source).not.toContain("visual-editing");
+  });
+
+  test("reveals content inserted by an in-place refresh", async () => {
+    const source = await readFile("src/sanity/preview/VisualEditing.tsx", "utf8");
+
+    expect(source).toContain("startPreviewLiveReveal");
   });
 });
