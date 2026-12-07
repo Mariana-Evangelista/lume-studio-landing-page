@@ -757,6 +757,8 @@ export function buildTaskPlan(
                 "The preview route mounts @sanity/visual-editing VisualEditing client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
                 "Preview text validation and layout transformations clean stega with @vercel/stega before measuring, comparing or splitting a string, then render the encoded suffix intact so every preview field decodes without console errors.",
                 "Every editable non-text field renders data-sanity built with createDataAttribute (document id, section type and field path); CTA destinations, pricing plan destinations and images open the section document in Presentation.",
+                "Visible titles, class formats, instructor names, pricing plans and other general content are explicit editable fields; texts is design evidence only and never defines visible copy.",
+                "CTA labels and internal navigation links stay fixed in code; images appear in the Studio only when PageSpec media declares editable true.",
                 "astro.config.mjs pre-bundles @sanity/visual-editing/react and react/compiler-runtime in vite.optimizeDeps.include, so astro dev does not re-optimize late and load a second React copy that breaks the overlay with an invalid hook call.",
                 "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
                 "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
