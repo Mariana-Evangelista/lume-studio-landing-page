@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const previewPort = process.env.PLAYWRIGHT_PREVIEW_PORT ?? "4321";
+
 export default defineConfig({
   testDir: "./tests/project",
   testMatch: /.*\.spec\.ts$/,
@@ -18,7 +20,7 @@ export default defineConfig({
   },
 
   use: {
-    baseURL: "http://localhost:4321",
+    baseURL: `http://localhost:${previewPort}`,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -85,7 +87,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run preview",
-    url: "http://localhost:4321",
+    url: `http://localhost:${previewPort}`,
+    env: { PORT: previewPort },
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
   },

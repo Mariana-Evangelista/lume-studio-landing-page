@@ -79,7 +79,7 @@ Dataset precedence is `PUBLIC_SANITY_DATASET`, then `SANITY_DATASET`, then the P
 - `/admin` is mandatory whenever `integrations.sanity` exists, regardless of the preview mode.
 - It is a prerendered route that mounts the embedded Studio from `@sanity/astro` (hash history) with `studioBasePath: "/admin"` as a client-only React island.
 - The project owns the route: `@sanity/astro` injects its own Studio route when `studioBasePath` is set, so the generated project suppresses that injection and keeps a single static `/admin` route.
-- The Studio document starts from the current site copy: the schema defines an `initialValue` built from `src/static-data` and the media registry, the config uses a singleton document, and a document action re-applies the current copy.
+- The Studio document starts from the current site copy: the schema defines an `initialValue` built from `src/static-data` and the media registry, the config uses a singleton document, and a document action re-applies the current copy to the published document and to the draft when one exists so drafts and published stay aligned; the seed deletes the section drafts so the baseline never leaves a stale draft.
 - The Studio shows editable alt for every content image slot and validates the field.
 - It renders `<meta name="robots" content="noindex, nofollow">`, no canonical, no hreflang, no site layout and no analytics.
 - The default editorial surface is the embedded Studio. `studioUrl` is only for a separately hosted deployment.
@@ -108,7 +108,7 @@ The secret is consumed once and exchanged for a cookie. Internal navigation in p
 
 The preview follows the Presentation perspective. `onPerspectiveChange` persists `drafts` or `published` in a preview-scoped cookie, and the route, the resolver and the media endpoint read that cookie. Drafts renders the unpublished edits, while published renders the last published documents, so switching the Studio perspective reloads the preview once and never shows draft content under published. Content Releases and scheduling are off by default through `integrations.sanity.releases: false`, so Presentation only offers the drafts and published perspectives.
 
-Internal anchor links in the preview never reload the page: a preview-only history adapter publishes pathname and search to Presentation without the hash, and a preview-only click handler scrolls hash links without changing the URL. Image overrides update live: `SiteImage` marks preview images with `data-preview-media-slot`, preview media URLs carry the asset ref as a cache-busting query, and a preview-only `usePresentationQuery` component updates `src` and `alt` as drafts change. The live query is an alpha API; the in-place morph remains the fallback after autosave.
+Internal anchor links in the preview never reload the page: a preview-only history adapter publishes pathname and search to Presentation without the hash, and a preview-only click handler scrolls hash links without changing the URL. Image overrides update live: `SiteImage` marks preview images with `data-preview-media-slot`, preview media URLs carry the asset ref, the preview media endpoint serves the requested ref with a document fallback, and a preview-only `usePresentationQuery` component updates `src` and `alt` as drafts change. In the published perspective the preview reloads once when a section revision changes, so a publish updates text and images automatically. The live query is an alpha API; the in-place morph remains the fallback after autosave.
 
 ## Copy, media and alt seams
 

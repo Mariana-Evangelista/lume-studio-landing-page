@@ -81,7 +81,7 @@ function manualSteps(spec: PageSpecV2, variant: ProductionVariant): string[] {
     const development = spec.integrations.sanity?.datasets?.development ?? "develop";
     const production = spec.integrations.sanity?.datasets?.production ?? "production";
     steps.push(
-      `Create the Sanity datasets "${development}" and "${production}", the read/write tokens and CORS for localhost and the production domain.`,
+      `Create the Sanity datasets "${development}" and "${production}", the read/write tokens and CORS for http://localhost:4321, http://localhost:4322 and the production domain.`,
       "Add the Studio members and run npm run sanity:seed:production once before enabling the deploy switch.",
     );
   }
