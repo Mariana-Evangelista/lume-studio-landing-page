@@ -738,7 +738,7 @@ export function buildTaskPlan(
           "A single server env loader reads .env in both astro dev and astro build; the read token and preview secret go through it, because Astro populates process.env only during a build.",
           "src/sanity/config.ts resolves the project id and dataset from PUBLIC_SANITY_PROJECT_ID/PUBLIC_SANITY_DATASET or SANITY_PROJECT_ID/SANITY_DATASET, with the PageSpec datasets as fallback, and the Studio, preview and public build share it.",
           "The preview dataset is develop in development and production only when SANITY_ENV or SANITY_DATASET selects production; the two datasets never share content.",
-          "The preview route resolves drafts through resolvePreviewSiteContent() and stays noindex, no-store and dynamic.",
+          "The preview route resolves drafts or the published perspective through resolvePreviewSiteContent() from a preview-scoped cookie and stays noindex, no-store and dynamic.",
           "The resolver reads every section document by _id <pageId>.<sectionId> and composes them instead of reading one singleton document.",
           "Managed media is resolved from the committed manifest with a code-asset fallback; resolveSiteContent is only used for the opt-in published copy mode.",
           "Sanity values are server-only and validated against the allowlist; missing or invalid values fall back to static-data copy.",
@@ -752,7 +752,8 @@ export function buildTaskPlan(
             : []),
           ...(previewEnabled
             ? [
-                "The preview route resolves through resolvePreviewSiteContent() and stays noindex and no-store.",
+                "The preview route resolves drafts or the published perspective through resolvePreviewSiteContent() from a preview-scoped cookie and stays noindex and no-store.",
+                "The preview follows the Presentation perspective: onPerspectiveChange persists drafts or published in a preview-scoped cookie, the route and the media endpoint read it, and switching reloads the preview once so published never shows draft content.",
                 "The preview route composes the page from one section document per section, not from a single siteContent document.",
                 "The preview route mounts the visual editing overlay client-only and the preview client enables stega, so the Studio overlay connects without console errors.",
                 "The preview overlay uses the @sanity/astro in-place refresh strategy: after an autosave it morphs fresh preview HTML into the live DOM and patches stega text from the document stream, so the page never reloads and the scroll position survives.",
@@ -764,7 +765,7 @@ export function buildTaskPlan(
                 "astro.config.mjs pre-bundles @sanity/visual-editing/react and react/compiler-runtime in vite.optimizeDeps.include, so astro dev does not re-optimize late and load a second React copy that breaks the overlay with an invalid hook call.",
                 "The preview enable route validates the Studio-minted sanity.previewUrlSecret with validatePreviewUrl and the read client; SANITY_PREVIEW_SECRET only signs the session cookie.",
                 "The preview cookie sets Secure only on HTTPS so localhost HTTP works.",
-                "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin, HTTP/HTTPS cookies, the in-place preview refresh strategy and the absence of preview editing on public pages.",
+                "tests/project/sanity-preview.spec.ts covers a valid Studio secret, an invalid secret, the production origin, HTTP/HTTPS cookies, the in-place preview refresh strategy, the perspective cookie mapping and the absence of preview editing on public pages.",
               ]
             : []),
           "tests/project/sanity-resolver.spec.ts passes.",

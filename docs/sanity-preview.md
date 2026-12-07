@@ -98,7 +98,7 @@ Editor authenticated in /admin
   -> /preview/enable?sanity-preview-secret=...&sanity-preview-pathname=...
        valid   -> httpOnly; Secure only on HTTPS; SameSite=Lax; Path=/preview -> 302 /preview<path>
        invalid -> generic 404
-  -> /preview<path> renders drafts with the same components and CSS
+  -> /preview<path> renders the Studio perspective (drafts by default) with the same components and CSS
   -> Approve -> npm run sanity:content:pull -> PR -> build -> public site
 ```
 
@@ -106,11 +106,13 @@ The preview page mounts the visual editing overlay client-only and the preview c
 
 The secret is consumed once and exchanged for a cookie. Internal navigation in preview never carries the secret in the URL. The preview page sets `Cache-Control: no-store, private` and `X-Robots-Tag: noindex`, shows an unpublished-content banner and prefixes internal links so navigation stays under `/preview`.
 
+The preview follows the Presentation perspective. `onPerspectiveChange` persists `drafts` or `published` in a preview-scoped cookie, and the route, the resolver and the media endpoint read that cookie. Drafts renders the unpublished edits, while published renders the last published documents, so switching the Studio perspective reloads the preview once and never shows draft content under published.
+
 ## Copy, media and alt seams
 
 Public pages read visible copy directly from `src/static-data`; they never import `src/sanity` and never fetch Sanity during the build. Managed images and alt come from the committed manifest.
 
-The preview route reads drafts through preview-only resolvers:
+The preview route reads drafts or the published perspective through preview-only resolvers:
 
 ```ts
 const siteContent = await resolvePreviewSiteContent();
@@ -119,7 +121,7 @@ const media = await resolvePreviewMedia();
 
 - `src/static-data` is the only copy source for public pages and ships with the build.
 - `src/assets/sanity/defaults` and `src/assets/sanity/overrides` plus `src/images/sanity-manifest.json` are the only media sources for public pages.
-- `resolvePreviewSiteContent()` uses the `previewDrafts` perspective and is only reachable from the preview route.
+- `resolvePreviewSiteContent()` uses the perspective stored in the preview-scoped cookie (drafts by default, published when the Studio selects it) and is only reachable from the preview route.
 - `resolvePreviewMedia()` returns draft image URLs and alt, validates them against the same limits and falls back to the baseline.
 - The resolver validates every Sanity value against `SANITY_ALLOWLIST` and keeps the static value when a field is missing, empty or invalid.
 - A failed preview request logs a server-side warning and falls back to static copy. A missing document outside preview stays silent, because the static fallback is the expected state.
