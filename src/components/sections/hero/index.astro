@@ -6,6 +6,7 @@ import CtaLink from "../../ui/CtaLink.astro";
 import SectionContainer from "../../ui/SectionContainer.astro";
 import { formatSentenceCase } from "../../ui/scripts/copy-format";
 import type { HeroCopy } from "../../../static-data/types";
+import { readPreviewDataAttributes } from "../../../sanity/preview/data-attributes";
 import FilmControl from "./components/FilmControl.astro";
 import HeroHeading from "./components/HeroHeading.astro";
 import HeroMedia from "./components/HeroMedia.astro";
@@ -18,6 +19,7 @@ interface Props {
 const { copy } = Astro.props;
 const eyebrow = formatSentenceCase(copy.eyebrow);
 const heading = splitHeroHeadline(copy.headline);
+const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.hero?.cta;
 ---
 
 <section
@@ -56,6 +58,7 @@ const heading = splitHeroHeadline(copy.headline);
           tone="inverse"
           size="md"
           class="motion-hero-in-action normal-case! focus-visible:outline-ink-on-deep"
+          dataSanity={ctaDataSanity}
         />
         <FilmControl labels={copy.filmControl} />
       </div>

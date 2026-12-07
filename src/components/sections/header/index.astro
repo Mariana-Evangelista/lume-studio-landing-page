@@ -6,6 +6,7 @@ import SkipLink from "../../ui/SkipLink.astro";
 import { site } from "../../../config/site";
 import { shellCopy } from "../../../static-data";
 import type { HeaderCopy } from "../../../static-data/types";
+import { readPreviewDataAttributes } from "../../../sanity/preview/data-attributes";
 import MenuButton from "./components/MenuButton.astro";
 import MobileMenu from "./components/MobileMenu.astro";
 import PrimaryNav from "./components/PrimaryNav.astro";
@@ -17,6 +18,7 @@ interface Props {
 
 const { copy } = Astro.props;
 const navigation = buildHeaderNavigation(copy);
+const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.header?.cta;
 ---
 
 <header
@@ -46,7 +48,7 @@ const navigation = buildHeaderNavigation(copy);
     </a>
 
     <div class="flex items-center gap-7">
-      <PrimaryNav navigation={navigation} labels={copy.labels} />
+      <PrimaryNav navigation={navigation} labels={copy.labels} ctaDataSanity={ctaDataSanity} />
 
       <div class="flex items-center gap-3 md:gap-7 lg:hidden">
         <span class="max-md:group-data-[hero-visible=true]:hidden">
@@ -56,6 +58,7 @@ const navigation = buildHeaderNavigation(copy);
             size="sm"
             arrow={false}
             class="normal-case!"
+            dataSanity={ctaDataSanity}
           />
         </span>
         <MenuButton labels={copy.labels} />
@@ -63,7 +66,7 @@ const navigation = buildHeaderNavigation(copy);
     </div>
   </div>
 
-  <MobileMenu navigation={navigation} labels={copy.labels} />
+  <MobileMenu navigation={navigation} labels={copy.labels} ctaDataSanity={ctaDataSanity} />
 
   <script src="./scripts/header-scroll.ts"></script>
   <script src="./scripts/about-dropdown.ts"></script>

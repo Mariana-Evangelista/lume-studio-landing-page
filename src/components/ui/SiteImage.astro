@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import manifest from "../../images/sanity-manifest.json";
+import { readPreviewDataAttributes } from "../../sanity/preview/data-attributes";
 
 type ManifestEntry = {
   readonly file?: string;
@@ -60,6 +61,7 @@ const entry = slot ? slots[slot] : undefined;
 const source = slot ? overrides[`../../assets/sanity/overrides/${entry?.file ?? ""}`] : undefined;
 const previewMedia = (Astro.locals as { previewMedia?: Record<string, PreviewMedia> }).previewMedia;
 const preview = slot ? previewMedia?.[slot] : undefined;
+const dataSanity = slot ? readPreviewDataAttributes(Astro.locals)?.media[slot] : undefined;
 
 const resolvedAlt = decorative ? "" : (preview?.alt ?? entry?.alt ?? alt);
 const ariaHidden = decorative ? "true" : undefined;
@@ -78,6 +80,7 @@ const ariaHidden = decorative ? "true" : undefined;
     class={className}
     aria-hidden={ariaHidden}
     data-hero-poster={dataHeroPoster ? "true" : undefined}
+    data-sanity={dataSanity}
   />
 ) : source ? (
   <Image
@@ -93,6 +96,7 @@ const ariaHidden = decorative ? "true" : undefined;
     class={className}
     aria-hidden={ariaHidden}
     data-hero-poster={dataHeroPoster ? "true" : undefined}
+    data-sanity={dataSanity}
   />
 ) : (
   <Image
@@ -108,5 +112,6 @@ const ariaHidden = decorative ? "true" : undefined;
     class={className}
     aria-hidden={ariaHidden}
     data-hero-poster={dataHeroPoster ? "true" : undefined}
+    data-sanity={dataSanity}
   />
 )}

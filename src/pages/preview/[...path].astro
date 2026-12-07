@@ -21,6 +21,8 @@ import { falsePrerender } from "../../sanity/preview/prerender-flag";
 import { getPreviewSecret } from "../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../sanity/preview/session";
 import { resolvePreviewMedia } from "../../sanity/preview/media";
+import { buildPreviewDataAttributes } from "../../sanity/preview/build-data-attributes";
+import type { PreviewDataAttributes } from "../../sanity/preview/data-attributes";
 import { resolvePreviewSiteContent } from "../../sanity/resolver";
 
 export const prerender = falsePrerender;
@@ -48,7 +50,10 @@ Astro.csp?.insertDirective("media-src 'self' https://cdn.sanity.io");
 
 const content = prefixPreviewLinks(await resolvePreviewSiteContent());
 const previewMedia = await resolvePreviewMedia();
+const previewDataAttributes = buildPreviewDataAttributes();
 (Astro.locals as { previewMedia?: Record<string, unknown> }).previewMedia = previewMedia;
+(Astro.locals as { previewDataAttributes?: PreviewDataAttributes }).previewDataAttributes =
+  previewDataAttributes;
 ---
 
 <Default robots="noindex,nofollow" skipLinkLabel={shellCopy.skipToContent} skipLink={false}>

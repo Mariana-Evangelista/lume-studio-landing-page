@@ -6,6 +6,7 @@ import SectionEyebrow from "../../ui/SectionEyebrow.astro";
 import SectionHeading from "../../ui/SectionHeading.astro";
 import PriceRow from "./components/PriceRow.astro";
 import { resolvePricingContent } from "./scripts/pricing-content";
+import { readPreviewDataAttributes } from "../../../sanity/preview/data-attributes";
 
 interface Props {
   readonly copy: PricingCopy;
@@ -13,6 +14,9 @@ interface Props {
 
 const { copy } = Astro.props;
 const content = resolvePricingContent(copy);
+const preview = readPreviewDataAttributes(Astro.locals)?.sections.pricing;
+const ctaDataSanity = preview?.cta;
+const planDataSanity = preview?.links;
 ---
 
 <section
@@ -52,8 +56,8 @@ const content = resolvePricingContent(copy);
     </p>
 
     <div class="mt-[clamp(3rem,6vw,4.5rem)] border-t border-line-dark">
-      {content.plans.map((plan) => (
-        <PriceRow plan={plan} />
+      {content.plans.map((plan, index) => (
+        <PriceRow plan={plan} ctaDataSanity={planDataSanity?.[index]} />
       ))}
     </div>
 
@@ -64,6 +68,7 @@ const content = resolvePricingContent(copy);
       tone="paper"
       size="md"
       class="mt-10 max-md:min-h-11 normal-case!"
+      dataSanity={ctaDataSanity}
     />
 
     <p class="mt-8 max-w-[32.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">

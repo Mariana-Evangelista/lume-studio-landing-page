@@ -8,9 +8,10 @@ import type { HeaderNavigation } from "../scripts/navigation";
 export interface Props {
   readonly navigation: HeaderNavigation;
   readonly labels: HeaderLabels;
+  readonly ctaDataSanity?: string;
 }
 
-const { navigation, labels }: Props = Astro.props;
+const { navigation, labels, ctaDataSanity }: Props = Astro.props;
 ---
 
 <nav aria-label={labels.primaryNav} class="hidden items-center gap-7.5 lg:flex">
@@ -24,6 +25,7 @@ const { navigation, labels }: Props = Astro.props;
       label={navigation.cta.label}
       size="sm"
       class="normal-case!"
+      dataSanity={ctaDataSanity}
     />
   </div>
 </nav>

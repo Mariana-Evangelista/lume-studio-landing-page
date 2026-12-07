@@ -8,9 +8,10 @@ import type { FooterContactLink } from "../scripts/footer-content";
 export interface Props {
   readonly contacts: readonly FooterContactLink[];
   readonly cta: CopyLink;
+  readonly ctaDataSanity?: string;
 }
 
-const { contacts, cta }: Props = Astro.props;
+const { contacts, cta, ctaDataSanity }: Props = Astro.props;
 
 const contactIcons = {
   email: FiMail,
@@ -53,5 +54,6 @@ const contactLabelClasses =
     size="sm"
     fullWidth
     class="mt-4 text-[0.6875rem] normal-case! max-[47.9375rem]:min-h-11 max-[47.9375rem]:w-auto min-[48rem]:mt-6 min-[48rem]:justify-between"
+    dataSanity={ctaDataSanity}
   />
 </div>

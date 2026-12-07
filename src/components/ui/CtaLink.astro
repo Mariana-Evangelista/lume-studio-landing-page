@@ -15,6 +15,7 @@ export interface Props {
   readonly fullWidth?: boolean;
   readonly arrow?: boolean;
   readonly class?: string;
+  readonly dataSanity?: string;
 }
 
 const {
@@ -26,6 +27,7 @@ const {
   fullWidth = false,
   arrow = true,
   class: className,
+  dataSanity,
 }: Props = Astro.props;
 
 const external = isExternalHref(href);
@@ -91,6 +93,7 @@ const classes = [
   target={external ? "_blank" : undefined}
   rel={external ? "noopener noreferrer" : undefined}
   data-cta
+  data-sanity={dataSanity}
   class:list={classes}
 >
   <span>{label}</span>

@@ -7,9 +7,10 @@ import NavLink from "./NavLink.astro";
 export interface Props {
   readonly navigation: HeaderNavigation;
   readonly labels: HeaderLabels;
+  readonly ctaDataSanity?: string;
 }
 
-const { navigation, labels }: Props = Astro.props;
+const { navigation, labels, ctaDataSanity }: Props = Astro.props;
 ---
 
 <div
@@ -39,7 +40,12 @@ const { navigation, labels }: Props = Astro.props;
     </ul>
 
     <div class="mt-6 md:hidden">
-      <CtaLink href={navigation.cta.href} label={navigation.cta.label} fullWidth />
+      <CtaLink
+        href={navigation.cta.href}
+        label={navigation.cta.label}
+        fullWidth
+        dataSanity={ctaDataSanity}
+      />
     </div>
   </nav>
 </div>

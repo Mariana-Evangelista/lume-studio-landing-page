@@ -6,6 +6,7 @@ import SectionHeading from "../../ui/SectionHeading.astro";
 import VisitDetailList from "./components/VisitDetailList.astro";
 import VisitMap from "./components/VisitMap.astro";
 import { resolveVisitDetails, resolveVisitMapAlt } from "./scripts/visit-details-content";
+import { readPreviewDataAttributes } from "../../../sanity/preview/data-attributes";
 
 interface Props {
   readonly copy: VisitDetailsCopy;
@@ -14,6 +15,7 @@ interface Props {
 const { copy } = Astro.props;
 const details = resolveVisitDetails(copy);
 const mapAlt = resolveVisitMapAlt(copy);
+const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.visitDetails?.cta;
 
 const bodyClasses =
   "pt-[clamp(4rem,8vw,6.5rem)] min-[64.0625rem]:grid min-[64.0625rem]:grid-cols-10 min-[64.0625rem]:items-center min-[64.0625rem]:gap-9";
@@ -44,6 +46,7 @@ const bodyClasses =
           variant="solid"
           size="sm"
           class="max-[47.9375rem]:min-h-11"
+          dataSanity={ctaDataSanity}
         />
       </div>
     </div>

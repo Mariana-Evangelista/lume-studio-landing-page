@@ -7,6 +7,7 @@ import FooterContact from "./components/FooterContact.astro";
 import FooterLegal from "./components/FooterLegal.astro";
 import FooterNavigation from "./components/FooterNavigation.astro";
 import { resolveFooterContent } from "./scripts/footer-content";
+import { readPreviewDataAttributes } from "../../../sanity/preview/data-attributes";
 
 interface Props {
   readonly copy: FooterCopy;
@@ -15,6 +16,7 @@ interface Props {
 const { copy } = Astro.props;
 const content = resolveFooterContent(copy);
 const brandName = site.name;
+const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.footer?.cta;
 
 const footerTopClasses =
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-7 pb-14 min-[48rem]:items-start min-[48rem]:gap-x-8 min-[48rem]:gap-y-10 min-[64.0625rem]:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)_max-content] min-[64.0625rem]:gap-x-12";
@@ -38,7 +40,7 @@ const footerTopClasses =
         tagline={copy.body}
       />
       <FooterNavigation columns={[content.explore, content.about]} label={copy.navigationLabel} />
-      <FooterContact contacts={content.contacts} cta={content.cta} />
+      <FooterContact contacts={content.contacts} cta={content.cta} ctaDataSanity={ctaDataSanity} />
     </div>
 
     <FooterLegal copyright={content.copyright} disclosure={content.disclosure} />
