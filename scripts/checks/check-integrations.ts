@@ -55,6 +55,7 @@ const SANITY_CLIENT = "@sanity/client";
 const SANITY_ASTRO = "@sanity/astro";
 const SANITY_PREVIEW_URL_SECRET = "@sanity/preview-url-secret";
 const SANITY_VISUAL_EDITING = "@sanity/visual-editing";
+const SANITY_STEGA = "@vercel/stega";
 const SPEC_CANDIDATES = ["page-spec.json"];
 const DEFAULT_PREVIEW_ROUTE = "/preview";
 const ADMIN_ROUTE = "/admin";
@@ -428,11 +429,7 @@ async function checkSanityCli(
     }
   }
 
-  for (const script of [
-    "sanity:publish:test",
-    "sanity:deploy:status",
-    "sanity:baseline:check",
-  ]) {
+  for (const script of ["sanity:publish:test", "sanity:deploy:status", "sanity:baseline:check"]) {
     if (!scripts[script]) {
       errors.push({
         code: "sanity_publish_script_missing",
@@ -689,6 +686,13 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       });
     }
 
+    if (!hasPackage(packageJson, SANITY_STEGA)) {
+      errors.push({
+        code: "preview_stega_package_missing",
+        message: `Preview mode is "${previewMode}" but ${SANITY_STEGA} is missing from package.json.`,
+      });
+    }
+
     if (previewSource !== undefined && !/VisualEditing/.test(previewSource)) {
       errors.push({
         code: "preview_visual_editing_missing",
@@ -740,11 +744,7 @@ export async function checkIntegrations(options: IntegrationsOptions): Promise<I
       }
     }
 
-    if (
-      !(await exists(
-        join(root, "src", "sanity", "studio", "schema", "section-content.ts"),
-      ))
-    ) {
+    if (!(await exists(join(root, "src", "sanity", "studio", "schema", "section-content.ts")))) {
       errors.push({
         code: "section_content_schema_missing",
         message: "Sanity is enabled but the sectionContent schema is missing.",

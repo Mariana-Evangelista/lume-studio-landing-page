@@ -124,7 +124,14 @@ const SANITY_SPEC = {
   integrations: { sanity: { preview: { mode: "off" } } },
 } as const;
 
-const SANITY_PACKAGES = { dependencies: { "@sanity/client": "8.0.0", "@sanity/astro": "4.0.0" } };
+const SANITY_PACKAGES = {
+  dependencies: {
+    "@sanity/client": "8.0.0",
+    "@sanity/astro": "4.0.0",
+    "@sanity/visual-editing": "6.2.1",
+    "@vercel/stega": "1.1.0",
+  },
+};
 
 function errorCodes(result: Awaited<ReturnType<typeof checkIntegrations>>): string[] {
   return result.success ? [] : result.errors.map((error) => error.code);
@@ -391,6 +398,8 @@ describe("checkIntegrations preview Studio secret", () => {
             "@sanity/client": "8.0.0",
             "@sanity/astro": "4.0.0",
             "@sanity/preview-url-secret": "4.1.5",
+            "@sanity/visual-editing": "6.2.1",
+            "@vercel/stega": "1.1.0",
             "@astrojs/vercel": "11.0.0",
           },
         },
