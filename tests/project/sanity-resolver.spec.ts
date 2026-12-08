@@ -216,7 +216,7 @@ test.describe("sanity preview resolver", () => {
 
   test("overrides contact values and CTA destinations without changing labels", () => {
     const fixtureAddress = "Fixture address";
-    const fixturePhone = "Fixture phone";
+    const fixturePhone = "(555) 501-0100";
     const content = applySanityOverrides(indexPageCopy, {
       visitDetails: {
         items: [{ body: fixtureAddress }],
