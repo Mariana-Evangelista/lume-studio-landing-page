@@ -35,13 +35,7 @@ const planDataSanity = preview?.links;
       {copy.eyebrow}
     </SectionEyebrow>
 
-    <SectionHeading
-      id="pricing-title"
-      data-reveal
-      size="fluid"
-      tone="inverse"
-      class="max-w-[56.25rem]"
-    >
+    <SectionHeading id="pricing-title" data-reveal size="fluid" tone="inverse" class="max-w-225">
       {content.headline.lead}
       <br />
       {content.headline.accent && (
@@ -51,7 +45,7 @@ const planDataSanity = preview?.links;
       )}
     </SectionHeading>
 
-    <p data-reveal class="mt-5 max-w-[28.75rem] text-[0.9375rem] leading-6 text-[#ded3c4]/80">
+    <p data-reveal class="mt-5 max-w-115 text-[0.9375rem] leading-6 text-[#ded3c4]/80">
       {content.lede}
     </p>
 
@@ -71,9 +65,7 @@ const planDataSanity = preview?.links;
       dataSanity={ctaDataSanity}
     />
 
-    <p class="mt-8 max-w-[32.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">
-      {content.note}
-    </p>
+    <p class="mt-8 max-w-130 text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">{content.note}</p>
   </SectionContainer>
 
   <script src="./scripts/scroll-motion.ts"></script>

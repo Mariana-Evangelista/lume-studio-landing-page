@@ -31,7 +31,7 @@ const { item, open } = Astro.props;
       </span>
       <span
         aria-hidden="true"
-        class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-[350ms] ease-[var(--ease)] group-data-[open=true]:text-[clamp(2.5rem,7.5vw,2.75rem)] group-aria-expanded:text-primary"
+        class="text-right font-display text-xl leading-none font-medium tracking-[-0.02em] text-muted transition-[font-size,color] duration-350 ease-(--ease) group-data-[open=true]:text-[clamp(2.5rem,7.5vw,2.75rem)] group-aria-expanded:text-primary"
       >
         {item.folio}
       </span>
@@ -50,10 +50,10 @@ const { item, open } = Astro.props;
     data-faq-panel
     aria-hidden={open ? "false" : "true"}
     inert={!open}
-    class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-[400ms] ease-[var(--ease)] group-data-[open=true]:grid-rows-[1fr]"
+    class="grid grid-rows-[0fr] transition-[grid-template-rows] duration-400 ease-(--ease) group-data-[open=true]:grid-rows-[1fr]"
   >
     <div class="overflow-hidden">
-      <p class="max-w-[35rem] border-l border-line pt-0 pr-0 pb-8 pl-5.5 text-[0.9375rem] leading-[1.6] text-body-ink max-md:max-w-none max-md:pb-6.5 max-md:pl-4">
+      <p class="max-w-140 border-l border-line pt-0 pr-0 pb-8 pl-5.5 text-[0.9375rem] leading-[1.6] text-body-ink max-md:max-w-none max-md:pb-6.5 max-md:pl-4">
         {item.answer}
       </p>
     </div>
