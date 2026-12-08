@@ -1,4 +1,4 @@
-import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { indexPageCopy } from "../../static-data";
 import { siteContent } from "../../static-data/site-content";
@@ -32,13 +32,6 @@ export type PromoteCopyResult = {
 
 const CONTENT_PATH = "src/static-data/site-content.ts";
 
-async function exists(path: string): Promise<boolean> {
-  return access(path).then(
-    () => true,
-    () => false,
-  );
-}
-
 function emitContent(next: typeof siteContent): string {
   return `import type { SiteContent } from "./types";\n\nexport const siteContent = ${JSON.stringify(next, null, 2)} as const satisfies SiteContent;\n`;
 }
@@ -71,12 +64,6 @@ function fallbackPaths(base: unknown, promoted: unknown, source: unknown, path =
 }
 
 export async function promoteCopy(options: PromoteCopyOptions): Promise<PromoteCopyResult> {
-  if (!options.force && (await exists(join(options.root, "prototype/copy.json")))) {
-    throw new Error(
-      "prototype/copy.json exists; the promotion is for the ejected project. Pass --force to override.",
-    );
-  }
-
   const query = `*[_type in $sectionTypes]`;
   const scoped = options.drafts
     ? (options.client.withConfig?.({ perspective: "drafts" }) ?? options.client)
