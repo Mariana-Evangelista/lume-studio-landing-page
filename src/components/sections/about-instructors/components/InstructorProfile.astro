@@ -22,7 +22,7 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
   class:list={[
     articleClasses,
     staggered ? "motion-stagger-3" : undefined,
-    "max-w-[28.75rem] max-md:max-w-none",
+    "max-w-115 max-md:max-w-none",
   ]}
 >
   <header class="mb-5">
@@ -33,14 +33,14 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
       <span aria-hidden="true" class="h-px w-5.5 flex-none bg-line"></span>
       {profile.role}
     </p>
-    <p class="mt-2.5 max-w-[26.25rem] text-[0.9375rem] leading-[1.6] text-body-ink">
+    <p class="mt-2.5 max-w-105 text-[0.9375rem] leading-[1.6] text-body-ink">
       {profile.description}
     </p>
   </header>
 
   <figure
     data-drift
-    class="relative aspect-[5/6] w-full max-w-[28.75rem] overflow-hidden bg-[#e9e3da] max-md:aspect-[4/5]"
+    class="relative aspect-5/6 w-full max-w-115 overflow-hidden bg-[#e9e3da] max-md:aspect-4/5"
   >
     <SiteImage
       slot={profile.slot}

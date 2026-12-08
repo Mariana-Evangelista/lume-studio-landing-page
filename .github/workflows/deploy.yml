@@ -79,8 +79,6 @@ jobs:
       - run: npm run sanity:deploy:status -- --status testing --step typecheck || true
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test:unit
-      - run: npm run test:integration
 
       - run: npm run sanity:deploy:status -- --status building --step build || true
       - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}

@@ -3,25 +3,11 @@ dist/
 .vercel/
 # generated types
 .astro/
-.mastra/
-.runtime/
-.workflow/
 dist/
 playwright-report/
 test-results/
-data/
-data/mastra.db
-data/mastra.db-*
-data/artifacts/
 *.db
-worktrees/
-.agents/
 .comment-preview/
-.opencode/*
-!.opencode/agents/
-!.opencode/agents/**
-!.opencode/skills/
-!.opencode/skills/**
 
 # temporary promotion directories (managed media is committed)
 src/assets/.sanity-staging/
@@ -42,7 +28,6 @@ install.log
 .env
 .env.production
 .env.*
-!.env.example
 
 # macOS-specific files
 .DS_Store
@@ -57,3 +42,6 @@ install.log
 /playwright/.auth/
 .sanity-staging/
 .sanity-backup/
+
+# local agent rules
+AGENTS.md

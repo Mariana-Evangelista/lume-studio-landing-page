@@ -23,12 +23,12 @@ const rowClasses = [
     <h3
       class:list={[
         "text-[0.9375rem] leading-6 font-semibold text-[#ded3c4]",
-        plan.featured ? "tracking-[0.05em]" : "tracking-[0.02em]",
+        plan.featured ? "tracking-wider" : "tracking-[0.02em]",
       ]}
     >
       {plan.name}
     </h3>
-    <p class="mt-1.5 max-w-[27.5rem] text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">
+    <p class="mt-1.5 max-w-110 text-[0.9375rem] leading-[1.6] text-[#ded3c4]/80">
       {plan.description}
     </p>
     {plan.detail && (
