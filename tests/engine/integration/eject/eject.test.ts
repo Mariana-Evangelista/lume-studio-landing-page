@@ -83,6 +83,7 @@ const WORKFLOW_FILES = [
   "dist/index.html",
   "playwright-report/index.html",
   "test-results/.last-run.json",
+  ".vercel/output/config.json",
   "scripts/design/verify.ts",
   "scripts/checks/check-security.ts",
   "scripts/smokes/smoke-acp.ts",
@@ -229,6 +230,8 @@ describe("engine eject", () => {
     expect(result.plan.remove).toContain("src/engine");
     expect(result.plan.remove).toContain("src/mastra");
     expect(result.plan.remove).toContain("openspec");
+    expect(result.plan.remove).toContain("docs");
+    expect(result.plan.remove).toContain(".vercel");
     expect(result.plan.rewrites.map((rewrite) => rewrite.path)).toEqual(
       expect.arrayContaining(["package.json", "package-lock.json", "opencode.json", "README.md"]),
     );
@@ -269,6 +272,7 @@ describe("engine eject", () => {
       expect(exists(root, path), path).toBe(false);
     }
     expect(exists(root, "docs")).toBe(false);
+    expect(exists(root, ".vercel")).toBe(false);
     expect(exists(root, ".opencode")).toBe(false);
     expect(exists(root, ".mastra")).toBe(false);
     expect(exists(root, "data")).toBe(false);
@@ -371,6 +375,41 @@ describe("engine eject", () => {
     const eslint = await readFile(join(root, "eslint.config.mjs"), "utf8");
     expect(eslint).toContain('"dist/**"');
     expect(eslint).not.toMatch(/\.mastra|\.agents|\.opencode|data/);
+  });
+
+  it("documents the post-eject studio, publishing and production workflow", async () => {
+    const root = await createFixture({
+      "package.json": `${JSON.stringify(
+        {
+          ...PACKAGE_JSON,
+          scripts: {
+            ...PACKAGE_JSON.scripts,
+            "sanity:media": "tsx src/sanity/cli/media.ts",
+            "sanity:content:pull": "tsx src/sanity/cli/content.ts",
+            "sanity:seed:production": "tsx src/sanity/cli/seed.ts",
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      "src/sanity/client.ts": "export const client = null;\n",
+      "sanity.config.ts": "export default {};\n",
+    });
+
+    await eject({ root, confirm: true, log: () => undefined });
+
+    const readme = await readFile(join(root, "README.md"), "utf8");
+    for (const entry of [
+      "/admin",
+      "/preview",
+      "sanity:content:pull",
+      "sanity:seed:production",
+      "sanity:media",
+      "DEPLOY_ENABLED",
+      "SANITY_PREVIEW_SECRET",
+    ]) {
+      expect(readme).toContain(entry);
+    }
   });
 
   it("keeps i18n and Sanity only when the site uses them", async () => {
