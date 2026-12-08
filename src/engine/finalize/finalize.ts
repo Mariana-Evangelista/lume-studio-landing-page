@@ -31,6 +31,19 @@ export const FINALIZE_STEPS: readonly FinalizeCommand[] = [
   { script: "check:eject-ready", label: "Eject readiness gate" },
 ];
 
+export const DESIGN_MANIFEST_PATH = ".workflow/design-manifests/index.json";
+
+export const DESIGN_MANIFEST_COMMAND: FinalizeCommand = {
+  script: "design:manifest",
+  label: "Design manifest generation",
+};
+
+export function needsDesignManifest(root: string): boolean {
+  return (
+    !existsSync(resolve(root, DESIGN_MANIFEST_PATH)) && existsSync(resolve(root, "prototype"))
+  );
+}
+
 /** Workflow artifacts that `engine:finalize` must never remove. */
 export const FINALIZE_WORKFLOW_MARKERS = [
   "page-spec.json",
@@ -111,7 +124,29 @@ export async function finalizeSite(options: FinalizeOptions = {}): Promise<Final
   const stepResults: FinalizeStepResult[] = [];
   const errors: string[] = [];
 
+  let blocked = false;
+  if (!skipGates && needsDesignManifest(root)) {
+    log(`running ${DESIGN_MANIFEST_COMMAND.script} — ${DESIGN_MANIFEST_COMMAND.label}`);
+    const prepared = await run(DESIGN_MANIFEST_COMMAND, { cwd: root });
+    stepResults.push({
+      script: DESIGN_MANIFEST_COMMAND.script,
+      label: DESIGN_MANIFEST_COMMAND.label,
+      ok: prepared.ok,
+      skipped: false,
+    });
+
+    if (!prepared.ok) {
+      errors.push(
+        `${DESIGN_MANIFEST_COMMAND.script} failed with exit code ${prepared.exitCode ?? "unknown"}`,
+      );
+      blocked = true;
+    }
+  }
+
   for (const step of steps) {
+    if (blocked) {
+      break;
+    }
     if (skipGates) {
       log(`skipped ${step.script} (--skip-gates)`);
       stepResults.push({
