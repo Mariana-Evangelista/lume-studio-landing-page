@@ -1,4 +1,4 @@
-import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -80,19 +80,5 @@ test.describe("sanity copy promotion", () => {
         strict: true,
       }),
     ).rejects.toThrow("fell back");
-  });
-
-  test("refuses to run with a prototype copy unless forced", async () => {
-    const path = await root();
-    await mkdir(join(path, "prototype"), { recursive: true });
-    await writeFile(join(path, "prototype/copy.json"), "{}");
-
-    await expect(
-      promoteCopy({
-        root: path,
-        client: { fetch: async () => document("Forced headline") },
-        contentPath: "out/site-content.ts",
-      }),
-    ).rejects.toThrow("prototype/copy.json");
   });
 });

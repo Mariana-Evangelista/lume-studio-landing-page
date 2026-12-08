@@ -28,7 +28,6 @@ install.log
 .env
 .env.production
 .env.*
-!.env.example
 
 # macOS-specific files
 .DS_Store
@@ -43,3 +42,6 @@ install.log
 /playwright/.auth/
 .sanity-staging/
 .sanity-backup/
+
+# local agent rules
+AGENTS.md

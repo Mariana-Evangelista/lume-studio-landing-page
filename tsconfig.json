@@ -1,13 +1,11 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/**/*.d.ts", "**/*"],
+  "include": [
+    ".astro/**/*.d.ts",
+    "**/*"
+  ],
   "exclude": [
     "dist",
-    "worktrees",
-    "prototype",
-    "data",
-    ".mastra",
-    ".workflow",
     "test-results",
     "playwright-report"
   ],

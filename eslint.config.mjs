@@ -14,8 +14,6 @@ export default [
       "node_modules/**",
       ".astro/**",
       ".comment-preview/**",
-      ".vscode/**",
-      "worktrees/**",
       "coverage/**",
       "playwright-report/**",
       "test-results/**",
