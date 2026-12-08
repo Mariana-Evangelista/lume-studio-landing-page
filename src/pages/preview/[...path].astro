@@ -13,7 +13,6 @@ import VisitDetails from "../../components/sections/visit-details/index.astro";
 import Footer from "../../components/sections/footer/index.astro";
 import { shellCopy } from "../../static-data";
 import { PREVIEW_COOKIE_NAME } from "../../sanity/preview/cookie";
-import { isPreviewRequestAllowed } from "../../sanity/preview/host";
 import { prefixPreviewLinks } from "../../sanity/preview/links";
 import PreviewBanner from "../../sanity/preview/PreviewBanner.astro";
 import { PreviewVisualEditing } from "../../sanity/preview/VisualEditing";
@@ -33,8 +32,7 @@ export const prerender = falsePrerender;
 
 const previewSecret = getPreviewSecret();
 const previewToken = Astro.cookies.get(PREVIEW_COOKIE_NAME)?.value;
-const isAuthorized =
-  isPreviewRequestAllowed(Astro.request.url) && verifyPreviewSession(previewToken, previewSecret);
+const isAuthorized = verifyPreviewSession(previewToken, previewSecret);
 
 if (!isAuthorized) {
   return new Response(null, {
@@ -51,6 +49,9 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
 Astro.response.headers.set("X-Frame-Options", "SAMEORIGIN");
 Astro.csp?.insertDirective("img-src 'self' data: https://cdn.sanity.io");
 Astro.csp?.insertDirective("media-src 'self' https://cdn.sanity.io");
+Astro.csp?.insertDirective(
+  "connect-src 'self' https://*.sanity.io https://*.api.sanity.io https://*.apicdn.sanity.io wss://*.sanity.io wss://*.api.sanity.io",
+);
 
 const previewPerspective = resolvePreviewPerspective(
   Astro.cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value,

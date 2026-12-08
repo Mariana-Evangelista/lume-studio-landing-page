@@ -131,7 +131,7 @@ test.describe("preview paths and hosts", () => {
     expect(resolveStudioPreviewPath(site.url)).toBeNull();
   });
 
-  test("refuses preview on the production origin", () => {
+  test("allows the static preview secret only outside the production origin", () => {
     expect(isPreviewRequestAllowed("http://localhost:4321/preview")).toBe(true);
     expect(isPreviewRequestAllowed(`${site.url}/preview`)).toBe(false);
   });
@@ -240,15 +240,39 @@ test.describe("preview enable route", () => {
     expect(missingPathname.status).toBe(404);
   });
 
-  test("rejects preview on the production origin", async () => {
+  test("rejects the static preview secret on the production origin", async () => {
     const productionUrl = new URL("/preview/enable", `${site.url}/`);
     productionUrl.searchParams.set("sanity-preview-secret", FIXTURE_SECRET);
     productionUrl.searchParams.set("sanity-preview-pathname", "/faq");
 
-    const response = await GET(createRouteContext(productionUrl.toString()));
+    const response = await handlePreviewEnable(
+      createRouteContext(productionUrl.toString()).request,
+      {
+        sessionSecret: FIXTURE_SECRET,
+        validateStudioUrl: async () => ({ isValid: false }),
+      },
+    );
 
     expect(response.status).toBe(404);
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  test("accepts a Studio-minted preview on the production origin", async () => {
+    const productionUrl = new URL("/preview/enable", `${site.url}/`);
+    productionUrl.searchParams.set("sanity-preview-secret", "studio-minted-secret");
+    productionUrl.searchParams.set("sanity-preview-pathname", "/faq");
+
+    const response = await handlePreviewEnable(
+      createRouteContext(productionUrl.toString()).request,
+      {
+        sessionSecret: FIXTURE_SECRET,
+        validateStudioUrl: async () => ({ isValid: true, redirectTo: "/faq" }),
+      },
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/preview/faq");
+    expect(response.headers.get("set-cookie") ?? "").toContain(`${PREVIEW_COOKIE_NAME}=`);
   });
 });
 

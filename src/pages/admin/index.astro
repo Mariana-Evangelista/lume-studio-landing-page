@@ -5,9 +5,11 @@ import { StudioComponent } from "../../sanity/studio/StudioComponent";
 export const prerender = true;
 
 Astro.csp?.insertDirective(
-  "connect-src 'self' https://*.sanity.io https://*.api.sanity.io https://*.apicdn.sanity.io wss://*.sanity.io wss://*.api.sanity.io",
+  "connect-src 'self' https://*.sanity.io https://*.api.sanity.io https://*.apicdn.sanity.io https://sanity-cdn.com wss://*.sanity.io wss://*.api.sanity.io",
 );
-Astro.csp?.insertDirective("img-src 'self' data: blob: https://cdn.sanity.io https://*.sanity.io");
+Astro.csp?.insertDirective(
+  "img-src 'self' data: blob: https://cdn.sanity.io https://*.sanity.io https://avatars.githubusercontent.com",
+);
 Astro.csp?.insertDirective(
   "font-src 'self' data: https://cdn.sanity.io https://design-system-static.sanity.io",
 );
