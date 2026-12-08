@@ -15,11 +15,11 @@
       "file": "index/aboutClasses/smallGroup.webp",
       "width": 1280,
       "height": 853,
-      "alt": "A small group class practising on mats with an instructor nearby.",
+      "alt": "Testing production changes",
       "kind": "image",
-      "assetRef": "image-81c0e11cee4bd877805b85ff2f1ff85e5adca661-1280x853-webp",
-      "rev": "image-81c0e11cee4bd877805b85ff2f1ff85e5adca661-1280x853-webp",
-      "updatedAt": "2026-12-08T21:56:32.179Z"
+      "assetRef": "image-13cc0a17f184c01c309e6bc1e4a2a34f58b19446-1280x853-jpg",
+      "rev": "image-13cc0a17f184c01c309e6bc1e4a2a34f58b19446-1280x853-jpg",
+      "updatedAt": "2026-12-08T22:58:43.714Z"
     },
     "aboutClasses.private": {
       "file": "index/aboutClasses/private.webp",
