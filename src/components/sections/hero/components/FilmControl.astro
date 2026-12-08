@@ -7,6 +7,8 @@ export interface Props {
 }
 
 const { labels }: Props = Astro.props;
+const playText = labels.playLabel.split(/\s+/)[0] ?? labels.playLabel;
+const pauseText = labels.pauseLabel.split(/\s+/)[0] ?? labels.pauseLabel;
 ---
 
 <button
@@ -14,15 +16,17 @@ const { labels }: Props = Astro.props;
   data-hero-video-control
   data-label-play={labels.playLabel}
   data-label-pause={labels.pauseLabel}
+  data-text-play={playText}
+  data-text-pause={pauseText}
   aria-label={labels.pauseLabel}
   aria-pressed="false"
-  class="ml-auto inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#f1e8dd]/35 bg-transparent text-[#f1e8dd]/80 transition-colors duration-300 hover:border-[#f1e8dd]/60 hover:text-ink-on-deep focus-visible:outline-offset-4 focus-visible:outline-ink-on-deep max-[27.1875rem]:ml-0 max-[27.1875rem]:self-start"
+  class="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 bg-transparent py-2 text-[#f1e8dd]/80 transition-colors duration-300 hover:text-ink-on-deep focus-visible:outline-offset-4 focus-visible:outline-ink-on-deep max-[27.1875rem]:ml-0 max-[27.1875rem]:self-start"
 >
-  <span data-hero-video-label class="sr-only">
-    {labels.pauseLabel}
-  </span>
   <span aria-hidden="true" class="relative inline-flex size-3 shrink-0 items-center justify-center">
-    <FiPause className="absolute size-3 group-data-[paused=true]:hidden" />
-    <FiPlay className="absolute hidden size-3 group-data-[paused=true]:block" />
+    <FiPause className="absolute size-3 group-data-[paused=true]/hero:hidden" />
+    <FiPlay className="absolute hidden size-3 group-data-[paused=true]/hero:block" />
+  </span>
+  <span data-hero-video-label class="text-xs leading-none">
+    {pauseText}
   </span>
 </button>

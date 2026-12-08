@@ -14,6 +14,14 @@ test("header navigation follows the explicit primary link list", () => {
   expect(navigation.primaryLinks.map((link) => link.href)).toEqual([
     ...indexPageCopy.header.primaryLinks,
   ]);
+
+  const primaryHrefs = new Set(navigation.primaryLinks.map((link) => link.href));
+  expect(navigation.aboutLinks.length).toBeGreaterThan(0);
+  expect(navigation.aboutLinks.every((link) => link.href.startsWith("#about-"))).toBe(true);
+  expect(navigation.aboutLinks.every((link) => !primaryHrefs.has(link.href))).toBe(true);
+  expect(navigation.mobileLinks.map((link) => link.href)).toEqual([
+    ...indexPageCopy.header.primaryLinks,
+  ]);
 });
 
 test("footer columns stay stable when the copy items are reordered", () => {
