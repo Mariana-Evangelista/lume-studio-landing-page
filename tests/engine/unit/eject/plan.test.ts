@@ -4,8 +4,10 @@ import {
   rewriteEslintConfig,
   rewriteGitignore,
   rewriteLockfile,
-  rewriteOpencodeConfig,
   rewritePackageJson,
+  rewritePrettierIgnore,
+  rewriteTsconfig,
+  rewriteWorkflowCommands,
   type JsonRecord,
   type PackageJson,
 } from "../../../../src/engine/eject/plan";
@@ -19,6 +21,8 @@ const WORKFLOW_PACKAGE: PackageJson = {
     build: "astro build",
     "test:e2e": "playwright test",
     "test:unit": "vitest run",
+    format:
+      'prettier --write "src/**/*.ts" "docs/**/*.md" "AGENTS.md" "README.md" "package.json"',
     "check:imports": "tsx scripts/smokes/check-imports.ts",
     "engine:run": "tsx scripts/run-workflow.ts",
     "engine:finalize": "tsx scripts/finalize.ts",
@@ -80,7 +84,7 @@ describe("rewritePackageJson", () => {
       dev: "astro dev",
       build: "astro build",
       "test:e2e": "playwright test",
-      "check:brand-assets": "tsx scripts/check-brand-assets.ts",
+      format: 'prettier --write "src/**/*.ts" "README.md" "package.json"',
     });
     expect(rewrite.packageJson.dependencies).toEqual({
       astro: "^7.4.2",
@@ -93,6 +97,7 @@ describe("rewritePackageJson", () => {
 
     expect(rewrite.scripts.remove).toContain("engine:run");
     expect(rewrite.scripts.remove).toContain("test:unit");
+    expect(rewrite.scripts.remove).toContain("check:brand-assets");
     expect(rewrite.dependencies.remove).toEqual(expect.arrayContaining(["@mastra/core", "zod"]));
     expect(rewrite.devDependencies.remove).toEqual(
       expect.arrayContaining(["vitest", "@types/better-sqlite3"]),
@@ -147,34 +152,46 @@ describe("rewriteLockfile", () => {
   });
 });
 
-describe("rewriteOpencodeConfig", () => {
-  it("removes workflow agents, plugins, and watcher paths", () => {
-    const raw = JSON.stringify({
-      $schema: "https://opencode.ai/config.json",
-      model: "provider/model",
-      default_agent: "spec-planner",
-      plugins: ["opencode-triage"],
-      permissions: [{ action: "skill", resource: "*", effect: "deny" }],
-      compaction: { auto: true },
-      acp: { max_file_read_lines: 100, send_diff_only: true },
-      watcher: { ignore: ["data/**", "tests/engine/"] },
-    });
+describe("rewritePrettierIgnore", () => {
+  it("keeps product paths only", () => {
+    const ignore = rewritePrettierIgnore();
 
-    const parsed = JSON.parse(rewriteOpencodeConfig(raw)) as JsonRecord;
+    expect(ignore).toContain("node_modules/");
+    expect(ignore).toContain("src/assets/");
+    expect(ignore).not.toMatch(/prototype|worktrees|openspec|page-spec|\.mastra|\.opencode/);
+  });
+});
 
-    expect(parsed.model).toBe("provider/model");
-    expect(parsed.default_agent).toBeUndefined();
-    expect(parsed.plugins).toBeUndefined();
-    expect(JSON.stringify(parsed)).not.toContain("skill");
-    expect(parsed.watcher).toEqual({
-      ignore: [
-        "node_modules/**",
-        "dist/**",
-        ".astro/**",
-        "playwright-report/**",
-        "test-results/**",
-      ],
-    });
+describe("rewriteTsconfig", () => {
+  it("drops workflow excludes and keeps product ones", () => {
+    const next = JSON.parse(
+      rewriteTsconfig(
+        JSON.stringify({
+          extends: "astro/tsconfigs/strict",
+          include: ["**/*"],
+          exclude: ["dist", "worktrees", "prototype", "data", ".mastra", ".workflow", "test-results"],
+        }),
+      ),
+    ) as { exclude: string[] };
+
+    expect(next.exclude).toEqual(["dist", "test-results"]);
+  });
+});
+
+describe("rewriteWorkflowCommands", () => {
+  it("removes workflow-only unit and integration steps", () => {
+    const workflow = [
+      "steps:",
+      "  - run: npm ci",
+      "  - run: npm run test:unit",
+      "  - run: npm run test:integration",
+      "  - run: npm run test:e2e",
+    ].join("\n");
+
+    const next = rewriteWorkflowCommands(workflow);
+
+    expect(next).toContain("npm run test:e2e");
+    expect(next).not.toMatch(/test:unit|test:integration/);
   });
 });
 
@@ -187,6 +204,7 @@ describe("config rewrites", () => {
         "data/",
         "worktrees/",
         ".opencode/*",
+        ".vscode/",
         "!.opencode/agents/",
         "node_modules/",
       ].join("\n"),
@@ -194,9 +212,11 @@ describe("config rewrites", () => {
 
     expect(next).toContain("dist/");
     expect(next).toContain("node_modules/");
+    expect(next).toContain("AGENTS.md");
     expect(next).not.toContain(".mastra");
     expect(next).not.toContain("worktrees");
     expect(next).not.toContain(".opencode");
+    expect(next).not.toContain(".vscode");
   });
 
   it("drops workflow eslint ignores and keeps syntax valid", () => {
@@ -208,6 +228,8 @@ describe("config rewrites", () => {
       ".agents/**",
       ".opencode/**",
       "data/**",
+      "worktrees/**",
+      ".vscode/**",
       "node_modules/**",
     ],
   },
@@ -220,5 +242,7 @@ describe("config rewrites", () => {
     expect(next).toContain('"node_modules/**"');
     expect(next).not.toContain(".mastra");
     expect(next).not.toContain("data/**");
+    expect(next).not.toContain("worktrees/**");
+    expect(next).not.toContain(".vscode/**");
   });
 });

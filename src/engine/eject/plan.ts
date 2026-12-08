@@ -37,9 +37,13 @@ export const WORKFLOW_REMOVE_PATHS = [
   ".mastra",
   ".astro",
   ".vercel",
+  ".vscode",
   "dist",
   "playwright-report",
   "test-results",
+  "AGENTS.md",
+  "opencode.json",
+  ".env.example",
   "scripts/design",
   "scripts/checks",
   "scripts/smokes",
@@ -50,6 +54,8 @@ export const WORKFLOW_REMOVE_PATHS = [
   "scripts/doctor.ts",
   "scripts/eject.ts",
   "scripts/finalize.ts",
+  "scripts/generate-icons.ts",
+  "scripts/check-brand-assets.ts",
   "scripts/generate-spec-schema.ts",
   "scripts/list-runs.ts",
   "scripts/plan-workflow.ts",
@@ -88,8 +94,6 @@ export const PRODUCT_KEEP_PATHS = [
   "public",
   "tests/project",
   "tests/utils",
-  "scripts/generate-icons.ts",
-  "scripts/check-brand-assets.ts",
   "scripts/deploy",
   "scripts/preview",
   ".github",
@@ -102,12 +106,9 @@ export const PRODUCT_KEEP_PATHS = [
   "tsconfig.json",
   "package.json",
   "package-lock.json",
-  ".env.example",
   ".gitignore",
   ".nvmrc",
   "README.md",
-  "AGENTS.md",
-  "opencode.json",
 ] as const;
 
 /** Scripts that remain in the product `package.json`. */
@@ -129,8 +130,6 @@ export const PRODUCT_SCRIPTS = [
   "test:e2e:mobile",
   "test:e2e:visual",
   "test:e2e:visual:update",
-  "generate:icons",
-  "check:brand-assets",
   "sanity:seed",
   "sanity:seed:reset",
   "sanity:seed:production",
@@ -220,9 +219,19 @@ const WORKFLOW_GITIGNORE_ENTRIES = new Set([
   "!.opencode/agents/**",
   "!.opencode/skills/",
   "!.opencode/skills/**",
+  ".vscode/",
+  ".vscode",
+  "!.env.example",
 ]);
 
-const WORKFLOW_ESLINT_IGNORES = new Set([".mastra/**", ".agents/**", ".opencode/**", "data/**"]);
+const WORKFLOW_ESLINT_IGNORES = new Set([
+  ".mastra/**",
+  ".agents/**",
+  ".opencode/**",
+  "data/**",
+  "worktrees/**",
+  ".vscode/**",
+]);
 
 function asRecord(value: unknown): JsonRecord | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -282,6 +291,16 @@ export type PackageRewrite = {
   readonly changed: boolean;
 };
 
+const PRODUCT_FORMAT_FRAGMENTS = [' "docs/**/*.md"', ' "AGENTS.md"'] as const;
+
+function rewriteProductFormatCommand(command: string): string {
+  let next = command;
+  for (const fragment of PRODUCT_FORMAT_FRAGMENTS) {
+    next = next.replace(fragment, "");
+  }
+  return next;
+}
+
 /**
  * Rewrites a workflow `package.json` into a product-only manifest. Workflow
  * scripts and dependencies are dropped; product scripts and runtime packages
@@ -297,7 +316,10 @@ export function rewritePackageJson(pkg: PackageJson): PackageRewrite {
 
   for (const [name, command] of Object.entries(scripts)) {
     if (productScripts.has(name)) {
-      keptScripts[name] = command;
+      keptScripts[name] =
+        name === "format" || name === "format:check"
+          ? rewriteProductFormatCommand(command)
+          : command;
     } else {
       removedScripts.push(name);
     }
@@ -512,33 +534,6 @@ function stringifyJson(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-export function rewriteOpencodeConfig(content: string): string {
-  const parsed = asRecord(JSON.parse(content)) ?? {};
-  const next: JsonRecord = {
-    $schema:
-      typeof parsed.$schema === "string" ? parsed.$schema : "https://opencode.ai/config.json",
-  };
-
-  if (typeof parsed.model === "string") {
-    next.model = parsed.model;
-  }
-
-  next.permissions = [
-    { action: "external_directory", resource: "*", effect: "deny" },
-    { action: "edit", resource: "*", effect: "allow" },
-    { action: "shell", resource: "*", effect: "ask" },
-    { action: "shell", resource: "git *", effect: "allow" },
-    { action: "shell", resource: "npm run *", effect: "allow" },
-  ];
-  next.compaction = asRecord(parsed.compaction) ?? { auto: true };
-  next.acp = asRecord(parsed.acp) ?? { max_file_read_lines: 100, send_diff_only: true };
-  next.watcher = {
-    ignore: ["node_modules/**", "dist/**", ".astro/**", "playwright-report/**", "test-results/**"],
-  };
-
-  return stringifyJson(next);
-}
-
 export function rewriteGitignore(content: string): string {
   const lines = content.split(/\r?\n/);
   const kept = lines.filter((line) => !WORKFLOW_GITIGNORE_ENTRIES.has(line.trim()));
@@ -547,6 +542,54 @@ export function rewriteGitignore(content: string): string {
     kept.pop();
   }
 
+  if (!kept.some((line) => line.trim() === "AGENTS.md")) {
+    kept.push("", "# local agent rules", "AGENTS.md");
+  }
+
+  return `${kept.join("\n")}\n`;
+}
+
+const PRODUCT_PRETTIER_IGNORE_PATHS = [
+  "dist/",
+  ".vercel/",
+  ".astro/",
+  "node_modules/",
+  "coverage/",
+  "playwright-report/",
+  "test-results/",
+  "package-lock.json",
+  "src/assets/",
+  "public/",
+  "tests/project/visual/**/*-snapshots/",
+] as const;
+
+export function rewritePrettierIgnore(): string {
+  return `${PRODUCT_PRETTIER_IGNORE_PATHS.join("\n")}\n`;
+}
+
+const WORKFLOW_TSCONFIG_EXCLUDES = new Set([
+  "worktrees",
+  "prototype",
+  "data",
+  ".mastra",
+  ".workflow",
+]);
+
+export function rewriteTsconfig(content: string): string {
+  const parsed = JSON.parse(content) as { exclude?: string[] };
+  if (Array.isArray(parsed.exclude)) {
+    parsed.exclude = parsed.exclude.filter((entry) => !WORKFLOW_TSCONFIG_EXCLUDES.has(entry));
+  }
+  return stringifyJson(parsed);
+}
+
+const WORKFLOW_ONLY_WORKFLOW_TESTS = ["test:unit", "test:integration"] as const;
+
+export function rewriteWorkflowCommands(content: string): string {
+  const kept = content.split(/\r?\n/).filter((line) => {
+    const trimmed = line.trim();
+    return !WORKFLOW_ONLY_WORKFLOW_TESTS.some((script) => trimmed === `- run: npm run ${script}`);
+  });
   return `${kept.join("\n")}\n`;
 }
 
@@ -563,180 +606,6 @@ export function rewriteEslintConfig(content: string): string {
   }
 
   return next;
-}
-
-export function productEnvExample(features: SiteFeatures): string {
-  if (!features.sanity) {
-    return [
-      "# Environment variables for this site.",
-      "# Copy to .env locally. Never commit real values.",
-      "",
-    ].join("\n");
-  }
-
-  return [
-    "# Development (fill now). Never commit real values.",
-    "SANITY_ENV=development",
-    "SANITY_PROJECT_ID=",
-    "PUBLIC_SANITY_PROJECT_ID=",
-    "SANITY_DATASET=develop",
-    "PUBLIC_SANITY_DATASET=develop",
-    "SANITY_API_VERSION=2026-01-01",
-    "",
-    "# Server-only read credential for preview and promotion. Never expose it to the browser.",
-    "SANITY_READ_TOKEN=",
-    "",
-    "# Tooling credential for seeding the Studio baseline. Never commit or bundle it.",
-    "SANITY_WRITE_TOKEN=",
-    "",
-    "# Single-owner fallback for draft preview. Prefer the short-lived",
-    "# secret minted by the Studio and exchanged at /preview/enable.",
-    "SANITY_PREVIEW_SECRET=",
-    "SANITY_STUDIO_URL=",
-    "",
-    "# Deploy (add after finalization). These are GitHub Actions and Vercel",
-    "# environment variables/secrets, not values in this file.",
-    "# DEPLOY_ENABLED=false",
-    "# VERCEL_TOKEN=",
-    "# VERCEL_ORG_ID=",
-    "# VERCEL_PROJECT_ID=",
-    "# DEPLOY_BOT_TOKEN=",
-    "# GITHUB_DISPATCH_TOKEN=",
-    "# GITHUB_REPOSITORY=",
-    "# SANITY_PUBLISH_SECRET=",
-    "# VERCEL_AUTOMATION_BYPASS_SECRET=",
-    "",
-  ].join("\n");
-}
-
-export function productAgentsFile(): string {
-  return `# Site rules
-
-## Output format
-
-- When asked for JSON, return only valid JSON. No prose, no markdown fences.
-- Follow provided schemas exactly. Do not invent new shapes.
-
-## Code style
-
-- Use Astro for static content; React only for interactive islands.
-- Use Tailwind classes only. Never \`<style>\` tags or \`style=""\` attributes.
-- Prefer canonical Tailwind utilities and \`@theme\` tokens. Use relative units
-  (\`rem\`, \`em\`, \`%\`, \`vw\`, \`vh\`, \`clamp\`) when no utility or token exists.
-  Never use \`px\` or arbitrary values containing \`px\`.
-- Replace arbitrary values that match a canonical utility: \`w-[32rem]\` ->
-  \`w-lg\`, \`max-w-[32rem]\` -> \`max-w-lg\`, \`p-[2rem]\` -> \`p-8\`,
-  \`text-[0.875rem]\` -> \`text-sm\`, \`rounded-[0.5rem]\` -> \`rounded-lg\`.
-- \`src/styles/global.css\` is the only product CSS file. It imports Tailwind and
-  owns the \`@theme\` tokens.
-- Static Astro by default. Use React only for interactive islands.
-- No \`set:html\` (JSON-LD data excepted), inline scripts or inline handlers.
-- Use \`react-icons\` for interface icons and \`astro:assets\` \`Image\` for local images.
-- Prefer composition and extraction over duplicated markup or logic.
-
-## Clean code
-
-- One responsibility per module or component.
-- Structure by responsibility, not line count. Avoid one-function files and
-  modules that mix unrelated state, helpers or behavior.
-- Split behavior scripts by functionality and load each one only where needed.
-- Site and SEO configuration lives in \`src/config\`.
-- Visible copy lives in \`src/static-data\`.
-- Locale routing lives in \`src/i18n\` only when the site is multilingual.
-- Keep files focused and readable. Prefer early returns and small helpers.
-- No dead code, unused exports, commented-out code, or duplicated markup.
-- Product code has no comments. Use English, semantic identifiers.
-- Use explicit types at boundaries; avoid \`any\`.
-- Tests must never change the UI to satisfy an assertion.
-
-## Copy and i18n
-
-- \`src/static-data\` is the only source for visible copy. Do not re-type
-  user-facing strings in components, layouts, or tests.
-- Multilingual sites resolve locale from the URL. The server picks the locale
-  before rendering (cookie > \`Accept-Language\` > default). The cookie only
-  stores an explicit preference.
-- Do not swap copy client-side or duplicate both languages in the DOM.
-
-## Sanity content and media
-
-- The public build never calls Sanity. Approved content is promoted into code
-  with \`npm run sanity:content:pull\` (copy + media + alt).
-- Managed images and alt live in \`src/assets/sanity/defaults\` (seed) and
-  \`src/assets/sanity/overrides\` (published), plus
-  \`src/images/sanity-manifest.json\`. All are committed. The promotion replaces
-  only the overrides folder and deletes stale files; defaults stay untouched.
-- Alt is editable in the Studio, required for content slots (1-160 characters,
-  no HTML) and empty for decorative slots. A replaced or new image needs a new
-  alt.
-- \`npm run sanity:media:check\` is the offline manifest/file/alt check used by
-  CI. \`npm run sanity:assets:orphans\` and \`sanity:assets:prune\` only clean
-  Sanity storage and never run in a build or deploy.
-- The promotion CLI lives in \`src/sanity/cli\` and must not import the workflow,
-  \`prototype\`, \`page-spec\`, or \`scripts\`.
-- In auto publish mode, a Sanity publish triggers the relay and deploy pipeline;
-  the bot commits the promoted files and the Studio shows deployment status. In
-  development, the built-in Publish action is replaced on localhost: it publishes
-  the document, calls the relay and runs \`sanity:publish:test\` without commit or
-  deploy.
-- Development envs live in \`.env\`; deploy envs and secrets are added later in
-  GitHub Actions and Vercel. Never commit values. All repository artifacts are
-  in English.
-
-## Production requirements
-
-### SEO
-
-- \`title\`, \`description\`, \`canonical\`, and \`robots\` come from \`src/config\`.
-- Emit reciprocal \`hreflang\` alternates on every indexable locale route.
-- Open Graph and Twitter cards use an absolute 1200x630 image and
-  \`summary_large_image\`.
-- Publish structured data derived from the site configuration.
-- \`/sitemap.xml\` lists every indexable locale URL with alternates.
-- \`/robots.txt\` allows crawling and points to the absolute sitemap URL.
-- The 404 page uses \`noindex,follow\` and emits no canonical or hreflang.
-
-### Assets
-
-- Keep \`favicon.ico\`, \`favicon.svg\`, \`apple-touch-icon.png\` (180x180),
-  \`icon-192.png\`, \`icon-512.png\`, \`site.webmanifest\`, and \`og.png\` (1200x630).
-- \`favicon.ico\`, \`favicon.svg\` and \`og.png\` are provided manually. Compose the
-  other icons from \`public/favicon.svg\` with \`npm run generate:icons\`.
-- Run \`npm run check:brand-assets\` to verify every required asset.
-
-### Security and caching
-
-- Preserve \`Strict-Transport-Security\`, \`X-Content-Type-Options\`,
-  \`Referrer-Policy\`, \`Permissions-Policy\`, and \`X-Frame-Options\`.
-- CSP is generated by Astro \`security.csp\` with hashes for inline
-  scripts/styles. Never add \`'unsafe-inline'\` to \`script-src\`.
-- Cache policy: HTML \`no-cache\`; hashed assets \`public, max-age=31536000,
-  immutable\`; fonts \`public, max-age=604800\`.
-- Do not weaken CSP or security headers to make a test or third-party script
-  work.
-
-### Gates
-
-- \`npm run lint\`
-- \`npm run typecheck\`
-- \`npm run build\`
-- \`npm run format:check\`
-- \`npm run test:e2e\` (includes \`@visual\`)
-
-## Test reliability
-
-- Use the shared helpers in \`tests/utils\` for navigation and visual stability.
-- Update visual baselines only when the UI change is intentional and reviewed.
-- Do not change the UI to make a test pass. Fix the test or the implementation.
-
-## Visual regression
-
-- Every new section ships a Playwright visual snapshot in
-  \`tests/project/visual/<section>.spec.ts\`, tagged \`@visual\`, covering
-  desktop, laptop, tablet, and mobile.
-- Capture against the production preview, never the Astro dev server.
-- Use \`waitForVisualStability\` before screenshots.
-`;
 }
 
 export function productReadme(options: {
@@ -1046,18 +915,6 @@ export async function buildEjectPlan(root: string): Promise<EjectPlan> {
     ]);
   }
 
-  const opencodePath = join(root, "opencode.json");
-  const opencodeRaw = await readIfExists(opencodePath);
-  if (opencodeRaw !== undefined) {
-    pushRewrite("opencode.json", opencodeRaw, rewriteOpencodeConfig(opencodeRaw), [
-      "drop workflow agent, plugins, and watcher paths",
-    ]);
-  }
-
-  pushRewrite("AGENTS.md", await readIfExists(join(root, "AGENTS.md")), productAgentsFile(), [
-    "replace workflow rules with product site rules",
-  ]);
-
   const keep = await existingKeepPaths(root);
   const keptScripts = packageRewrite.scripts.keep;
   pushRewrite(
@@ -1076,14 +933,32 @@ export async function buildEjectPlan(root: string): Promise<EjectPlan> {
   if (gitignoreRaw !== undefined) {
     pushRewrite(".gitignore", gitignoreRaw, rewriteGitignore(gitignoreRaw), [
       "remove workflow ignore entries",
+      "ignore local agent rules",
     ]);
   }
 
-  const envRaw = await readIfExists(join(root, ".env.example"));
-  if (envRaw !== undefined) {
-    pushRewrite(".env.example", envRaw, productEnvExample(features), [
-      "keep product environment variables only",
+  const prettierIgnoreRaw = await readIfExists(join(root, ".prettierignore"));
+  if (prettierIgnoreRaw !== undefined) {
+    pushRewrite(".prettierignore", prettierIgnoreRaw, rewritePrettierIgnore(), [
+      "keep product ignore paths",
     ]);
+  }
+
+  const tsconfigRaw = await readIfExists(join(root, "tsconfig.json"));
+  if (tsconfigRaw !== undefined) {
+    pushRewrite("tsconfig.json", tsconfigRaw, rewriteTsconfig(tsconfigRaw), [
+      "drop workflow excludes",
+    ]);
+  }
+
+  for (const workflow of ["ci.yml", "deploy.yml"] as const) {
+    const path = `.github/workflows/${workflow}`;
+    const raw = await readIfExists(join(root, path));
+    if (raw !== undefined) {
+      pushRewrite(path, raw, rewriteWorkflowCommands(raw), [
+        "remove workflow-only unit and integration test steps",
+      ]);
+    }
   }
 
   const eslintRaw = await readIfExists(join(root, "eslint.config.mjs"));

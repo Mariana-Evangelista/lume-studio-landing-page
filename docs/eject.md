@@ -79,45 +79,46 @@ npm run test:e2e
 
 ## What is removed
 
-| Path                                                                                  | Reason                                                                           |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `page-spec.json`, `page-spec.schema.json`                                             | PageSpec orchestration                                                           |
-| `prototype/`                                                                          | Design contract, not runtime code                                                |
-| `src/engine/`, `src/mastra/`                                                          | Workflow engine and agents                                                       |
-| `openspec/`                                                                           | Planning directory                                                               |
-| `.workflow/`, `data/`, `worktrees/`, `.mastra/`, `.agents/`                           | Run state, databases, worktrees, agent state                                     |
-| `.astro/`, `dist/`, `playwright-report/`, `test-results/`                             | Generated output                                                                 |
-| `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts             | Workflow tooling                                                                 |
-| `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests                                                    |
-| `.opencode/`                                                                          | Workflow agents, skills, and their config                                        |
-| `docs/page-spec-generator.md`, `docs/prototype-contract.md`, `docs/eject.md`          | Workflow documentation; this file is removed too. `docs/` is removed when empty. |
+| Path                                                                                  | Reason                                                                             |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `page-spec.json`, `page-spec.schema.json`                                             | PageSpec orchestration                                                             |
+| `prototype/`                                                                          | Design contract, not runtime code                                                  |
+| `src/engine/`, `src/mastra/`                                                          | Workflow engine and agents                                                         |
+| `openspec/`                                                                           | Planning directory                                                                 |
+| `.workflow/`, `data/`, `worktrees/`, `.mastra/`, `.agents/`                           | Run state, databases, worktrees, agent state                                       |
+| `.astro/`, `dist/`, `playwright-report/`, `test-results/`                             | Generated output                                                                   |
+| `scripts/design/`, `scripts/checks/`, `scripts/smokes/`, workflow scripts             | Workflow tooling                                                                   |
+| `tests/engine/`, `tests/setup.ts`, `vitest.config.ts`, `vitest.integration.config.ts` | Engine unit/integration tests                                                      |
+| `.opencode/`, `.vscode/`                                                              | Workflow agents, skills, and editor settings                                       |
+| `AGENTS.md`, `opencode.json`                                                          | Local agent rules and OpenCode configuration; `AGENTS.md` is added to `.gitignore` |
+| `.env.example`                                                                        | Environment documentation; deploy values live in GitHub Actions and Vercel         |
+| `scripts/generate-icons.ts`, `scripts/check-brand-assets.ts`                          | Manual brand asset maintenance; generated assets stay committed                    |
+| `docs/page-spec-generator.md`, `docs/prototype-contract.md`, `docs/eject.md`          | Workflow documentation; this file is removed too. `docs/` is removed when empty.   |
 
 ## What is rewritten
 
-| File                | Change                                                                                                                                                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package.json`      | Keeps product scripts only (`dev`, `build`, `preview`, `lint`, `format`, `typecheck`, `test:e2e*`, `generate:icons`, `check:brand-assets`). Drops workflow scripts and packages (`@mastra/*`, `mastra`, `better-sqlite3`, `vitest`, `zod`, `cheerio`, `pixelmatch`, `pngjs`, `fast-glob`, `dotenv`, `esbuild`, matching types). |
-| `package-lock.json` | Prunes unreachable workflow entries by name; no network required. Run `npm install` afterwards to normalize it.                                                                                                                                                                                                                 |
-| `opencode.json`     | Drops `default_agent`, workflow plugins, and workflow watcher paths. Keeps the model, permissions, compaction, and ACP settings.                                                                                                                                                                                                |
-| `AGENTS.md`         | Replaces workflow rules with product site rules (Tailwind, copy, SEO, security, tests).                                                                                                                                                                                                                                         |
-| `README.md`         | Replaces the engine README with product stack, structure, scripts, and deployment notes.                                                                                                                                                                                                                                        |
-| `.gitignore`        | Removes workflow entries such as `.mastra/`, `data/`, `worktrees/`, `.agents/`, `.opencode/*`.                                                                                                                                                                                                                                  |
-| `.env.example`      | Keeps product variables; Sanity keys only when the site uses Sanity.                                                                                                                                                                                                                                                            |
-| `eslint.config.mjs` | Removes workflow-only ignore entries.                                                                                                                                                                                                                                                                                           |
+| File                                     | Change                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `package.json`                           | Keeps product scripts only (`dev`, `build`, `preview`, `lint`, `format`, `typecheck`, `test:e2e*`, `sanity:*`). Drops workflow scripts and packages (`@mastra/*`, `mastra`, `better-sqlite3`, `vitest`, `zod`, `cheerio`, `pixelmatch`, `pngjs`, `fast-glob`, `dotenv`, `esbuild`, matching types) and removes `docs` and `AGENTS.md` from the format globs. |
+| `package-lock.json`                      | Prunes unreachable workflow entries by name; no network required. Run `npm install` afterwards to normalize it.                                                                                                                                                                                                                                              |
+| `README.md`                              | Replaces the engine README with product stack, structure, scripts, and deployment notes.                                                                                                                                                                                                                                                                     |
+| `.gitignore`                             | Removes workflow entries such as `.mastra/`, `data/`, `worktrees/`, `.agents/`, `.opencode/*`, `.vscode/`, and adds `AGENTS.md`.                                                                                                                                                                                                                             |
+| `.prettierignore`                        | Keeps product ignore paths only.                                                                                                                                                                                                                                                                                                                             |
+| `tsconfig.json`                          | Drops workflow excludes (`worktrees`, `prototype`, `data`, `.mastra`, `.workflow`).                                                                                                                                                                                                                                                                          |
+| `eslint.config.mjs`                      | Removes workflow-only ignore entries.                                                                                                                                                                                                                                                                                                                        |
+| `.github/workflows/ci.yml`, `deploy.yml` | Removes `test:unit` and `test:integration`, which do not exist after the eject.                                                                                                                                                                                                                                                                              |
 
 ## What is kept
 
 - Product Astro code: `src/components`, `src/layouts`, `src/pages`, `src/static-data`, `src/config`, `src/styles`, `src/types`
 - `src/assets` when present, including the committed `src/assets/sanity/defaults/` and `src/assets/sanity/overrides/` trees
 - `src/images` with the media registry and manifest when Sanity is present
-- `docs/production.md`, `docs/publish.md` and `docs/sanity-*.md` when present
 - `src/i18n` only when the site is multilingual
 - Sanity product integration (`src/sanity`, including `src/sanity/cli`, `sanity.config.*`, `@sanity/client`) when present
 - `public/` assets and `_headers`
 - Product tests and snapshots: `tests/project/**`, `tests/utils/**`
 - `astro.config.mjs`, `playwright.config.ts`, `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`, `tsconfig.json`
-- `scripts/generate-icons.ts`
-- `package.json`, `package-lock.json`, `README.md`, `AGENTS.md`, `opencode.json`, `.env.example`, `.gitignore`, `.nvmrc`
+- `package.json`, `package-lock.json`, `README.md`, `.gitignore`, `.nvmrc`
 
 ## Post-eject validation
 
@@ -137,7 +138,7 @@ npm run sanity:media:check
 Then confirm there is no workflow residue:
 
 ```bash
-git grep -n -E "page-spec|src/engine|src/mastra|openspec|@mastra|better-sqlite3" -- src tests/project package.json
+git grep -n -E "page-spec|src/engine|src/mastra|openspec|@mastra|better-sqlite3|test:unit|test:integration" -- src tests/project package.json .github
 ```
 
 The command must return nothing. Also check `npm ls --depth=0` and confirm no `@mastra/*`, `mastra`, `better-sqlite3`, or `vitest` entries remain.
@@ -146,5 +147,5 @@ The command must return nothing. Also check `npm ls --depth=0` and confirm no `@
 
 - The security/import/code-quality/localization gates are workflow scripts and are removed. Run them before the eject (`engine:finalize` does).
 - Lockfile pruning is offline and name-based. `npm install` after the eject is the source of truth.
-- CI configuration, hosting, DNS, and the `www` redirect are outside this repository and must be updated manually.
+- Hosting, DNS, and the `www` redirect are configured outside this repository.
 - The eject is destructive. Always dry-run first and keep a tag or disposable clone of the pre-eject state.
