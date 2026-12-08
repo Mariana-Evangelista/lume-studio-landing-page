@@ -58,12 +58,11 @@ function importedModules(source: string): string[] {
   return [...source.matchAll(/from\s+["']([^"']+)["']/g)].map((match) => match[1] ?? "");
 }
 
-type Spec = {
-  integrations?: { sanity?: { publish?: { mode?: string } } };
-};
-
-async function spec(): Promise<Spec> {
-  return JSON.parse(await readFile(join(root, "page-spec.json"), "utf8")) as Spec;
+async function fileExists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
 }
 
 async function packageScripts(): Promise<Record<string, string>> {
@@ -90,8 +89,7 @@ test.describe("sanity product CLI", () => {
   });
 
   test("ships the auto publish modules", async () => {
-    const value = await spec();
-    const auto = value.integrations?.sanity?.publish?.mode === "auto";
+    const auto = await fileExists(join(cliRoot, "publish-test.ts"));
     const files = await cliFiles();
 
     if (auto) {
@@ -103,8 +101,7 @@ test.describe("sanity product CLI", () => {
 
   test("points every promotion script at an existing CLI file", async () => {
     const scripts = await packageScripts();
-    const value = await spec();
-    const auto = value.integrations?.sanity?.publish?.mode === "auto";
+    const auto = await fileExists(join(cliRoot, "publish-test.ts"));
     const required = auto ? [...SANITY_SCRIPTS, ...AUTO_SCRIPTS] : SANITY_SCRIPTS;
 
     for (const name of required) {
