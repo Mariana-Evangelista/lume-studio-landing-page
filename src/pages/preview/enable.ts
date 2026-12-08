@@ -34,21 +34,22 @@ export async function handlePreviewEnable(
   request: Request,
   dependencies: PreviewEnableDependencies = {},
 ): Promise<Response> {
-  if (!isPreviewRequestAllowed(request.url)) return notFound();
-
   const url = new URL(request.url);
+  const allowStaticSecret = isPreviewRequestAllowed(request.url);
   const sessionSecret =
     dependencies.sessionSecret === undefined ? getPreviewSecret() : dependencies.sessionSecret;
   const candidate = url.searchParams.get("sanity-preview-secret");
   const staticTarget = resolvePreviewPathname(url.searchParams.get("sanity-preview-pathname"));
+  const staticSecretMatched =
+    sessionSecret !== null && isPreviewSecretMatch(candidate, sessionSecret);
   let target: string | null = null;
 
-  if (
-    sessionSecret !== null &&
-    staticTarget !== null &&
-    isPreviewSecretMatch(candidate, sessionSecret)
-  ) {
-    target = staticTarget;
+  if (allowStaticSecret) {
+    if (staticSecretMatched && staticTarget !== null) {
+      target = staticTarget;
+    }
+  } else if (staticSecretMatched) {
+    return notFound();
   }
 
   if (target === null) {
