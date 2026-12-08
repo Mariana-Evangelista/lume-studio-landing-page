@@ -963,6 +963,7 @@ export function buildTaskPlan(
           "The project owns /admin: the Studio route injected by @sanity/astro is suppressed so a single static route exists.",
           "The Studio structure groups one folder per PageSpec page and one dedicated schema type per section, with _id <pageId>.<sectionId>; no single siteContent mega-document remains.",
           "Each section schema renders only that section's editable fields at the document root, with no content wrapper, no hidden pageId/sectionId fields and a human document title and page subtitle.",
+          "Every editable field validates inline like the alt field: required/min/max with explicit English messages for HTML, contact formats, amount and period formats, array counts and the pricing links/plans relationship; arrays use min/max equal to the baseline counts and every media slot requires its asset.",
           "CTA labels and navigation labels are fixed in code; only CTA destinations are editable, and sections without a prototype CTA expose no CTA field.",
           "Contact values are explicit editable fields with their own href, never label-based lookups into a navigation array.",
           "The left menu labels the deployment status document 'Deploy status' and the schema title is 'Deploy status'.",

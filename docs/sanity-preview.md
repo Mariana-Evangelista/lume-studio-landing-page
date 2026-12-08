@@ -80,7 +80,7 @@ Dataset precedence is `PUBLIC_SANITY_DATASET`, then `SANITY_DATASET`, then the P
 - It is a prerendered route that mounts the embedded Studio from `@sanity/astro` (hash history) with `studioBasePath: "/admin"` as a client-only React island.
 - The project owns the route: `@sanity/astro` injects its own Studio route when `studioBasePath` is set, so the generated project suppresses that injection and keeps a single static `/admin` route.
 - The Studio document starts from the current site copy: the schema defines an `initialValue` built from `src/static-data` and the media registry, the config uses a singleton document, and a document action re-applies the current copy to the published document and to the draft when one exists so drafts and published stay aligned; the seed deletes the section drafts so the baseline never leaves a stale draft.
-- The Studio shows editable alt for every content image slot and validates the field.
+- The Studio shows editable alt for every content image slot and validates the field. Every editable field validates inline like the alt field: required/min/max with explicit English messages for HTML, contact formats, amount and period formats, array counts and the pricing links/plans relationship; arrays use min/max equal to the baseline counts and media slots require their asset.
 - It renders `<meta name="robots" content="noindex, nofollow">`, no canonical, no hreflang, no site layout and no analytics.
 - The default editorial surface is the embedded Studio. `studioUrl` is only for a separately hosted deployment.
 - `/admin` and `/preview` are excluded from `sitemap.xml` and are never linked from production pages.
