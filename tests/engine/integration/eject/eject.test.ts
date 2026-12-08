@@ -88,6 +88,9 @@ const WORKFLOW_FILES = [
   "scripts/checks/check-security.ts",
   "scripts/smokes/smoke-acp.ts",
   "scripts/page-spec/generate.ts",
+  "scripts/cleanup-failed-run.ts",
+  "scripts/plan-workflow.ts",
+  "scripts/production-setup.ts",
   "scripts/run-workflow.ts",
   "tests/engine/unit/schema.test.ts",
   "tests/setup.ts",
@@ -232,6 +235,9 @@ describe("engine eject", () => {
     expect(result.plan.remove).toContain("openspec");
     expect(result.plan.remove).toContain("docs");
     expect(result.plan.remove).toContain(".vercel");
+    expect(result.plan.remove).toContain("scripts/cleanup-failed-run.ts");
+    expect(result.plan.remove).toContain("scripts/plan-workflow.ts");
+    expect(result.plan.remove).toContain("scripts/production-setup.ts");
     expect(result.plan.rewrites.map((rewrite) => rewrite.path)).toEqual(
       expect.arrayContaining(["package.json", "package-lock.json", "opencode.json", "README.md"]),
     );
