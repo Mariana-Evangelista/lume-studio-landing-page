@@ -22,6 +22,8 @@ const PACKAGE_JSON = {
     build: "astro build",
     "test:e2e": "playwright test",
     "test:unit": "vitest run",
+    format:
+      'prettier --write "src/**/*.ts" "docs/**/*.md" "AGENTS.md" "README.md" "package.json"',
     "engine:run": "tsx scripts/run-workflow.ts",
     "engine:finalize": "tsx scripts/finalize.ts",
     "engine:eject": "tsx scripts/eject.ts",
@@ -84,6 +86,10 @@ const WORKFLOW_FILES = [
   "playwright-report/index.html",
   "test-results/.last-run.json",
   ".vercel/output/config.json",
+  ".vscode/settings.json",
+  "AGENTS.md",
+  "opencode.json",
+  ".env.example",
   "scripts/design/verify.ts",
   "scripts/checks/check-security.ts",
   "scripts/smokes/smoke-acp.ts",
@@ -91,6 +97,8 @@ const WORKFLOW_FILES = [
   "scripts/cleanup-failed-run.ts",
   "scripts/plan-workflow.ts",
   "scripts/production-setup.ts",
+  "scripts/generate-icons.ts",
+  "scripts/check-brand-assets.ts",
   "scripts/run-workflow.ts",
   "tests/engine/unit/schema.test.ts",
   "tests/setup.ts",
@@ -117,8 +125,6 @@ const PRODUCT_FILES = [
   "tests/project/visual/home.spec.ts",
   "tests/project/visual/home.spec.ts-snapshots/home-desktop-win32.png",
   "tests/utils/stability.ts",
-  "scripts/generate-icons.ts",
-  "scripts/check-brand-assets.ts",
   "astro.config.mjs",
   "playwright.config.ts",
   "tsconfig.json",
@@ -137,28 +143,21 @@ async function createFixture(overrides: Record<string, string> = {}): Promise<st
   const files: Record<string, string> = {
     "package.json": `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`,
     "package-lock.json": `${JSON.stringify(PACKAGE_LOCK, null, 2)}\n`,
-    "opencode.json": `${JSON.stringify(
-      {
-        $schema: "https://opencode.ai/config.json",
-        model: "provider/model",
-        default_agent: "spec-planner",
-        plugins: ["opencode-triage"],
-        watcher: { ignore: ["data/**", "tests/engine/"] },
-      },
-      null,
-      2,
-    )}\n`,
-    "AGENTS.md": "# Landing Page Engine Rules\n\nLoad the mastra skill first.\n",
     "README.md": "# AI Landing Page Engine\n\nRun `npm run engine:run`.\n",
-    ".gitignore": "dist/\n.mastra/\ndata/\nworktrees/\n.opencode/*\nnode_modules/\n",
-    ".env.example": "USE_ORCA=boolean\nSANITY_PROJECT_ID=\n",
+    ".gitignore": "dist/\n.mastra/\ndata/\nworktrees/\n.opencode/*\n.vscode/\nnode_modules/\n",
+    ".prettierignore": "prototype/\n.workflow/\nworktrees/\nopenspec/\ndata/\nnode_modules/\n.opencode/\n",
+    ".github/workflows/ci.yml":
+      "steps:\n  - run: npm ci\n  - run: npm run test:unit\n  - run: npm run test:integration\n  - run: npm run test:e2e\n",
+    ".github/workflows/deploy.yml":
+      "steps:\n  - run: npm ci\n  - run: npm run test:unit\n  - run: npm run test:integration\n  - run: npm run build\n",
     "eslint.config.mjs":
-      'export default [{ ignores: ["dist/**", ".mastra/**", ".agents/**", ".opencode/**", "data/**", "node_modules/**"] }];\n',
+      'export default [{ ignores: ["dist/**", ".mastra/**", ".agents/**", ".opencode/**", "data/**", "worktrees/**", ".vscode/**", "node_modules/**"] }];\n',
     "playwright.config.ts":
       'import { defineConfig } from "@playwright/test";\nexport default defineConfig({ testDir: "./tests/project" });\n',
     "astro.config.mjs":
       'import { defineConfig } from "astro/config";\nexport default defineConfig({});\n',
-    "tsconfig.json": '{ "extends": "astro/tsconfigs/strict" }\n',
+    "tsconfig.json":
+      '{ "extends": "astro/tsconfigs/strict", "include": ["**/*"], "exclude": ["dist", "worktrees", "prototype", "data", ".mastra", ".workflow", "test-results"] }\n',
     "src/pages/index.astro": "---\n---\n<html></html>\n",
     "src/components/Hero.astro": "---\n---\n<section>Hero</section>\n",
     "src/config/site.ts": 'export const site = { name: "Fixture" };\n',
@@ -173,8 +172,6 @@ async function createFixture(overrides: Record<string, string> = {}): Promise<st
       'import { test } from "@playwright/test";\ntest("home visual @visual", async () => undefined);\n',
     "tests/project/visual/home.spec.ts-snapshots/home-desktop-win32.png": "png\n",
     "tests/utils/stability.ts": "export const stabilize = (): void => undefined;\n",
-    "scripts/generate-icons.ts": "export {};\n",
-    "scripts/check-brand-assets.ts": "export {};\n",
   };
 
   for (const path of WORKFLOW_FILES) {
@@ -238,8 +235,24 @@ describe("engine eject", () => {
     expect(result.plan.remove).toContain("scripts/cleanup-failed-run.ts");
     expect(result.plan.remove).toContain("scripts/plan-workflow.ts");
     expect(result.plan.remove).toContain("scripts/production-setup.ts");
+    expect(result.plan.remove).toContain("AGENTS.md");
+    expect(result.plan.remove).toContain("opencode.json");
+    expect(result.plan.remove).toContain(".vscode");
+    expect(result.plan.remove).toContain(".env.example");
+    expect(result.plan.remove).toContain("scripts/generate-icons.ts");
+    expect(result.plan.remove).toContain("scripts/check-brand-assets.ts");
     expect(result.plan.rewrites.map((rewrite) => rewrite.path)).toEqual(
-      expect.arrayContaining(["package.json", "package-lock.json", "opencode.json", "README.md"]),
+      expect.arrayContaining([
+        "package.json",
+        "package-lock.json",
+        "README.md",
+        ".gitignore",
+        ".prettierignore",
+        "tsconfig.json",
+        ".github/workflows/ci.yml",
+        ".github/workflows/deploy.yml",
+        "eslint.config.mjs",
+      ]),
     );
     expect(result.plan.features.i18n).toBe(true);
     expect(await snapshot(root)).toEqual(before);
@@ -280,6 +293,10 @@ describe("engine eject", () => {
     expect(exists(root, "docs")).toBe(false);
     expect(exists(root, ".vercel")).toBe(false);
     expect(exists(root, ".opencode")).toBe(false);
+    expect(exists(root, ".vscode")).toBe(false);
+    expect(exists(root, "AGENTS.md")).toBe(false);
+    expect(exists(root, "opencode.json")).toBe(false);
+    expect(exists(root, ".env.example")).toBe(false);
     expect(exists(root, ".mastra")).toBe(false);
     expect(exists(root, "data")).toBe(false);
     expect(exists(root, "worktrees")).toBe(false);
@@ -298,7 +315,6 @@ describe("engine eject", () => {
       "tests/project/visual/home.spec.ts",
       "tests/project/visual/home.spec.ts-snapshots/home-desktop-win32.png",
       "tests/utils/stability.ts",
-      "scripts/generate-icons.ts",
       "astro.config.mjs",
       "playwright.config.ts",
       "tsconfig.json",
@@ -318,13 +334,10 @@ describe("engine eject", () => {
       allowScripts?: Record<string, boolean>;
     };
 
-    expect(Object.keys(pkg.scripts).sort()).toEqual([
-      "build",
-      "check:brand-assets",
-      "dev",
-      "generate:icons",
-      "test:e2e",
-    ]);
+    expect(Object.keys(pkg.scripts).sort()).toEqual(["build", "dev", "format", "test:e2e"]);
+    expect(pkg.scripts.format).toBe(
+      'prettier --write "src/**/*.ts" "README.md" "package.json"',
+    );
     expect(pkg.dependencies).toEqual({
       astro: "^7.4.2",
       react: "^19.3.1",
@@ -350,37 +363,42 @@ describe("engine eject", () => {
     });
   });
 
-  it("rewrites opencode, docs, env, gitignore, and eslint for the product", async () => {
+  it("removes agent files and cleans the product configuration", async () => {
     const root = await createFixture();
     await eject({ root, confirm: true, log: () => undefined });
 
-    const opencode = JSON.parse(await readFile(join(root, "opencode.json"), "utf8")) as Record<
-      string,
-      unknown
-    >;
-    expect(opencode.default_agent).toBeUndefined();
-    expect(opencode.plugins).toBeUndefined();
-    expect(JSON.stringify(opencode)).not.toContain("tests/engine");
-
-    const agents = await readFile(join(root, "AGENTS.md"), "utf8");
-    expect(agents).toContain("# Site rules");
-    expect(agents).not.toMatch(/PageSpec|mastra|engine:run/i);
+    expect(exists(root, "AGENTS.md")).toBe(false);
+    expect(exists(root, "opencode.json")).toBe(false);
+    expect(exists(root, ".env.example")).toBe(false);
 
     const readme = await readFile(join(root, "README.md"), "utf8");
     expect(readme).toContain("# fixture-site");
     expect(readme).not.toMatch(/PageSpec|engine:run|prototype/i);
 
-    const env = await readFile(join(root, ".env.example"), "utf8");
-    expect(env).not.toContain("USE_ORCA");
-    expect(env).not.toContain("SANITY_PROJECT_ID");
-
     const gitignore = await readFile(join(root, ".gitignore"), "utf8");
     expect(gitignore).toContain("node_modules/");
-    expect(gitignore).not.toMatch(/worktrees|\.mastra|\.opencode|data\//);
+    expect(gitignore).toContain("AGENTS.md");
+    expect(gitignore).not.toMatch(/worktrees|\.mastra|\.opencode|\.vscode|data\//);
+
+    const prettierIgnore = await readFile(join(root, ".prettierignore"), "utf8");
+    expect(prettierIgnore).toContain("node_modules/");
+    expect(prettierIgnore).not.toMatch(/prototype|worktrees|openspec|\.opencode|\.workflow/);
+
+    const tsconfig = JSON.parse(await readFile(join(root, "tsconfig.json"), "utf8")) as {
+      exclude: string[];
+    };
+    expect(tsconfig.exclude).toEqual(["dist", "test-results"]);
+
+    for (const workflow of ["ci.yml", "deploy.yml"]) {
+      const content = await readFile(join(root, ".github", "workflows", workflow), "utf8");
+      expect(content).not.toMatch(/test:unit|test:integration/);
+    }
+    const deploy = await readFile(join(root, ".github", "workflows", "deploy.yml"), "utf8");
+    expect(deploy).toContain("npm run build");
 
     const eslint = await readFile(join(root, "eslint.config.mjs"), "utf8");
     expect(eslint).toContain('"dist/**"');
-    expect(eslint).not.toMatch(/\.mastra|\.agents|\.opencode|data/);
+    expect(eslint).not.toMatch(/\.mastra|\.agents|\.opencode|worktrees|\.vscode|data/);
   });
 
   it("documents the post-eject studio, publishing and production workflow", async () => {
@@ -450,6 +468,6 @@ describe("engine eject", () => {
     expect(exists(withSanity, "src/i18n/locales.ts")).toBe(true);
     expect(exists(withSanity, "src/sanity/client.ts")).toBe(true);
     expect(exists(withSanity, "sanity.config.ts")).toBe(true);
-    expect(await readFile(join(withSanity, ".env.example"), "utf8")).toContain("SANITY_PROJECT_ID");
+    expect(exists(withSanity, ".env.example")).toBe(false);
   });
 });

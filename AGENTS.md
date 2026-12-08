@@ -175,7 +175,7 @@ Auditor tasks are `reportOnly`: they complete without a PR, their reports are pr
 
 - When the last task completes, `npm run engine:resume` and `npm run engine:finalize` print the production setup checklist: the GitHub secrets, GitHub variables, Vercel environment variables, manual steps and validation commands required by the project variant. The checklist never prints secret values and never deploys. `npm run production:setup` prints it on demand. `engine:finalize` generates the design manifest with `npm run design:manifest` when `.workflow/design-manifests/index.json` is missing and `prototype/` exists, before `check:motion`.
 
-- `engine:eject` removes the workflow, including `docs/`. The rewritten `README.md` is the product manual and must summarize the Studio, preview, publishing, media and production setup commands that previously lived under `docs/`.
+- `engine:eject` removes the workflow, including `docs/`, `AGENTS.md`, `opencode.json`, `.vscode/` and the brand maintenance scripts; it adds `AGENTS.md` to `.gitignore` and rewrites `ci.yml` and `deploy.yml` to product-only steps. The rewritten `README.md` is the product manual and must summarize the Studio, preview, publishing, media and production setup commands that previously lived under `docs/`.
 
 ### SEO
 
