@@ -10,7 +10,6 @@ import {
   PREVIEW_PERSPECTIVE_COOKIE,
   resolvePreviewPerspective,
 } from "../../../sanity/preview/perspective";
-import { isPreviewRequestAllowed } from "../../../sanity/preview/host";
 import { getPreviewSecret } from "../../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../../sanity/preview/session";
 
@@ -19,7 +18,7 @@ export const prerender = falsePrerender;
 export const GET: APIRoute = async ({ cookies, params, request }) => {
   const secret = getPreviewSecret();
   const token = cookies.get(PREVIEW_COOKIE_NAME)?.value;
-  if (!isPreviewRequestAllowed(request.url) || !verifyPreviewSession(token, secret)) {
+  if (!verifyPreviewSession(token, secret)) {
     return new Response(null, { status: 404 });
   }
 
