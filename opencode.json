@@ -1,27 +1,47 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "opencode-go/deepseek-v4.1-flash",
-  "default_agent": "spec-planner",
-  "plugins": ["opencode-triage"],
   "permissions": [
-    { "action": "external_directory", "resource": "*", "effect": "deny" },
-    { "action": "edit", "resource": "*", "effect": "allow" },
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "git *", "effect": "allow" },
-    { "action": "shell", "resource": "npm run *", "effect": "allow" },
-    { "action": "skill", "resource": "*", "effect": "deny" }
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run *",
+      "effect": "allow"
+    }
   ],
-  "compaction": { "auto": true },
-  "acp": { "max_file_read_lines": 250, "send_diff_only": true },
+  "compaction": {
+    "auto": true
+  },
+  "acp": {
+    "max_file_read_lines": 250,
+    "send_diff_only": true
+  },
   "watcher": {
     "ignore": [
       "node_modules/**",
       "dist/**",
       ".astro/**",
-      ".mastra/**",
-      "data/**",
-      "worktrees/**",
-      "tests/engine/"
+      "playwright-report/**",
+      "test-results/**"
     ]
   }
 }
