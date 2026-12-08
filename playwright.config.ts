@@ -12,12 +12,6 @@ export default defineConfig({
   workers: 2,
   reporter: [["html"], ["list"]],
 
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.02,
-      animations: "disabled",
-    },
-  },
 
   use: {
     baseURL: `http://localhost:${previewPort}`,

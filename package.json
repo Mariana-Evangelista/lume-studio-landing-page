@@ -20,8 +20,6 @@
     "test:e2e:laptop": "playwright test --project=laptop",
     "test:e2e:tablet": "playwright test --project=tablet",
     "test:e2e:mobile": "playwright test --project=mobile",
-    "test:e2e:visual": "playwright test --grep \"@visual\"",
-    "test:e2e:visual:update": "playwright test --grep \"@visual\" --update-snapshots",
     "sanity:seed": "npx tsx src/sanity/cli/seed.ts",
     "sanity:seed:reset": "npx tsx src/sanity/cli/seed.ts --reset",
     "sanity:seed:production": "npx tsx src/sanity/cli/seed.ts --production",
