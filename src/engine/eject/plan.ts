@@ -36,6 +36,7 @@ export const WORKFLOW_REMOVE_PATHS = [
   ".workflow",
   ".mastra",
   ".astro",
+  ".vercel",
   "dist",
   "playwright-report",
   "test-results",
@@ -59,9 +60,7 @@ export const WORKFLOW_REMOVE_PATHS = [
   "vitest.integration.config.ts",
   ".opencode",
   ".agents",
-  "docs/page-spec-generator.md",
-  "docs/prototype-contract.md",
-  "docs/eject.md",
+  "docs",
   "rules.example.md",
   "rules.md",
 ] as const;
@@ -91,10 +90,6 @@ export const PRODUCT_KEEP_PATHS = [
   "scripts/deploy",
   ".github",
   "vercel.json",
-  "docs/production.md",
-  "docs/publish.md",
-  "docs/sanity-preview.md",
-  "docs/sanity-media.md",
   "astro.config.mjs",
   "playwright.config.ts",
   "eslint.config.mjs",
@@ -791,8 +786,67 @@ export function productReadme(options: {
 
   if (features.sanity) {
     lines.push(
-      "- Sanity is an editorial overlay for allowlisted copy and images. Promote approved content with `npm run sanity:content:pull`; the public build reads src/static-data, src/assets/sanity/defaults and the committed overrides manifest. Development envs live in .env; deploy envs/secrets are added later in GitHub Actions and Vercel. Read credentials from environment variables only.",
+      "- Sanity is an editorial overlay for allowlisted copy and images. Public pages read `src/static-data`, `src/assets/sanity/defaults` and the committed overrides manifest; the public build never calls Sanity.",
+      "",
+      "## Sanity Studio and preview",
+      "",
+      "- `/admin` mounts the embedded Studio. `/preview` renders the Studio perspective: drafts shows unpublished edits and published shows the last published documents.",
+      "- `/preview` and `/admin` are private: `noindex`, `no-store`, never linked from public pages and never listed in `sitemap.xml`.",
+      "- Only the preview route resolves drafts. Public pages stay static and never read Sanity at runtime.",
+      "- Environment: `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `SANITY_PROJECT_ID`, `SANITY_DATASET`, `SANITY_API_VERSION`, `SANITY_READ_TOKEN`, `SANITY_WRITE_TOKEN`, `SANITY_PREVIEW_SECRET` and optional `SANITY_STUDIO_URL`. Development and production never share a dataset.",
+      "",
+      "## Publishing and promotion",
+      "",
+      "- `integrations.sanity.publish` selects manual or auto publishing. Manual promotes the approved copy in a pull request. Auto runs the webhook, relay, promotion, tests, build, preview smoke, bot commit and production promotion without a pull request.",
+      "- Promote approved content with `npm run sanity:content:pull`; it runs copy and media in one transaction and rolls back on failure.",
+      "- Check drift with `npm run sanity:content:check`. Promote only copy with `npm run sanity:copy:pull` or only media with `npm run sanity:media`.",
+      "- `npm run sanity:publish:test` runs the development pipeline without commit or deploy. On localhost the Publish action publishes the document and calls the local relay.",
+      "- `npm run sanity:deploy:status` writes the status document shown in the Studio.",
+      "- `DEPLOY_ENABLED` is `false` by default and the deploy workflow never runs on push. Set the repository variable and run **Actions -> deploy -> Run workflow**, or publish in the Studio when auto mode is enabled.",
+      "- Roll back by promoting the last known good deployment in the Vercel dashboard or with `vercel rollback`, then run the deploy workflow again.",
+      "",
+      "## Media and alt",
+      "",
+      "- `src/assets/sanity/defaults` is the committed seed, `src/assets/sanity/overrides` holds published media, and `src/images/sanity-manifest.json` is the committed manifest. The public build downloads nothing.",
+      "- `npm run sanity:media` promotes published images, alt and enabled video. `npm run sanity:media:check` validates the manifest and files offline and runs in CI.",
+      "- `npm run sanity:seed` fills empty development fields, `npm run sanity:seed:reset` replaces the development baseline, and `npm run sanity:seed:production` / `npm run sanity:seed:production:reset` do the same for production.",
+      "- Content image slots require alt text (1-160 characters, no HTML); decorative slots require an empty alt. Replacing or adding an image requires a new alt.",
+      "- `npm run sanity:assets:orphans` and `npm run sanity:assets:prune` are manual storage maintenance commands and never run in a build or deploy.",
     );
+  }
+
+  lines.push(
+    "",
+    "## Production setup",
+    "",
+    "- GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.",
+    "- GitHub variable: `DEPLOY_ENABLED=false` until every secret exists. The deploy workflow runs only from manual dispatch or, with auto publishing, from the Sanity webhook.",
+    "- Vercel environment: the production variables the deployed site reads at build time.",
+    "- Manual steps: create the Vercel project and domain, configure DNS, HTTPS and the `www` redirect, add every secret, then set `DEPLOY_ENABLED=true`.",
+  );
+
+  if (features.sanity) {
+    lines.push(
+      "- GitHub secrets for Sanity: `SANITY_PROJECT_ID`, `SANITY_DATASET`, `SANITY_API_VERSION`, `SANITY_READ_TOKEN`, `SANITY_WRITE_TOKEN` and, with auto publish, `DEPLOY_BOT_TOKEN`.",
+      "- Vercel environment for Sanity: `SANITY_ENV=production`, `SANITY_PROJECT_ID`, `PUBLIC_SANITY_PROJECT_ID`, `SANITY_DATASET`, `PUBLIC_SANITY_DATASET`, `SANITY_API_VERSION`, `SANITY_READ_TOKEN`, `SANITY_WRITE_TOKEN`, `SANITY_PREVIEW_SECRET` and, with auto publish, `SANITY_PUBLISH_SECRET`, `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY`.",
+      "- Sanity manual steps: create the production dataset, run `npm run sanity:seed:production`, add the production domain to the CORS origins, point the publish webhook at `/api/sanity/publish` with `SANITY_PUBLISH_SECRET` and invite the Studio members.",
+    );
+  }
+
+  lines.push(
+    "",
+    "## Validation",
+    "",
+    "- `npm run lint`",
+    "- `npm run typecheck`",
+    "- `npm run build`",
+    "- `npm run test:e2e`",
+    "- `npm run check:brand-assets`",
+    "- `npm run format:check`",
+  );
+
+  if (features.sanity) {
+    lines.push("- `npm run sanity:content:check`", "- `npm run sanity:media:check`");
   }
 
   lines.push(
