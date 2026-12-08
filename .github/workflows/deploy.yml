@@ -105,7 +105,8 @@ jobs:
       - name: Inspect preview
         run: |
           URL=$(node -p "require('./deploy.json').url")
-          echo "deploymentId=$(node -p \"require('./deploy.json').deploymentId\")" >> "$GITHUB_ENV"
+          DEPLOYMENT_ID=$(node -p "require('./deploy.json').deploymentId")
+          echo "deploymentId=$DEPLOYMENT_ID" >> "$GITHUB_ENV"
           npx vercel inspect --wait "$URL" --token="$VERCEL_TOKEN"
           echo "PREVIEW_URL=$URL" >> "$GITHUB_ENV"
       - run: npm run sanity:deploy:status -- --status deploying --step smoke || true
@@ -135,7 +136,8 @@ jobs:
           URL=$(node -p "require('./deploy.json').url")
           npm run sanity:deploy:status -- --status deploying --step promote || true
           npx vercel promote "$URL" --token="$VERCEL_TOKEN"
-          echo "PRODUCTION_URL=$(node -p "require('./deploy.json').url")" >> "$GITHUB_ENV"
+          PRODUCTION_URL=$(node -p "require('./deploy.json').url")
+          echo "PRODUCTION_URL=$PRODUCTION_URL" >> "$GITHUB_ENV"
 
       - run: npm run sanity:deploy:status -- --status deploying --step production-smoke || true
       - name: Smoke production
