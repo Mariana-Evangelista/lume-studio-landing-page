@@ -50,8 +50,13 @@ Astro.response.headers.set("X-Frame-Options", "SAMEORIGIN");
 Astro.csp?.insertDirective("img-src 'self' data: https://cdn.sanity.io");
 Astro.csp?.insertDirective("media-src 'self' https://cdn.sanity.io");
 Astro.csp?.insertDirective(
+  "font-src 'self' data: https://cdn.sanity.io https://design-system-static.sanity.io",
+);
+Astro.csp?.insertDirective(
   "connect-src 'self' https://*.sanity.io https://*.api.sanity.io https://*.apicdn.sanity.io wss://*.sanity.io wss://*.api.sanity.io",
 );
+Astro.csp?.insertStyleResource("'self'");
+Astro.csp?.insertStyleResource("'unsafe-inline'");
 
 const previewPerspective = resolvePreviewPerspective(
   Astro.cookies.get(PREVIEW_PERSPECTIVE_COOKIE)?.value,

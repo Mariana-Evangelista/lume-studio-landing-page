@@ -3,7 +3,6 @@ import { getSanityReadClient } from "../../sanity/client";
 import { SECTION_TYPES } from "../../sanity/sections";
 import { falsePrerender } from "../../sanity/preview/prerender-flag";
 import { PREVIEW_COOKIE_NAME } from "../../sanity/preview/cookie";
-import { isPreviewRequestAllowed } from "../../sanity/preview/host";
 import { getPreviewSecret } from "../../sanity/preview/secret";
 import { verifyPreviewSession } from "../../sanity/preview/session";
 
@@ -20,10 +19,10 @@ function json(body: unknown): Response {
   });
 }
 
-export const GET: APIRoute = async ({ cookies, request }) => {
+export const GET: APIRoute = async ({ cookies }) => {
   const secret = getPreviewSecret();
   const token = cookies.get(PREVIEW_COOKIE_NAME)?.value;
-  if (!isPreviewRequestAllowed(request.url) || !verifyPreviewSession(token, secret)) {
+  if (!verifyPreviewSession(token, secret)) {
     return new Response(null, { status: 404, headers: NO_STORE_HEADERS });
   }
 
