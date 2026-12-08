@@ -83,6 +83,21 @@ describe("finalizeSite", () => {
     expect(await readFile(join(root, "src/engine/registry.ts"), "utf8")).toContain("registry");
   });
 
+  it("generates the design manifest before the motion gate when it is missing", async () => {
+    const root = await createFixture();
+    await mkdir(join(root, "prototype"), { recursive: true });
+    await writeFile(join(root, "prototype/index.html"), "<html></html>\n", "utf8");
+    const runner = recordingRunner();
+
+    const result = await finalizeSite({ root, run: runner.run, log: () => undefined });
+
+    const scripts = runner.calls.map((call) => call.script);
+    expect(scripts[0]).toBe("design:manifest");
+    expect(scripts.indexOf("design:manifest")).toBeLessThan(scripts.indexOf("check:motion"));
+    expect(result.steps[0]).toMatchObject({ script: "design:manifest", ok: true, skipped: false });
+    expect(result.success).toBe(true);
+  });
+
   it("stops on the first failing gate and reports it", async () => {
     const root = await createFixture();
     const runner = recordingRunner();
