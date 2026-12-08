@@ -12,7 +12,11 @@ test("hero film control pauses and resumes the background video", async ({ page 
   await expect(hero).toHaveAttribute("data-poster", "hidden", { timeout: 20000 });
 
   const wasPaused = (await control.getAttribute("aria-pressed")) === "true";
+  const shortLabel = (value: string): string => value.split(/\s+/)[0] ?? value;
   const expectedNextLabel = wasPaused
+    ? shortLabel(indexPageCopy.hero.filmControl.pauseLabel)
+    : shortLabel(indexPageCopy.hero.filmControl.playLabel);
+  const expectedNextAria = wasPaused
     ? indexPageCopy.hero.filmControl.pauseLabel
     : indexPageCopy.hero.filmControl.playLabel;
 
@@ -20,6 +24,7 @@ test("hero film control pauses and resumes the background video", async ({ page 
 
   await expect(hero).toHaveAttribute("data-paused", String(!wasPaused));
   await expect(control).toHaveAttribute("aria-pressed", String(!wasPaused));
+  await expect(control).toHaveAttribute("aria-label", expectedNextAria);
   await expect(label).toHaveText(expectedNextLabel);
 });
 

@@ -86,14 +86,23 @@ test("mobile menu opens the navigation panel and restores focus", async ({ page 
 test("header keeps the free-class CTA reachable at every viewport", async ({ page }) => {
   await openIndexPage(page);
 
-  const cta = page.locator(`#header a[href="${indexPageCopy.header.cta.href}"]:visible`).first();
+  const ctaSelector = `a[href="${indexPageCopy.header.cta.href}"]`;
   const viewportWidth = page.viewportSize()?.width ?? 1440;
 
-  if (viewportWidth < 768) {
-    await expect(cta).toBeHidden();
-    await page.locator("#footer").scrollIntoViewIfNeeded();
+  if (viewportWidth < 1024) {
+    await expect(page.locator(`#header ${ctaSelector}:visible`)).toHaveCount(0);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator(`#header ${ctaSelector}:visible`)).toHaveCount(0);
+
+    await page.locator("[data-menu-toggle]").click();
+    const cta = page.locator(`#mobile-menu ${ctaSelector}:visible`).first();
+    await expect(cta).toBeVisible();
+    await expect(cta).toContainText(indexPageCopy.header.cta.label);
+    return;
   }
 
+  const cta = page.locator(`#header ${ctaSelector}:visible`).first();
   await expect(cta).toBeVisible();
   await expect(cta).toContainText(indexPageCopy.header.cta.label);
 });

@@ -9,22 +9,23 @@ export type HeaderNavigation = {
 };
 
 export function buildHeaderNavigation(copy: HeaderCopy): HeaderNavigation {
-  const aboutLinks = copy.items.flatMap((item) =>
-    item.meta ? [{ label: item.title, href: item.meta }] : [],
-  );
-  const aboutHrefs = new Set(aboutLinks.map((link) => link.href));
   const linkByHref = new Map(copy.links.map((link) => [link.href, link]));
   const primaryLinks = copy.primaryLinks.flatMap((href) => {
     const link = linkByHref.get(href);
     return link ? [link] : [];
   });
-  const mobileLinks = primaryLinks.filter((link) => !aboutHrefs.has(link.href));
+  const primaryHrefs = new Set(primaryLinks.map((link) => link.href));
+  const aboutLinks = copy.items.flatMap((item) =>
+    item.meta && item.meta.startsWith("#about-") && !primaryHrefs.has(item.meta)
+      ? [{ label: item.title, href: item.meta }]
+      : [],
+  );
 
   return {
     aboutLabel: copy.labels.about,
     aboutLinks,
     primaryLinks,
-    mobileLinks,
+    mobileLinks: primaryLinks,
     cta: copy.cta,
   };
 }

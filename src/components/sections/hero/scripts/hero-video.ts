@@ -4,7 +4,10 @@ const control = document.querySelector<HTMLButtonElement>("[data-hero-video-cont
 const controlLabel = document.querySelector<HTMLElement>("[data-hero-video-label]");
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const readLabel = (name: "play" | "pause"): string =>
+const readText = (name: "play" | "pause"): string =>
+  control?.dataset[name === "play" ? "textPlay" : "textPause"] ?? "";
+
+const readAriaLabel = (name: "play" | "pause"): string =>
   control?.dataset[name === "play" ? "labelPlay" : "labelPause"] ?? "";
 
 const setPaused = (paused: boolean): void => {
@@ -12,13 +15,12 @@ const setPaused = (paused: boolean): void => {
   hero.dataset.paused = String(paused);
   control.setAttribute("aria-pressed", String(paused));
 
-  if (!controlLabel) return;
+  const state = paused ? "play" : "pause";
+  const nextText = readText(state);
+  if (controlLabel && nextText.length > 0) controlLabel.textContent = nextText;
 
-  const nextLabel = readLabel(paused ? "play" : "pause");
-  if (nextLabel.length === 0) return;
-
-  if (controlLabel) controlLabel.textContent = nextLabel;
-  control.setAttribute("aria-label", nextLabel);
+  const nextLabel = readAriaLabel(state);
+  if (nextLabel.length > 0) control.setAttribute("aria-label", nextLabel);
 };
 
 const revealFilm = (): void => {

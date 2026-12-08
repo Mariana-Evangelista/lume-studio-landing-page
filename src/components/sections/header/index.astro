@@ -1,7 +1,6 @@
 ---
 import { Image } from "astro:assets";
 import logo from "../../../assets/shared/logo.svg";
-import CtaLink from "../../ui/CtaLink.astro";
 import SkipLink from "../../ui/SkipLink.astro";
 import { site } from "../../../config/site";
 import { shellCopy } from "../../../static-data";
@@ -27,19 +26,18 @@ const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.header?.
   data-section="header"
   data-scrolled="false"
   data-open="false"
-  data-hero-visible="true"
-  class="group fixed inset-x-0 top-0 z-40 border-b border-transparent bg-transparent text-text"
+  class="group/header fixed inset-x-0 top-0 z-40 border-b border-transparent bg-transparent text-text"
 >
   <SkipLink label={shellCopy.skipToContent} />
 
   <span
     aria-hidden="true"
-    class="pointer-events-none absolute inset-0 bg-transparent transition-colors duration-[0.35s] ease-(--ease) group-data-[scrolled=true]:bg-surface-warm group-data-[open=true]:bg-surface-warm"
+    class="pointer-events-none absolute inset-0 bg-transparent transition-colors duration-[0.35s] ease-(--ease) group-data-[scrolled=true]/header:bg-surface-warm group-data-[open=true]/header:bg-surface-warm"
   ></span>
 
   <span
     aria-hidden="true"
-    class="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors duration-[0.35s] ease-(--ease) group-data-[scrolled=true]:bg-line group-data-[open=true]:bg-line"
+    class="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-transparent transition-colors duration-[0.35s] ease-(--ease) group-data-[scrolled=true]/header:bg-line group-data-[open=true]/header:bg-line"
   ></span>
 
   <div class="relative z-10 mx-auto flex h-16 w-full max-w-[calc(var(--container)+4.5rem)] items-center justify-between gap-5 px-5 md:h-19 md:gap-8 md:px-6 lg:px-9">
@@ -50,17 +48,7 @@ const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.header?.
     <div class="flex items-center gap-7">
       <PrimaryNav navigation={navigation} labels={copy.labels} ctaDataSanity={ctaDataSanity} />
 
-      <div class="flex items-center gap-3 md:gap-7 lg:hidden">
-        <span class="max-md:group-data-[hero-visible=true]:hidden">
-          <CtaLink
-            href={navigation.cta.href}
-            label={navigation.cta.label}
-            size="sm"
-            arrow={false}
-            class="normal-case!"
-            dataSanity={ctaDataSanity}
-          />
-        </span>
+      <div class="flex items-center lg:hidden">
         <MenuButton labels={copy.labels} />
       </div>
     </div>
