@@ -1025,6 +1025,7 @@ export function buildTaskPlan(
         `Every route in acceptance.routes has an e2e test: ${spec.acceptance.routes.join(", ")}.`,
         "Tests derive expected copy from src/static-data.",
         "Visual snapshots cover desktop, tablet and mobile for every section.",
+        "Visual baselines match the CI platform: the Ubuntu quality job compares the -linux snapshots while local Windows uses -win32, so the project commits both sets or runs the visual job on the platform of the baselines.",
         "E2E tests cover animation behavior with reduced-motion and no-JavaScript fallbacks.",
         "E2E tests verify that every absolute external link opens in a new tab with rel=noopener noreferrer and an accessible hint.",
         "E2E covers /admin without console errors or CSP violations and /preview without a cookie returning 404 with no-store.",
@@ -1338,6 +1339,7 @@ export function buildTaskPlan(
         },
         acceptance: [
           "deployment.pipeline is github-actions: .github/workflows/ci.yml runs every gate only for deployment.productionBranch on push and pull request, plus workflow_dispatch; test and development branches never trigger GitHub Actions.",
+          "ci.yml uploads the visual snapshots artifact so the Linux baselines can be generated and downloaded when the CI platform differs from the local Windows baseline.",
           "deploy.yml never triggers on push, including deployment.productionBranch: it runs only on workflow_dispatch and, when Sanity auto publish is enabled, on repository_dispatch (sanity-publish), with one concurrency group.",
           "The deploy job runs under the production environment with required reviewers.",
           "Concurrency queues deploy runs instead of cancelling an in-flight deploy.",
