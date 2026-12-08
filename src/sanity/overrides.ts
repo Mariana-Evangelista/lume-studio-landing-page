@@ -21,6 +21,7 @@ import type {
   VisitDetailsCopy,
 } from "../static-data/types";
 import { SANITY_ALLOWLIST } from "./allowlist";
+import { isAmount, isPeriod, isValidContactLabel, type ContactKind } from "./formats";
 import { readArray, readHref, readText, readTextList, toRecord } from "./validation";
 
 function mergeCta(base: CopyLink, value: unknown): CopyLink {
@@ -33,11 +34,13 @@ function mergeCtaList(base: readonly CopyLink[], value: unknown): readonly CopyL
   return base.map((link, index) => mergeCta(link, sources[index]));
 }
 
-function mergeContact(base: ContactCopy, value: unknown): ContactCopy {
+function mergeContact(base: ContactCopy, value: unknown, kind: ContactKind): ContactCopy {
   const source = toRecord(value);
   return {
     ...base,
-    label: readText(source.label, base.label, SANITY_ALLOWLIST.contactLabel),
+    label: readText(source.label, base.label, SANITY_ALLOWLIST.contactLabel, (candidate) =>
+      isValidContactLabel(kind, candidate),
+    ),
     href: readHref(source.href, base.href),
   };
 }
@@ -145,8 +148,8 @@ function mergePricingPlans(
         SANITY_ALLOWLIST.pricing.planDescription,
       ),
       detail: readText(source.detail, plan.detail, SANITY_ALLOWLIST.pricing.planDetail),
-      amount: readText(source.amount, plan.amount, SANITY_ALLOWLIST.pricing.planAmount),
-      period: readText(source.period, plan.period, SANITY_ALLOWLIST.pricing.planPeriod),
+      amount: readText(source.amount, plan.amount, SANITY_ALLOWLIST.pricing.planAmount, isAmount),
+      period: readText(source.period, plan.period, SANITY_ALLOWLIST.pricing.planPeriod, isPeriod),
     };
   });
 }
@@ -307,8 +310,8 @@ function resolveVisitDetails(base: VisitDetailsCopy, value: unknown): VisitDetai
       SANITY_ALLOWLIST.visitDetails.itemBody,
     ),
     contacts: {
-      phone: mergeContact(base.contacts.phone, source.phone),
-      email: mergeContact(base.contacts.email, source.email),
+      phone: mergeContact(base.contacts.phone, source.phone, "phone"),
+      email: mergeContact(base.contacts.email, source.email, "email"),
     },
     cta: mergeCta(base.cta, source.cta),
   };
@@ -322,8 +325,8 @@ function resolveFooter(base: FooterCopy, value: unknown): FooterCopy {
     body: readText(source.body, base.body, SANITY_ALLOWLIST.footer.body),
     paragraphs: readTextList(source.paragraphs, base.paragraphs, SANITY_ALLOWLIST.footer.paragraph),
     contacts: {
-      email: mergeContact(base.contacts.email, source.email),
-      instagram: mergeContact(base.contacts.instagram, source.instagram),
+      email: mergeContact(base.contacts.email, source.email, "email"),
+      instagram: mergeContact(base.contacts.instagram, source.instagram, "instagram"),
     },
     cta: mergeCta(base.cta, source.cta),
   };

@@ -19,18 +19,25 @@ export function readOptionalText(
   value: unknown,
   fallback: string | undefined,
   maxLength: number,
+  format?: (value: string) => boolean,
 ): string | undefined {
   if (typeof value !== "string") return fallback;
 
   const visible = value.replace(VISIBLE_TEXT, "").trim();
   if (visible.length === 0 || visible.length > maxLength) return fallback;
   if (visible.includes("<") || visible.includes(">")) return fallback;
+  if (format && !format(visible)) return fallback;
 
   return value;
 }
 
-export function readText(value: unknown, fallback: string, maxLength: number): string {
-  return readOptionalText(value, fallback, maxLength) ?? fallback;
+export function readText(
+  value: unknown,
+  fallback: string,
+  maxLength: number,
+  format?: (value: string) => boolean,
+): string {
+  return readOptionalText(value, fallback, maxLength, format) ?? fallback;
 }
 
 export function readTextList(
