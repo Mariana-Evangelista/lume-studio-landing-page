@@ -101,7 +101,7 @@ jobs:
       - run: node scripts/deploy/vercel-headers.mjs
 
       - run: npm run sanity:deploy:status -- --status deploying --step preview || true
-      - run: npx vercel deploy --prebuilt --json --token="$VERCEL_TOKEN" > deploy.json
+      - run: npx vercel deploy --prebuilt --prod --skip-domain --json --token="$VERCEL_TOKEN" > deploy.json
       - name: Inspect preview
         run: |
           URL=$(node -p "require('./deploy.json').url")
