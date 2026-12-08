@@ -86,7 +86,9 @@ src/scripts
 
 ## Production setup
 
-- GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+- GitHub secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and, with Vercel Deployment Protection, `VERCEL_AUTOMATION_BYPASS_SECRET`.
+- The deploy workflow exports `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` so `vercel pull` can link the project without a committed `.vercel/project.json`. Copy both values from the Vercel project settings or from the local `.vercel/project.json` created by `vercel link`. The workflow fails before building when either value is missing.
+- Vercel Deployment Protection: enable **Protection Bypass for Automation** in the Vercel project and store the generated secret as `VERCEL_AUTOMATION_BYPASS_SECRET`. The preview and production smoke steps send `x-vercel-protection-bypass` only when the secret exists, so the same workflow works with protection disabled.
 - GitHub variable: `DEPLOY_ENABLED=false` until every secret exists. The deploy workflow runs only from manual dispatch or, with auto publishing, from the Sanity webhook.
 - Vercel environment: the production variables the deployed site reads at build time.
 - Manual steps: create the Vercel project and domain, configure DNS, HTTPS and the `www` redirect, add every secret, then set `DEPLOY_ENABLED=true`.

@@ -19,6 +19,10 @@ env:
   SANITY_API_VERSION: ${{ secrets.SANITY_API_VERSION }}
   SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
   SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
   DEPLOY_BOT_TOKEN: ${{ secrets.DEPLOY_BOT_TOKEN }}
   REV: ${{ github.event.client_payload.documentRev || github.sha }}
 
@@ -71,6 +75,16 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - name: Validate Vercel configuration
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set. Add it under Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+
       - run: npx playwright install --with-deps chromium
       - run: npm run sanity:deploy:status -- --status testing --step content || true
       - run: npm run sanity:content:pull -- --force --strict
@@ -81,22 +95,27 @@ jobs:
       - run: npm run typecheck
 
       - run: npm run sanity:deploy:status -- --status building --step build || true
-      - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-      - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: npx vercel build --prod --token="$VERCEL_TOKEN"
       - run: npx playwright test tests/project/e2e
       - run: node scripts/deploy/vercel-headers.mjs
 
       - run: npm run sanity:deploy:status -- --status deploying --step preview || true
-      - run: npx vercel deploy --prebuilt --json --token=${{ secrets.VERCEL_TOKEN }} > deploy.json
+      - run: npx vercel deploy --prebuilt --json --token="$VERCEL_TOKEN" > deploy.json
       - name: Inspect preview
         run: |
           URL=$(node -p "require('./deploy.json').url")
           echo "deploymentId=$(node -p \"require('./deploy.json').deploymentId\")" >> "$GITHUB_ENV"
-          npx vercel inspect --wait "$URL" --token=${{ secrets.VERCEL_TOKEN }}
+          npx vercel inspect --wait "$URL" --token="$VERCEL_TOKEN"
           echo "PREVIEW_URL=$URL" >> "$GITHUB_ENV"
       - run: npm run sanity:deploy:status -- --status deploying --step smoke || true
       - name: Smoke preview
-        run: curl -fsS "$PREVIEW_URL"
+        run: |
+          curl_args=(-fsS)
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            curl_args+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          curl "${curl_args[@]}" "$PREVIEW_URL"
 
       - name: Commit promoted content
         run: |
@@ -115,12 +134,17 @@ jobs:
         run: |
           URL=$(node -p "require('./deploy.json').url")
           npm run sanity:deploy:status -- --status deploying --step promote || true
-          npx vercel promote "$URL" --token=${{ secrets.VERCEL_TOKEN }}
+          npx vercel promote "$URL" --token="$VERCEL_TOKEN"
           echo "PRODUCTION_URL=$(node -p "require('./deploy.json').url")" >> "$GITHUB_ENV"
 
       - run: npm run sanity:deploy:status -- --status deploying --step production-smoke || true
       - name: Smoke production
-        run: curl -fsS "$PRODUCTION_URL"
+        run: |
+          curl_args=(-fsS)
+          if [ -n "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            curl_args+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+          curl "${curl_args[@]}" "$PRODUCTION_URL"
 
       - name: Write deployed status
         if: success()
