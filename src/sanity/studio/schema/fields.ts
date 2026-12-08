@@ -2,7 +2,25 @@ import { defineArrayMember, defineField } from "sanity";
 import { isValidHref } from "../../href";
 import { SANITY_ALLOWLIST } from "../../allowlist";
 import { ALT_MAX_LENGTH, type MediaKind } from "../../../images/registry";
+import {
+  AMOUNT_MESSAGE,
+  CONTACT_LABEL_MESSAGES,
+  PERIOD_MESSAGE,
+  TEXT_HTML_MESSAGE,
+  isAmount,
+  isPeriod,
+  isValidContactLabel,
+  type ContactKind,
+} from "../../formats";
 import { mediaAltIssue } from "./media-alt";
+
+function noHtmlIssue(value: unknown): true | string {
+  return typeof value === "string" && /[<>]/.test(value) ? TEXT_HTML_MESSAGE : true;
+}
+
+function exactCount(value: unknown, count: number, noun: string): true | string {
+  return Array.isArray(value) && value.length === count ? true : `Use exactly ${count} ${noun}.`;
+}
 
 function hrefField(title = "Redirect link") {
   return defineField({
@@ -11,11 +29,13 @@ function hrefField(title = "Redirect link") {
     type: "string",
     description: "Where the button sends visitors. The label stays fixed in code.",
     validation: (rule) =>
-      rule.custom((value) =>
-        typeof value !== "string" || !isValidHref(value)
-          ? "Use an https, http, mailto, tel, /path or #anchor destination."
-          : true,
-      ),
+      rule
+        .required()
+        .custom((value) =>
+          typeof value !== "string" || !isValidHref(value)
+            ? "Use an https, http, mailto, tel, /path or #anchor destination."
+            : true,
+        ),
   });
 }
 
@@ -24,6 +44,7 @@ export function ctaField() {
     name: "cta",
     title: "CTA destination",
     type: "object",
+    validation: (rule) => rule.required(),
     fields: [hrefField()],
     preview: {
       select: { title: "href" },
@@ -31,13 +52,24 @@ export function ctaField() {
   });
 }
 
-export function ctaListField(name: string, title: string) {
+export function ctaListField(name: string, title: string, count: number) {
   return defineField({
     name,
     title,
     type: "array",
     description:
       "One destination per plan, in order: Free Intro Trial, Small Group 1x, Small Group 2x, Private Session.",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value, context) => {
+          const plans = (context.document as { plans?: unknown } | undefined)?.plans;
+          const expected = Array.isArray(plans) ? plans.length : count;
+          return Array.isArray(value) && value.length === expected
+            ? true
+            : `Use exactly one destination per pricing plan (${expected}).`;
+        }),
     of: [
       defineArrayMember({
         type: "object",
@@ -51,17 +83,26 @@ export function ctaListField(name: string, title: string) {
   });
 }
 
-export function contactField(name: string, title: string) {
+export function contactField(name: string, title: string, kind: ContactKind) {
   return defineField({
     name,
     title,
     type: "object",
+    validation: (rule) => rule.required(),
     fields: [
       defineField({
         name: "label",
         title: "Value",
         type: "string",
-        validation: (rule) => rule.required().max(SANITY_ALLOWLIST.contactLabel),
+        validation: (rule) =>
+          rule
+            .required()
+            .max(SANITY_ALLOWLIST.contactLabel)
+            .custom((value) =>
+              typeof value !== "string" || isValidContactLabel(kind, value)
+                ? true
+                : CONTACT_LABEL_MESSAGES[kind],
+            ),
       }),
       hrefField("Link"),
     ],
@@ -86,12 +127,14 @@ export function mediaField(
           title: "Video",
           type: "file",
           options: { accept: "video/mp4" },
+          validation: (rule) => rule.required(),
         })
       : defineField({
           name: "image",
           title: "Image",
           type: "image",
           options: { hotspot: true },
+          validation: (rule) => rule.required(),
         });
 
   return defineField({
@@ -133,36 +176,52 @@ export function mediaField(
   });
 }
 
-export function stringField(name: string, title: string, maxLength: number) {
+export function stringField(name: string, title: string, maxLength: number, required = true) {
   return defineField({
     name,
     title,
     type: "string",
-    validation: (rule) => rule.max(maxLength),
+    validation: (rule) => {
+      const base = required ? rule.required().min(1).max(maxLength) : rule.max(maxLength);
+      return base.custom((value) => noHtmlIssue(value));
+    },
   });
 }
 
-export function textField(name: string, title: string, maxLength: number) {
+export function textField(name: string, title: string, maxLength: number, required = true) {
   return defineField({
     name,
     title,
     type: "text",
     rows: 4,
-    validation: (rule) => rule.max(maxLength),
+    validation: (rule) => {
+      const base = required ? rule.required().min(1).max(maxLength) : rule.max(maxLength);
+      return base.custom((value) => noHtmlIssue(value));
+    },
   });
 }
 
-export function paragraphListField(name: string, title: string, maxLength: number) {
+export function paragraphListField(name: string, title: string, maxLength: number, count: number) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "paragraphs")),
     of: [
       defineArrayMember({
         type: "text",
         name: `${name}Entry`,
         rows: 3,
-        validation: (rule) => rule.max(maxLength),
+        validation: (rule) =>
+          rule
+            .required()
+            .min(1)
+            .max(maxLength)
+            .custom((value) => noHtmlIssue(value)),
       }),
     ],
   });
@@ -173,11 +232,17 @@ export function classFormatListField(
   title: string,
   titleMaxLength: number,
   descriptionMaxLength: number,
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "class formats")),
     of: [
       defineArrayMember({
         type: "object",
@@ -200,11 +265,17 @@ export function instructorListField(
   nameMaxLength: number,
   roleMaxLength: number,
   descriptionMaxLength: number,
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "instructors")),
     of: [
       defineArrayMember({
         type: "object",
@@ -232,11 +303,17 @@ export function pricingPlanListField(
     amount: number;
     period: number;
   },
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "pricing plans")),
     of: [
       defineArrayMember({
         type: "object",
@@ -244,9 +321,31 @@ export function pricingPlanListField(
         fields: [
           stringField("name", "Name", maxLengths.name),
           textField("description", "Description", maxLengths.description),
-          stringField("detail", "Detail", maxLengths.detail),
-          stringField("amount", "Amount", maxLengths.amount),
-          stringField("period", "Period", maxLengths.period),
+          stringField("detail", "Detail", maxLengths.detail, false),
+          defineField({
+            name: "amount",
+            title: "Amount",
+            type: "string",
+            validation: (rule) =>
+              rule
+                .required()
+                .max(maxLengths.amount)
+                .custom((value) =>
+                  typeof value !== "string" || isAmount(value) ? true : AMOUNT_MESSAGE,
+                ),
+          }),
+          defineField({
+            name: "period",
+            title: "Period",
+            type: "string",
+            validation: (rule) =>
+              rule
+                .required()
+                .max(maxLengths.period)
+                .custom((value) =>
+                  typeof value !== "string" || isPeriod(value) ? true : PERIOD_MESSAGE,
+                ),
+          }),
         ],
         preview: {
           select: { title: "name", subtitle: "amount" },
@@ -261,11 +360,17 @@ export function detailListField(
   title: string,
   titleMaxLength: number,
   bodyMaxLength: number,
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "items")),
     of: [
       defineArrayMember({
         type: "object",
@@ -287,11 +392,17 @@ export function testimonialListField(
   title: string,
   quoteMaxLength: number,
   nameMaxLength: number,
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "testimonials")),
     of: [
       defineArrayMember({
         type: "object",
@@ -313,11 +424,17 @@ export function faqListField(
   title: string,
   questionMaxLength: number,
   answerMaxLength: number,
+  count: number,
 ) {
   return defineField({
     name,
     title,
     type: "array",
+    validation: (rule) =>
+      rule
+        .min(count)
+        .max(count)
+        .custom((value) => exactCount(value, count, "questions")),
     of: [
       defineArrayMember({
         type: "object",

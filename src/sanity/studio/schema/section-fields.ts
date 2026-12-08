@@ -1,6 +1,7 @@
 import type { FieldDefinition } from "sanity";
 import { mediaRegistry } from "../../../images/registry";
 import { SANITY_ALLOWLIST } from "../../allowlist";
+import { indexPageCopy } from "../../../static-data";
 import {
   classFormatListField,
   contactField,
@@ -57,6 +58,7 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
       "Class formats",
       SANITY_ALLOWLIST.aboutClasses.formatTitle,
       SANITY_ALLOWLIST.aboutClasses.formatDescription,
+      indexPageCopy.aboutClasses.formats.length,
     ),
     ...mediaFields("aboutClasses"),
   ],
@@ -69,6 +71,7 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
       "Steps",
       SANITY_ALLOWLIST.aboutFirstVisit.itemTitle,
       SANITY_ALLOWLIST.aboutFirstVisit.itemBody,
+      indexPageCopy.aboutFirstVisit.items.length,
     ),
   ],
   aboutInstructors: [
@@ -79,6 +82,7 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
       SANITY_ALLOWLIST.aboutInstructors.instructorName,
       SANITY_ALLOWLIST.aboutInstructors.instructorRole,
       SANITY_ALLOWLIST.aboutInstructors.instructorDescription,
+      indexPageCopy.aboutInstructors.instructors.length,
     ),
     ...mediaFields("aboutInstructors"),
   ],
@@ -90,29 +94,51 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
       "Testimonials",
       SANITY_ALLOWLIST.aboutTestimonials.quote,
       SANITY_ALLOWLIST.aboutTestimonials.name,
+      indexPageCopy.aboutTestimonials.testimonials.length,
     ),
   ],
   pricing: [
     stringField("eyebrow", "Eyebrow", SANITY_ALLOWLIST.pricing.eyebrow),
     stringField("headline", "Headline", SANITY_ALLOWLIST.pricing.headline),
     textField("body", "Body", SANITY_ALLOWLIST.pricing.body),
-    paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.pricing.paragraph),
+    paragraphListField(
+      "paragraphs",
+      "Paragraphs",
+      SANITY_ALLOWLIST.pricing.paragraph,
+      indexPageCopy.pricing.paragraphs.length,
+    ),
     textField("trialNote", "Trial note", SANITY_ALLOWLIST.pricing.trialNote),
-    pricingPlanListField("plans", "Plans", {
-      name: SANITY_ALLOWLIST.pricing.planName,
-      description: SANITY_ALLOWLIST.pricing.planDescription,
-      detail: SANITY_ALLOWLIST.pricing.planDetail,
-      amount: SANITY_ALLOWLIST.pricing.planAmount,
-      period: SANITY_ALLOWLIST.pricing.planPeriod,
-    }),
-    ctaListField("links", "Plan CTA destinations"),
+    pricingPlanListField(
+      "plans",
+      "Plans",
+      {
+        name: SANITY_ALLOWLIST.pricing.planName,
+        description: SANITY_ALLOWLIST.pricing.planDescription,
+        detail: SANITY_ALLOWLIST.pricing.planDetail,
+        amount: SANITY_ALLOWLIST.pricing.planAmount,
+        period: SANITY_ALLOWLIST.pricing.planPeriod,
+      },
+      indexPageCopy.pricing.plans.length,
+    ),
+    ctaListField("links", "Plan CTA destinations", indexPageCopy.pricing.links.length),
     ctaField(),
   ],
   faq: [
     stringField("headline", "Headline", SANITY_ALLOWLIST.faq.headline),
     textField("body", "Body", SANITY_ALLOWLIST.faq.body),
-    paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.faq.paragraph),
-    faqListField("faq", "Questions", SANITY_ALLOWLIST.faq.question, SANITY_ALLOWLIST.faq.answer),
+    paragraphListField(
+      "paragraphs",
+      "Paragraphs",
+      SANITY_ALLOWLIST.faq.paragraph,
+      indexPageCopy.faq.paragraphs.length,
+    ),
+    faqListField(
+      "faq",
+      "Questions",
+      SANITY_ALLOWLIST.faq.question,
+      SANITY_ALLOWLIST.faq.answer,
+      indexPageCopy.faq.faq.length,
+    ),
   ],
   visitDetails: [
     stringField("headline", "Headline", SANITY_ALLOWLIST.visitDetails.headline),
@@ -122,17 +148,23 @@ const sectionFieldMap: Record<string, FieldDefinition[]> = {
       "Details",
       SANITY_ALLOWLIST.visitDetails.itemTitle,
       SANITY_ALLOWLIST.visitDetails.itemBody,
+      indexPageCopy.visitDetails.items.length,
     ),
-    contactField("phone", "Phone"),
-    contactField("email", "Email"),
+    contactField("phone", "Phone", "phone"),
+    contactField("email", "Email", "email"),
     ctaField(),
   ],
   footer: [
     stringField("eyebrow", "Eyebrow", SANITY_ALLOWLIST.footer.eyebrow),
     textField("body", "Body", SANITY_ALLOWLIST.footer.body),
-    paragraphListField("paragraphs", "Paragraphs", SANITY_ALLOWLIST.footer.paragraph),
-    contactField("email", "Contact email"),
-    contactField("instagram", "Instagram"),
+    paragraphListField(
+      "paragraphs",
+      "Paragraphs",
+      SANITY_ALLOWLIST.footer.paragraph,
+      indexPageCopy.footer.paragraphs.length,
+    ),
+    contactField("email", "Contact email", "email"),
+    contactField("instagram", "Instagram", "instagram"),
     ctaField(),
   ],
 };
