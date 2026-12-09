@@ -42,7 +42,15 @@ const ctaDataSanity = readPreviewDataAttributes(Astro.locals)?.sections.header?.
 
   <div class="relative z-10 mx-auto flex h-16 w-full max-w-[calc(var(--container)+4.5rem)] items-center justify-between gap-5 px-5 md:h-19 md:gap-8 md:px-6 lg:px-9">
     <a href="#global" aria-label={copy.ariaLabels[0]} class="inline-flex shrink-0 items-center">
-      <Image src={logo} alt={site.name} width={136} height={67} class="h-auto w-18 md:w-21" />
+      <Image
+        src={logo}
+        alt={site.name}
+        width={136}
+        height={67}
+        loading="eager"
+        fetchpriority="high"
+        class="h-auto w-18 md:w-21"
+      />
     </a>
 
     <div class="flex items-center gap-7">
