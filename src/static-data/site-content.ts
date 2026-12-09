@@ -188,7 +188,7 @@ export const siteContent = {
           ],
           "formats": [
             {
-              "title": "Small Group",
+              "title": "Small Groups",
               "description": "One instructor and up to four mats, so the guidance reaches everyone in the room. The pace is set by the people moving, and questions are welcome mid-movement."
             },
             {
