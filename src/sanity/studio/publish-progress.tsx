@@ -107,6 +107,7 @@ export function buildProgressView(
       label: "Queued",
       summary: "Waiting for the deployment queue.",
       tone: "caution",
+      startedAt: record.requestedAt || record.steps?.[0]?.startedAt || undefined,
       showSite: false,
       timedOut,
     };
@@ -127,10 +128,7 @@ export function buildProgressView(
   const summary = currentStep
     ? (STEP_SUMMARIES[currentStep.id] ?? "The publish run is in progress.")
     : "The publish run is in progress.";
-  const timestamps = {
-    startedAt: currentStep?.startedAt || undefined,
-    finishedAt: currentStep?.finishedAt || undefined,
-  };
+  const startedAt = record.requestedAt || steps[0]?.startedAt || undefined;
 
   if (record.status === "disabled") {
     return {
@@ -140,6 +138,7 @@ export function buildProgressView(
       label: "Deployment disabled",
       summary: "Deployment is disabled. Enable DEPLOY_ENABLED to publish.",
       tone: "caution",
+      startedAt,
       failureReason: record.failureReason,
       showSite: false,
       timedOut,
@@ -154,7 +153,8 @@ export function buildProgressView(
       label,
       summary: "The publish run failed.",
       tone: "critical",
-      ...timestamps,
+      startedAt,
+      finishedAt: record.finishedAt,
       failureReason: record.failureReason,
       failureCode: record.failureCode,
       failureDetail: record.failureDetail,
@@ -174,7 +174,7 @@ export function buildProgressView(
           ? "The public site is updated."
           : "The development checks passed.",
       tone: "positive",
-      startedAt: record.requestedAt,
+      startedAt,
       finishedAt: record.finishedAt,
       showSite: true,
       timedOut,
@@ -189,7 +189,7 @@ export function buildProgressView(
       label,
       summary,
       tone: deploymentStatusTone(record.status),
-      ...timestamps,
+      startedAt,
       showSite: false,
       timedOut,
     };
@@ -202,7 +202,7 @@ export function buildProgressView(
     label,
     summary,
     tone: deploymentStatusTone(record.status),
-    ...timestamps,
+    startedAt,
     showSite: false,
     timedOut,
   };
