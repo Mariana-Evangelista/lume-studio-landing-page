@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 import { absoluteUrl, site } from "../../src/config/site";
 import { notFoundCopy } from "../../src/static-data";
@@ -23,7 +25,7 @@ type SiteManifest = {
 };
 
 const homePage = pages[0];
-const notFoundRobots = "noindex,follow";
+const notFoundRobots = "noindex,nofollow";
 
 const expectedIcons = [
   { src: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
@@ -92,7 +94,7 @@ test.describe("seo surface", () => {
     expect(structuredTypes).not.toContain("WebPage");
   });
 
-  test("sitemap and robots reference every route", async ({ request }) => {
+  test("sitemap stays empty and robots blocks crawling", async ({ request }) => {
     const sitemapResponse = await request.get("/sitemap.xml");
     expect(sitemapResponse.status()).toBe(200);
 
@@ -116,10 +118,15 @@ test.describe("seo surface", () => {
 
     const robots = await robotsResponse.text();
     expect(robots).toMatch(/^User-agent:\s*\*/m);
-    expect(robots).toMatch(/^Allow:\s*\/$/m);
-    expect(robots).toMatch(/^Disallow:\s*\/admin$/m);
-    expect(robots).toMatch(/^Disallow:\s*\/preview$/m);
-    expect(robots).toContain(`Sitemap: ${absoluteUrl("/sitemap.xml")}`);
+    expect(robots).toMatch(/^Disallow:\s*\/$/m);
+    expect(robots).not.toMatch(/^Allow:/m);
+    expect(robots).not.toContain("Sitemap:");
+  });
+
+  test("public pages send a site-wide noindex header", async () => {
+    const headers = await readFile(join(process.cwd(), "public/_headers"), "utf8");
+
+    expect(headers).toContain("X-Robots-Tag: noindex, nofollow");
   });
 
   test("manifest and app icons are published", async ({ request }) => {
