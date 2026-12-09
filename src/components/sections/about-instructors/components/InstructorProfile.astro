@@ -48,6 +48,8 @@ const imageClasses = profile.position === "founder" ? "object-[50%_16%]" : "obje
       alt={profile.alt}
       loading="lazy"
       decoding="async"
+      widths={[320, 480, 640, 960]}
+      sizes="(min-width: 48rem) 29rem, 100vw"
       class:list={["size-full object-cover", imageClasses]}
     />
   </figure>
