@@ -36,18 +36,18 @@ function wait(milliseconds: number): Promise<void> {
 
 function PublishProgress({ state }: { state: PublishState }) {
   if (state.phase === "publishing") {
-    return <p role="status">Publishing the document in the develop dataset…</p>;
+    return <DeploymentStatusSummary record={null} phase="publishing" />;
   }
 
   if (state.phase === "queued") {
-    return <p role="status">Queued for the local publish test…</p>;
+    return <DeploymentStatusSummary record={null} phase="queued" />;
   }
 
   if (state.phase === "running") {
     return state.record ? (
       <DeploymentStatusSummary record={state.record} />
     ) : (
-      <p role="status">Starting the local publish test…</p>
+      <DeploymentStatusSummary record={null} phase="waiting" />
     );
   }
 
@@ -61,7 +61,7 @@ function PublishProgress({ state }: { state: PublishState }) {
     );
   }
 
-  return <p role="status">Nothing has run yet.</p>;
+  return <DeploymentStatusSummary record={null} />;
 }
 
 export const DevPublishAction: DocumentActionComponent = (props) => {

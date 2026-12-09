@@ -6,6 +6,7 @@ import { structureTool } from "sanity/structure";
 import { SANITY_API_VERSION, SANITY_DATASET, SANITY_PROJECT_ID } from "./src/sanity/config";
 import { sectionTypeName, SECTION_TYPES } from "./src/sanity/sections";
 import { devPublishAction } from "./src/sanity/studio/dev-publish-action";
+import { productionPublishAction } from "./src/sanity/studio/production-publish-action";
 import { isBlockedDocumentAction } from "./src/sanity/studio/document-actions";
 import { importSiteCopyAction } from "./src/sanity/studio/import-site-copy-action";
 import { PublishStatusTool } from "./src/sanity/studio/publish-status-tool";
@@ -66,9 +67,10 @@ export default defineConfig({
       const allowed = previous.filter((action) => !isBlockedDocumentAction(action.action));
       if (!SECTION_TYPES.includes(context.schemaType)) return allowed;
 
-      const actions = isLocalStudio()
-        ? allowed.map((action) => (action.action === "publish" ? devPublishAction : action))
-        : allowed;
+      const actions = allowed.map((action) => {
+        if (action.action !== "publish") return action;
+        return isLocalStudio() ? devPublishAction : productionPublishAction;
+      });
 
       return [importSiteCopyAction, ...actions];
     },

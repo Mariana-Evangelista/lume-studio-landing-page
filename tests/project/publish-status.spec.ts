@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { buildDeploymentStatus } from "../../src/sanity/cli/deploy-status";
 import { isRetryableFsError, withFsRetry } from "../../src/sanity/cli/manifest";
 import { resolveNpmInvocation } from "../../src/sanity/cli/npm-command";
+import { buildProgressView } from "../../src/sanity/studio/publish-progress";
 import {
+  advanceDeploymentSteps,
   createDeploymentSteps,
   deploymentProgress,
   deploymentStatusTone,
@@ -68,6 +70,46 @@ test.describe("deployment steps", () => {
     });
     expect(steps[3]).toMatchObject({ status: "failed", message: "build failed" });
     expect(deploymentProgress(steps)).toBe(20);
+  });
+
+  test("advances staged production steps and marks the previous step passed", () => {
+    let steps = createDeploymentSteps("deploy");
+    expect(steps).toHaveLength(8);
+
+    steps = advanceDeploymentSteps(steps, "testing", "content", "2026-01-01T00:00:00.000Z");
+    steps = advanceDeploymentSteps(steps, "testing", "media", "2026-01-01T00:01:00.000Z");
+    steps = advanceDeploymentSteps(steps, "building", "build", "2026-01-01T00:02:00.000Z");
+
+    expect(steps.find((step) => step.id === "content")).toMatchObject({ status: "passed" });
+    expect(steps.find((step) => step.id === "media")).toMatchObject({ status: "passed" });
+    expect(steps.find((step) => step.id === "build")).toMatchObject({ status: "running" });
+    expect(deploymentProgress(steps)).toBe(25);
+  });
+
+  test("builds a fraction for a multi-step production run", () => {
+    const steps = createDeploymentSteps("deploy");
+    const view = buildProgressView({
+      status: "testing",
+      step: "content",
+      steps,
+    });
+
+    expect(view.mode).toBe("fraction");
+    expect(view.current).toBe(1);
+    expect(view.total).toBe(8);
+    expect(view.showSite).toBe(false);
+  });
+
+  test("builds a complete view with the public site button", () => {
+    const view = buildProgressView({
+      status: "deployed",
+      requestedAt: "2026-01-01T00:00:00.000Z",
+      finishedAt: "2026-01-01T00:10:00.000Z",
+      steps: createDeploymentSteps("deploy"),
+    });
+
+    expect(view.mode).toBe("complete");
+    expect(view.showSite).toBe(true);
   });
 
   test("maps statuses to tones", () => {

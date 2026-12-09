@@ -68,7 +68,7 @@ test.describe("development publish action", () => {
     const source = await config();
 
     expect(source).toContain("devPublishAction");
-    expect(source).toContain('action.action === "publish"');
+    expect(source).toContain('action.action !== "publish"');
     expect(source).toContain("localhost");
   });
 
@@ -112,6 +112,34 @@ test.describe("studio protections", () => {
 
     expect(stylesheet).toContain('[data-testid="new-document-button"]');
     expect(admin).toContain("sanity.studio.css");
+  });
+
+  test("renders a compact progress view without deploy or run links", async () => {
+    const summary = await readFile(
+      join(process.cwd(), "src/sanity/studio/status-summary.tsx"),
+      "utf8",
+    );
+
+    expect(summary).toContain("PublishProgressCircle");
+    expect(summary).toContain("Open public site");
+    expect(summary).toContain("Started:");
+    expect(summary).toContain("Finished:");
+    expect(summary).not.toContain("deployUrl");
+    expect(summary).not.toContain("runUrl");
+  });
+
+  test("ends manual production publishing with the content PR message", async () => {
+    const action = await readFile(
+      join(process.cwd(), "src/sanity/studio/production-publish-action.tsx"),
+      "utf8",
+    );
+    const progress = await readFile(
+      join(process.cwd(), "src/sanity/studio/publish-progress.tsx"),
+      "utf8",
+    );
+
+    expect(action).toContain("SANITY_PUBLISH_MODE");
+    expect(progress).toContain("Published. Waiting for the content PR.");
   });
 
   test("registers a persistent publish status tool", async () => {
