@@ -82,18 +82,7 @@ export function DeploymentStatusBanner() {
 
   return (
     <Stack gap={4}>
-      <section aria-label="Deployment status">
-        {loading ? <p role="status">Loading deployment status.</p> : null}
-        {state?.failed ? <p role="status">Deployment status is unavailable.</p> : null}
-        {state && !state.failed ? (
-          <DeploymentStatusSummary
-            record={state.record}
-            timedOut={state.timedOut}
-            showSiteButton={false}
-          />
-        ) : null}
-      </section>
-      <Flex align="center" gap={2} justify="flex-end">
+      <Flex align="center" gap={2} justify="flex-start">
         {showSite ? <PublicSiteButton /> : null}
         <div ref={refreshRef}>
           <Button
@@ -107,6 +96,17 @@ export function DeploymentStatusBanner() {
           />
         </div>
       </Flex>
+      <section aria-label="Deployment status">
+        {loading ? <p role="status">Loading deployment status.</p> : null}
+        {state?.failed ? <p role="status">Deployment status is unavailable.</p> : null}
+        {state && !state.failed ? (
+          <DeploymentStatusSummary
+            record={state.record}
+            timedOut={state.timedOut}
+            showSiteButton={false}
+          />
+        ) : null}
+      </section>
     </Stack>
   );
 }
