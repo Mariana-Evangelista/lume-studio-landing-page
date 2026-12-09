@@ -49,8 +49,8 @@ button:not(:disabled),
 
 .lume-publish-progress-icon {
   position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 2rem;
+  height: 2rem;
 }
 
 .lume-publish-progress.is-default {
