@@ -45,6 +45,7 @@ test("publishes the configured document metadata", async ({ page }) => {
   );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", site.robots);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site.url);
+  await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(3);
 });
 
 test("renders every section in the configured order", async ({ page }) => {

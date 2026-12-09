@@ -80,9 +80,46 @@ if (hero && video && control) {
   video.addEventListener("error", () => {
     hero.dataset.poster = "visible";
   });
-  motionQuery.addEventListener("change", applyMotionPreference);
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  const skipFilm = (): boolean =>
+    motionQuery.matches ||
+    connection?.saveData === true ||
+    /^(slow-2g|2g|3g)$/i.test(connection?.effectiveType ?? "");
 
-  window.addEventListener("load", loadFilm, { once: true });
+  const scheduleFilm = (): void => {
+    if (skipFilm()) {
+      setPaused(true);
+      return;
+    }
+
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(loadFilm, { timeout: 2500 });
+      return;
+    }
+
+    globalThis.setTimeout(loadFilm, 200);
+  };
+
+  motionQuery.addEventListener("change", () => {
+    if (skipFilm()) {
+      video.pause();
+      setPaused(true);
+      return;
+    }
+
+    if (video.preload === "none") {
+      loadFilm();
+      return;
+    }
+
+    applyMotionPreference();
+  });
+
+  window.addEventListener("load", scheduleFilm, { once: true });
 }
 
 export {};
