@@ -100,6 +100,35 @@ test.describe("deployment steps", () => {
     expect(view.showSite).toBe(false);
   });
 
+  test("keeps Started from the first status and Finished only at the end", () => {
+    const requestedAt = "2026-01-01T00:00:00.000Z";
+    const finishedAt = "2026-01-01T00:10:00.000Z";
+    const queued = buildProgressView({
+      status: "queued",
+      requestedAt,
+      steps: createDeploymentSteps("deploy"),
+    });
+    const running = buildProgressView({
+      status: "testing",
+      step: "media",
+      requestedAt,
+      steps: createDeploymentSteps("deploy"),
+    });
+    const complete = buildProgressView({
+      status: "deployed",
+      requestedAt,
+      finishedAt,
+      steps: createDeploymentSteps("deploy"),
+    });
+
+    expect(queued.startedAt).toBe(requestedAt);
+    expect(queued.finishedAt).toBeUndefined();
+    expect(running.startedAt).toBe(requestedAt);
+    expect(running.finishedAt).toBeUndefined();
+    expect(complete.startedAt).toBe(requestedAt);
+    expect(complete.finishedAt).toBe(finishedAt);
+  });
+
   test("builds a complete view with the public site button", () => {
     const view = buildProgressView({
       status: "deployed",
