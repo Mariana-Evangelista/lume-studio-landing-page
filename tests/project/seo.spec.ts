@@ -125,8 +125,16 @@ test.describe("seo surface", () => {
 
   test("public pages send a site-wide noindex header", async () => {
     const headers = await readFile(join(process.cwd(), "public/_headers"), "utf8");
+    const hostConfig = JSON.parse(await readFile(join(process.cwd(), "vercel.json"), "utf8")) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const globalRule = hostConfig.headers.find((rule) => rule.source === "/(.*)");
 
     expect(headers).toContain("X-Robots-Tag: noindex, nofollow");
+    expect(globalRule?.headers).toContainEqual({
+      key: "X-Robots-Tag",
+      value: "noindex, nofollow",
+    });
   });
 
   test("manifest and app icons are published", async ({ request }) => {
