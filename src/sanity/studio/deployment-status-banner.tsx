@@ -82,7 +82,7 @@ export function DeploymentStatusBanner() {
 
   return (
     <Stack gap={4}>
-      <Flex align="center" gap={2} justify="flex-end">
+      <Flex align="center" gap={2} justify="flex-start">
         {showSite ? <PublicSiteButton /> : null}
         <div ref={refreshRef}>
           <Button
