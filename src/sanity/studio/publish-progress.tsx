@@ -99,6 +99,19 @@ export function buildProgressView(
     };
   }
 
+  if (record.status === "queued" || record.status === "requested") {
+    return {
+      mode: "indeterminate",
+      current: 0,
+      total: 0,
+      label: "Queued",
+      summary: "Waiting for the deployment queue.",
+      tone: "caution",
+      showSite: false,
+      timedOut,
+    };
+  }
+
   const steps = record.steps ?? [];
   const stepIndex = record.step ? steps.findIndex((step) => step.id === record.step) : -1;
   const currentStep =
@@ -215,7 +228,7 @@ export function PublishProgressCircle({ view }: { view: ProgressView }) {
       aria-valuenow={Math.round(progress * 100)}
       aria-label={view.label}
     >
-      <svg viewBox="0 0 48 48" aria-hidden="true">
+      <svg className="lume-publish-progress-ring" viewBox="0 0 48 48" aria-hidden="true">
         <circle className="lume-publish-progress-track" cx="24" cy="24" r={radius} />
         <circle
           className="lume-publish-progress-value"

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Stack } from "@sanity/ui";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Flex, Stack } from "@sanity/ui";
 import { RefreshIcon } from "@sanity/icons/Refresh";
 import { useClient } from "sanity";
 import { SANITY_API_VERSION } from "../config";
@@ -9,7 +9,8 @@ import {
   pollDeploymentStatus,
   type DeploymentStatusRecord,
 } from "./deployment-status";
-import { DeploymentStatusSummary } from "./status-summary";
+import { buildProgressView } from "./publish-progress";
+import { DeploymentStatusSummary, PublicSiteButton } from "./status-summary";
 
 type BannerState = {
   record: DeploymentStatusRecord | null;
@@ -76,6 +77,8 @@ export function DeploymentStatusBanner() {
   }, [refresh]);
 
   const loading = state === null;
+  const view = buildProgressView(state?.record ?? null);
+  const showSite = Boolean(state && !state.failed && view.showSite);
 
   return (
     <Stack gap={4}>
@@ -83,20 +86,27 @@ export function DeploymentStatusBanner() {
         {loading ? <p role="status">Loading deployment status.</p> : null}
         {state?.failed ? <p role="status">Deployment status is unavailable.</p> : null}
         {state && !state.failed ? (
-          <DeploymentStatusSummary record={state.record} timedOut={state.timedOut} />
+          <DeploymentStatusSummary
+            record={state.record}
+            timedOut={state.timedOut}
+            showSiteButton={false}
+          />
         ) : null}
       </section>
-      <div ref={refreshRef}>
-        <Button
-          type="button"
-          mode="default"
-          tone="primary"
-          icon={RefreshIcon}
-          text={loading ? "Refreshing status" : "Refresh status"}
-          fontSize={1}
-          disabled={loading}
-        />
-      </div>
+      <Flex align="center" gap={2} justify="flex-end">
+        {showSite ? <PublicSiteButton /> : null}
+        <div ref={refreshRef}>
+          <Button
+            type="button"
+            mode="default"
+            tone="primary"
+            icon={RefreshIcon}
+            text={loading ? "Refreshing status" : "Refresh status"}
+            fontSize={1}
+            disabled={loading}
+          />
+        </div>
+      </Flex>
     </Stack>
   );
 }
