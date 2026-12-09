@@ -8,7 +8,7 @@ export const site = {
   isMultilingual: false,
   locale: "en",
   language: "en",
-  robots: "noindex,follow",
+  robots: "noindex,nofollow",
   keywords: [],
   themeColor: "#8c5b3e",
   ogImage: {
