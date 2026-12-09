@@ -7,16 +7,16 @@ type DeploymentStatusSummaryProps = {
   record: DeploymentStatusRecord | null;
   timedOut?: boolean;
   phase?: PublishPhase;
+  showSiteButton?: boolean;
 };
 
 function formatTimestamp(value: string | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
   }).format(date);
 }
 
@@ -30,10 +30,27 @@ function publicSiteUrl(): string {
   return new URL("/", site.url).href;
 }
 
+export function PublicSiteButton() {
+  return (
+    <Button
+      as="a"
+      href={publicSiteUrl()}
+      target="_blank"
+      rel="noopener noreferrer"
+      text="Open site"
+      aria-label="Open public site (opens in a new tab)"
+      tone="positive"
+      mode="ghost"
+      fontSize={1}
+    />
+  );
+}
+
 export function DeploymentStatusSummary({
   record,
   timedOut = false,
   phase = "idle",
+  showSiteButton = true,
 }: DeploymentStatusSummaryProps) {
   const view = buildProgressView(record, phase, timedOut);
   const startedAt = formatTimestamp(view.startedAt);
@@ -49,9 +66,9 @@ export function DeploymentStatusSummary({
       aria-label="Publish status"
       aria-live="polite"
     >
-      <Flex align="flex-start" gap={3} wrap="wrap">
+      <Flex align="center" gap={3} wrap="wrap">
         <PublishProgressCircle view={view} />
-        <Stack gap={2} flex={1}>
+        <Stack gap={2}>
           <Text size={1} weight="semibold">
             {view.label}
           </Text>
@@ -65,17 +82,10 @@ export function DeploymentStatusSummary({
               {view.failureReason}
             </Text>
           ) : null}
-          {view.showSite ? (
-            <Button
-              as="a"
-              href={publicSiteUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              text="Open public site"
-              aria-label="Open public site (opens in a new tab)"
-              tone="positive"
-              mode="ghost"
-            />
+          {view.showSite && showSiteButton ? (
+            <Flex align="center">
+              <PublicSiteButton />
+            </Flex>
           ) : null}
           {timedOut ? (
             <Text size={1} muted>

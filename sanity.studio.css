@@ -16,7 +16,7 @@ button:not(:disabled),
   height: 4rem;
 }
 
-.lume-publish-progress svg {
+.lume-publish-progress-ring {
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
@@ -36,7 +36,7 @@ button:not(:disabled),
   transition: stroke-dashoffset 240ms ease;
 }
 
-.lume-publish-progress.is-spinning svg {
+.lume-publish-progress.is-spinning .lume-publish-progress-ring {
   animation: lume-publish-progress-spin 1s linear infinite;
 }
 
@@ -58,7 +58,7 @@ button:not(:disabled),
 }
 
 .lume-publish-progress.is-primary {
-  color: #8c5b3e;
+  color: #2563eb;
 }
 
 .lume-publish-progress.is-positive {
@@ -89,7 +89,7 @@ button:not(:disabled),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lume-publish-progress.is-spinning svg {
+  .lume-publish-progress.is-spinning .lume-publish-progress-ring {
     animation: none;
   }
 }
