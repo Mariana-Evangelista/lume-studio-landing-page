@@ -6,3 +6,90 @@ button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;
 }
+.lume-publish-progress {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 4rem;
+  height: 4rem;
+}
+
+.lume-publish-progress svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.lume-publish-progress-track {
+  fill: none;
+  stroke: #d8d4cd;
+  stroke-width: 4;
+}
+
+.lume-publish-progress-value {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 240ms ease;
+}
+
+.lume-publish-progress.is-spinning svg {
+  animation: lume-publish-progress-spin 1s linear infinite;
+}
+
+.lume-publish-progress-label {
+  position: absolute;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: currentColor;
+}
+
+.lume-publish-progress-icon {
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lume-publish-progress.is-default {
+  color: #5a514b;
+}
+
+.lume-publish-progress.is-primary {
+  color: #8c5b3e;
+}
+
+.lume-publish-progress.is-positive {
+  color: #16794b;
+}
+
+.lume-publish-progress.is-caution {
+  color: #9a6700;
+}
+
+.lume-publish-progress.is-critical {
+  color: #b42318;
+}
+
+.lume-publish-details {
+  font-size: 0.8125rem;
+}
+
+.lume-publish-details summary {
+  cursor: pointer;
+  color: #5a514b;
+}
+
+@keyframes lume-publish-progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lume-publish-progress.is-spinning svg {
+    animation: none;
+  }
+}

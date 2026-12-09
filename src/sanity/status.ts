@@ -52,12 +52,25 @@ export const TEST_PIPELINE_STEPS: readonly DeploymentStepDefinition[] = [
 export const DEPLOY_PIPELINE_STEPS: readonly DeploymentStepDefinition[] = [
   { id: "content", label: "Promoting approved content" },
   { id: "media", label: "Checking media" },
+  { id: "typecheck", label: "Type checking" },
   { id: "build", label: "Building" },
-  { id: "preview", label: "Creating the preview deployment" },
-  { id: "smoke", label: "Testing the preview deployment" },
+  { id: "preview", label: "Creating the staged deployment" },
+  { id: "smoke", label: "Testing the staged deployment" },
   { id: "promote", label: "Promoting to production" },
   { id: "production-smoke", label: "Testing the production deployment" },
 ];
+
+export const STEP_SUMMARIES: Record<string, string> = {
+  content: "Applying approved Sanity content.",
+  media: "Validating committed images and alt text.",
+  typecheck: "Checking Astro and TypeScript.",
+  build: "Building the production site.",
+  e2e: "Running browser behavior tests.",
+  preview: "Creating the staged production deployment.",
+  smoke: "Checking the staged deployment.",
+  promote: "Promoting the staged deployment.",
+  "production-smoke": "Checking the production deployment.",
+};
 
 const PENDING_STATUSES = new Set(["queued", "requested", "testing", "building", "deploying"]);
 
@@ -152,6 +165,42 @@ export function updateDeploymentStep(
       message: options.message ?? step.message,
     };
   });
+}
+
+export function advanceDeploymentSteps(
+  steps: readonly DeploymentStepRecord[],
+  status: string,
+  stepId: string | undefined,
+  now = new Date().toISOString(),
+): DeploymentStepRecord[] {
+  let next = [...steps];
+  const runningStep = next.find((step) => step.status === "running")?.id;
+  const targetStep = stepId ?? runningStep;
+
+  if (status === "failed") {
+    if (runningStep && targetStep && runningStep !== targetStep) {
+      next = updateDeploymentStep(next, runningStep, "passed", { now });
+    }
+    if (targetStep) next = updateDeploymentStep(next, targetStep, "failed", { now });
+    return next;
+  }
+
+  if (status === "tested" || status === "deployed") {
+    return next.map((step) => ({
+      ...step,
+      status: "passed",
+      finishedAt: step.finishedAt || now,
+    }));
+  }
+
+  if (targetStep) {
+    if (runningStep && runningStep !== targetStep) {
+      next = updateDeploymentStep(next, runningStep, "passed", { now });
+    }
+    next = updateDeploymentStep(next, targetStep, "running", { now });
+  }
+
+  return next;
 }
 
 export function deploymentProgress(steps: readonly DeploymentStepRecord[]): number {

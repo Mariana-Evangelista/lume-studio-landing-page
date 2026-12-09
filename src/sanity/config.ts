@@ -36,6 +36,7 @@ export const SANITY_DATASET =
     processEnv.PUBLIC_SANITY_DATASET,
     processEnv.SANITY_DATASET,
   ) ?? (isProduction ? "production" : "develop");
+export const SANITY_PUBLISH_MODE: "auto" | "manual" = "auto";
 export const SANITY_API_VERSION =
   readString(metaEnv.PUBLIC_SANITY_API_VERSION, processEnv.SANITY_API_VERSION) ?? "2026-01-01";
 export const SANITY_READ_TOKEN_ENV = "SANITY_READ_TOKEN";
