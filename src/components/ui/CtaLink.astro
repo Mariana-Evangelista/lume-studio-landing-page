@@ -15,6 +15,7 @@ export interface Props {
   readonly fullWidth?: boolean;
   readonly arrow?: boolean;
   readonly class?: string;
+  readonly ariaLabel?: string;
   readonly dataSanity?: string;
 }
 
@@ -27,6 +28,7 @@ const {
   fullWidth = false,
   arrow = true,
   class: className,
+  ariaLabel,
   dataSanity,
 }: Props = Astro.props;
 
@@ -93,6 +95,7 @@ const classes = [
   target={external ? "_blank" : undefined}
   rel={external ? "noopener noreferrer" : undefined}
   data-cta
+  aria-label={ariaLabel}
   data-sanity={dataSanity}
   class:list={classes}
 >
