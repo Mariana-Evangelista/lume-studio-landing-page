@@ -139,7 +139,7 @@ export const siteContent = {
             "Pause film",
             "PAUSE FILM"
           ],
-          "supportLine": "Free first class in Austin. Small groups of four.",
+          "supportLine": "Change your content on your own.",
           "filmDescription": "The background film shows a light-filled Pilates studio with mats on a pale wood floor, waiting for a small class.",
           "filmControl": {
             "playLabel": "Play film",
