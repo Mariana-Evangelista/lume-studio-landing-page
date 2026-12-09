@@ -59,6 +59,7 @@ export default defineConfig({
     types: schemaTypes,
   },
   document: {
+    comments: { enabled: false },
     singletons,
     newDocumentOptions: () => [],
     actions: (previous, context) => {
