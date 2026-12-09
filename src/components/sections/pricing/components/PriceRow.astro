@@ -1,4 +1,5 @@
 ---
+import { vercelStegaSplit } from "@vercel/stega";
 import CtaLink from "../../../ui/CtaLink.astro";
 import type { PricingPlan } from "../scripts/pricing-content";
 
@@ -8,6 +9,7 @@ export interface Props {
 }
 
 const { plan, ctaDataSanity }: Props = Astro.props;
+const planName = vercelStegaSplit(plan.name).cleaned.trim();
 
 const rowClasses = [
   "grid items-baseline border-b border-line-dark max-md:block",
@@ -40,6 +42,7 @@ const rowClasses = [
       <CtaLink
         href={plan.link.href}
         label={plan.link.label}
+        ariaLabel={`${plan.link.label}: ${planName}`}
         variant="solid"
         tone="paper"
         size="sm"
@@ -50,6 +53,7 @@ const rowClasses = [
       <CtaLink
         href={plan.link.href}
         label={plan.link.label}
+        ariaLabel={`${plan.link.label}: ${planName}`}
         variant="text"
         tone="inverse"
         arrow={false}
