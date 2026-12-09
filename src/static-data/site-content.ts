@@ -162,7 +162,7 @@ export const siteContent = {
           ]
         },
         "about-classes": {
-          "eyebrow": "CLASSE",
+          "eyebrow": "CLASSES",
           "headline": "Find a movement practice that fits your life.",
           "body": "One instructor and up to four mats, so the guidance reaches everyone in the room. The pace is set by the people moving, and questions are welcome mid-movement.",
           "paragraphs": [
